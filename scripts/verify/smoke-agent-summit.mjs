@@ -504,6 +504,37 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('the updates list needs Admin', q.status === 401 || q.status === 403, String(q.status));
 }
 
+// ---- the entry pass (29 Nov 2026) ----
+{
+  const PE = '/api/admin/agent-summit/passes/email';
+  r = await hit(PE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  check('emailing entry passes needs Admin', r.status === 401 || r.status === 403, String(r.status));
+  await post('/api/agent-summit/pass', { pass: 'delegate', first_name: 'Pending', last_name: 'Payer', email: 'pending.payer@example.com', phone: '98200 77777', organization: 'Waitco', job_title: 'CTO', consent: 'yes' }, '10.3.3.21');
+  await settled();
+  const pend = rows("SELECT id FROM attendees WHERE email = 'pending.payer@example.com'")[0];
+  r = await hit(PE, { method: 'POST', headers: AUTH, body: JSON.stringify({ dry: true }) });
+  const dry = r.json || {};
+  check('a dry run counts the confirmed passes and leaves the unpaid one out', r.status === 200 && dry.dry && dry.to_send >= 2 && dry.not_ready >= 1 && mail.length >= 0, r.text);
+  mail = [];
+  r = await hit(PE, { method: 'POST', headers: AUTH, body: '{}' });
+  await settled();
+  const passMail = to('asha.rao@example.com').find((m) => /^Your entry pass: AI Agent Summit 2027/.test(m.Content.Subject));
+  check('every confirmed pass is emailed once, and nothing goes to the unpaid one', r.json?.sent === dry.to_send && r.json?.left === 0 && !to('pending.payer@example.com').length, r.text);
+  check('the pass email has the link, the date, and no partners block', !!passMail && /\/summit-pass\/\d+\.\d+\.[0-9a-f]{32}/.test(bodyOf(passMail)) && /Friday 16 April 2027/.test(bodyOf(passMail)) && !/data-partners-block|IDFC/i.test(bodyOf(passMail)), passMail ? '' : mail.map((m) => m.Content.Subject).join(' | '));
+  r = await hit(PE, { method: 'POST', headers: AUTH, body: JSON.stringify({ dry: true }) });
+  check('a second run finds nobody left: each person gets it once', r.json?.to_send === 0, r.text);
+  const plink = bodyOf(passMail || { Content: { Body: [{ Content: '' }] } }).match(/\/summit-pass\/[0-9a-f.]+/)?.[0] || '';
+  let pg = await hit(plink);
+  check('the pass link opens the summit pass, drawn for event 3 with its QR token', pg.status === 200 && /AI Agent Summit/.test(pg.text) && /"event_id":3/.test(pg.text) && /"token":"[^"]{10,}"/.test(pg.text) && /pass-render\.js/.test(pg.text), pg.status + ' ' + pg.text.slice(0, 200));
+  pg = await hit(plink.slice(0, -1) + (plink.endsWith('a') ? 'b' : 'a'));
+  check('a changed pass link does not open', pg.status === 404, String(pg.status));
+  r = await hit('/api/admin/agent-summit/passes/' + pend.id + '/link', { headers: AUTH });
+  check('an unpaid pass has no pass link yet', r.status === 409, r.text);
+  const ashaId = rows("SELECT id FROM attendees WHERE email = 'asha.rao@example.com'")[0].id;
+  r = await hit('/api/admin/agent-summit/passes/' + ashaId + '/link', { headers: AUTH });
+  check('a confirmed pass gives the desk a link on aiagentssummit.org for WhatsApp', r.status === 200 && /^https:\/\/aiagentssummit\.org\/summit-pass\//.test(r.json?.link || ''), r.text);
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);

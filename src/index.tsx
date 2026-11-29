@@ -817,6 +817,7 @@ configureAgentSummit({
   istStamp: (v: any) => istStamp(v), mobileKey: (v: unknown) => mobileKey(v), maskEmail: (e: string) => maskEmail(e),
   consts: () => ({ PAID_TIERS, FREE_BADGE_RE, PASS_GST_RATE, PAY_ORDERS_PER_HOUR }),
   sign: async (c: any, m: string) => { const k = passTokenSecret(c); return k ? hmacHexA(k, m) : '' },
+  passToken: (c: any, id: number) => signPassToken(c, id),
   receiptForOrder: (c: any, o: any, a: any, t: string) => autoReceiptForOrder(c, o, a, t, ''),
 })
 app.route('/', agentSummit)

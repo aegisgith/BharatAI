@@ -67,6 +67,7 @@ type Hooks = {
   maskEmail: (email: string) => string
   consts: () => { PAID_TIERS: string[]; FREE_BADGE_RE: RegExp; PASS_GST_RATE: number; PAY_ORDERS_PER_HOUR: number }
   sign: (c: any, message: string) => Promise<string>
+  passToken: (c: any, attendeeId: number) => Promise<string>
   receiptForOrder: (c: any, order: any, a: any, trackingId: string) => Promise<{ invoice_no: string; url: string } | null>
 }
 let h: Hooks = {} as Hooks
@@ -1705,6 +1706,135 @@ app.get('/api/admin/agent-summit/updates', async (c) => {
     if (noTable(e)) return c.json({ ok: true, ready: false, migration: MIGRATION_0068, total: 0, whatsapp: 0, roles: [], rows: [] })
     throw e
   }
+})
+
+// ==================== THE ENTRY PASS (29 Nov 2026) ====================
+//
+// The organiser: "go ahead" on the entry pass. Every confirmed summit pass gets one by
+// email: a signed link (not the QR token itself, so a badge someone else holds does not
+// open their details) to /summit-pass/<link>, which draws the pass with
+// public/js/pass-render.js (summit name, day and logo for event 3) through the guest
+// page's script, /static/guest-pass.js. The door scanner already refuses a pass of
+// another event on 16 April 2027 (otherEventPass in index.tsx).
+// Who gets one: event 3, payment_status 'paid' (a pending or refunded pass does not),
+// main_event not 0, and a Buyer or Investor Pass only once the team has confirmed it.
+// Admin -> AI Agent Summit -> Passes: Email entry passes (dry run first, each person
+// once, audit summit.pass_sent; again: true sends to everyone again), and Pass link
+// on a row for WhatsApp.
+
+const PASS_LINK_UNTIL = Math.floor(Date.parse('2027-04-30T23:59:59+05:30') / 1000)
+const PASS_BATCH = 80
+const PASS_ELIGIBLE_SQL = `a.event_id = ${SUMMIT_EVENT_ID} AND lower(COALESCE(a.payment_status, '')) = 'paid' AND COALESCE(a.main_event, 1) <> 0
+  AND (a.badge_type NOT IN ('Buyer Pass', 'Investor Pass') OR ${CONFIRMED_SQL})`
+const PASS_SENT_SQL = "EXISTS (SELECT 1 FROM admin_audit au WHERE au.action = 'summit.pass_sent' AND CAST(au.entity_id AS TEXT) = CAST(a.id AS TEXT))"
+
+async function passLinkToken(c: any, id: number): Promise<string> {
+  const sig = await h.sign(c, 'summit-pass:' + id + ':' + PASS_LINK_UNTIL)
+  return id + '.' + PASS_LINK_UNTIL + '.' + sig.slice(0, 32)
+}
+async function passLinkId(c: any, token: unknown): Promise<number> {
+  const m = /^(\d{1,9})\.(\d{9,11})\.([0-9a-f]{32})$/.exec(String(token || ''))
+  if (!m || Number(m[2]) * 1000 < Date.now()) return 0
+  const want = (await h.sign(c, 'summit-pass:' + m[1] + ':' + m[2])).slice(0, 32)
+  return want && sameText(want, m[3]) ? Number(m[1]) : 0
+}
+export async function summitPassLink(c: any, id: number): Promise<string> {
+  return SUMMIT_ORIGIN_FOR_PASS + '/summit-pass/' + await passLinkToken(c, id)
+}
+const SUMMIT_ORIGIN_FOR_PASS = 'https://aiagentssummit.org'
+async function passHolder(c: any, id: number): Promise<any | null> {
+  if (!id) return null
+  return await c.env.DB.prepare(`SELECT a.* FROM attendees a WHERE a.id = ? AND ${PASS_ELIGIBLE_SQL}`).bind(id).first().catch(() => null)
+}
+
+function passPageHTML(p: any | null, qrToken: string): string {
+  const esc = h.payEsc
+  const first = p ? String(p.name || '').trim().split(/\s+/)[0] : ''
+  const data = p ? JSON.stringify({ pass: p, token: qrToken }).replace(/</g, '\\u003c') : ''
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#08090c">
+<title>${p ? 'Your entry pass' : 'Pass link'} - ${SUMMIT_EVENT_NAME}</title>
+<link rel="icon" href="/ai-agent-summit/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/fonts-app.css?v=1">
+<link rel="stylesheet" href="/static/guest-pass.css?v=20261116">
+<style>body{background:#08090c}.gp-head{background:#0d1013;border-bottom:3px solid #c6ff3d}.gp-title,.gp-foot,.gp-hint{color:#e9eef3}.gp-when{color:#a4aeb9}.gp-btn{background:#c6ff3d;color:#07080a}</style>
+</head><body>
+<main class="gp">
+  <header class="gp-head"><img src="/ai-agent-summit/images/brand/logo-horizontal-dark.png" alt="AI Agent Summit" class="gp-logo" width="200" height="29"></header>
+  ${p ? `
+  <h1 class="gp-title">Your pass, ${esc(first || p.name)}</h1>
+  <p class="gp-when">Friday 16 April 2027 &middot; World Trade Center Mumbai, Cuffe Parade &middot; doors 08:30</p>
+  <div class="gp-card" id="gp-card" aria-live="polite">
+    <p class="gp-wait" id="gp-wait">Getting your pass ready&hellip;</p>
+    <img id="gp-img" class="gp-img" alt="Your ${esc(p.badge_type || 'summit')} for ${esc(p.name)}, with the QR code the entry desk scans" hidden>
+  </div>
+  <button type="button" id="gp-save" class="gp-btn" hidden>Save the picture</button>
+  <p class="gp-hint" id="gp-hint" hidden></p>
+  <ol class="gp-steps">
+    <li>Save the picture now, so it opens without the internet.</li>
+    <li>At the entry desk, show this pass and a government photo ID with this name.</li>
+    <li>The pass is for you only and works on 16 April 2027.</li>
+  </ol>
+  <p class="gp-foot">Questions? Write to info@bharataiinnovation.com or call +91 89765 80367.</p>
+  <script type="application/json" id="gp-data">${data}</script>
+  <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
+  <script src="/js/pass-render.js?v=20261127a"></script>
+  <script src="/static/guest-pass.js?v=20261116"></script>` : `
+  <h1 class="gp-title">This pass link does not open</h1>
+  <p class="gp-when">Check that the whole link was copied. If your pass is not confirmed yet, it opens once it is. Write to info@bharataiinnovation.com for help.</p>`}
+</main>
+</body></html>`
+}
+
+app.get('/summit-pass/:t', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  c.header('X-Robots-Tag', 'noindex, nofollow')
+  const a = await passHolder(c, await passLinkId(c, c.req.param('t')))
+  if (!a) return c.html(passPageHTML(null, ''), 404)
+  const pass = { id: Number(a.id), event_id: SUMMIT_EVENT_ID, name: a.name, company: a.company || '', job_title: a.job_title || '',
+    badge_type: a.badge_type || 'Visitor Pass', role: a.role || 'attendee', avatar_url: a.avatar_url || '' }
+  return c.html(passPageHTML(pass, await h.passToken(c, a.id)))
+})
+
+async function emailPass(c: any, a: any): Promise<boolean> {
+  const esc = h.payEsc
+  const link = await summitPassLink(c, Number(a.id))
+  const html = summitMail('Your entry pass',
+    `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(titledName(a.name) || 'there')}</strong>,</p>` +
+    P(`Here is your entry pass for ${SUMMIT_EVENT_NAME}. Open it, save the picture to your phone, and show it with a government photo ID at the entry desk.`) +
+    h.payRows([['Pass', esc(a.badge_type || 'Visitor Pass')], ['Date', 'Friday 16 April 2027, doors 08:30 IST'], ['Venue', 'World Trade Center, Cuffe Parade, Mumbai']]) +
+    `<div style="text-align:center;margin:0 0 20px;"><a href="${esc(link)}" style="display:inline-block;padding:13px 28px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:4px;font-weight:bold;font-size:15px;">Open your entry pass</a></div>` +
+    P('The pass is for you only. If the button does not open, copy this link: ' + esc(link)))
+  const r = await h.sendEmail(c, a.email, `Your entry pass: ${SUMMIT_EVENT_NAME}, 16 April 2027`, h.noAppOnPhone(html), { unsubscribe: false }).catch(() => null) as any
+  return !(r && r.ok === false)
+}
+
+// Admin: email the entry passes. { dry?: true, only?: [ids], again?: true }. A batch at a time;
+// the answer says how many are left, and the desk asks again until none are.
+app.post('/api/admin/agent-summit/passes/email', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const only = Array.isArray(b.only) ? b.only.map(Number).filter((n: number) => n > 0).slice(0, 500) : []
+  const where = `${PASS_ELIGIBLE_SQL}${b.again || only.length ? '' : ' AND NOT ' + PASS_SENT_SQL}${only.length ? ` AND a.id IN (${only.map(() => '?').join(', ')})` : ''}`
+  const rows = ((((await c.env.DB.prepare(`SELECT a.id, a.name, a.email, a.badge_type FROM attendees a WHERE ${where} ORDER BY a.id`).bind(...only).all()) as any).results) || []) as any[]
+  const held = (((await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM attendees a WHERE a.event_id = ? AND NOT (${PASS_ELIGIBLE_SQL})`).bind(SUMMIT_EVENT_ID).first()) as any)?.n) || 0
+  if (b.dry) return c.json({ ok: true, dry: true, to_send: rows.length, not_ready: Number(held) })
+  let sent = 0, failed = 0
+  for (const a of rows.slice(0, PASS_BATCH)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(a.email || ''))) { failed++; continue }
+    if (await emailPass(c, a)) { sent++; await h.audit(c, 'summit.pass_sent', 'attendee', a.id, { badge: a.badge_type, again: !!b.again }) } else failed++
+  }
+  return c.json({ ok: true, sent, failed, left: Math.max(0, rows.length - PASS_BATCH), not_ready: Number(held) })
+})
+
+// Admin: one person's pass link, to send on WhatsApp.
+app.get('/api/admin/agent-summit/passes/:id/link', async (c) => {
+  const a = await passHolder(c, Number(c.req.param('id')))
+  if (!a) return c.json({ error: 'This pass is not confirmed yet (unpaid, refunded, or a Buyer or Investor Pass waiting for the team).' }, 409)
+  return c.json({ ok: true, link: await summitPassLink(c, Number(a.id)), name: a.name })
 })
 
 export default app

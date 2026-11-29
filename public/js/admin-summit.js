@@ -100,6 +100,7 @@
       + '</select>'
       + '<span class="asd-count">' + num(rows.length) + ' of ' + num(passes.length) + '</span>'
       + '<button type="button" class="asd-btn" data-act="csv"><i class="fas fa-download" aria-hidden="true"></i> CSV</button>'
+      + '<button type="button" class="asd-btn asd-primary" data-act="passes"><i class="fas fa-ticket" aria-hidden="true"></i> Email entry passes</button>'
       + '</div>';
     if (!rows.length) return filter + '<p class="asd-empty">' + (passes.length ? 'Nobody matches.' : 'Nobody has registered for the AI Agent Summit yet. The form is at /ai-agent-summit/attend.') + '</p>';
     return filter + '<div class="asd-wrap"><table class="asd-table"><thead><tr><th>Person</th><th>Organisation</th><th>Pass</th><th>Status</th><th>Registered</th><th></th></tr></thead><tbody>'
@@ -108,7 +109,8 @@
         return '<tr><td><b>' + esc(a.name) + '</b><div class="asd-sub">' + esc(a.email) + ' &middot; ' + esc(a.mobile) + '</div></td>'
           + '<td>' + esc(a.company) + (a.job_title ? '<div class="asd-sub">' + esc(a.job_title) + '</div>' : '') + (a.city ? '<div class="asd-sub">' + esc(a.city) + '</div>' : '') + '</td>'
           + '<td>' + esc(a.badge_type) + '</td><td>' + st.html + '</td><td class="asd-nowrap">' + ist(a.registration_date) + '</td>'
-          + '<td>' + (st.key === 'check' ? '<button type="button" class="asd-btn asd-primary" data-act="confirm" data-id="' + Number(a.id) + '">Confirm</button>' : '') + '</td></tr>';
+          + '<td>' + (st.key === 'check' ? '<button type="button" class="asd-btn asd-primary" data-act="confirm" data-id="' + Number(a.id) + '">Confirm</button>'
+            : st.key !== 'unpaid' ? '<button type="button" class="asd-btn" data-act="passlink" data-id="' + Number(a.id) + '">Pass link</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -466,6 +468,31 @@
     }
     if (act === 'csv') { csv(); return; }
     if (act === 'desk') { if (opts.openInquiries) opts.openInquiries(b.dataset.type); return; }
+    // Entry passes (29 Nov 2026): a dry run says how many, then batches until none are left.
+    if (act === 'passes') {
+      b.disabled = true;
+      try {
+        var d0 = await opts.api.post('/api/admin/agent-summit/passes/email', { dry: true });
+        if (!d0 || !d0.ok) { toast((d0 && d0.error) || 'Could not count the passes.', 'error'); b.disabled = false; return; }
+        if (!d0.to_send) { toast('Every confirmed pass has had its email.' + (d0.not_ready ? ' ' + num(d0.not_ready) + ' are not confirmed yet (unpaid or waiting for the team).' : '')); b.disabled = false; return; }
+        if (!w.confirm('Email the entry pass to ' + num(d0.to_send) + ' people now?' + (d0.not_ready ? ' (' + num(d0.not_ready) + ' others are not confirmed yet and get nothing.)' : '') + ' Each person gets it once.')) { b.disabled = false; return; }
+        var sent = 0, failed = 0, r1;
+        do { r1 = await opts.api.post('/api/admin/agent-summit/passes/email', {}); if (!r1 || !r1.ok) break; sent += r1.sent; failed += r1.failed; } while (r1.left > 0 && r1.sent > 0);
+        toast('Entry passes emailed: ' + num(sent) + (failed ? ', ' + num(failed) + ' could not be sent' : '') + '.', failed ? 'error' : 'success');
+      } catch (e) { toast('Could not email the passes: ' + (e && e.message), 'error'); }
+      b.disabled = false;
+      return;
+    }
+    if (act === 'passlink') {
+      try {
+        var pl = await opts.api.get('/api/admin/agent-summit/passes/' + Number(b.dataset.id) + '/link');
+        if (!pl || !pl.link) { toast((pl && pl.error) || 'No pass yet.', 'error'); return; }
+        var ok = false;
+        try { await navigator.clipboard.writeText(pl.link); ok = true; } catch (e) { /* shown below */ }
+        if (ok) toast('Pass link for ' + pl.name + ' copied. Paste it on WhatsApp.'); else w.prompt('Pass link for ' + pl.name, pl.link);
+      } catch (e) { toast('Could not get the link: ' + (e && e.message), 'error'); }
+      return;
+    }
     if (act === 'accept') {
       var aid = Number(b.dataset.id);
       var row = ((data && data.applications) || []).filter(function (x) { return Number(x.id) === aid; })[0] || {};
