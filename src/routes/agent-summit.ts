@@ -24,6 +24,8 @@ import { titledName } from '../lib/greet'
 //   GET  /api/agent-summit/problems     the problems the team has published on the board
 //   POST /api/agent-summit/vote-link    email my voting link; GET|POST /api/agent-summit/vote?t= the room's scores
 //   GET  /api/agent-summit/leaderboard  the hall screens (/ai-agent-summit/screen); GET /api/agent-summit/report
+//   GET  /api/agent-summit/companies    the agent directory: paid showcase companies the team has listed
+//   POST /api/agent-summit/updates      the updates list (summit_updates, migration 0068)
 //   GET  /api/admin/agent-summit/passes Admin -> Overview card "AI Agent Summit passes"
 //
 // Rules this keeps (handbook §2, §14 6 Nov): every query on attendees / payment_orders
@@ -553,6 +555,9 @@ app.post('/api/agent-summit/apply', async (c) => {
     founded_year: text(b.founded_year, 4), team_size: text(b.team_size, 20), city: text(b.city, 80), contact_role: text(b.contact_role, 100),
     heard_from: text(b.heard_from, 120), page: 'ai-agent-summit/showcase',
     languages: (Array.isArray(b.languages) ? b.languages : b.languages ? [b.languages] : []).map(String).filter((k: string) => AGENT_LANGUAGES[k]).slice(0, 12),
+    // The agent directory (27 Nov 2026): every package includes a listing once it is paid, so a
+    // company is listed unless it ticks "Keep us out of the public directory".
+    summary, directory_ok: !agreed(b.directory_off),
   }
   const message = [
     summary,
@@ -567,6 +572,7 @@ app.post('/api/agent-summit/apply', async (c) => {
     meta.languages.length ? 'Languages: ' + meta.languages.map((k: string) => AGENT_LANGUAGES[k]).join(', ') : '',
     [meta.founded_year && 'Founded ' + meta.founded_year, meta.team_size && 'team ' + meta.team_size, meta.city].filter(Boolean).join(', '),
     meta.contact_role ? 'Contact role: ' + meta.contact_role : '',
+    meta.directory_ok ? '' : 'Agent directory: keep us out of it',
   ].filter((l, i) => l !== '' || i === 1).join('\n').slice(0, 4000)
   const id = await saveInquiry(c, {
     type: 'agent_showcase', name: contact, email, phone, organization: company,
@@ -1551,6 +1557,154 @@ app.post('/api/admin/agent-summit/report', async (c) => {
   ).bind(REPORT_KEY, on ? '1' : '0').run()
   await h.audit(c, on ? 'summit.report_publish' : 'summit.report_hide', 'app_settings', null, {})
   return c.json({ ok: true, published: on })
+})
+
+// ==================== The agent directory and the updates list (27 Nov 2026) ====================
+// From the benchmark against MWC, CES, GITEX, Web Summit and the AI agent conferences (the
+// organiser: "go ahead implement your suggestions"). None of the four agent conferences lists the
+// agents that will demo, and every package on the home page already promises "Listing in the
+// summit's agent directory".
+// - Directory: a showcase company is listed only when its package is paid, it did not tick "Keep us
+//   out of the public directory" on the form (metadata.directory_ok === false), and the team pressed
+//   List on Admin -> AI Agent Summit -> Directory. Shown: company, agent, category, the words the team
+//   approved, website, city and languages. Never a person, an email, a phone, the package or a price.
+//   The company is emailed the first time it goes up. No table: listed_at and directory_text sit on
+//   the application's metadata, like the problem board.
+// - Updates list: one row per email in summit_updates (migration 0068). Nothing is sent from it yet;
+//   the admin tab shows the counts and downloads the list.
+const MIGRATION_0068 = 'npx wrangler d1 execute bharatai-production --remote --file=migrations/0068_summit_updates.sql'
+export const UPDATE_ROLES: Record<string, string> = {
+  company: 'A company with an AI agent', buyer: 'Buying AI for my organisation', investor: 'Investing in AI',
+  attendee: 'Coming to watch and learn', press: 'Press and media',
+}
+const domainOf = (u: unknown) => {
+  const s = String(u || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[\/?#:\s]/)[0]
+  return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(s) ? s : ''
+}
+const firstLine = (r: any) => String(r.message || '').split('\n')[0]
+const listedWords = (r: any, m: any) => text(m.directory_text || m.summary || firstLine(r), 700)
+
+function directoryCard(r: any) {
+  const m = parseMeta(r.metadata)
+  const site = text(m.website, 300)
+  const d = domainOf(site)
+  return {
+    id: r.id, company: String(r.organization || ''), agent: String(m.agent_name || ''), category: String(m.category || ''), category_label: String(m.category_label || ''),
+    summary: listedWords(r, m), domain: d, website: d ? (/^https?:\/\//i.test(site) ? site : 'https://' + site) : '',
+    city: text(m.city, 80), languages: (Array.isArray(m.languages) ? m.languages : []).map((k: string) => AGENT_LANGUAGES[k]).filter(Boolean),
+    listed_at: m.listed_at || null,
+  }
+}
+
+app.get('/api/agent-summit/companies', async (c) => {
+  const rows = ((await c.env.DB.prepare(
+    `SELECT id, organization, message, metadata FROM inquiries WHERE inquiry_type = 'agent_showcase' AND json_extract(metadata, '$.listed_at') IS NOT NULL
+      ORDER BY json_extract(metadata, '$.listed_at') DESC LIMIT 200`
+  ).all().catch(() => ({ results: [] }))) as any).results || []
+  c.header('Cache-Control', 'public, max-age=120')
+  return c.json({ ok: true, companies: rows.map(directoryCard), categories: AGENT_CATEGORIES })
+})
+
+app.post('/api/agent-summit/updates', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const email = text(b.email, 160).toLowerCase()
+  const role = String(b.role || '')
+  const wantWa = agreed(b.whatsapp_ok)
+  const wa = wantWa ? text(b.whatsapp, 20) : ''
+  const errors: { field: string; message: string }[] = []
+  if (!EMAIL_RE.test(email)) errors.push({ field: 'email', message: 'Enter a valid email address.' })
+  if (!UPDATE_ROLES[role]) errors.push({ field: 'role', message: 'Tell us who you are, so we send you the right news.' })
+  if (wantWa && wa.replace(/\D/g, '').length < 10) errors.push({ field: 'whatsapp', message: 'Enter your WhatsApp number, with at least 10 digits.' })
+  if (!agreed(b.consent)) errors.push({ field: 'consent', message: 'Please agree to the privacy policy to continue.' })
+  if (errors.length) return c.json({ ok: false, error: errors.length === 1 ? errors[0].message : 'Please check the highlighted fields.', errors }, 400)
+  if (text(b.website_confirm, 200)) return c.json({ ok: true, message: 'Thank you.' })
+  const typo = h.emailTypo(email)
+  if (typo) return c.json({ ok: false, error: typo.reason, code: 'email_typo', suggestion: typo.fixed || '', errors: [{ field: 'email', message: typo.reason }] }, 400)
+  if (await ipOver(c, 'summit.updates', 30)) return c.json({ ok: false, error: 'Too many sign-ups from this connection. Please try again in an hour.' }, 429)
+  const page = text(b.page, 60).replace(/[^a-z0-9/-]/gi, '')
+  let id = 0, already = false
+  try {
+    const prev = await c.env.DB.prepare('SELECT id FROM summit_updates WHERE email = ?').bind(email).first() as any
+    already = !!prev
+    await c.env.DB.prepare(
+      `INSERT INTO summit_updates (email, name, role, company, whatsapp, page) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(email) DO UPDATE SET role = excluded.role, page = excluded.page, updated_at = CURRENT_TIMESTAMP, unsubscribed_at = NULL,
+         name = CASE WHEN excluded.name != '' THEN excluded.name ELSE summit_updates.name END,
+         company = CASE WHEN excluded.company != '' THEN excluded.company ELSE summit_updates.company END,
+         whatsapp = CASE WHEN excluded.whatsapp != '' THEN excluded.whatsapp ELSE summit_updates.whatsapp END`
+    ).bind(email, text(b.name, 100), role, text(b.company, 120), wa, page).run()
+    const row = await c.env.DB.prepare('SELECT id FROM summit_updates WHERE email = ?').bind(email).first() as any
+    id = Number(row?.id || 0)
+  } catch (e) {
+    if (noTable(e)) return c.json({ ok: false, error: 'The updates list opens in a day or two. Until then, write to info@bharataiinnovation.com and we will add you by hand.', code: 'not_ready' }, 503)
+    throw e
+  }
+  await h.audit(c, 'summit.updates', 'summit_updates', id, { role, whatsapp: !!wa, again: already }, { actor: 'public registration', kind: 'public' })
+  return c.json({ ok: true, already, message: (already ? 'You were already on the list, and we have updated your details. ' : 'You are on the list. ')
+    + 'We will email ' + email + ' when the first accepted companies are announced, and when the running order is ready' + (wa ? ', with a short WhatsApp message to the same effect.' : '.') }, already ? 200 : 201)
+})
+
+// Admin: the companies that may go in the directory (accepted ones), and whether each is listed.
+app.get('/api/admin/agent-summit/directory', async (c) => {
+  const rows = ((await c.env.DB.prepare(
+    `SELECT id, created_at, name, email, organization, message, metadata FROM inquiries WHERE inquiry_type = 'agent_showcase' AND json_extract(metadata, '$.accepted_at') IS NOT NULL
+      ORDER BY id DESC LIMIT 500`
+  ).all()) as any).results || []
+  return c.json({ ok: true, companies: rows.map((r: any) => {
+    const m = parseMeta(r.metadata)
+    return { ...directoryCard(r), as_sent: text(m.summary || firstLine(r), 700), directory_text: m.directory_text || '', directory_ok: m.directory_ok !== false,
+      agreed_at: m.directory_agreed_at || null, paid_at: m.paid_at || null, accepted_at: m.accepted_at || null, contact: r.name, email: r.email }
+  }) })
+})
+
+// List a company (or take it off), and set the words shown. Body: { list: boolean, text?: string, agreed?: boolean }.
+app.post('/api/admin/agent-summit/directory/:id', async (c) => {
+  const id = Number(c.req.param('id'))
+  const b = await c.req.json().catch(() => ({})) as any
+  const row = await c.env.DB.prepare("SELECT id, name, email, organization, message, metadata FROM inquiries WHERE id = ? AND inquiry_type = 'agent_showcase'").bind(id).first() as any
+  if (!row) return c.json({ ok: false, error: 'No such showcase application.' }, 404)
+  const m = parseMeta(row.metadata)
+  const list = !!b.list
+  if (b.text !== undefined) m.directory_text = text(b.text, 700)
+  if (list) {
+    if (!m.paid_at) return c.json({ ok: false, error: 'A company goes in the directory once its package is paid.' }, 409)
+    if (m.directory_ok === false && !m.directory_agreed_at) {
+      if (!b.agreed) return c.json({ ok: false, code: 'asked_off', error: 'This company asked to be kept out of the directory. List it only if it has since agreed in writing.' }, 409)
+      m.directory_agreed_at = new Date().toISOString()
+    }
+  }
+  const first = list && !m.listed_at && !m.listed_once
+  if (list) { m.listed_at = m.listed_at || new Date().toISOString(); m.listed_once = true } else if (b.list !== undefined) delete m.listed_at
+  await c.env.DB.prepare('UPDATE inquiries SET metadata = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').bind(JSON.stringify(m), id).run()
+  await h.audit(c, b.list === undefined ? 'summit.directory_words' : list ? 'summit.directory_list' : 'summit.directory_hide', 'inquiry', id, { agreed: !!b.agreed || undefined })
+  if (first) {
+    const esc = h.payEsc
+    const agent = String(m.agent_name || row.organization || 'your agent')
+    const html = summitMail('You are in the agent directory',
+      `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(firstName(row.name))}</strong>,</p>` +
+      P(`<strong>${esc(agent)}</strong> is now listed in the ${SUMMIT_EVENT_NAME} agent directory, where buyers, investors and visitors see the companies on the showcase floor.`) +
+      P(`<em>${esc(listedWords(row, m))}</em>`) +
+      P('To change the words, your website or anything else, reply to this email.') +
+      `<div style="text-align:center;margin:0 0 6px;"><a href="https://aiagentssummit.org/ai-agent-summit/companies" style="display:inline-block;padding:12px 26px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:4px;font-weight:bold;font-size:14px;">See the directory</a></div>`)
+    const sent = h.sendEmail(c, row.email, `Listed: ${agent} in the ${SUMMIT_EVENT_NAME} agent directory`, h.noAppOnPhone(html), { unsubscribe: false }).catch((e: any) => console.error('directory email failed', e?.message))
+    try { c.executionCtx.waitUntil(sent) } catch { await sent }
+  }
+  return c.json({ ok: true, listed: !!m.listed_at, emailed: first })
+})
+
+app.get('/api/admin/agent-summit/updates', async (c) => {
+  try {
+    const rows = ((await c.env.DB.prepare(
+      'SELECT id, email, name, role, company, whatsapp, page, created_at, updated_at FROM summit_updates WHERE unsubscribed_at IS NULL ORDER BY id DESC LIMIT 5000'
+    ).all()) as any).results || []
+    const by: Record<string, number> = {}
+    for (const r of rows) by[r.role] = (by[r.role] || 0) + 1
+    return c.json({ ok: true, ready: true, total: rows.length, whatsapp: rows.filter((r: any) => r.whatsapp).length,
+      roles: Object.entries(UPDATE_ROLES).map(([k, label]) => ({ role: k, label, n: by[k] || 0 })), rows })
+  } catch (e) {
+    if (noTable(e)) return c.json({ ok: true, ready: false, migration: MIGRATION_0068, total: 0, whatsapp: 0, roles: [], rows: [] })
+    throw e
+  }
 })
 
 export default app

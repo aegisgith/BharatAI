@@ -1178,3 +1178,126 @@ form.vote-card { padding: 24px 22px 20px; }
   .rp-b { background: #eee; }
   .rp-b i { background: #4a7a00; }
 }
+
+/* =========================================================
+   27 Nov 2026: from the benchmark against MWC, CES, GITEX, Web Summit and the agent
+   conferences. A way in for each audience, a fuller proof band, the updates list,
+   the agent directory, the early-price bar, the manager letter and the footer status.
+   ========================================================= */
+
+/* ---------- A way in for each audience (home, under the figures) ---------- */
+.doors-sec { padding: 72px 0 8px; }
+.doors-sec .head { margin-bottom: 28px; }
+.doors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.door { display: flex; flex-direction: column; gap: 8px; padding: 22px 20px 20px; border: 1px solid var(--line-2); border-radius: var(--r-card); background: var(--panel); transition: border-color .2s, transform .25s var(--ease), background .2s; }
+.door small { font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.door b { font-size: 1.12rem; line-height: 1.25; letter-spacing: -0.015em; }
+.door span { color: var(--ink-2); font-size: 0.93rem; line-height: 1.5; }
+.door .go { margin-top: auto; padding-top: 10px; color: var(--acc); font-weight: 600; font-size: 0.92rem; }
+.door:hover { border-color: var(--acc-line); background: var(--panel-2); transform: translateY(-2px); }
+.door:hover .go { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 1080px) { .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } .door:last-child { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .doors { grid-template-columns: 1fr; } .doors-sec { padding-top: 56px; } }
+
+/* ---------- Proof: who spoke and who exhibited in 2026 ---------- */
+.logo-label { margin-top: 38px; font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.logo-label + .logos { margin-top: 14px; }
+.logos.sm .logo-tile { height: 70px; }
+.logos.sm .logo-tile img { max-height: var(--lh, 34px); }
+.logo-tile.named { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; }
+.logo-tile.named img { max-height: 28px; }
+.logo-tile.named span { font-size: 0.74rem; font-weight: 600; color: #3a3f47; line-height: 1.1; text-align: center; }
+
+/* ---------- The updates list ---------- */
+.updates { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 48px; align-items: start; padding: 44px; border: 1px solid var(--line-2); border-radius: 24px; background: radial-gradient(120% 140% at 0% 0%, rgba(198, 255, 61, 0.07), transparent 55%), var(--panel); }
+.updates h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); max-width: 16ch; }
+.updates .lede { font-size: 1.05rem; }
+.updates ul.gets { margin-top: 22px; display: grid; gap: 10px; }
+.updates ul.gets li { position: relative; padding-left: 26px; color: var(--ink-2); font-size: 0.97rem; }
+.updates ul.gets li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 12px; height: 2px; background: var(--acc); }
+.updates form.card { padding: 30px; box-shadow: none; background: var(--bg-2); }
+.updates .success { padding: 32px 30px; }
+.updates .consent { margin-top: 4px; }
+@media (max-width: 900px) { .updates { grid-template-columns: 1fr; gap: 28px; padding: 28px 22px; } }
+
+/* ---------- The agent directory ---------- */
+.dfilters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+.dfilters button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: border-color .2s, background .2s, color .2s; }
+.dfilters button:hover { border-color: rgba(255, 255, 255, 0.36); color: var(--ink); }
+.dfilters button[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+.dfilters button span { font-family: var(--mono); font-size: 0.72rem; opacity: 0.75; margin-left: 4px; }
+.dgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.acard { display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: var(--r-card); border: 1px solid var(--line-2); background: var(--panel); }
+.acard-top { display: flex; align-items: center; gap: 12px; }
+.acard-logo { width: 44px; height: 44px; border-radius: 12px; background: #fff; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
+.acard-logo img { width: 30px; height: 30px; object-fit: contain; }
+.acard-logo b { font-size: 1rem; color: #111; }
+.acard h3 { font-size: 1.12rem; line-height: 1.25; }
+.acard-co { font-size: 0.88rem; color: var(--ink-3); }
+.acard-cat { align-self: flex-start; font-family: var(--mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--acc); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--acc-line); }
+.acard-new { margin-left: auto; align-self: flex-start; font-family: var(--mono); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--acc-ink); background: var(--acc); padding: 3px 8px; border-radius: 999px; }
+.acard p { color: var(--ink-2); font-size: 0.95rem; line-height: 1.55; }
+.acard-meta { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; color: var(--ink-3); }
+.acard-meta a { color: var(--acc); font-weight: 600; }
+.dir-empty { padding: 40px; border: 1px dashed var(--line-2); border-radius: 20px; background: var(--bg-2); }
+.dir-empty h3 { font-size: 1.4rem; }
+.dir-empty p { color: var(--ink-2); margin-top: 10px; max-width: 62ch; }
+.dir-count { margin: -10px 0 22px; color: var(--ink-3); font-size: 0.92rem; }
+.ways.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .ways.three { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .dgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .dgrid { grid-template-columns: 1fr; } .dir-empty { padding: 26px 20px; } }
+
+/* ---------- The early-price bar (fixed at the foot of the window, until 31 January 2027) ---------- */
+.dbar { position: fixed; left: 50%; bottom: 18px; z-index: 90; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 20px; border-radius: 999px; background: rgba(18, 21, 27, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--acc-line); box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.9); transform: translate(-50%, 160%); visibility: hidden; transition: transform .5s var(--ease), visibility 0s linear .5s; }
+.dbar.on { transform: translate(-50%, 0); visibility: visible; transition: transform .5s var(--ease), visibility 0s; }
+.dbar p { font-size: 0.93rem; color: var(--ink-2); white-space: nowrap; }
+.dbar p b { color: var(--ink); font-weight: 700; }
+.dbar p em { font-style: normal; font-family: var(--mono); font-size: 0.78rem; color: var(--acc); margin-left: 6px; }
+.dbar .btn { min-height: 40px; padding: 0 18px; font-size: 0.92rem; }
+.dbar-x { width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.dbar-x:hover { color: var(--ink); background: rgba(255, 255, 255, 0.08); }
+@media (max-width: 720px) {
+  .dbar { left: 12px; right: 12px; bottom: 12px; gap: 10px; border-radius: 18px; padding: 10px 8px 10px 16px; transform: translateY(160%); }
+  .dbar.on { transform: none; }
+  .dbar p { white-space: normal; font-size: 0.86rem; line-height: 1.4; }
+  .dbar p em { display: block; margin: 2px 0 0; }
+  .dbar .btn { padding: 0 14px; font-size: 0.86rem; }
+}
+@media (prefers-reduced-motion: reduce) { .dbar { transition: none; } }
+@media print { .dbar { display: none !important; } }
+
+/* ---------- Buyers and investors page ---------- */
+.gets-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.gets-grid > div { padding: 24px; border-radius: var(--r-card); border: 1px solid var(--line-2); background: var(--panel); }
+.gets-grid h3 { font-size: 1.12rem; }
+.gets-grid p { color: var(--ink-2); font-size: 0.95rem; margin-top: 8px; }
+.honest { margin-top: 28px; padding: 20px 22px; border-left: 3px solid var(--acc); background: var(--bg-2); border-radius: 0 12px 12px 0; color: var(--ink-2); font-size: 0.97rem; max-width: 80ch; }
+.honest b { color: var(--ink); }
+@media (max-width: 900px) { .gets-grid { grid-template-columns: 1fr; } }
+
+/* ---------- The letter for your manager ---------- */
+.letter-wrap { max-width: 820px; }
+.letter-box { display: block; width: 100%; resize: vertical; font-family: inherit; white-space: pre-wrap; font-size: 1rem; line-height: 1.7; color: var(--ink-2); background: var(--panel); border: 1px solid var(--line-2); border-radius: 18px; padding: 30px 32px; }
+.letter-box:focus { outline: 2px solid var(--acc); outline-offset: 2px; }
+.letter-acts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 18px; }
+.letter-acts .copied { color: var(--acc); font-weight: 600; font-size: 0.92rem; }
+@media (max-width: 560px) { .letter-box { padding: 22px 18px; font-size: 0.95rem; } }
+
+/* ---------- Footer: where things stand ---------- */
+.foot-status { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 0.86rem; color: var(--ink-3); }
+.foot-status li { position: relative; padding-left: 16px; }
+.foot-status li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 3px rgba(198, 255, 61, 0.15); }
+.foot-status li.wait::before { background: var(--ink-3); box-shadow: none; }
+.foot-status b { color: var(--ink-2); font-weight: 600; }
+
+/* ---------- Sign in to the summit app (27 Nov 2026): https://aiagentssummit.org/app ---------- */
+.nav-links a.nav-signin { margin-left: 8px; border: 1px solid var(--line-2); color: var(--ink); }
+.nav-links a.nav-signin:hover { border-color: rgba(255, 255, 255, 0.4); }
+/* Over the lime hero C, before the page scrolls, the links turn black; the Sign in outline follows. */
+html[data-hero="c"] .nav.is-clear:not(.open) .nav-links a.nav-signin { border-color: rgba(10, 11, 13, 0.35); }
+html[data-hero="c"] .nav.is-clear:not(.open) .nav-links a.nav-signin:hover { border-color: var(--acc-ink); }
+.nav-links a { white-space: nowrap; }
+@media (min-width: 1241px) { .nav-links { gap: 2px; } .nav-links a:not(.btn) { padding: 8px 11px; } }
+@media (max-width: 1240px) { .nav-links a.nav-signin { margin-left: 4px; } }
+@media (max-width: 1040px) { .nav-links a.nav-signin { margin: 8px 0 0; text-align: center; } }

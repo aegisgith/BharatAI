@@ -138,7 +138,10 @@ check('a visit is marked counted only on 204, and later steps count only for cou
 check('a finished form counts: a showcase application or a pass, not a repeat', /heroDone\(out\);/.test(js) && /out\.already/.test(js) && /AAS27-A\\d\+\$/.test(js));
 for (const f of ['index.html', 'showcase.html', 'attend.html']) {
   const s = readFileSync(new URL('../../public/ai-agent-summit/' + f, import.meta.url), 'utf8');
-  check(f + ' loads the new CSS and JS (v=20261127c), so returning browsers do not keep the old', /site\.css\?v=20261127c/.test(s) && /site\.js\?v=20261127c/.test(s));
+  // 20261127c or any later version (later work bumps it again; these YYYYMMDD+letter versions sort as text).
+  const ver = (re) => (s.match(re) || [])[1] || '';
+  const css = ver(/site\.css\?v=(\d{8}[a-z]?)/), jsv = ver(/site\.js\?v=(\d{8}[a-z]?)/);
+  check(f + ' loads the new CSS and JS (v=20261127c or later), so returning browsers do not keep the old', css >= '20261127c' && jsv >= '20261127c', css + ' / ' + jsv);
 }
 
 console.log(fails ? `\n${fails} hero test check(s) failed` : '\nall hero test checks passed');

@@ -424,10 +424,89 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('Admin -> On the day: voters, slots, breaks, problems and the report switch in one answer', q.json?.ready === true && q.json.voters.eligible >= 5 && q.json.slots.length === 1 && q.json.breaks.length === 3 && q.json.problems.length === 1 && q.json.report.published === true, q.text.slice(0, 300));
 }
 
+// ---- The agent directory and the updates list (27 Nov 2026) ----
+{
+  const AUTHJ = { Authorization: 'Bearer smoke-admin', 'Content-Type': 'application/json' };
+  const getJ = (path, headers) => hit(path, headers ? { headers } : {});
+  // The directory: the paid application from the package test above (AgentCo, InvoiceBot).
+  const paid = rows("SELECT * FROM inquiries WHERE inquiry_type = 'agent_showcase' AND json_extract(metadata, '$.paid_at') IS NOT NULL ORDER BY id LIMIT 1")[0];
+  let q = await getJ('/api/agent-summit/companies');
+  check('the public directory is empty until the team lists a company', q.status === 200 && q.json?.companies?.length === 0 && !!q.json.categories, q.text.slice(0, 200));
+  q = await post('/api/admin/agent-summit/directory/' + paid.id, { list: true });
+  check('listing a company needs Admin', q.status === 401 || q.status === 403, String(q.status));
+  // An application that is accepted but not paid cannot go in.
+  r = await post('/api/agent-summit/apply', { package: 'growth', company: 'VoiceCo', agent_name: 'Saathi', category: 'voice-indic', agent_summary: 'Answers customer calls in Hindi and Marathi and books appointments.', stage: 'pilots', contact_name: 'Ravi Kumar', email: 'ravi@voiceco.example.com', phone: '+91 98200 00002', website: 'voiceco.example.com', directory_off: 'yes', consent: 'yes' }, '10.4.4.4');
+  const vid = rows("SELECT id, metadata FROM inquiries WHERE inquiry_type = 'agent_showcase' AND organization = 'VoiceCo'")[0];
+  const vm = JSON.parse(vid?.metadata || '{}');
+  check('the showcase form keeps the description and the "keep us out of the directory" tick', r.status === 201 && vm.directory_ok === false && /Hindi and Marathi/.test(vm.summary || ''), r.text + ' ' + vid?.metadata);
+  await hit('/api/admin/agent-summit/applications/' + vid.id + '/accept', { method: 'POST', headers: AUTHJ, body: JSON.stringify({ package: 'growth', send: false }) });
+  q = await hit('/api/admin/agent-summit/directory/' + vid.id, { method: 'POST', headers: AUTHJ, body: JSON.stringify({ list: true }) });
+  check('an accepted company that has not paid stays out of the directory', q.status === 409 && /paid/.test(q.json?.error || ''), q.text);
+  q = await getJ('/api/admin/agent-summit/directory', AUTHJ);
+  const dv = (q.json?.companies || []).find((x) => x.id === vid.id) || {};
+  const dp = (q.json?.companies || []).find((x) => x.id === paid.id) || {};
+  check('Admin -> Directory lists accepted companies, paid or not, and who asked to stay out', q.status === 200 && dv.directory_ok === false && !dv.paid_at && !!dp.paid_at && dp.directory_ok === true, q.text.slice(0, 300));
+  mail = [];
+  q = await hit('/api/admin/agent-summit/directory/' + paid.id, { method: 'POST', headers: AUTHJ, body: JSON.stringify({ list: true, text: 'Reads vendor invoices and matches them to purchase orders.' }) });
+  await settled();
+  q = await getJ('/api/agent-summit/companies');
+  const card = (q.json?.companies || [])[0] || {};
+  check('listed: the public card has the company, the agent, the category and the tidied words',
+    q.json?.companies?.length === 1 && card.company === 'AgentCo' && card.agent === 'InvoiceBot' && card.summary === 'Reads vendor invoices and matches them to purchase orders.' && !!card.category_label && !!card.listed_at, q.text.slice(0, 300));
+  check('the public card never carries a person, an email, a phone, the package or a price', !/neha|@|\+91|Startup Showcase|38,000|38000|accepted_inr|paid/i.test(JSON.stringify(q.json.companies)), JSON.stringify(q.json.companies));
+  const listMail = to('neha@agentco.example.com').find((m) => /^Listed: InvoiceBot in the AI Agent Summit 2027 agent directory$/.test(m.Content.Subject));
+  check('the company is emailed the first time it goes in, with no Bharat AI app block', !!listMail && bodyOf(listMail).includes('/ai-agent-summit/companies') && !/Save the Bharat AI app/i.test(bodyOf(listMail)), mail.map((m) => m.Content.Subject).join(' | '));
+  mail = [];
+  await hit('/api/admin/agent-summit/directory/' + paid.id, { method: 'POST', headers: AUTHJ, body: JSON.stringify({ list: false }) });
+  q = await getJ('/api/agent-summit/companies');
+  check('taken out: off the public page', q.json?.companies?.length === 0, q.text.slice(0, 200));
+  await hit('/api/admin/agent-summit/directory/' + paid.id, { method: 'POST', headers: AUTHJ, body: JSON.stringify({ list: true }) });
+  await settled();
+  q = await getJ('/api/agent-summit/companies');
+  check('put back: listed again with the saved words, and no second email', q.json?.companies?.[0]?.summary === 'Reads vendor invoices and matches them to purchase orders.' && mail.length === 0, mail.map((m) => m.Content.Subject).join(' | '));
+  // A paid company that asked to stay out needs the team to say it has since agreed.
+  db.run("UPDATE inquiries SET metadata = json_set(metadata, '$.paid_at', '2026-12-01 10:00:00') WHERE id = ?", [vid.id]);
+  q = await hit('/api/admin/agent-summit/directory/' + vid.id, { method: 'POST', headers: AUTHJ, body: JSON.stringify({ list: true }) });
+  check('a paid company that asked to stay out is not listed without its agreement', q.status === 409 && q.json?.code === 'asked_off', q.text);
+  q = await hit('/api/admin/agent-summit/directory/' + vid.id, { method: 'POST', headers: AUTHJ, body: JSON.stringify({ list: true, agreed: true }) });
+  const vm2 = JSON.parse(rows('SELECT metadata FROM inquiries WHERE id = ?', [vid.id])[0].metadata || '{}');
+  check('once the team records that it agreed, it is listed and the agreement is kept', q.status === 200 && q.json?.listed === true && !!vm2.directory_agreed_at, q.text);
+
+  // The updates list: before 0068 the form says so; after it, one row per email.
+  const U = { email: 'Asha@Bank.example.com', role: 'buyer', consent: 'yes', page: 'home' };
+  q = await post('/api/agent-summit/updates', U, '10.5.5.5');
+  check('before migration 0068 the updates form answers 503 with words, not an error page', q.status === 503 && q.json?.code === 'not_ready' && /info@bharataiinnovation\.com/.test(q.json?.error || ''), q.text);
+  q = await getJ('/api/admin/agent-summit/updates', AUTHJ);
+  check('before 0068 Admin -> Updates list names the migration to run', q.status === 200 && q.json?.ready === false && /0068_summit_updates/.test(q.json?.migration || ''), q.text.slice(0, 200));
+  db.exec(readFileSync(new URL('../../migrations/0068_summit_updates.sql', import.meta.url), 'utf8'));
+  db.exec(readFileSync(new URL('../../migrations/0068_summit_updates.sql', import.meta.url), 'utf8'));
+  check('migration 0068 runs twice without error', true);
+  q = await post('/api/agent-summit/updates', { ...U, role: '' }, '10.5.5.5');
+  check('the updates form needs who you are', q.status === 400 && q.json?.errors?.some((e) => e.field === 'role'), q.text);
+  q = await post('/api/agent-summit/updates', { ...U, whatsapp_ok: 'yes', whatsapp: '123' }, '10.5.5.5');
+  check('WhatsApp ticked needs a real number', q.status === 400 && q.json?.errors?.some((e) => e.field === 'whatsapp'), q.text);
+  q = await post('/api/agent-summit/updates', { ...U, consent: '' }, '10.5.5.5');
+  check('the updates form needs consent', q.status === 400 && q.json?.errors?.some((e) => e.field === 'consent'), q.text);
+  q = await post('/api/agent-summit/updates', U, '10.5.5.5');
+  check('signed up: one row, the email lowercased, no promise of a date', q.status === 201 && q.json?.ok && rows("SELECT COUNT(*) AS n FROM summit_updates WHERE email = 'asha@bank.example.com'")[0].n === 1 && /when the running order is ready/.test(q.json.message || ''), q.text);
+  q = await post('/api/agent-summit/updates', { ...U, role: 'investor', whatsapp_ok: 'yes', whatsapp: '+91 98200 11111' }, '10.5.5.5');
+  const ur = rows("SELECT * FROM summit_updates WHERE email = 'asha@bank.example.com'");
+  check('the same email again updates the same row: who they are and the WhatsApp number', q.status === 200 && q.json?.already === true && ur.length === 1 && ur[0].role === 'investor' && ur[0].whatsapp === '+91 98200 11111', JSON.stringify(ur));
+  q = await post('/api/agent-summit/updates', { ...U, email: 'bot@example.com', website_confirm: 'x' }, '10.5.5.6');
+  check('the honeypot is thanked and nothing is saved', q.status === 200 && rows("SELECT COUNT(*) AS n FROM summit_updates WHERE email = 'bot@example.com'")[0].n === 0, q.text);
+  await post('/api/agent-summit/updates', { email: 'press@paper.example.com', role: 'press', consent: 'yes' }, '10.5.5.7');
+  q = await getJ('/api/admin/agent-summit/updates', AUTHJ);
+  const byRole = Object.fromEntries((q.json?.roles || []).map((x) => [x.role, x.n]));
+  check('Admin -> Updates list: the total, by who they are, and how many on WhatsApp', q.status === 200 && q.json?.ready === true && q.json.total === 2 && byRole.investor === 1 && byRole.press === 1 && q.json.whatsapp === 1, q.text.slice(0, 300));
+  q = await getJ('/api/admin/agent-summit/updates');
+  check('the updates list needs Admin', q.status === 401 || q.status === 403, String(q.status));
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);
-  const files = ['index.html', 'attend.html', 'showcase.html', 'partners.html', 'challenge.html', 'problems.html', 'terms.html', 'refund.html', 'privacy.html', 'thanks.html', 'llms.txt', 'ai-agent-summit-2027.ics', 'assets/site.js'];
+  const files = ['index.html', 'attend.html', 'showcase.html', 'partners.html', 'challenge.html', 'problems.html', 'terms.html', 'refund.html', 'privacy.html', 'thanks.html', 'llms.txt', 'ai-agent-summit-2027.ics', 'assets/site.js',
+    'companies.html', 'buyers.html', 'conduct.html', 'manager.html'];
   const bad = files.filter((f) => /17 April|April 17|Saturday|2027-04-17|20270417/.test(readFileSync(new URL(f, dir), 'utf8')));
   const home = readFileSync(new URL('index.html', dir), 'utf8');
   const ics = readFileSync(new URL('ai-agent-summit-2027.ics', dir), 'utf8');
@@ -459,6 +538,23 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('the challenge and problem pages post to their routes, and the home page links to both',
     /data-endpoint="\/api\/agent-summit\/challenge"/.test(chp) && /name="eligible"/.test(chp) && /data-endpoint="\/api\/agent-summit\/problem"/.test(pbp) && /name="show_name"/.test(pbp)
       && /href="\/ai-agent-summit\/challenge/.test(home) && /href="\/ai-agent-summit\/problems/.test(home), '');
+  // 27 Nov 2026: the directory, the buyers page, the code of conduct, the manager letter and the updates list.
+  const fresh = ['companies.html', 'buyers.html', 'conduct.html', 'manager.html'].map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]);
+  check('the four new pages have the shared footer, the code of conduct link and the current assets',
+    fresh.every(([, s]) => /class="foot-status"/.test(s) && /href="\/ai-agent-summit\/conduct"/.test(s) && /site\.css\?v=20261127d/.test(s) && /site\.js\?v=20261127d/.test(s)), fresh.filter(([, s]) => !/class="foot-status"/.test(s)).map(([f]) => f).join(', '));
+  check('no em dash on the new pages', fresh.every(([, s]) => !s.includes('—')), fresh.filter(([, s]) => s.includes('—')).map(([f]) => f).join(', '));
+  const buyers = fresh.find(([f]) => f === 'buyers.html')[1];
+  check('the buyers page invites and says plainly what is not promised', /We cannot promise that a particular company, buyer or investor will be there, or that a meeting will happen/.test(buyers) && /pass=buyer#register/.test(buyers) && /pass=investor#register/.test(buyers), '');
+  check('the home page has a way in for each audience, the updates form and the calendar link',
+    (home.match(/<a class="door"/g) || []).length === 5 && /data-endpoint="\/api\/agent-summit\/updates"/.test(home) && /href="\/ai-agent-summit\/ai-agent-summit-2027\.ics" download/.test(home) && /href="\/ai-agent-summit\/companies"/.test(home), '');
+  check('the showcase form asks whether to keep the company out of the directory', /name="directory_off"/.test(sc), '');
+  check('the Delegate early price sits beside its price on the Attend page', /₹2,499 until 31 Jan<br><span class="muted">then ₹3,999<\/span>/.test(at), '');
+  // The summit app is live at aiagentssummit.org/app (27 Nov 2026). The pages are also served under
+  // bharataiinnovation.com/ai-agent-summit/, where a bare /app is the Mumbai app: always the full address.
+  const navPages = ['index.html', 'attend.html', 'showcase.html', 'partners.html', 'challenge.html', 'problems.html', 'terms.html', 'refund.html', 'privacy.html', 'thanks.html', 'vote.html', 'report.html', 'companies.html', 'buyers.html', 'conduct.html', 'manager.html'];
+  const noSignIn = navPages.filter((f) => !/<a href="https:\/\/aiagentssummit\.org\/app" class="nav-signin"[^>]*>Sign in<\/a>/.test(readFileSync(new URL(f, dir), 'utf8')));
+  const bareApp = navPages.filter((f) => /href="\/app[/"?#]/.test(readFileSync(new URL(f, dir), 'utf8')));
+  check('every summit page has Sign in to https://aiagentssummit.org/app in its header, and no bare /app link', noSignIn.length === 0 && bareApp.length === 0, 'missing: ' + noSignIn.join(', ') + ' bare: ' + bareApp.join(', '));
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall AI Agent Summit checks passed');

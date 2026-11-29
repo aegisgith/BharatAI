@@ -592,4 +592,112 @@
       body.querySelector('[data-print]').addEventListener('click', function () { window.print(); });
     }).catch(function () { /* the launch note stays */ });
   }
+
+  /* ---------- 27 Nov 2026: the early-price bar, the agent directory, the manager letter ---------- */
+
+  // The Delegate Pass is Rs 2,499 until 31 January 2027, then Rs 3,999 (SUMMIT_EARLY_UNTIL on the
+  // server). A bar at the foot of the window says so once the first screen has scrolled away, and
+  // steps aside while the registration form is on screen. Closing it keeps it closed for the visit.
+  var EARLY_END = new Date('2027-01-31T23:59:59+05:30').getTime();
+  (function () {
+    var BAR_KEY = 'aas27-dbar';
+    if (Date.now() > EARLY_END || !document.querySelector('.nav') || document.body.hasAttribute('data-no-dbar')) return;
+    try { if (sessionStorage.getItem(BAR_KEY)) return; } catch (e) { /* no storage: show it */ }
+    var days = Math.max(1, Math.ceil((EARLY_END - Date.now()) / 86400000));
+    var bar = document.createElement('div');
+    bar.className = 'dbar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Early price');
+    bar.innerHTML = '<p><b>Delegate Pass ₹2,499</b> until 31 January, then ₹3,999<em>' + (days === 1 ? 'Last day' : days + ' days left') + '</em></p>'
+      + '<a class="btn btn-primary" href="/ai-agent-summit/attend?pass=delegate#register">Get a pass</a>'
+      + '<button type="button" class="dbar-x" aria-label="Close the early price bar">×</button>';
+    document.body.appendChild(bar);
+    var past = false, formOn = false;
+    var sync = function () { bar.classList.toggle('on', past && !formOn); };
+    // The home page has two heroes under test and hides one, so take the first that is drawn.
+    var top = [].filter.call(document.querySelectorAll('.hero-signal, .hero-arena, .hero, .page-head'), function (el) { return el.getClientRects().length > 0; })[0];
+    if (top && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) { past = !en[0].isIntersecting && en[0].boundingClientRect.top < 0; sync(); }).observe(top);
+    } else { setTimeout(function () { past = true; sync(); }, 1500); }
+    var form = document.querySelector('#register, #apply, .updates');
+    if (form && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) { formOn = en[0].isIntersecting; sync(); }, { threshold: 0.05 }).observe(form);
+    }
+    bar.querySelector('.dbar-x').addEventListener('click', function () {
+      try { sessionStorage.setItem(BAR_KEY, '1'); } catch (e) { /* closed for this page only */ }
+      bar.classList.remove('on');
+      setTimeout(function () { bar.remove(); }, 600);
+    });
+  })();
+
+  // The agent directory: companies whose package is paid and whom the team has listed. Until the
+  // first one is listed, the page's own empty state stays. ?category=finance-ops opens one filter.
+  var dirEl = document.querySelector('[data-directory]');
+  if (dirEl) {
+    getJSON('/api/agent-summit/companies').then(function (j) {
+      var list = (j && j.companies) || [];
+      if (!list.length) return;
+      var gridEl = dirEl.querySelector('[data-dir-grid]');
+      var filtersEl = dirEl.querySelector('[data-dir-filters]');
+      var countEl = dirEl.querySelector('[data-dir-count]');
+      var cats = {};
+      list.forEach(function (c) { var k = c.category || 'other'; cats[k] = cats[k] || { label: c.category_label || 'Something else', n: 0 }; cats[k].n++; });
+      var keys = Object.keys(cats).sort(function (a, b) { return cats[b].n - cats[a].n || cats[a].label.localeCompare(cats[b].label); });
+      var pick = params.get('category');
+      if (!cats[pick]) pick = '';
+      var weekAgo = Date.now() - 7 * 86400000;
+      var card = function (c) {
+        var initial = escH((c.company || c.agent || '?').trim().charAt(0).toUpperCase());
+        var logo = c.domain ? '<img src="/api/company-logo?d=' + encodeURIComponent(c.domain) + '" alt="" loading="lazy" width="30" height="30" data-initial="' + initial + '">' : '<b>' + initial + '</b>';
+        var meta = [c.city ? escH(c.city) : '', (c.languages || []).length ? escH(c.languages.join(', ')) : '', c.website ? '<a href="' + escH(c.website) + '" target="_blank" rel="noopener">' + escH(c.domain) + ' <span aria-hidden="true">↗</span></a>' : ''].filter(Boolean);
+        var isNew = c.listed_at && new Date(c.listed_at).getTime() > weekAgo;
+        return '<article class="acard"><div class="acard-top"><span class="acard-logo">' + logo + '</span><div><h3>' + escH(c.agent || c.company) + '</h3><p class="acard-co">' + escH(c.company) + '</p></div>'
+          + (isNew ? '<span class="acard-new">New</span>' : '') + '</div>'
+          + (c.category_label ? '<span class="acard-cat">' + escH(c.category_label) + '</span>' : '')
+          + '<p>' + escH(c.summary) + '</p>'
+          + (meta.length ? '<p class="acard-meta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</p>' : '') + '</article>';
+      };
+      var paint = function () {
+        var shown = list.filter(function (c) { return !pick || (c.category || 'other') === pick; });
+        filtersEl.innerHTML = '<button type="button" data-cat="" aria-pressed="' + (!pick) + '">All<span>' + list.length + '</span></button>'
+          + keys.map(function (k) { return '<button type="button" data-cat="' + escH(k) + '" aria-pressed="' + (pick === k) + '">' + escH(cats[k].label) + '<span>' + cats[k].n + '</span></button>'; }).join('');
+        gridEl.innerHTML = shown.map(card).join('');
+        countEl.textContent = list.length === 1 ? 'One company is confirmed so far. More are added every week.' : list.length + ' companies are confirmed so far. More are added every week.';
+      };
+      filtersEl.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-cat]');
+        if (!b) return;
+        pick = b.getAttribute('data-cat');
+        paint();
+        try { history.replaceState(null, '', pick ? '?category=' + encodeURIComponent(pick) : window.location.pathname); } catch (er) { /* the filter still works */ }
+      });
+      // A company without a favicon gets its initial instead (error events do not bubble, so listen while capturing).
+      gridEl.addEventListener('error', function (e) {
+        var img = e.target;
+        if (img && img.tagName === 'IMG' && img.parentNode) img.parentNode.innerHTML = '<b>' + (img.getAttribute('data-initial') || '') + '</b>';
+      }, true);
+      paint();
+      dirEl.querySelector('[data-dir-empty]').hidden = true;
+      dirEl.querySelector('[data-dir-list]').hidden = false;
+    }).catch(function () { /* the empty state stays */ });
+  }
+
+  // The letter for your manager: copy it, or open it in an email, with any changes the reader made.
+  var letter = document.querySelector('[data-letter]');
+  if (letter) {
+    var note = document.querySelector('[data-letter-note]');
+    var say = function (t) { if (note) note.textContent = t; };
+    var copyBtn = document.querySelector('[data-letter-copy]');
+    if (copyBtn) copyBtn.addEventListener('click', function () {
+      var t = letter.value;
+      var fallback = function () { letter.focus(); letter.select(); say('Selected. Press Ctrl+C, or Cmd+C on a Mac, to copy it.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { say('Copied. Paste it into an email to your manager.'); }, fallback);
+      else fallback();
+    });
+    var mailBtn = document.querySelector('[data-letter-mail]');
+    if (mailBtn) mailBtn.addEventListener('click', function () {
+      var subject = 'Request to attend AI Agent Summit 2027, WTC Mumbai, 16 April';
+      window.location.href = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(letter.value);
+    });
+  }
 })();

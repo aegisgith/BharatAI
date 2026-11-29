@@ -27,7 +27,8 @@
 - Student and Academic: 999
 - Delegate: 3,999 (2,499 until 31 January 2027)
 - VIP: 12,999
-- Buyer and Investor: free, on approval
+- Buyer and Investor: free, on approval within three working days; buyers and investors are invited, and no attendance or meeting is promised
+- Groups of five or more: team pricing on request (info@bharataiinnovation.com)
 - Cocktail evening (19:30 to 21:00): VIP, Buyer and Investor passes, showcase team passes and partner passes
 
 ## Partner packages (INR, excluding GST)
@@ -43,3 +44,8 @@
 - [AI Agent Challenge](https://aiagentssummit.org/ai-agent-summit/challenge)
 - [Bring a problem for an AI agent](https://aiagentssummit.org/ai-agent-summit/problems)
 - [Agents of India 2027 report](https://aiagentssummit.org/ai-agent-summit/report)
+- [Agent directory: the confirmed showcase companies and what each agent does](https://aiagentssummit.org/ai-agent-summit/companies) (JSON: https://aiagentssummit.org/api/agent-summit/companies)
+- [For buyers and investors](https://aiagentssummit.org/ai-agent-summit/buyers)
+- [Make the case to your manager: a ready approval letter](https://aiagentssummit.org/ai-agent-summit/manager)
+- [Code of conduct](https://aiagentssummit.org/ai-agent-summit/conduct)
+- [Calendar file](https://aiagentssummit.org/ai-agent-summit/ai-agent-summit-2027.ics)

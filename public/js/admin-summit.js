@@ -10,6 +10,10 @@
  * GET /api/admin/agent-summit/day and /report: publish buyers' problems, the running order
  * and the room's scoring, voting links, Break the agent, and the Agents of India report switch.
  *
+ * 27 Nov 2026: tabs Directory (GET /api/admin/agent-summit/directory, POST .../directory/:id: list a
+ * paid showcase company in the public agent directory, with the words shown) and Updates list
+ * (GET /api/admin/agent-summit/updates: who signed up for news, by who they are, as a CSV).
+ *
  * The admin page loads this file the first time the section opens and calls
  * SummitDesk.mount(element, { api, toast, openInquiries }). One global, SummitDesk.
  */
@@ -24,6 +28,8 @@
   var show = 'all';
   var day = null;
   var rep = null;
+  var dir = null;
+  var upd = null;
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -243,6 +249,74 @@
       + t('Team size', rep.team_sizes) + t('Founded', rep.founded) + t('Challenge team size', rep.challenge_sizes) + '</div>';
   }
 
+  // ---- The agent directory and the updates list (27 Nov 2026) ----
+  function dirTab() {
+    if (!dir) return '<p class="asd-empty">Loading the directory...</p>';
+    var list = dir.companies || [];
+    var up = list.filter(function (r) { return r.listed_at; }).length;
+    var head = '<div class="asd-bar"><span class="asd-count">' + num(list.length) + ' accepted, ' + num(up) + ' in the directory</span>'
+      + '<a class="asd-btn" href="/ai-agent-summit/companies" target="_blank" rel="noopener"><i class="fas fa-external-link-alt" aria-hidden="true"></i> See the directory</a></div>'
+      + '<p class="asd-sub">A company can go in once its package is paid. Tidy the words first if you need to: the page shows the company, the agent, the category, these words, the website, the city and the languages, never a person or a price. The company is emailed the first time it goes up.</p>';
+    if (!list.length) return head + '<p class="asd-empty">No accepted applications yet. Accept one on the Showcase applications tab.</p>';
+    return head + '<div class="asd-wrap"><table class="asd-table"><thead><tr><th>Company and agent</th><th>Words in the directory</th><th>Payment</th><th>In the directory</th></tr></thead><tbody>'
+      + list.map(function (r) {
+        var id = Number(r.id);
+        var off = !r.directory_ok && !r.agreed_at;
+        var cell = r.listed_at
+          ? '<span class="asd-ok">Since ' + ist(r.listed_at) + '</span><div class="asd-acts2"><button type="button" class="asd-btn" data-act="dir-save" data-id="' + id + '">Save words</button><button type="button" class="asd-btn" data-act="dir-hide" data-id="' + id + '">Take it off</button></div>'
+          : !r.paid_at ? '<span class="asd-muted">Once paid</span><div class="asd-acts2"><button type="button" class="asd-btn" data-act="dir-save" data-id="' + id + '">Save words</button></div>'
+          : '<button type="button" class="asd-btn asd-primary" data-act="dir-list" data-id="' + id + '">' + (off ? 'List, they agreed' : 'Put in the directory') + '</button>';
+        return '<tr><td><b>' + esc(r.agent) + '</b><div class="asd-sub">' + esc(r.company) + '</div><div class="asd-sub">' + esc(r.category_label) + (r.city ? ', ' + esc(r.city) : '') + '</div>'
+          + (r.website ? '<a class="asd-link" href="' + esc(r.website) + '" target="_blank" rel="noopener">' + esc(r.domain) + '</a>' : '<div class="asd-sub">No website given</div>')
+          + (off ? '<div class="asd-warn">Asked to be kept out of the directory</div>' : '') + '</td>'
+          + '<td><textarea class="asd-text" data-dir-text="' + id + '" rows="4" maxlength="700" aria-label="Words in the directory">' + esc(r.directory_text || r.as_sent) + '</textarea></td>'
+          + '<td class="asd-nowrap">' + (r.paid_at ? '<span class="asd-ok">Paid ' + ist(r.paid_at) + '</span>' : '<span class="asd-muted">Accepted ' + ist(r.accepted_at) + ', not paid</span>') + '</td>'
+          + '<td class="asd-nowrap">' + cell + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  function updTab() {
+    if (!upd) return '<p class="asd-empty">Loading the updates list...</p>';
+    var out = '';
+    if (!upd.ready) {
+      out += '<div class="asd-note"><b>Run migration 0068 first.</b> Until it runs, the sign-up form on the site says the list opens in a day or two, and nobody is saved. In a terminal, in the app folder:'
+        + '<pre class="asd-pre">' + esc(upd.migration) + '</pre></div>';
+    }
+    out += '<div class="asd-bar"><span class="asd-count">' + num(upd.total) + ' people want news, ' + num(upd.whatsapp) + ' also on WhatsApp</span>'
+      + '<button type="button" class="asd-btn" data-act="upd-csv"' + (upd.total ? '' : ' disabled') + '><i class="fas fa-download" aria-hidden="true"></i> Download the list</button></div>'
+      + '<p class="asd-sub">They signed up on the summit site to hear when accepted companies are announced and when the running order is ready. Nothing is sent from here: send from your email or WhatsApp tools, and only the news they asked for.</p>';
+    if ((upd.roles || []).length) out += '<div class="asd-rp-grid"><div class="asd-rp"><h4>Who they are</h4>' + upd.roles.map(function (x) { return '<div class="asd-rp-row"><span>' + esc(x.label) + '</span><b>' + num(x.n) + '</b></div>'; }).join('') + '</div></div>';
+    var rows = upd.rows || [];
+    if (!rows.length) return out + '<p class="asd-empty">Nobody yet. The form is on the summit home page and the directory page.</p>';
+    var label = {}; (upd.roles || []).forEach(function (x) { label[x.role] = x.label; });
+    return out + '<div class="asd-wrap"><table class="asd-table"><thead><tr><th>Email</th><th>Who</th><th>WhatsApp</th><th>Signed up</th></tr></thead><tbody>'
+      + rows.slice(0, 300).map(function (r) {
+        return '<tr><td>' + esc(r.email) + (r.name || r.company ? '<div class="asd-sub">' + esc([r.name, r.company].filter(Boolean).join(', ')) + '</div>' : '') + '</td><td>' + esc(label[r.role] || r.role) + '</td>'
+          + '<td>' + esc(r.whatsapp) + '</td><td class="asd-nowrap">' + ist(r.created_at) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' + (rows.length > 300 ? '<p class="asd-sub">The newest 300 are shown. The download has all ' + num(rows.length) + '.</p>' : '');
+  }
+
+  function updCsv() {
+    var cols = ['email', 'name', 'company', 'role', 'whatsapp', 'page', 'created_at', 'updated_at'];
+    var cell = function (v) { var s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    var body = [cols.join(',')].concat(((upd && upd.rows) || []).map(function (r) { return cols.map(function (k) { return cell(r[k]); }).join(','); })).join(String.fromCharCode(10));
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([body], { type: 'text/csv' }));
+    link.download = 'ai-agent-summit-2027-updates-list.csv';
+    document.body.appendChild(link); link.click(); link.remove();
+  }
+
+  async function loadDir() {
+    try { dir = await opts.api.get('/api/admin/agent-summit/directory'); if (!dir || !dir.ok) throw new Error((dir && dir.error) || 'No answer'); }
+    catch (e) { dir = null; toast('Could not load the directory: ' + (e && e.message), 'error'); }
+    draw();
+  }
+  async function loadUpd() {
+    try { upd = await opts.api.get('/api/admin/agent-summit/updates'); if (!upd || !upd.ok) throw new Error((upd && upd.error) || 'No answer'); }
+    catch (e) { upd = null; toast('Could not load the updates list: ' + (e && e.message), 'error'); }
+    draw();
+  }
+
   async function loadDay() {
     try { day = await opts.api.get('/api/admin/agent-summit/day'); if (!day || !day.ok) throw new Error((day && day.error) || 'No answer'); }
     catch (e) { day = null; toast('Could not load On the day: ' + (e && e.message), 'error'); }
@@ -268,6 +342,7 @@
     var s = d.sales || {};
     var passes = d.passes || [];
     var tabs = [['passes', 'Passes', num(passes.length)], ['apps', 'Showcase applications', num((d.applications || []).length)], ['partners', 'Partner enquiries', num((d.partners || []).length)],
+      ['dir', 'Directory', dir ? num((dir.companies || []).filter(function (r) { return r.listed_at; }).length) : ''], ['upd', 'Updates list', upd ? num(upd.total) : ''],
       ['board', 'Problem board', day ? num((day.problems || []).length) : ''], ['day', 'On the day', ''], ['report', 'Report', '']];
     host.innerHTML = '<div class="asd">'
       + '<div class="asd-card asd-head"><div><h2><i class="fas fa-robot" aria-hidden="true"></i> AI Agent Summit 2027</h2>'
@@ -280,7 +355,7 @@
         return '<button type="button" role="tab" class="asd-tab' + (tab === t[0] ? ' on' : '') + '" aria-selected="' + (tab === t[0]) + '" data-tab="' + t[0] + '">' + esc(t[1]) + ' <span>' + t[2] + '</span></button>';
       }).join('') + '</div>'
       + (tab === 'passes' ? passesTable(passes) : tab === 'apps' ? appsTable(d.applications || []) : tab === 'partners' ? partnersTable(d.partners || [])
-        : tab === 'board' ? boardTab() : tab === 'day' ? dayTab() : reportTab())
+        : tab === 'dir' ? dirTab() : tab === 'upd' ? updTab() : tab === 'board' ? boardTab() : tab === 'day' ? dayTab() : reportTab())
       + '</div></div>';
     var qi = host.querySelector('#asd-q');
     if (qi) qi.addEventListener('input', function () { q = qi.value; var pos = qi.selectionStart; draw(); var n = host.querySelector('#asd-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } });
@@ -315,11 +390,31 @@
       tab = b.dataset.tab; draw();
       if ((tab === 'board' || tab === 'day') && !day) loadDay();
       if (tab === 'report' && !rep) loadReport();
+      if (tab === 'dir' && !dir) loadDir();
+      if (tab === 'upd' && !upd) loadUpd();
       return;
     }
     var act = b.dataset.act;
-    if (act === 'reload') { load(); if (day) loadDay(); if (rep) loadReport(); return; }
+    if (act === 'reload') { load(); if (day) loadDay(); if (rep) loadReport(); if (dir) loadDir(); if (upd) loadUpd(); return; }
     var did = Number(b.dataset.id);
+    if (act === 'dir-list' || act === 'dir-save' || act === 'dir-hide') {
+      var dta = host.querySelector('[data-dir-text="' + did + '"]');
+      var drow = ((dir && dir.companies) || []).filter(function (x) { return Number(x.id) === did; })[0] || {};
+      var agreedNow = false;
+      if (act === 'dir-hide' && !w.confirm('Take ' + (drow.agent || 'this company') + ' out of the directory?')) return;
+      if (act === 'dir-list' && !drow.directory_ok && !drow.agreed_at) {
+        if (!w.confirm((drow.company || 'This company') + ' asked to be kept out of the directory. List it only if they have since agreed in writing. Have they?')) return;
+        agreedNow = true;
+      }
+      var body = { text: dta ? dta.value : undefined };
+      if (act !== 'dir-save') body.list = act === 'dir-list';
+      if (agreedNow) body.agreed = true;
+      b.disabled = true;
+      await dayPost('/api/admin/agent-summit/directory/' + did, body,
+        function (r) { return act === 'dir-hide' ? 'Taken out of the directory.' : act === 'dir-save' ? 'Words saved.' : 'In the directory.' + (r.emailed ? ' The company has been emailed.' : ''); }, loadDir);
+      return;
+    }
+    if (act === 'upd-csv') { updCsv(); return; }
     if (act === 'pb-publish' || act === 'pb-save' || act === 'pb-hide') {
       var ta = host.querySelector('[data-board-text="' + did + '"]');
       if (act === 'pb-hide' && !w.confirm('Take this problem off the board?')) return;
