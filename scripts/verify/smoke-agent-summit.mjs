@@ -82,6 +82,7 @@ check('the first registration brings event 3 into being, on Friday 16 April 2027
 const ashaMail = to('asha.rao@example.com')[0];
 check('one email to them, in summit words, with no Bharat AI app block', to('asha.rao@example.com').length === 1 && /AI Agent Summit 2027/.test(ashaMail.Content.Subject) && /Visitor Pass/.test(bodyOf(ashaMail)) && !/Save the Bharat AI app|Get the app/i.test(bodyOf(ashaMail)), ashaMail ? ashaMail.Content.Subject : 'none');
 check('the email gives the day as Friday 16 April 2027', !!ashaMail && /Friday 16 April 2027/.test(bodyOf(ashaMail)) && !/17 April|Saturday/.test(bodyOf(ashaMail)), ashaMail ? bodyOf(ashaMail).slice(0, 300) : 'none');
+check('the email has no Mumbai partners block and no IDFC FIRST Bank: the summit is not powered by them', !!ashaMail && !/data-partners-block|IDFC/i.test(bodyOf(ashaMail)), ashaMail ? '' : 'none');
 mail = [];
 r = await post('/api/agent-summit/pass', { ...V, email: 'asha.rao@example.com' });
 check('the same email again: the same registration, no second email', r.status === 200 && r.json?.already === true && rows('SELECT COUNT(*) AS n FROM attendees WHERE event_id = 3')[0].n === 1 && mail.length === 0, r.text);
@@ -217,6 +218,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
     JSON.stringify(paidApp) + ' ' + JSON.stringify(nehaNow));
   const paidMail = to('neha@agentco.example.com').find((m) => /^Payment received: Startup Showcase at AI Agent Summit 2027$/.test(m.Content.Subject));
   check('the company gets the package confirmation with what happens next, and no pass wording', !!paidMail && /What happens next/.test(bodyOf(paidMail)) && /ten-minute slot/.test(bodyOf(paidMail)) && !/Save the Bharat AI app/i.test(bodyOf(paidMail)), mail.map((m) => m.Content.Subject).join(' | '));
+  check('the package emails carry no partners block either', !!paidMail && !!acceptMail && !/data-partners-block|IDFC/i.test(bodyOf(paidMail) + bodyOf(acceptMail)), '');
   check('the team is told the showcase is paid', mail.some((m) => /^Showcase paid, AI Agent Summit: InvoiceBot, AgentCo, Startup Showcase, Rs /.test(m.Content.Subject)), mail.map((m) => m.Content.Subject).join(' | '));
   check('no pass payment email went out for a package', !mail.some((m) => /Paid online, AI Agent Summit/.test(m.Content.Subject)), mail.map((m) => m.Content.Subject).join(' | '));
   const pr = rows('SELECT item_desc FROM invoices WHERE order_ref = ?', [po.order_id])[0];

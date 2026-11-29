@@ -20,6 +20,15 @@ export const PARTNERS: Partner[] = (DATA as any).partners
 export const POWERED_BY: { name: string; logo: string; email_logo: string } = (DATA as any).powered_by
 export const PARTNERS_EDITION: string = (DATA as any).edition || 'Mumbai 2026'
 export const PARTNERS_MARK = 'data-partners-block'
+// The AI Agent Summit is not powered by IDFC FIRST Bank and these are not its partners (the organiser,
+// 27 Nov 2026): an email carrying this mark goes out without the block. withoutPartners() adds it.
+export const NO_PARTNERS_MARK = 'data-no-partners'
+export function withoutPartners(html: string): string {
+  const s = String(html ?? '')
+  if (s.includes(NO_PARTNERS_MARK)) return s
+  const m = /<body[^>]*>/i.exec(s)
+  return m ? s.slice(0, m.index + m[0].length) + '<!--' + NO_PARTNERS_MARK + '-->' + s.slice(m.index + m[0].length) : '<!--' + NO_PARTNERS_MARK + '-->' + s
+}
 
 const SITE = 'https://bharataiinnovation.com'
 const esc = (v: any) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -61,7 +70,7 @@ function beforeBodyEnd(html: string, piece: string): string {
 // Once per email: a second pass (a resend, a preview sent on) leaves it as it is.
 export function withPartners(html: string, origin = SITE): string {
   const s = String(html ?? '')
-  if (!s.trim() || s.includes(PARTNERS_MARK)) return s
+  if (!s.trim() || s.includes(PARTNERS_MARK) || s.includes(NO_PARTNERS_MARK)) return s
   return beforeBodyEnd(s, partnersEmailHTML(origin))
 }
 // The body Elastic Email is sent (v4 transactional: Content.Body[] parts), with the block

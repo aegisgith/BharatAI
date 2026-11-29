@@ -33,7 +33,7 @@ import { SENDER_DOMAIN, sendAs, sendersFor, pickSender } from './lib/senders'
 import { ccavEncrypt, ccavDecrypt, ccavRequestBody, ccavParseResponse } from './lib/ccavenue'
 import { invoicePdf } from './lib/invoice-pdf'
 import { titledName } from './lib/greet'
-import { withPartners, elasticBodyWithPartners, partnersStripHTML, PARTNERS_MARK } from './lib/partners'
+import { withPartners, withoutPartners, elasticBodyWithPartners, partnersStripHTML, PARTNERS_MARK } from './lib/partners'
 
 // Every email handed to Elastic Email goes through here, so each one carries "Powered by
 // IDFC FIRST Bank" and the partners' logos once (the organiser, 23 Nov 2026;
@@ -797,7 +797,8 @@ app.route('/', workshopReminder)
 // most of what it borrows is declared further down this file.
 configureAgentSummit({
   audit: (...a: any[]) => (audit as any)(...a),
-  sendEmail: (...a: any[]) => (sendAdminEmail as any)(...a),
+  // Summit mail goes out without the Mumbai 2026 partners and IDFC FIRST Bank (the organiser, 27 Nov 2026).
+  sendEmail: (c: any, to: string, subject: string, html: string, o?: any) => sendAdminEmail(c, to, subject, withoutPartners(html), o),
   settingValue: (c: any, k: string) => settingValue(c, k),
   onlinePaymentsOn: (c: any) => onlinePaymentsOn(c),
   payLinkToken: (c: any, id: string) => payLinkToken(c, id),
@@ -2410,7 +2411,7 @@ const SUMMIT_ORIGIN = 'https://aiagentssummit.org'
 const SUMMIT_APP_URL = SUMMIT_ORIGIN + '/app'
 const netEventName = (ev: any): string => Number(ev) === SUMMIT_EVENT_ID ? 'AI Agent Summit 2027' : 'Bharat AI Innovation 2026'
 function summitNetMail(title: string, body: string): string {
-  return noAppOnPhone(`<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f2f3f5;font-family:Arial,sans-serif;">
+  return withoutPartners(noAppOnPhone(`<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f2f3f5;font-family:Arial,sans-serif;">
   <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:10px;overflow:hidden;">
     ${summitPageHeader()}
     <div style="padding:28px 30px;">
@@ -2418,7 +2419,7 @@ function summitNetMail(title: string, body: string): string {
       ${body}
       <p style="margin:22px 0 0;font-size:12.5px;line-height:1.6;color:#777;">You are getting this because you are registered for AI Agent Summit 2027. Replies to this address reach the summit team, not the other attendee, so answer them in the app. Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>.</p>
     </div>
-  </div></body></html>`)
+  </div></body></html>`))
 }
 const summitNetButton = (href: string, label: string) =>
   `<div style="text-align:center;margin:24px 0 6px;"><a href="${href}" style="display:inline-block;padding:12px 28px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:6px;font-weight:bold;font-size:14px;">${label}</a></div>`
@@ -5997,7 +5998,7 @@ async function sendInvoiceEmail(c: any, v: any, token: string, set: Record<strin
       body: JSON.stringify({
         Recipients: copyTo.length ? { To: [v.buyer_email], BCC: copyTo } : { To: [v.buyer_email] },
         Content: {
-          Body: [{ ContentType: 'HTML', Charset: 'utf-8', Content: (delhiInvoice || summitInvoice) ? html : await withAppOnPhoneFor(c, html, v.buyer_email) }],
+          Body: [{ ContentType: 'HTML', Charset: 'utf-8', Content: summitInvoice ? withoutPartners(html) : delhiInvoice ? html : await withAppOnPhoneFor(c, html, v.buyer_email) }],
           From: `${fromName} <${fromEmail}>`,
           ReplyTo: fromEmail,
           Subject: receipt
@@ -10421,7 +10422,7 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
     const payload = {
       Recipients: { To: [normalizedEmail] },
       Content: {
-        Body: [{ ContentType: "HTML", Content: Number(eventId) === DELHI_EVENT_ID || summit ? emailHtml : await withAppOnPhoneFor(c, emailHtml, normalizedEmail), Charset: "utf-8" }],
+        Body: [{ ContentType: "HTML", Content: summit ? withoutPartners(emailHtml) : Number(eventId) === DELHI_EVENT_ID ? emailHtml : await withAppOnPhoneFor(c, emailHtml, normalizedEmail), Charset: "utf-8" }],
         From: `${fromName} <${fromEmail}>`,
         Subject: summit ? 'Your sign-in link for the AI Agent Summit app' : payName ? 'Sign in to pay for your ' + payName : 'Sign In to Bharat AI Innovation 2026'
       },
