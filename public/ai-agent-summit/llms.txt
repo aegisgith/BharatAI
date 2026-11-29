@@ -42,6 +42,7 @@
 - [Passes and registration](https://aiagentssummit.org/ai-agent-summit/attend)
 - [Partner packages](https://aiagentssummit.org/ai-agent-summit/partners)
 - [AI Agent Challenge](https://aiagentssummit.org/ai-agent-summit/challenge)
+- [Masterclasses](https://aiagentssummit.org/ai-agent-summit/masterclasses): five two-hour masterclasses on AI agents on 16 April 2027, 60 seats each, Rs 4,999 plus GST a seat on top of any pass
 - [Bring a problem for an AI agent](https://aiagentssummit.org/ai-agent-summit/problems)
 - [Agents of India 2027 report](https://aiagentssummit.org/ai-agent-summit/report)
 - [Agent directory: the confirmed showcase companies and what each agent does](https://aiagentssummit.org/ai-agent-summit/companies) (JSON: https://aiagentssummit.org/api/agent-summit/companies)
