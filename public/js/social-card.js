@@ -64,6 +64,36 @@
 
   var TIRANGA_EN = ['#FF7A00', '#ffffff', '#00996C'];
   var TIRANGA_HI = ['#FF7A00', '#e8edf5', '#00b57f'];
+
+  /* The AI Agent Summit 2027 edition (event 3, 30 Nov 2026; the organiser: the summit app
+   * must have every feature Bharat AI Innovation's has, the share creative among them).
+   * The same layout, its own look: lime on near-black, the summit's wordmark and day, no
+   * Hindi line and no Mumbai partner plate. theme() picks it for an event-3 person, or on
+   * the summit app's page (html[data-event="3"]); a Bharat AI card is drawn as before. */
+  var BHAI = { EVENT: EVENT, INK: INK, TIRANGA_EN: TIRANGA_EN };
+  var SUMMIT = {
+    EVENT: { name: 'AI Agent Summit', words: ['AI', 'Agent', 'Summit'], wordsHi: [], year: '2027',
+      sub: 'Live AI agent demos on the main stage', tagline: 'A day of AI agents working live, on the main stage',
+      when: 'Friday 16 April 2027', where: 'WTC Mumbai', site: 'aiagentssummit.org' },
+    INK: { bg1: '#08090c', bg2: '#12161d', saffronLo: '#c6ff3d', white: '#FFFFFF', mute: '#a4aeb9', faint: '#6f7a87' },
+    TIRANGA_EN: ['#c6ff3d', '#ffffff', '#ffffff']
+  };
+  var BHAI_ACC = { ring0: '#FF6B00', ring1: '#FFC46B', glow: 'rgba(255,122,24,0.45)', pill0: '#FF6B00', pill1: '#FF8C38',
+    pillShadow: 'rgba(255,107,0,0.35)', pillText: '#FFFFFF', sub: '#8892b0', warm0: 'rgba(255,122,24,0.26)', warm1: 'rgba(255,122,24,0)',
+    cool0: 'rgba(232,64,108,0.16)', cool1: 'rgba(232,64,108,0)', bar: ['#FF6B00', '#FF9E4D', '#E8406C'],
+    tags: '#BharatAIInnovation #BharatAI2026 #ArtificialIntelligence #AI #Mumbai', prefix: 'BharatAI2026-', logo: '/images/Bharat%20AI%20Innovation%20Logo.png' };
+  var SUMMIT_ACC = { ring0: '#c6ff3d', ring1: '#7fd400', glow: 'rgba(198,255,61,0.32)', pill0: '#c6ff3d', pill1: '#a8e62a',
+    pillShadow: 'rgba(198,255,61,0.22)', pillText: '#07080a', sub: '#a4aeb9', warm0: 'rgba(198,255,61,0.13)', warm1: 'rgba(198,255,61,0)',
+    cool0: 'rgba(70,130,255,0.12)', cool1: 'rgba(70,130,255,0)', bar: ['#c6ff3d', '#a8e62a', '#c6ff3d'],
+    tags: '#AIAgentSummit #AIAgents #AgenticAI #ArtificialIntelligence #Mumbai', prefix: 'AIAgentSummit2027-', logo: '/ai-agent-summit/images/brand/logo-horizontal-dark.png' };
+  var SUM = false, ACC = BHAI_ACC;
+  function theme(user, opts) {
+    var ev = Number((opts && opts.event) || (user && user.event_id) || 0);
+    if (!ev) { try { ev = Number(document.documentElement.getAttribute('data-event')) || 1; } catch (e) { ev = 1; } }
+    SUM = ev === 3;
+    var t = SUM ? SUMMIT : BHAI;
+    EVENT = t.EVENT; INK = t.INK; TIRANGA_EN = t.TIRANGA_EN; ACC = SUM ? SUMMIT_ACC : BHAI_ACC;
+  }
   var MUKTA = '"Mukta", "Nirmala UI", "Noto Sans Devanagari", Arial, sans-serif';
   var MONT = '"Montserrat", Arial, sans-serif';
   var MANR = '"Manrope", Arial, sans-serif';
@@ -464,11 +494,11 @@
     ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
 
     var warm = ctx.createRadialGradient(W * 0.84, H * 0.10, 30, W * 0.84, H * 0.10, W * 0.78);
-    warm.addColorStop(0, 'rgba(255,122,24,0.26)'); warm.addColorStop(1, 'rgba(255,122,24,0)');
+    warm.addColorStop(0, ACC.warm0); warm.addColorStop(1, ACC.warm1);
     ctx.fillStyle = warm; ctx.fillRect(0, 0, W, H);
 
     var cool = ctx.createRadialGradient(W * 0.12, H * 0.92, 30, W * 0.12, H * 0.92, W * 0.72);
-    cool.addColorStop(0, 'rgba(232,64,108,0.16)'); cool.addColorStop(1, 'rgba(232,64,108,0)');
+    cool.addColorStop(0, ACC.cool0); cool.addColorStop(1, ACC.cool1);
     ctx.fillStyle = cool; ctx.fillRect(0, 0, W, H);
 
     // A faint dot grid. Invisible as a pattern at thumbnail size, but it stops the
@@ -480,7 +510,7 @@
 
     var bar = ctx.createLinearGradient(0, 0, W, 0);
     if (gold) { bar.addColorStop(0, GOLD.deep); bar.addColorStop(0.5, GOLD.light); bar.addColorStop(1, GOLD.mid); }
-    else { bar.addColorStop(0, '#FF6B00'); bar.addColorStop(0.55, '#FF9E4D'); bar.addColorStop(1, '#E8406C'); }
+    else { bar.addColorStop(0, ACC.bar[0]); bar.addColorStop(0.55, ACC.bar[1]); bar.addColorStop(1, ACC.bar[2]); }
     ctx.fillStyle = bar; ctx.fillRect(0, 0, W, 7);
 
     // A thin foil frame inside the edge: the certificate cue, read at a glance
@@ -562,12 +592,12 @@
       name: fitText(ctx, String((user && user.name) || 'Attendee').trim(), maxW, '700', S.nameSize, S.nameMin, MONT),
       role: roleText ? fitText(ctx, roleText, maxW, '500', S.roleSize, 18, MANR) : null,
       hero: fitWords(ctx, EVENT.words, maxW, '800', S.heroSize, S.heroMin, MONT, 0.30),
-      hi: fitWords(ctx, EVENT.wordsHi, maxW, '600', S.hiSize, 24, MUKTA, 0.34),
+      hi: EVENT.wordsHi.length ? fitWords(ctx, EVENT.wordsHi, maxW, '600', S.hiSize, 24, MUKTA, 0.34) : { size: 0, space: 0 },
       sub: fitText(ctx, EVENT.sub, maxW, '400', S.subSize, 16, MANR)
     };
     m.fixed = S.ebSize + S.photoR * 2 + S.ring + m.name.size +
               (m.role ? m.role.size : 0) +
-              m.hero.size + S.heroLead + m.hi.size + S.subLead + m.sub.size +
+              m.hero.size + (EVENT.wordsHi.length ? S.heroLead + m.hi.size : 0) + S.subLead + m.sub.size +
               (tier ? ribbonDrop(S) : 0);
     m.gaps = S.gapEb + S.gapPhoto + (m.role ? S.gapName : 0) + S.gapRole;
     return m;
@@ -627,12 +657,14 @@
       logoBoxH = S.logoH + S.logoPad * 2;
       // The logo file has a white background baked in, so on a dark card it lands
       // as a stray white rectangle. Set in a white chip it reads as a lockup.
+      if (!SUM) {
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 4;
       ctx.fillStyle = '#FFFFFF';
       roundRect(ctx, mid - logoW / 2 - S.logoPad * 1.4, S.padTop, logoW + S.logoPad * 2.8, logoBoxH, 18);
       ctx.fill();
       ctx.restore();
+      }
       ctx.drawImage(assets.logo, mid - logoW / 2, S.padTop + S.logoPad, logoW, S.logoH);
     }
 
@@ -670,10 +702,10 @@
     // ---- photo ----
     var cy = y + S.photoR;
     ctx.save();
-    ctx.shadowColor = tier ? GOLD.glow : 'rgba(255,122,24,0.45)'; ctx.shadowBlur = 46;
+    ctx.shadowColor = tier ? GOLD.glow : ACC.glow; ctx.shadowBlur = 46;
     var ring = ctx.createLinearGradient(mid - S.photoR, cy - S.photoR, mid + S.photoR, cy + S.photoR);
     if (tier) { ring.addColorStop(0, GOLD.deep); ring.addColorStop(0.5, GOLD.light); ring.addColorStop(1, GOLD.mid); }
-    else { ring.addColorStop(0, '#FF6B00'); ring.addColorStop(1, '#FFC46B'); }
+    else { ring.addColorStop(0, ACC.ring0); ring.addColorStop(1, ACC.ring1); }
     ctx.strokeStyle = ring; ctx.lineWidth = S.ring;
     ctx.beginPath(); ctx.arc(mid, cy, S.photoR + S.ring / 2, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
@@ -706,30 +738,32 @@
     y += m.hero.size;
     drawWords(ctx, EVENT.words, TIRANGA_EN, mid, y, m.hero.space);
 
+    if (EVENT.wordsHi.length) {
     ctx.font = '600 ' + m.hi.size + 'px ' + MUKTA;
     y += S.heroLead + m.hi.size;
     drawWords(ctx, EVENT.wordsHi, TIRANGA_HI, mid, y, m.hi.space);
+    }
 
     ctx.font = '400 ' + m.sub.size + 'px ' + MANR;
-    ctx.textAlign = 'center'; ctx.fillStyle = '#8892b0';
+    ctx.textAlign = 'center'; ctx.fillStyle = ACC.sub;
     y += S.subLead + m.sub.size;
     ctx.fillText(m.sub.text, mid, y);
 
     // ---- bottom stack ----
     ctx.save();
-    ctx.shadowColor = 'rgba(255,107,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 6;
+    ctx.shadowColor = ACC.pillShadow; ctx.shadowBlur = 30; ctx.shadowOffsetY = 6;
     var pg = ctx.createLinearGradient(mid - pillW / 2, pillY, mid + pillW / 2, pillY + S.pillH);
-    pg.addColorStop(0, '#FF6B00'); pg.addColorStop(1, '#FF8C38');
+    pg.addColorStop(0, ACC.pill0); pg.addColorStop(1, ACC.pill1);
     ctx.fillStyle = pg;
     roundRect(ctx, mid - pillW / 2, pillY, pillW, S.pillH, S.pillH / 2); ctx.fill();
     ctx.restore();
     ctx.font = '700 ' + S.pillSize + 'px ' + MANR;
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = ACC.pillText;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(when, mid, pillY + S.pillH / 2 + 1);
     ctx.textBaseline = 'alphabetic';
 
-    drawPartnerStrip(ctx, S, assets, stripY);
+    if (!SUM) drawPartnerStrip(ctx, S, assets, stripY);
 
     ctx.font = '400 ' + S.urlSize + 'px ' + MANR;
     ctx.textAlign = 'center'; ctx.fillStyle = INK.faint;
@@ -917,6 +951,7 @@
    *   a public post sends people to somebody else's booth. */
   async function render(user, opts) {
     opts = opts || {};
+    theme(user, opts);
     var S = SIZES[opts.size] || SIZES.square;
     var V = VARIANTS[opts.variant || variantFor(user)] || VARIANTS.attending;
 
@@ -940,7 +975,7 @@
         } catch (e2) { photoFailed = true; }
       }
     }
-    try { assets.logo = await loadImage('/images/Bharat%20AI%20Innovation%20Logo.png'); } catch (e) {}
+    try { assets.logo = await loadImage(ACC.logo); } catch (e) {}
     // The same three files the pass puts on its white strip.
     try { assets.aegis = await loadImage('/images/passes/aegis.png'); } catch (e) {}
     try { assets.agba = await loadImage('/images/passes/agba.png'); } catch (e) {}
@@ -980,7 +1015,7 @@
     var safeName = String((user && user.name) || 'attendee').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
     var prefix = panelCard
       ? 'BharatAI-CampusSeries-' + String(opts.panel.hostShort || 'Panel').replace(/[^A-Za-z0-9]+/g, '') + '-'
-      : 'BharatAI2026-';
+      : ACC.prefix;
     var slug = V.slug + (tier ? '-' + tierWords(tier).replace(/[^A-Za-z0-9]+/g, '') : '');
     return {
       dataUrl: canvas.toDataURL('image/png'),
@@ -1034,6 +1069,7 @@
 
   function caption(user, opts) {
     opts = opts || {};
+    theme(user, opts);
     var v = opts.variant || variantFor(user);
     if ((VARIANTS[v] || {}).panel && opts.panel) return panelCaption(v, opts.panel);
     var tier = resolveTier(user, opts);
@@ -1061,7 +1097,7 @@
         "Going too? Let's meet there. Registration is open:",
         link,
         '',
-        '#BharatAIInnovation #BharatAI2026 #ArtificialIntelligence #AI #Mumbai'
+        ACC.tags
       ].join('\n');
     }
     return [
@@ -1072,7 +1108,7 @@
       '',
       link,
       '',
-      '#BharatAIInnovation #BharatAI2026 #ArtificialIntelligence #AI #Mumbai'
+      ACC.tags
     ].join('\n');
   }
 
