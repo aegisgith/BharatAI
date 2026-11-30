@@ -30,6 +30,8 @@
   var rep = null;
   var dir = null;
   var upd = null;
+  var grp = null;
+  var trs = null;
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -193,12 +195,14 @@
     var up = list.filter(function (p) { return p.published_at; }).length;
     var head = '<div class="asd-bar"><span class="asd-count">' + num(list.length) + ' problems sent, ' + num(up) + ' on the board</span>'
       + '<a class="asd-btn" href="/ai-agent-summit/problems#board" target="_blank" rel="noopener"><i class="fas fa-external-link-alt" aria-hidden="true"></i> See the board</a></div>'
-      + '<p class="asd-sub">Tidy the words if you need to, then put a problem on the board. The sender is emailed the first time it goes up. Their company is named only if they said so.</p>';
+      + '<p class="asd-sub">Tidy the words if you need to, then put a problem on the board. The sender is emailed the first time it goes up. Their company is named only if they said so. A partner problem (sold on the partners page, Rs 1,50,000) also shows the partner and the prize it offers, and goes to the top of the board.</p>';
     if (!list.length) return head + '<p class="asd-empty">No problems yet. Buyers send them at /ai-agent-summit/problems.</p>';
     return head + '<div class="asd-wrap"><table class="asd-table"><thead><tr><th>As sent</th><th>Words on the board</th><th>From</th><th>On the board</th></tr></thead><tbody>'
       + list.map(function (p) {
         return '<tr><td><div class="asd-sub">' + esc(p.sector) + '</div>' + esc(p.problem) + (p.volume ? '<div class="asd-sub">How often: ' + esc(p.volume) + '</div>' : '') + '<div class="asd-sub">' + ist(p.created_at) + '</div></td>'
-          + '<td><textarea class="asd-text" data-board-text="' + Number(p.id) + '" rows="4" aria-label="Words on the board">' + esc(p.board_text || p.problem) + '</textarea></td>'
+          + '<td><textarea class="asd-text" data-board-text="' + Number(p.id) + '" rows="4" aria-label="Words on the board">' + esc(p.board_text || p.problem) + '</textarea>'
+          + '<label class="asd-sub">Partner (a partner problem)<input class="asd-in" data-board-partner="' + Number(p.id) + '" maxlength="120" value="' + esc(p.partner || '') + '" placeholder="Leave empty if none"></label>'
+          + '<label class="asd-sub">Prize<input class="asd-in" data-board-prize="' + Number(p.id) + '" maxlength="200" value="' + esc(p.prize || '') + '" placeholder="For example: Rs 1,00,000 for the best agent"></label></td>'
           + '<td>' + esc(p.name) + '<div class="asd-sub">' + esc(p.company) + (p.show_name ? ', may be named' : ', keep off the board') + '</div><div class="asd-sub">' + esc(p.email) + '</div></td>'
           + '<td class="asd-nowrap">' + (p.published_at
             ? '<span class="asd-ok">Since ' + ist(p.published_at) + '</span><div class="asd-acts2"><button type="button" class="asd-btn" data-act="pb-save" data-id="' + Number(p.id) + '">Save words</button><button type="button" class="asd-btn" data-act="pb-hide" data-id="' + Number(p.id) + '">Take it down</button></div>'
@@ -324,6 +328,74 @@
     document.body.appendChild(link); link.click(); link.remove();
   }
 
+  // ---- Group passes and tours (29 Nov 2026) ----
+  var rs = function (paise) { return '&#8377;' + (Number(paise || 0) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 }); };
+  function grpTab() {
+    if (!grp) return '<p class="asd-empty">Loading group bookings...</p>';
+    var list = grp.groups || [];
+    var paid = list.filter(function (g) { return g.status === 'paid'; });
+    var out = '<div class="asd-bar"><span class="asd-count">' + num(paid.length) + ' groups paid, ' + num(paid.reduce(function (n, g) { return n + Number(g.qty || 0); }, 0)) + ' passes</span>'
+      + '<a class="asd-btn" href="/ai-agent-summit/group" target="_blank" rel="noopener"><i class="fas fa-external-link-alt" aria-hidden="true"></i> The booking page</a></div>'
+      + '<p class="asd-sub">Delegate or VIP Passes booked together and paid online: 10% off each for 5 to 9 people, 15% off for 10 or more. Each person gets their pass when the money arrives. Someone who got a pass of their own meanwhile is passed over: refund or swap that place with the buyer.</p>';
+    if (!grp.ready) return out + '<p class="asd-empty">Group booking needs the group_orders table (migration 0059).</p>';
+    if (!list.length) return out + '<p class="asd-empty">No group bookings yet.</p>';
+    return out + '<div class="asd-wrap"><table class="asd-table"><thead><tr><th>Booked by</th><th>Passes</th><th>People</th><th>Payment</th></tr></thead><tbody>'
+      + list.map(function (g) {
+        var b = g.buyer || {};
+        var over = (g.members || []).filter(function (p) { return p.status === 'passed over'; }).length;
+        return '<tr><td>' + esc(b.name) + '<div class="asd-sub">' + esc(b.company) + '</div><div class="asd-sub">' + esc(b.email) + ', ' + esc(b.mobile) + '</div><div class="asd-sub">' + ist(g.created_at) + '</div></td>'
+          + '<td class="asd-nowrap">' + num(g.qty) + ' x ' + esc(g.pass) + '<div class="asd-sub">' + num(g.pct) + '% off, ' + rs(g.unit_inr * 100) + ' each + GST</div></td>'
+          + '<td>' + (g.members || []).map(function (p) { return esc(p.name) + ' <span class="asd-sub">' + esc(p.email) + (p.status ? ', ' + esc(p.status) : '') + '</span>'; }).join('<br>') + '</td>'
+          + '<td class="asd-nowrap">' + (g.status === 'paid' ? '<span class="asd-ok">Paid ' + rs(g.amount_paise) + '</span><div class="asd-sub">' + ist(g.paid_at) + '</div>' : esc(g.order_status || 'not paid')) + (over ? '<div class="asd-sub"><b>' + num(over) + ' passed over</b></div>' : '') + '<div class="asd-sub">' + esc(g.order_id) + '</div></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function tourFields(t) {
+    var id = t ? Number(t.id) : 0;
+    var f = function (k, label, type, val, extra) { return '<label class="asd-sub">' + label + '<input class="asd-in" data-tf="' + id + ':' + k + '" type="' + type + '" value="' + esc(val == null ? '' : val) + '"' + (extra || '') + '></label>'; };
+    return f('theme', 'Theme', 'text', t ? t.theme : '', ' maxlength="120" placeholder="Finance agents"') + f('starts_at', 'Starts (16 April)', 'time', t ? t.starts_at : '11:00')
+      + f('minutes', 'Minutes', 'number', t ? t.minutes : 45, ' min="10" max="180"') + f('capacity', 'People', 'number', t ? t.capacity : 12, ' min="1" max="200"')
+      + f('meet_at', 'Meet at', 'text', t ? t.meet_at : '', ' maxlength="160" placeholder="The information desk"') + f('guide', 'Led by', 'text', t ? t.guide : '', ' maxlength="120"');
+  }
+  function trsTab() {
+    if (!trs) return '<p class="asd-empty">Loading the tours...</p>';
+    var out = '';
+    if (!trs.ready) {
+      out += '<div class="asd-note"><b>Run migration 0070 first.</b> Until it runs, walks cannot be added, and pass holders who sign in on the tours page are told the walks are not set yet. In a terminal, in the app folder:'
+        + '<pre class="asd-pre">' + esc(trs.migration) + '</pre></div>';
+    }
+    var list = trs.tours || [];
+    out += '<div class="asd-bar"><span class="asd-count">' + num(list.length) + ' walks, ' + num(list.reduce(function (n, t) { return n + (t.people || []).length; }, 0)) + ' people booked</span>'
+      + '<a class="asd-btn" href="/ai-agent-summit/tours" target="_blank" rel="noopener"><i class="fas fa-external-link-alt" aria-hidden="true"></i> The tours page</a></div>'
+      + '<p class="asd-sub">Guided walks of the showcase floor on 16 April. Delegate, VIP and confirmed Buyer and Investor pass holders sign in on the tours page with their email and mobile, see the walks with their times, and book one each; they are emailed. The times are shown only to people who sign in. The theme routes on the same page are built from the directory by themselves.</p>'
+      + '<div class="asd-note"><b>Add a walk</b><div class="asd-tour-f">' + tourFields(null) + '<button type="button" class="asd-btn asd-primary" data-act="tour-add">Add the walk</button></div></div>';
+    if (!list.length) return out + '<p class="asd-empty">No walks yet.</p>';
+    return out + '<div class="asd-wrap"><table class="asd-table"><thead><tr><th>Walk</th><th>Booked</th><th></th></tr></thead><tbody>'
+      + list.map(function (t) {
+        var ppl = t.people || [];
+        return '<tr><td><div class="asd-tour-f">' + tourFields(t) + '</div></td>'
+          + '<td>' + num(ppl.length) + ' of ' + num(t.capacity) + (ppl.length ? '<div class="asd-sub">' + ppl.map(function (p) { return esc(p.name) + ' (' + esc(p.badge_type) + (p.company ? ', ' + esc(p.company) : '') + ')'; }).join('<br>') + '</div>' : '') + '</td>'
+          + '<td class="asd-nowrap"><div class="asd-acts2"><button type="button" class="asd-btn" data-act="tour-save" data-id="' + Number(t.id) + '">Save</button>'
+          + '<button type="button" class="asd-btn" data-act="' + (t.open ? 'tour-close' : 'tour-open') + '" data-id="' + Number(t.id) + '">' + (t.open ? 'Close booking' : 'Open booking') + '</button>'
+          + (ppl.length ? '' : '<button type="button" class="asd-btn" data-act="tour-del" data-id="' + Number(t.id) + '">Delete</button>') + '</div>'
+          + (t.open ? '' : '<div class="asd-sub">Closed: not shown to new people</div>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function tourBody(id) {
+    var o = { id: id || undefined };
+    host.querySelectorAll('[data-tf^="' + (id || 0) + ':"]').forEach(function (i) { o[i.getAttribute('data-tf').split(':')[1]] = i.value; });
+    return o;
+  }
+  async function loadGrp() {
+    try { grp = await opts.api.get('/api/admin/agent-summit/groups'); if (!grp || !grp.ok) throw new Error((grp && grp.error) || 'No answer'); }
+    catch (e) { grp = null; toast('Could not load group bookings: ' + (e && e.message), 'error'); }
+    draw();
+  }
+  async function loadTrs() {
+    try { trs = await opts.api.get('/api/admin/agent-summit/tours'); if (!trs || !trs.ok) throw new Error((trs && trs.error) || 'No answer'); }
+    catch (e) { trs = null; toast('Could not load the tours: ' + (e && e.message), 'error'); }
+    draw();
+  }
+
   async function loadDir() {
     try { dir = await opts.api.get('/api/admin/agent-summit/directory'); if (!dir || !dir.ok) throw new Error((dir && dir.error) || 'No answer'); }
     catch (e) { dir = null; toast('Could not load the directory: ' + (e && e.message), 'error'); }
@@ -361,6 +433,7 @@
     var passes = d.passes || [];
     var tabs = [['passes', 'Passes', num(passes.length)], ['apps', 'Showcase applications', num((d.applications || []).length)], ['partners', 'Partner enquiries', num((d.partners || []).length)],
       ['dir', 'Directory', dir ? num((dir.companies || []).filter(function (r) { return r.listed_at; }).length) : ''], ['upd', 'Updates list', upd ? num(upd.total) : ''],
+      ['grp', 'Group passes', grp ? num((grp.groups || []).length) : ''], ['trs', 'Tours', trs ? num((trs.tours || []).length) : ''],
       ['board', 'Problem board', day ? num((day.problems || []).length) : ''], ['day', 'On the day', ''], ['report', 'Report', '']];
     host.innerHTML = '<div class="asd">'
       + '<div class="asd-card asd-head"><div><h2><i class="fas fa-robot" aria-hidden="true"></i> AI Agent Summit 2027</h2>'
@@ -373,7 +446,7 @@
         return '<button type="button" role="tab" class="asd-tab' + (tab === t[0] ? ' on' : '') + '" aria-selected="' + (tab === t[0]) + '" data-tab="' + t[0] + '">' + esc(t[1]) + ' <span>' + t[2] + '</span></button>';
       }).join('') + '</div>'
       + (tab === 'passes' ? passesTable(passes) : tab === 'apps' ? appsTable(d.applications || []) : tab === 'partners' ? partnersTable(d.partners || [])
-        : tab === 'dir' ? dirTab() : tab === 'upd' ? updTab() : tab === 'board' ? boardTab() : tab === 'day' ? dayTab() : reportTab())
+        : tab === 'dir' ? dirTab() : tab === 'upd' ? updTab() : tab === 'grp' ? grpTab() : tab === 'trs' ? trsTab() : tab === 'board' ? boardTab() : tab === 'day' ? dayTab() : reportTab())
       + '</div></div>';
     var qi = host.querySelector('#asd-q');
     if (qi) qi.addEventListener('input', function () { q = qi.value; var pos = qi.selectionStart; draw(); var n = host.querySelector('#asd-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } });
@@ -410,10 +483,12 @@
       if (tab === 'report' && !rep) loadReport();
       if (tab === 'dir' && !dir) loadDir();
       if (tab === 'upd' && !upd) loadUpd();
+      if (tab === 'grp' && !grp) loadGrp();
+      if (tab === 'trs' && !trs) loadTrs();
       return;
     }
     var act = b.dataset.act;
-    if (act === 'reload') { load(); if (day) loadDay(); if (rep) loadReport(); if (dir) loadDir(); if (upd) loadUpd(); return; }
+    if (act === 'reload') { load(); if (day) loadDay(); if (rep) loadReport(); if (dir) loadDir(); if (upd) loadUpd(); if (grp) loadGrp(); if (trs) loadTrs(); return; }
     var did = Number(b.dataset.id);
     if (act === 'dir-list' || act === 'dir-save' || act === 'dir-hide') {
       var dta = host.querySelector('[data-dir-text="' + did + '"]');
@@ -433,11 +508,26 @@
       return;
     }
     if (act === 'upd-csv') { updCsv(); return; }
+    if (act === 'tour-add' || act === 'tour-save' || act === 'tour-close' || act === 'tour-open') {
+      var tb = tourBody(act === 'tour-add' ? 0 : did);
+      if (act === 'tour-close') tb.open = false;
+      if (act === 'tour-save' || act === 'tour-open') tb.open = act === 'tour-open' ? true : !!(((trs && trs.tours) || []).filter(function (x) { return Number(x.id) === did; })[0] || {}).open;
+      b.disabled = true;
+      await dayPost('/api/admin/agent-summit/tours', tb, act === 'tour-add' ? 'Walk added.' : act === 'tour-close' ? 'Booking closed for this walk.' : act === 'tour-open' ? 'Booking open.' : 'Saved.', loadTrs);
+      return;
+    }
+    if (act === 'tour-del') {
+      if (!w.confirm('Delete this walk?')) return;
+      b.disabled = true;
+      await dayPost('/api/admin/agent-summit/tours/' + did + '/delete', {}, 'Walk deleted.', loadTrs);
+      return;
+    }
     if (act === 'pb-publish' || act === 'pb-save' || act === 'pb-hide') {
       var ta = host.querySelector('[data-board-text="' + did + '"]');
       if (act === 'pb-hide' && !w.confirm('Take this problem off the board?')) return;
       b.disabled = true;
-      await dayPost('/api/admin/agent-summit/problems/' + did + '/publish', { publish: act !== 'pb-hide', text: ta ? ta.value : undefined },
+      var pbp = host.querySelector('[data-board-partner="' + did + '"]'), pbz = host.querySelector('[data-board-prize="' + did + '"]');
+      await dayPost('/api/admin/agent-summit/problems/' + did + '/publish', { publish: act !== 'pb-hide', text: ta ? ta.value : undefined, partner: pbp ? pbp.value : undefined, prize: pbz ? pbz.value : undefined },
         function (r) { return act === 'pb-hide' ? 'Taken off the board.' : act === 'pb-save' ? 'Words saved.' : 'On the board.' + (r.emailed ? ' The sender has been emailed.' : ''); });
       return;
     }

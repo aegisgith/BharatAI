@@ -617,7 +617,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   // 27 Nov 2026: the directory, the buyers page, the code of conduct, the manager letter and the updates list.
   const fresh = ['companies.html', 'buyers.html', 'conduct.html', 'manager.html'].map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]);
   check('the four new pages have the shared footer, the code of conduct link and the current assets',
-    fresh.every(([, s]) => /class="foot-status"/.test(s) && /href="\/ai-agent-summit\/conduct"/.test(s) && /site\.css\?v=20261127d/.test(s) && /site\.js\?v=20261127d/.test(s)), fresh.filter(([, s]) => !/class="foot-status"/.test(s)).map(([f]) => f).join(', '));
+    fresh.every(([, s]) => /class="foot-status"/.test(s) && /href="\/ai-agent-summit\/conduct"/.test(s) && /site\.css\?v=20261129a/.test(s) && /site\.js\?v=20261129a/.test(s)), fresh.filter(([, s]) => !/class="foot-status"/.test(s)).map(([f]) => f).join(', '));
   check('no em dash on the new pages', fresh.every(([, s]) => !s.includes('—')), fresh.filter(([, s]) => s.includes('—')).map(([f]) => f).join(', '));
   const buyers = fresh.find(([f]) => f === 'buyers.html')[1];
   check('the buyers page invites and says plainly what is not promised', /We cannot promise that a particular company, buyer or investor will be there, or that a meeting will happen/.test(buyers) && /pass=buyer#register/.test(buyers) && /pass=investor#register/.test(buyers), '');
@@ -631,6 +631,126 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   const noSignIn = navPages.filter((f) => !/<a href="https:\/\/aiagentssummit\.org\/app" class="nav-signin"[^>]*>Sign in<\/a>/.test(readFileSync(new URL(f, dir), 'utf8')));
   const bareApp = navPages.filter((f) => /href="\/app[/"?#]/.test(readFileSync(new URL(f, dir), 'utf8')));
   check('every summit page has Sign in to https://aiagentssummit.org/app in its header, and no bare /app link', noSignIn.length === 0 && bareApp.length === 0, 'missing: ' + noSignIn.join(', ') + ' bare: ' + bareApp.join(', '));
+}
+
+// ---- Group passes, agent tours, partner problems (29 Nov 2026) ----
+{
+  const AUTHJ = { Authorization: 'Bearer smoke-admin', 'Content-Type': 'application/json' };
+  const sdir = new URL('../../public/ai-agent-summit/', import.meta.url);
+  const earlyG = Date.now() <= Date.parse('2027-01-31T23:59:59+05:30');
+  const ppl = (n, tag) => Array.from({ length: n }, (_, i) => ({ name: 'Person ' + tag + (i + 1), email: `p${tag}${i + 1}@teamco.example.com`, mobile: '9' + String(810000000 + i + (tag === 'v' ? 500 : 0)).padStart(9, '0'), job_title: 'Analyst' }));
+  const BUY = { name: 'Ravi Kumar', email: 'ravi@teamco.example.com', mobile: '98299 70707', organization: 'TeamCo', job_title: 'L&D head' };
+
+  let q = await hit('/api/agent-summit/group');
+  check('the group page reads the tiers and today\'s prices: 10% from 5, 15% from 10',
+    q.json?.min === 5 && q.json?.tiers?.[0]?.min === 10 && q.json?.tiers?.[0]?.pct === 15 && q.json?.tiers?.[1]?.pct === 10 && q.json?.prices?.delegate?.list === (earlyG ? 2499 : 3999) && q.json?.prices?.vip?.list === 12999, q.text);
+  q = await post('/api/agent-summit/group', { pass: 'delegate', buyer: BUY, members: ppl(6, 'd'), consent: 'yes' });
+  check('before group_orders exists a group booking says it opens shortly and charges nothing', q.status === 503 && /info@bharataiinnovation\.com/.test(q.json?.error || '') && rows("SELECT COUNT(*) AS n FROM payment_orders WHERE pass_type LIKE 'Group booking:%'")[0].n === 0, q.text);
+  db.exec(readFileSync(new URL('../../migrations/0059_group_orders.sql', import.meta.url), 'utf8'));
+  q = await post('/api/agent-summit/group', { pass: 'delegate', buyer: BUY, members: ppl(4, 'd'), consent: 'yes' });
+  check('four people is not a group', q.status === 400 && q.json?.field === 'members' && /5 passes or more/.test(q.json?.error || ''), q.text);
+  const dupe = ppl(6, 'd'); dupe[3].email = dupe[1].email;
+  q = await post('/api/agent-summit/group', { pass: 'delegate', buyer: BUY, members: dupe, consent: 'yes' });
+  check('the same email twice is refused on that person', q.status === 400 && q.json?.row === 4, q.text);
+  const holder = ppl(6, 'd'); holder[2] = { name: 'Neha Iyer', email: 'neha@agentco.example.com', mobile: '98200 33333' };
+  q = await post('/api/agent-summit/group', { pass: 'delegate', buyer: BUY, members: holder, consent: 'yes' });
+  check('someone who already has a paid pass is refused by number', q.status === 409 && q.json?.row === 3 && /already has a Delegate Pass/.test(q.json?.error || ''), q.text);
+  q = await post('/api/agent-summit/group', { pass: 'academic', buyer: BUY, members: ppl(6, 'd'), consent: 'yes' });
+  check('the Academic Pass is not a group pass', q.status === 400 && q.json?.field === 'pass', q.text);
+
+  q = await post('/api/agent-summit/group', { pass: 'delegate', buyer: BUY, members: ppl(6, 'd'), consent: 'yes', billing: { legal_name: 'TeamCo Pvt Ltd', gstin: '', address: '' } }, '10.6.6.6', 'https://aiagentssummit.org');
+  const unitD = Math.round((earlyG ? 2499 : 3999) * 0.9);
+  const go = rows("SELECT * FROM payment_orders WHERE pass_type = 'Group booking: 6 x Delegate Pass'")[0] || {};
+  const gbase = unitD * 100 * 6;
+  check('six Delegate Passes: one event-3 order at 10% off each, plus 18% GST, checkout on bharataiinnovation.com',
+    q.status === 200 && go.event_id === 3 && go.base_paise === gbase && go.gst_paise === Math.round(gbase * 0.18) && go.amount_paise === gbase + Math.round(gbase * 0.18) && q.json?.pct === 10 && /^https:\/\/bharataiinnovation\.com\/pay\/ccavenue\//.test(q.json?.pay_url || ''), q.text + ' ' + JSON.stringify(go));
+  check('nobody on the list is registered before the money lands', rows("SELECT COUNT(*) AS n FROM attendees WHERE email LIKE 'pd%@teamco.example.com'")[0].n === 0
+    && rows("SELECT status FROM group_orders WHERE order_id = ?", [go.order_id])[0]?.status === 'held', '');
+  const gco = await hit(new URL(q.json.pay_url).pathname);
+  check('the checkout page names the group booking and the summit', gco.status === 200 && /Group booking: 6 x Delegate Pass/.test(gco.text) && /AI Agent Summit 2027/.test(gco.text), gco.text.slice(0, 300));
+  const mumbaiBefore = rows('SELECT COUNT(*) AS n FROM attendees WHERE event_id = 1')[0].n;
+  mail = [];
+  q = await hit('/pay/ccavenue/return', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ encResp: kitEncrypt(gatewayAnswer(SECRET, go)) }).toString() });
+  await settled();
+  const team6 = rows("SELECT * FROM attendees WHERE email LIKE 'pd%@teamco.example.com' ORDER BY id");
+  check('paid: each of the six has a paid Delegate Pass for event 3, with lunch, and Mumbai is untouched',
+    team6.length === 6 && team6.every((a) => a.event_id === 3 && a.badge_type === 'Delegate Pass' && a.payment_status === 'paid' && a.lunch_inclusion === 'Yes' && a.registration_source === 'agent-summit-group' && a.company === 'TeamCo')
+      && rows('SELECT COUNT(*) AS n FROM attendees WHERE event_id = 1')[0].n === mumbaiBefore && rows("SELECT status FROM group_orders WHERE order_id = ?", [go.order_id])[0]?.status === 'paid', JSON.stringify(team6.map((a) => [a.badge_type, a.payment_status, a.event_id])));
+  check('each person is emailed their pass, the payer gets the payment email, the team is told',
+    team6.every((a) => to(a.email).some((m) => /^Your Delegate Pass for AI Agent Summit 2027 is confirmed$/.test(m.Content.Subject) && /Ravi Kumar of TeamCo/.test(bodyOf(m))))
+      && to('ravi@teamco.example.com').some((m) => /^Payment received: 6 Delegate Passes for AI Agent Summit 2027$/.test(m.Content.Subject) && /10% off/.test(bodyOf(m)))
+      && mail.some((m) => /^Group paid, AI Agent Summit: TeamCo, 6 Delegate Passes, Rs /.test(m.Content.Subject)) && !mail.some((m) => /Save the Bharat AI app/i.test(bodyOf(m))), mail.map((m) => m.Content.Subject).join(' | '));
+  const gres = await hit(q.location ? new URL(q.location, 'https://bharataiinnovation.com').pathname + new URL(q.location, 'https://bharataiinnovation.com').search : '/pay/result');
+  check('the result page confirms the group', gres.status === 200 && /6 Delegate Passes<\/?[^>]*>? for AI Agent Summit 2027 are confirmed|6 Delegate Passes for AI Agent Summit 2027 are confirmed/.test(gres.text), (q.location || '') + ' ' + gres.text.slice(0, 300));
+  q = await hit('/api/admin/agent-summit/overview', { headers: AUTHJ });
+  const salesNow = q.json?.sales || {};
+  q = await hit('/api/admin/agent-summit/groups', { headers: AUTHJ });
+  check('Admin -> Group passes lists the booking, paid, with its six people', q.json?.ready === true && q.json?.groups?.[0]?.qty === 6 && q.json?.groups?.[0]?.status === 'paid' && q.json?.groups?.[0]?.members?.length === 6 && q.json?.groups?.[0]?.pct === 10, q.text.slice(0, 300));
+  check('the desk counts six passes for the group, not one', Number(salesNow.passes_paid) >= 7, JSON.stringify(salesNow));
+  q = await hit('/api/admin/agent-summit/groups');
+  check('the group list needs Admin', q.status === 401 || q.status === 403, String(q.status));
+
+  q = await post('/api/agent-summit/group', { pass: 'vip', buyer: BUY, members: ppl(10, 'v'), consent: 'yes' }, '10.6.6.7');
+  const gv = rows("SELECT * FROM payment_orders WHERE pass_type = 'Group booking: 10 x VIP Pass'")[0] || {};
+  const vbase = Math.round(12999 * 0.85) * 100 * 10;
+  check('ten VIP Passes are 15% off each', q.status === 200 && q.json?.pct === 15 && gv.base_paise === vbase && gv.amount_paise === vbase + Math.round(vbase * 0.18), q.text + ' ' + JSON.stringify(gv));
+
+  // Tours: before 0070, a pass holder is told the walks are not set; a Visitor cannot book.
+  q = await post('/api/agent-summit/tours/sign-in', { email: 'pd1@teamco.example.com', mobile: team6[0].mobile }, '10.7.7.7');
+  check('before 0070 a Delegate pass holder signs in and is told the walks are not set yet', q.status === 200 && q.json?.ready === false && q.json?.name === 'Person', q.text);
+  q = await post('/api/agent-summit/tours/sign-in', { email: 'asha.rao@example.com', mobile: '98200 11111' }, '10.7.7.7');
+  check('a Visitor Pass cannot book a guided walk', q.status === 403 && q.json?.code === 'not_eligible', q.text);
+  q = await post('/api/agent-summit/tours/sign-in', { email: 'pd1@teamco.example.com', mobile: '90000 00000' }, '10.7.7.7');
+  check('the wrong mobile is not a sign-in', q.status === 404, q.text);
+  q = await hit('/api/admin/agent-summit/tours', { headers: AUTHJ });
+  check('before 0070 Admin -> Tours names the migration to run', q.json?.ready === false && /0070_summit_tours/.test(q.json?.migration || ''), q.text);
+  db.exec(readFileSync(new URL('../../migrations/0070_summit_tours.sql', import.meta.url), 'utf8'));
+  db.exec(readFileSync(new URL('../../migrations/0070_summit_tours.sql', import.meta.url), 'utf8'));
+  check('migration 0070 runs twice without error', true);
+  q = await hit('/api/admin/agent-summit/tours', { method: 'POST', headers: AUTHJ, body: JSON.stringify({ theme: 'Finance agents', starts_at: '25:00' }) });
+  check('a walk needs a real time', q.status === 400, q.text);
+  await hit('/api/admin/agent-summit/tours', { method: 'POST', headers: AUTHJ, body: JSON.stringify({ theme: 'Finance agents', starts_at: '11:30', minutes: 45, capacity: 1, meet_at: 'Hall 1 entrance', guide: 'Priya' }) });
+  await hit('/api/admin/agent-summit/tours', { method: 'POST', headers: AUTHJ, body: JSON.stringify({ theme: 'Voice agents', starts_at: '15:00', capacity: 10 }) });
+  const tid = rows("SELECT id FROM summit_tours WHERE theme = 'Finance agents'")[0]?.id;
+  q = await post('/api/agent-summit/tours/sign-in', { email: 'pd1@teamco.example.com', mobile: team6[0].mobile }, '10.7.7.8');
+  const tok1 = q.json?.token;
+  check('after sign-in the pass holder sees the walks with their times and seats', q.json?.ready === true && q.json?.tours?.length === 2 && q.json.tours[0].starts_at === '11:30' && q.json.tours[0].seats_left === 1 && q.json?.booked === null, q.text);
+  mail = [];
+  q = await post('/api/agent-summit/tours/book', { t: tok1, tour_id: tid });
+  await settled();
+  check('booking a walk saves it and emails the time and the meeting point', q.status === 200 && q.json?.booked === tid && to('pd1@teamco.example.com').some((m) => /^Booked: Finance agents, 11:30 at AI Agent Summit 2027$/.test(m.Content.Subject) && /Hall 1 entrance/.test(bodyOf(m))), q.text);
+  q = await post('/api/agent-summit/tours/sign-in', { email: 'pd2@teamco.example.com', mobile: team6[1].mobile }, '10.7.7.8');
+  const tok2 = q.json?.token;
+  q = await post('/api/agent-summit/tours/book', { t: tok2, tour_id: tid });
+  check('a full walk is refused and the list comes back', q.status === 409 && q.json?.code === 'full' && Array.isArray(q.json?.tours), q.text);
+  q = await post('/api/agent-summit/tours/book', { t: tok1.replace(/.$/, (ch) => (ch === 'a' ? 'b' : 'a')), tour_id: tid });
+  check('a changed sign-in token is refused', q.status === 401, q.text);
+  q = await post('/api/agent-summit/tours/book', { t: tok1, cancel: true });
+  check('cancelling frees the seat', q.status === 200 && q.json?.booked === null && q.json?.tours?.find((t) => t.id === tid)?.seats_left === 1, q.text);
+  q = await hit('/api/admin/agent-summit/tours', { headers: AUTHJ });
+  check('Admin -> Tours lists the walks and who is booked', q.json?.ready === true && q.json?.tours?.length === 2, q.text.slice(0, 200));
+  q = await hit('/api/admin/agent-summit/tours/' + tid + '/delete', { method: 'POST', headers: AUTHJ });
+  check('a walk with nobody booked can be deleted', q.status === 200 && rows('SELECT COUNT(*) AS n FROM summit_tours')[0].n === 1, q.text);
+
+  // Partner problems: a partner and a prize, shown on the board and first.
+  const pid2 = rows("SELECT id FROM inquiries WHERE inquiry_type = 'agent_problem' ORDER BY id LIMIT 1")[0]?.id;
+  await hit('/api/admin/agent-summit/problems/' + pid2 + '/publish', { method: 'POST', headers: AUTHJ, body: JSON.stringify({ publish: true, partner: 'BigBank', prize: 'Rs 1,00,000 for the best agent' }) });
+  q = await hit('/api/agent-summit/problems');
+  const pp = (q.json?.problems || []).find((p) => p.id === pid2);
+  check('a partner problem shows the partner and the prize on the board', pp?.partner === 'BigBank' && pp?.prize === 'Rs 1,00,000 for the best agent', q.text.slice(0, 300));
+  await hit('/api/admin/agent-summit/problems/' + pid2 + '/publish', { method: 'POST', headers: AUTHJ, body: JSON.stringify({ publish: true, partner: '', prize: '' }) });
+  q = await hit('/api/agent-summit/problems');
+  check('clearing the partner and prize takes them off', !(q.json?.problems || []).find((p) => p.id === pid2)?.prize, q.text.slice(0, 200));
+
+  // The pages.
+  const gp = readFileSync(new URL('group.html', sdir), 'utf8'), tp = readFileSync(new URL('tours.html', sdir), 'utf8');
+  const pt = readFileSync(new URL('partners.html', sdir), 'utf8'), atp = readFileSync(new URL('attend.html', sdir), 'utf8');
+  check('the group and tours pages have the shared footer, the current assets and no em dash',
+    [gp, tp].every((s) => /class="foot-status"/.test(s) && /site\.css\?v=20261129a/.test(s) && /site\.js\?v=20261129a/.test(s) && !s.includes('—')) && /data-group-form/.test(gp) && /data-routes/.test(tp) && /data-tours-sign/.test(tp), '');
+  check('the tours page shows no walk times before sign-in', !/\b\d{1,2}:\d{2}\b/.test(tp.slice(tp.indexOf('<main'), tp.indexOf('</main>'))), '');
+  check('the partners page sells the named items at Rs 1,50,000 each', ['Wi-Fi partner', 'Coffee bar', 'Summit app partner', 'Charging lounge', 'Agent tours partner', 'A partner problem with a prize', 'Lanyards and badges']
+    .every((n) => new RegExp('<b>' + n + '</b><span class="p">₹1,50,000</span>').test(pt)), '');
+  check('the Attend page states the group rate and links the group page', /href="\/ai-agent-summit\/group">Group passes<\/a>: 10% off each Delegate or VIP Pass for 5 to 9 people, 15% off for 10 or more/.test(atp) && !/team pricing/.test(atp), '');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall AI Agent Summit checks passed');

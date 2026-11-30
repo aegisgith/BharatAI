@@ -26,6 +26,8 @@ import { titledName } from '../lib/greet'
 //   GET  /api/agent-summit/leaderboard  the hall screens (/ai-agent-summit/screen); GET /api/agent-summit/report
 //   GET  /api/agent-summit/companies    the agent directory: paid showcase companies the team has listed
 //   POST /api/agent-summit/updates      the updates list (summit_updates, migration 0068)
+//   GET|POST /api/agent-summit/group    group passes, 10% off from 5, 15% from 10 (group_orders, event 3)
+//   POST /api/agent-summit/tours/sign-in, /tours/book   staff-led walks (summit_tours, migration 0070)
 //   GET  /api/admin/agent-summit/passes Admin -> Overview card "AI Agent Summit passes"
 //
 // Rules this keeps (handbook §2, §14 6 Nov): every query on attendees / payment_orders
@@ -296,6 +298,7 @@ async function sendFreePassEmail(c: any, a: any, kind: string) {
 // /pay/result for a summit order (index.tsx dispatches here).
 export async function summitPayResult(c: any, order: any) {
   if (isSummitPackageOrder(order)) return packagePayResult(c, order)
+  if (isSummitGroupOrder(order)) return summitGroupPayResult(c, order)
   const esc = h.payEsc
   const no = esc(order.order_id)
   const page = (title: string, body: string) => c.html(h.payPage(title, body, 'summit'))
@@ -863,7 +866,9 @@ app.get('/api/agent-summit/problems', async (c) => {
       ORDER BY json_extract(metadata, '$.published_at') DESC LIMIT 60`
   ).all().catch(() => ({ results: [] }))) as any).results || []
   c.header('Cache-Control', 'public, max-age=120')
-  return c.json({ ok: true, problems: rows.map((r: any) => { const m = parseMeta(r.metadata); return { id: r.id, sector: m.sector_label || '', text: m.board_text || m.problem || '', company: m.show_name ? r.organization : null } }) })
+  return c.json({ ok: true, problems: rows.map((r: any) => { const m = parseMeta(r.metadata); return { id: r.id, sector: m.sector_label || '', text: m.board_text || m.problem || '', company: m.show_name ? r.organization : null,
+    // A partner problem (29 Nov 2026): the partner's name and the prize it offers, set by the team.
+    partner: text(m.partner, 120) || null, prize: text(m.prize, 200) || null } }) })
 })
 
 // Agents of India 2027: totals only. A group under REPORT_MIN is folded into "Other", and
@@ -935,7 +940,9 @@ export async function summitSales(c: any): Promise<{ registered: number; paid: n
     paid: await one("SELECT COUNT(DISTINCT attendee_id) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
     paise: await one("SELECT COALESCE(SUM(amount_paise), 0) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
     // Showcase packages (26 Nov 2026) are in paid and paise; the desk shows them apart from the passes.
-    passes_paid: await one(`SELECT COUNT(DISTINCT attendee_id) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid' AND pass_type NOT IN (${PACKAGE_LABELS_SQL})`, SUMMIT_EVENT_ID),
+    passes_paid: await one(`SELECT COUNT(DISTINCT attendee_id) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid' AND pass_type NOT IN (${PACKAGE_LABELS_SQL}) AND pass_type NOT LIKE 'Group booking:%'`, SUMMIT_EVENT_ID)
+      // Group bookings (29 Nov 2026): one order, a pass for each person on it.
+      + await one("SELECT COALESCE(SUM(qty), 0) AS n FROM group_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
     packages_paid: await one(`SELECT COUNT(*) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid' AND pass_type IN (${PACKAGE_LABELS_SQL})`, SUMMIT_EVENT_ID),
     review: await one(`SELECT COUNT(*) AS n FROM attendees a WHERE a.event_id = ? AND a.badge_type IN ('Buyer Pass', 'Investor Pass') AND NOT ${CONFIRMED_SQL}`, SUMMIT_EVENT_ID),
     applications: await one("SELECT COUNT(*) AS n FROM inquiries WHERE inquiry_type = 'agent_showcase'"),
@@ -1401,7 +1408,8 @@ app.get('/api/admin/agent-summit/day', async (c) => {
   ).all()) as any).results || []) as any[]).map((r) => {
     const m = parseMeta(r.metadata)
     return { id: r.id, created_at: r.created_at, name: r.name, email: r.email, company: r.organization, sector: m.sector_label || '', problem: m.problem || '',
-      board_text: m.board_text || '', show_name: !!m.show_name, published_at: m.published_at || null, volume: m.volume || '' }
+      board_text: m.board_text || '', show_name: !!m.show_name, published_at: m.published_at || null, volume: m.volume || '',
+      partner: m.partner || '', prize: m.prize || '' }
   })
   const base = { voters: { eligible: Number(eligible?.n || 0), sent: Number(sent?.n || 0), per_click: VOTE_LINKS_PER_CLICK }, problems, report: { published: await reportPublic(c) }, min_votes: SCORE_MIN_VOTES }
   try {
@@ -1530,6 +1538,9 @@ app.post('/api/admin/agent-summit/problems/:id/publish', async (c) => {
   const publish = !!b.publish
   const first = publish && !m.published_at && !m.published_once
   if (b.text !== undefined) m.board_text = text(b.text, 1500)
+  // A partner problem (29 Nov 2026): the partner's name and the prize it offers. Empty clears them.
+  if (b.partner !== undefined) { const v = text(b.partner, 120); if (v) m.partner = v; else delete m.partner }
+  if (b.prize !== undefined) { const v = text(b.prize, 200); if (v) m.prize = v; else delete m.prize }
   if (publish) { m.published_at = m.published_at || new Date().toISOString(); m.published_once = true } else delete m.published_at
   await c.env.DB.prepare('UPDATE inquiries SET metadata = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').bind(JSON.stringify(m), id).run()
   await h.audit(c, publish ? 'summit.problem_publish' : 'summit.problem_hide', 'inquiry', id, {})
@@ -1955,6 +1966,439 @@ app.post('/api/admin/agent-summit/announce', async (c) => {
     await h.audit(c, 'summit.announce', 'attendee', a.id, { key, subject, audience })
   }
   return c.json({ ok: true, sent, failed, left: Math.max(0, rows.length - MAIL_BATCH) })
+})
+
+// ==================== Group passes and agent tours (29 Nov 2026) ====================
+// The organiser, 29 Nov 2026, on the benchmark's open items: groups get 10% off from 5 passes and
+// 15% off from 10, paid online; agent tours both ways, self-guided theme routes for everyone (the
+// tours page builds them from the agent directory) and staff-led walks that Delegate, VIP and
+// confirmed Buyer and Investor pass holders book. A walk's time is shown only once a pass holder
+// has signed in, so nothing here publishes a schedule.
+//
+// Group passes. One CCAvenue order for the whole group, under the person paying (who may or may not
+// be coming). payment_orders.pass_type is 'Group booking: <n> x <pass>', which Mumbai's
+// GROUP_ORDER_RE ('^Group: ') never matches; settlePaidOrder (index.tsx) sends it to
+// settleSummitGroupOrder before Mumbai's group check. The people wait in group_orders (0059, the
+// Mumbai table, applied in November) with event_id 3, and nobody is registered before the money
+// lands. Delegate or VIP only: the Academic Pass is already a concession. One pass costs today's
+// price (the Delegate early price until 31 Jan 2027) less the tier, to the rupee, + 18% GST.
+export const SUMMIT_GROUP_TIERS: { min: number; pct: number }[] = [{ min: 10, pct: 15 }, { min: 5, pct: 10 }]
+const SGROUP_MIN = SUMMIT_GROUP_TIERS[SUMMIT_GROUP_TIERS.length - 1].min
+const SGROUP_MAX = 50
+const SGROUP_PASSES: Record<string, string> = { delegate: 'Delegate Pass', vip: 'VIP Pass' }
+const SGROUP_RE = /^Group booking: (\d{1,3}) x (Delegate Pass|VIP Pass)$/
+const sgroupPct = (n: number) => (SUMMIT_GROUP_TIERS.find((t) => n >= t.min) || { pct: 0 }).pct
+const sgroupUnitInr = (pass: string, n: number) => { const p = sgroupPct(n); const list = summitPrice(pass); return p && list ? Math.round(list * (100 - p) / 100) : 0 }
+function sgroupAmounts(pass: string, n: number) {
+  const unit = sgroupUnitInr(pass, n)
+  if (!unit) return null
+  const unitBase = unit * 100
+  const base = unitBase * n
+  const gst = Math.round(base * h.consts().PASS_GST_RATE / 100)
+  return { unit, unitBase, unitTotal: unitBase + Math.round(unitBase * h.consts().PASS_GST_RATE / 100), base, gst, total: base + gst }
+}
+export function isSummitGroupOrder(o: any): boolean { return isSummitOrder(o) && SGROUP_RE.test(String(o?.pass_type || '')) }
+const sgroupOf = (o: any) => { const m = SGROUP_RE.exec(String(o?.pass_type || '')); return m ? { qty: Number(m[1]), pass: m[2] } : null }
+const plural = (n: number, pass: string) => n + ' ' + pass + (n === 1 ? '' : 'es')
+const GROUP_PAGE = '/ai-agent-summit/group'
+const SG_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+let _sgroupTable = false
+async function sgroupReady(c: any): Promise<boolean> {
+  if (_sgroupTable) return true
+  try { await c.env.DB.prepare('SELECT id FROM group_orders LIMIT 1').first(); _sgroupTable = true } catch { /* 0059 has not run */ }
+  return _sgroupTable
+}
+
+// A pass this person already holds for the summit that a group pass must not replace: a paid
+// Delegate, VIP or Academic Pass, or anything the organisers set (Exhibitor, Speaker ...).
+// A free Visitor Pass, a Buyer or Investor Pass, or a pass still waiting for payment is fine.
+function holdsPass(a: any): boolean {
+  if (!a) return false
+  const badge = String(a.badge_type || '').trim()
+  const { PAID_TIERS, FREE_BADGE_RE } = h.consts()
+  if (!badge || FREE_BADGE_RE.test(badge) || ['Visitor Pass', 'Buyer Pass', 'Investor Pass'].includes(badge)) return false
+  if (PAID_TIERS.includes(badge) || badge === 'Academic Pass') return String(a.payment_status || '').toLowerCase() === 'paid'
+  return true
+}
+
+app.get('/api/agent-summit/group', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const prices = Object.fromEntries(Object.entries(SGROUP_PASSES).map(([k, p]) => [k, { label: p, list: summitPrice(p), early: summitPrice(p) !== (SUMMIT_PASS_PRICES_INR[p] || 0) }]))
+  return c.json({ ok: true, ready: await sgroupReady(c), pay: !!(await h.onlinePaymentsOn(c)), tiers: SUMMIT_GROUP_TIERS, min: SGROUP_MIN, max: SGROUP_MAX, gst: h.consts().PASS_GST_RATE, prices })
+})
+
+app.post('/api/agent-summit/group', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const pass = SGROUP_PASSES[String(b.pass || '').toLowerCase()]
+  const bad = (error: string, field = '', row?: number, status = 400) => c.json({ ok: false, error, field, row }, status)
+  if (!pass) return bad('Choose the pass for your group: Delegate or VIP.', 'pass')
+  if (!(await sgroupReady(c))) return bad('Group booking opens shortly. Write to info@bharataiinnovation.com and we will hold your places.', '', undefined, 503)
+  if (!(await h.onlinePaymentsOn(c))) return bad('Online payment is not available just now. Nothing was charged. Please try again in a little while, or write to info@bharataiinnovation.com.', '', undefined, 503)
+  const by = b.buyer || {}
+  const buyer = {
+    name: text(by.name, 120), email: text(by.email, 160).toLowerCase(), mobile: text(by.mobile, 20),
+    company: text(by.organization || by.company, 160), job_title: text(by.job_title, 120),
+  }
+  if (!buyer.name) return bad('Your name is required.', 'buyer_name')
+  if (!SG_EMAIL_RE.test(buyer.email)) return bad('Please check your email. It should look like name@example.com.', 'buyer_email')
+  if (buyer.mobile.replace(/\D/g, '').length < 10) return bad('Please check your mobile number. It needs at least 10 digits.', 'buyer_mobile')
+  if (!buyer.company) return bad('Your organisation is required.', 'buyer_org')
+  const typo = h.emailTypo(buyer.email)
+  if (typo) return bad(typo.reason, 'buyer_email')
+  if (!agreed(b.consent)) return bad('Please agree to the terms and privacy policy to continue.', 'consent')
+
+  const raw: any[] = Array.isArray(b.members) ? b.members.slice(0, SGROUP_MAX * 2) : []
+  const people = raw.map((p) => ({ name: text(p?.name, 120), email: text(p?.email, 160).toLowerCase(), mobile: text(p?.mobile, 20), designation: text(p?.job_title || p?.designation, 120) }))
+    .filter((p) => p.name || p.email || p.mobile)
+  if (people.length < SGROUP_MIN) return bad(`A group booking is ${SGROUP_MIN} passes or more. Add everyone who is coming, with their own email and mobile.`, 'members')
+  if (people.length > SGROUP_MAX) return bad(`One booking takes up to ${SGROUP_MAX} people. For more, make a second booking, or write to info@bharataiinnovation.com.`, 'members')
+  const seenE = new Set<string>(), seenM = new Set<string>()
+  for (let i = 0; i < people.length; i++) {
+    const p = people[i], n = i + 1
+    if (!p.name) return bad(`Person ${n}: add their name.`, 'members', n)
+    if (!SG_EMAIL_RE.test(p.email)) return bad(`Person ${n}: check the email. It should look like name@example.com.`, 'members', n)
+    const t = h.emailTypo(p.email)
+    if (t) return bad(`Person ${n}: ${t.reason}`, 'members', n)
+    if (p.mobile.replace(/\D/g, '').length < 10) return bad(`Person ${n}: check the mobile number. It needs at least 10 digits.`, 'members', n)
+    const mk = h.mobileKey(p.mobile)
+    if (seenE.has(p.email)) return bad(`Person ${n} has the same email as someone above. Each person needs their own.`, 'members', n)
+    if (seenM.has(mk)) return bad(`Person ${n} has the same mobile number as someone above. Each person needs their own.`, 'members', n)
+    seenE.add(p.email); seenM.add(mk)
+  }
+  const billing = b.billing !== undefined ? h.cleanBilling(b.billing) : undefined
+  if (billing && 'error' in billing) return bad(billing.error, 'billing')
+  if (await ipOver(c, 'summit.group', 20)) return bad('Too many attempts from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.', '', undefined, 429)
+
+  // Someone on the list who already has a pass, or whose mobile belongs to another registration.
+  const members: any[] = []
+  for (let i = 0; i < people.length; i++) {
+    const p = people[i], n = i + 1
+    const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(SUMMIT_EVENT_ID, p.email).first() as any
+    if (holdsPass(a)) return bad(`Person ${n} (${p.email}) already has a ${a.badge_type} for the AI Agent Summit. Take them off this booking.`, 'members', n, 409)
+    if (a && h.mobileKey(a.mobile) && h.mobileKey(a.mobile) !== h.mobileKey(p.mobile)) {
+      return bad(`Person ${n} (${p.email}) is registered for the AI Agent Summit with another mobile number. Use that number for them.`, 'members', n, 409)
+    }
+    if (!a) {
+      const holder = await h.mobileHolder(c, SUMMIT_EVENT_ID, p.mobile)
+      if (holder) return bad(`Person ${n}: this mobile number is registered for the AI Agent Summit with ${h.maskEmail(holder.email)}. Each person needs their own number.`, 'members', n, 409)
+    }
+    members.push({ ...p, attendee_id: a ? a.id : null })
+  }
+  const amounts = sgroupAmounts(pass, people.length)
+  if (!amounts) return bad('That pass cannot be booked as a group.', 'pass')
+
+  // The person paying, as an event-3 attendee: the order, receipt and invoice hang off one. A new
+  // contact gets the free Visitor Pass, as a showcase contact does; one on the list gets theirs at payment.
+  await ensureSummitEvent(c)
+  const pick = () => c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(SUMMIT_EVENT_ID, buyer.email).first()
+  let payer = await pick() as any
+  if (!payer) {
+    const holder = await h.mobileHolder(c, SUMMIT_EVENT_ID, buyer.mobile)
+    if (holder) return bad('Your mobile number is already registered for the AI Agent Summit with ' + h.maskEmail(holder.email) + '. Use that email for yourself.', 'buyer_mobile', undefined, 409)
+    try {
+      const made = await c.env.DB.prepare(
+        `INSERT INTO attendees (event_id, name, email, company, job_title, mobile, city, industry, lunch_inclusion, badge_type, payment_status, registration_source, registration_date)
+         VALUES (?, ?, ?, ?, ?, ?, '', '', 'No', 'Visitor Pass', 'paid', 'agent-summit-group', datetime('now'))`
+      ).bind(SUMMIT_EVENT_ID, buyer.name, buyer.email, buyer.company, buyer.job_title, buyer.mobile).run()
+      payer = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(made.meta.last_row_id).first()
+    } catch (e: any) {
+      if (!String(e?.message || '').includes('UNIQUE')) {
+        console.error('summit group payer failed', buyer.email, e?.message)
+        return bad('We could not start the booking. Nothing was charged. Please try again.', '', undefined, 500)
+      }
+      payer = await pick()
+    }
+  } else if (h.mobileKey(payer.mobile) && h.mobileKey(payer.mobile) !== h.mobileKey(buyer.mobile)) {
+    return bad(buyer.email + ' is registered for the AI Agent Summit with another mobile number. Please use that number.', 'buyer_mobile', undefined, 409)
+  }
+  if (!payer) return bad('We could not start the booking. Nothing was charged. Please try again.', '', undefined, 500)
+  const recent = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND event_id = ? AND created_at > datetime('now', '-1 hour')"
+  ).bind(payer.id, SUMMIT_EVENT_ID).first() as any
+  if (Number(recent?.n || 0) >= h.consts().PAY_ORDERS_PER_HOUR) return bad('That is a lot of payment attempts in one hour. Please wait a little, or write to info@bharataiinnovation.com.', '', undefined, 429)
+  if (billing && billing.billing) await h.saveBilling(c, payer.id, billing.billing)
+
+  const rand = Array.from(crypto.getRandomValues(new Uint8Array(4))).map((x) => (x % 36).toString(36)).join('')
+  const orderId = ('BAI' + payer.id + '-' + Date.now().toString(36) + rand).toUpperCase()
+  const label = 'Group booking: ' + people.length + ' x ' + pass
+  await c.env.DB.prepare(
+    'INSERT INTO group_orders (event_id, order_id, buyer_attendee_id, pass_type, qty, unit_base_paise, members, buyer, billing) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(SUMMIT_EVENT_ID, orderId, payer.id, pass, people.length, amounts.unitBase, JSON.stringify(members), JSON.stringify(buyer), billing && billing.billing ? JSON.stringify(billing.billing) : '').run()
+  await c.env.DB.prepare(
+    'INSERT INTO payment_orders (order_id, attendee_id, event_id, pass_type, previous_badge, base_paise, gst_paise, amount_paise) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(orderId, payer.id, SUMMIT_EVENT_ID, label, '', amounts.base, amounts.gst, amounts.total).run()
+  await h.audit(c, 'summit.group.order', 'attendee', payer.id, { order_id: orderId, pass, qty: people.length, pct: sgroupPct(people.length), amount_paise: amounts.total }, { actor: 'group booking', kind: 'public' })
+  return c.json({ ok: true, order_id: orderId, qty: people.length, unit_inr: amounts.unit, pct: sgroupPct(people.length), amount: amounts.total / 100,
+    pay_url: (await checkoutBase(c)) + '/pay/ccavenue/' + await h.payLinkToken(c, orderId) })
+})
+
+// The money has arrived for a group: each person gets the pass, paid, with lunch; someone who got
+// a pass of their own meanwhile is passed over, and the payer and the team are told so the team
+// can refund or swap it. The payer gets the receipt and a summary; the team is told.
+export async function settleSummitGroupOrder(c: any, order: any, trackingId: string, paymentMode: string) {
+  const g = await c.env.DB.prepare('SELECT * FROM group_orders WHERE order_id = ? AND event_id = ?').bind(order.order_id, SUMMIT_EVENT_ID).first() as any
+  if (!g) throw new Error('no group_orders row for ' + order.order_id)
+  const kind = sgroupOf(order) || { qty: Number(g.qty), pass: String(g.pass_type) }
+  const pass = kind.pass
+  const unitTotal = Number(g.unit_base_paise) + Math.round(Number(g.unit_base_paise) * h.consts().PASS_GST_RATE / 100)
+  const buyer = parseMeta(g.buyer)
+  let members: any[] = []
+  try { members = JSON.parse(g.members || '[]') || [] } catch { members = [] }
+  const done: any[] = [], skipped: any[] = []
+  for (const p of members) {
+    const email = String(p.email || '').toLowerCase()
+    let a = await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(SUMMIT_EVENT_ID, email).first() as any
+    if (holdsPass(a)) { skipped.push({ ...p, why: 'already had a ' + a.badge_type }); continue }
+    if (a) {
+      await c.env.DB.prepare("UPDATE attendees SET badge_type = ?, payment_status = 'paid', payment_amount = ?, lunch_inclusion = 'Yes', company = CASE WHEN COALESCE(company, '') = '' THEN ? ELSE company END WHERE id = ? AND event_id = ?")
+        .bind(pass, (unitTotal / 100).toFixed(2), String(buyer.company || ''), a.id, SUMMIT_EVENT_ID).run()
+    } else {
+      const holder = await h.mobileHolder(c, SUMMIT_EVENT_ID, p.mobile)
+      if (holder) { skipped.push({ ...p, why: 'their mobile number was registered meanwhile with ' + h.maskEmail(holder.email) }); continue }
+      try {
+        const made = await c.env.DB.prepare(
+          `INSERT INTO attendees (event_id, name, email, company, job_title, mobile, city, industry, lunch_inclusion, badge_type, payment_status, payment_amount, registration_source, registration_date)
+           VALUES (?, ?, ?, ?, ?, ?, '', '', 'Yes', ?, 'paid', ?, 'agent-summit-group', datetime('now'))`
+        ).bind(SUMMIT_EVENT_ID, String(p.name || ''), email, String(buyer.company || ''), String(p.designation || ''), String(p.mobile || ''), pass, (unitTotal / 100).toFixed(2)).run()
+        a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(made.meta.last_row_id).first()
+      } catch (e: any) {
+        skipped.push({ ...p, why: 'could not be registered (' + String(e?.message || e).slice(0, 80) + ')' }); continue
+      }
+    }
+    done.push({ ...p, attendee_id: a.id })
+  }
+  const status = (p: any) => done.some((d) => d.email === p.email) ? 'confirmed' : 'passed over'
+  await c.env.DB.prepare("UPDATE group_orders SET status = 'paid', paid_at = datetime('now'), members = ? WHERE id = ?")
+    .bind(JSON.stringify(members.map((p) => ({ ...p, attendee_id: (done.find((d) => d.email === p.email) || p).attendee_id || null, status: status(p) }))), g.id).run()
+  await h.audit(c, 'payment.received', 'attendee', order.attendee_id, {
+    order_id: order.order_id, tracking_id: trackingId, pass_type: order.pass_type, amount_paise: order.amount_paise, payment_mode: paymentMode,
+    group: { pass, qty: members.length, confirmed: done.length, passed_over: skipped.map((s) => s.email) },
+  }, { actor: 'CCAvenue', kind: 'gateway' })
+
+  const mails = (async () => {
+    const esc = h.payEsc
+    const payer = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(order.attendee_id).first() as any
+    const receipt = payer ? await h.receiptForOrder(c, order, payer, trackingId).catch(() => null) : null
+    const lines = SUMMIT_PASS_LINES[pass] || ''
+    try {
+      for (const p of done) {
+        const html = summitMail('Your pass is confirmed',
+          `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(titledName(p.name) || 'there')}</strong>,</p>` +
+          P(`${esc(buyer.name || 'Your colleague')}${buyer.company ? ' of ' + esc(buyer.company) : ''} has booked you a <strong>${esc(pass)}</strong> for ${SUMMIT_EVENT_NAME}. It is paid, so there is nothing for you to do.`) +
+          h.payRows([['Pass', esc(pass)], ['Includes', esc(lines)], ['Date', 'Friday 16 April 2027, doors 08:30 IST'], ['Venue', 'World Trade Center, Cuffe Parade, Mumbai'], ['Reference', 'AAS27-' + esc(p.attendee_id)]]) +
+          P('In the week before the summit we will email your entry pass. You can sign in to the summit app at aiagentssummit.org/app with this email.') +
+          `<div style="text-align:center;margin:0 0 6px;"><a href="https://aiagentssummit.org/ai-agent-summit/ai-agent-summit-2027.ics" style="display:inline-block;padding:12px 26px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:4px;font-weight:bold;font-size:14px;">Save the date</a></div>`)
+        await h.sendEmail(c, p.email, `Your ${pass} for ${SUMMIT_EVENT_NAME} is confirmed`, h.noAppOnPhone(html), { unsubscribe: false }).catch((e: any) => console.error('group member mail', p.email, e?.message))
+      }
+      const amount = h.rupees(Number(order.amount_paise))
+      const list = members.map((p) => `<li>${esc(p.name)}, ${esc(p.email)}: ${status(p)}${skipped.find((s) => s.email === p.email) ? ' (' + esc(skipped.find((s) => s.email === p.email).why) + ')' : ''}</li>`).join('')
+      const html = summitMail('Payment received',
+        `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(titledName(buyer.name) || 'there')}</strong>,</p>` +
+        P(`Thank you. The payment has arrived and ${done.length === members.length ? 'all ' + plural(members.length, pass) : plural(done.length, pass) + ' of ' + members.length} for ${SUMMIT_EVENT_NAME} ${done.length === 1 ? 'is' : 'are'} confirmed. Each person has their own email from us.`) +
+        h.payRows([
+          ['Passes', esc(plural(members.length, pass)) + ' at ' + sgroupPct(members.length) + '% off'],
+          ['Amount paid', `&#8377;${amount} <span style="font-weight:normal;color:#666;">(includes ${h.consts().PASS_GST_RATE}% GST)</span>`],
+          ['Order number', esc(order.order_id)], ['CCAvenue reference', esc(trackingId)],
+        ]) +
+        `<ul style="margin:0 0 16px 18px;padding:0;font-size:14px;line-height:1.7;color:#444;">${list}</ul>` +
+        (skipped.length ? P('<strong>Someone was passed over</strong> because they got a pass of their own after you started the booking. Our team has been told and will write to you about a refund or a swap.') : '') +
+        (receipt ? P(`Receipt <strong>${esc(receipt.invoice_no)}</strong>: <a href="${esc(receipt.url)}" style="color:#3a5a00;font-weight:bold;">view the receipt</a>. Your GST invoice follows separately.`) : P('Your receipt and GST invoice follow separately.')))
+      if (buyer.email) await h.sendEmail(c, buyer.email, `Payment received: ${plural(members.length, pass)} for ${SUMMIT_EVENT_NAME}`, h.noAppOnPhone(html), { unsubscribe: false })
+      await h.sendEmail(c, await teamAddress(c), `Group paid, AI Agent Summit: ${buyer.company || buyer.name}, ${plural(members.length, pass)}, Rs ${amount}${skipped.length ? ' (CHECK: ' + skipped.length + ' passed over)' : ''}`,
+        `<div style="font-family:Arial,sans-serif;max-width:560px;font-size:14px;line-height:1.6;color:#333;"><p style="margin:0 0 12px;"><strong>${esc(buyer.company || '')}</strong> paid &#8377;${amount} including GST for ${esc(plural(members.length, pass))} at ${sgroupPct(members.length)}% off: order ${esc(order.order_id)}, CCAvenue ${esc(trackingId)}${paymentMode ? ' (' + esc(paymentMode) + ')' : ''}. Booked by ${esc(buyer.name)}, ${esc(buyer.email)}, ${esc(buyer.mobile)}.${receipt ? ' Receipt ' + esc(receipt.invoice_no) + '.' : ' <strong>No receipt was raised automatically: raise it by hand.</strong>'}</p>` +
+        `<ul style="margin:0 0 12px 18px;padding:0;">${list}</ul>` +
+        (skipped.length ? '<p style="margin:0;color:#8a1c12;"><strong>Passed over: refund or swap these places with the buyer.</strong></p>' : '') + '</div>', { unsubscribe: false })
+    } catch (e: any) { console.error('summit group emails failed', order?.order_id, e?.message) }
+  })()
+  let scheduled = false
+  try { c.executionCtx.waitUntil(mails); scheduled = true } catch { /* no ctx */ }
+  if (!scheduled) await mails
+}
+const SUMMIT_PASS_LINES: Record<string, string> = {
+  'Delegate Pass': 'A reserved seat in the main hall, lunch, the summit app and the demo video library',
+  'VIP Pass': 'Everything in Delegate, front-row seating, the VIP lounge and the cocktail evening',
+}
+
+// The result page for a group order (summitPayResult sends it here).
+export async function summitGroupPayResult(c: any, order: any) {
+  const esc = h.payEsc
+  const no = esc(order.order_id)
+  const kind = sgroupOf(order)
+  const page = (title: string, body: string) => c.html(h.payPage(title, body, 'summit'))
+  const again = h.payButton(GROUP_PAGE, 'Start the booking again')
+  if (order.status === 'paid') {
+    return page('Payment received', h.payH1('Payment received. Thank you.') +
+      h.payP(`Your ${esc(kind ? plural(kind.qty, kind.pass) : 'group passes')} for ${SUMMIT_EVENT_NAME} ${kind && kind.qty === 1 ? 'is' : 'are'} confirmed. Each person gets their own email, and you get the receipt and a summary.`) +
+      h.payRows([['Amount paid', `&#8377;${h.rupees(Number(order.amount_paise))} <span style="font-weight:normal;color:#666;">(includes GST)</span>`], ['Order number', no], ['CCAvenue reference', esc(order.tracking_id)]]) +
+      h.payButton(SUMMIT_PAGE + 'ai-agent-summit-2027.ics', 'Save the date'))
+  }
+  if (order.status === 'awaited') {
+    return page('Waiting for your bank', h.payH1('Your bank has not confirmed yet.') +
+      h.payP('Please do not pay a second time. If the money has left your account, the passes are confirmed as soon as the bank reports it.') +
+      h.payP(`If nothing has changed in a day, write to info@bharataiinnovation.com quoting order <strong>${no}</strong>.`))
+  }
+  if (order.status === 'mismatch') {
+    return page('We are checking this payment', h.payH1('We need to check this payment.') +
+      h.payP(`The amount the payment gateway reported is not the price of the booking, so no passes have been issued yet. Our team has been told and will write to you. Your order number is <strong>${no}</strong>.`))
+  }
+  return page('Payment not completed', h.payH1(order.status === 'aborted' ? 'You cancelled the payment.' : order.status === 'created' ? 'We have not heard back about this payment.' : 'The payment did not go through.') +
+    h.payP('No passes have been issued for this booking. If money left your account, your bank returns it on its own; if it has not come back within a week, write to info@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') + again)
+}
+
+app.get('/api/admin/agent-summit/groups', async (c) => {
+  if (!(await sgroupReady(c))) return c.json({ ok: true, ready: false, groups: [] })
+  const rows = ((await c.env.DB.prepare(
+    `SELECT g.id, g.order_id, g.pass_type, g.qty, g.unit_base_paise, g.members, g.buyer, g.status, g.created_at, g.paid_at, o.status AS order_status, o.amount_paise
+       FROM group_orders g LEFT JOIN payment_orders o ON o.order_id = g.order_id WHERE g.event_id = ? ORDER BY g.id DESC LIMIT 500`
+  ).bind(SUMMIT_EVENT_ID).all()) as any).results || []
+  return c.json({ ok: true, ready: true, tiers: SUMMIT_GROUP_TIERS, groups: rows.map((r: any) => {
+    let members: any[] = []
+    try { members = JSON.parse(r.members || '[]') || [] } catch { members = [] }
+    return { id: r.id, order_id: r.order_id, pass: r.pass_type, qty: r.qty, pct: sgroupPct(Number(r.qty)), unit_inr: Number(r.unit_base_paise) / 100, status: r.status, order_status: r.order_status || '',
+      amount_paise: Number(r.amount_paise) || 0, created_at: r.created_at, paid_at: r.paid_at, buyer: parseMeta(r.buyer),
+      members: members.map((p) => ({ name: p.name, email: p.email, mobile: p.mobile, designation: p.designation || '', status: p.status || '' })) }
+  }) })
+})
+
+// ---- Agent tours: staff-led walks (migration 0070) ----
+// The team sets walks on Admin -> AI Agent Summit -> Tours: a theme, a time on 16 April, how long,
+// how many people, where to meet and who leads it. A Delegate, VIP or confirmed Buyer or Investor
+// pass holder signs in on /ai-agent-summit/tours with their email and mobile, sees the walks with
+// their times and seats left, and books one (one walk a person; they can change or cancel it).
+const MIGRATION_0070 = 'npx wrangler d1 execute bharatai-production --remote --file=migrations/0070_summit_tours.sql'
+const TOUR_TOKEN_HOURS = 12
+const TOUR_PASSES_SQL = `a.badge_type IN ('Delegate Pass', 'VIP Pass', 'Buyer Pass', 'Investor Pass')
+  AND ((a.badge_type IN ('Buyer Pass', 'Investor Pass') AND ${CONFIRMED_SQL})
+    OR (a.badge_type IN ('Delegate Pass', 'VIP Pass') AND lower(COALESCE(a.payment_status, '')) = 'paid'))`
+const TOUR_TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+async function tourToken(c: any, id: number): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + TOUR_TOKEN_HOURS * 3600
+  return id + '.' + exp + '.' + (await h.sign(c, 'summit-tour:' + id + ':' + exp)).slice(0, 32)
+}
+async function tourHolder(c: any, token: unknown): Promise<any | null> {
+  const m = /^(\d{1,9})\.(\d{9,11})\.([0-9a-f]{32})$/.exec(String(token || ''))
+  if (!m || Number(m[2]) * 1000 < Date.now()) return null
+  const want = (await h.sign(c, 'summit-tour:' + m[1] + ':' + m[2])).slice(0, 32)
+  if (!want || !sameText(want, m[3])) return null
+  return await c.env.DB.prepare(`SELECT a.* FROM attendees a WHERE a.id = ? AND a.event_id = ? AND ${TOUR_PASSES_SQL}`).bind(Number(m[1]), SUMMIT_EVENT_ID).first()
+}
+async function toursFor(c: any, attendeeId: number) {
+  const tours = ((await c.env.DB.prepare(
+    `SELECT t.id, t.theme, t.starts_at, t.minutes, t.capacity, t.meet_at, t.guide, t.open, (SELECT COUNT(*) FROM summit_tour_bookings b WHERE b.tour_id = t.id) AS booked
+       FROM summit_tours t ORDER BY t.starts_at, t.id`
+  ).all()) as any).results || []
+  const mine = await c.env.DB.prepare('SELECT tour_id FROM summit_tour_bookings WHERE attendee_id = ?').bind(attendeeId).first() as any
+  return {
+    tours: tours.filter((t: any) => t.open || (mine && mine.tour_id === t.id)).map((t: any) => ({
+      id: t.id, theme: t.theme, starts_at: t.starts_at, minutes: t.minutes, meet_at: t.meet_at, guide: t.guide,
+      seats_left: Math.max(0, Number(t.capacity) - Number(t.booked)), mine: !!(mine && mine.tour_id === t.id) })),
+    booked: mine ? Number(mine.tour_id) : null,
+  }
+}
+
+app.post('/api/agent-summit/tours/sign-in', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const email = text(b.email, 160).toLowerCase()
+  const mobile = text(b.mobile, 20)
+  if (!SG_EMAIL_RE.test(email) || mobile.replace(/\D/g, '').length < 10) return c.json({ ok: false, error: 'Enter the email and mobile number your pass is registered with.' }, 400)
+  if (await ipOver(c, 'summit.tours', 30)) return c.json({ ok: false, error: 'Too many attempts from this connection. Please try again in an hour.' }, 429)
+  const a = await c.env.DB.prepare('SELECT * FROM attendees a WHERE a.event_id = ? AND lower(a.email) = ? ORDER BY a.id LIMIT 1').bind(SUMMIT_EVENT_ID, email).first() as any
+  const same = a && h.mobileKey(a.mobile) === h.mobileKey(mobile)
+  if (!same) return c.json({ ok: false, error: 'We could not find an AI Agent Summit pass with that email and mobile number.' }, 404)
+  const ok = await c.env.DB.prepare(`SELECT 1 AS y FROM attendees a WHERE a.id = ? AND ${TOUR_PASSES_SQL}`).bind(a.id).first()
+  if (!ok) return c.json({ ok: false, code: 'not_eligible', error: 'Guided walks are for Delegate, VIP, Buyer and Investor pass holders (a Buyer or Investor Pass once it is confirmed). The self-guided routes on this page are open to everyone.' }, 403)
+  try {
+    return c.json({ ok: true, ready: true, token: await tourToken(c, a.id), name: firstName(a.name), pass: a.badge_type, ...(await toursFor(c, a.id)) })
+  } catch (e) {
+    if (noTable(e)) return c.json({ ok: true, ready: false, name: firstName(a.name), tours: [], booked: null })
+    throw e
+  }
+})
+
+app.post('/api/agent-summit/tours/book', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const a = await tourHolder(c, b.t)
+  if (!a) return c.json({ ok: false, code: 'signed_out', error: 'Please sign in again with your email and mobile number.' }, 401)
+  const cancel = !!b.cancel
+  try {
+    if (cancel) {
+      await c.env.DB.prepare('DELETE FROM summit_tour_bookings WHERE attendee_id = ?').bind(a.id).run()
+      await h.audit(c, 'summit.tour.cancel', 'attendee', a.id, {}, { actor: 'tour booking', kind: 'public' })
+      return c.json({ ok: true, ...(await toursFor(c, a.id)) })
+    }
+    const id = Number(b.tour_id)
+    const t = await c.env.DB.prepare('SELECT t.*, (SELECT COUNT(*) FROM summit_tour_bookings x WHERE x.tour_id = t.id AND x.attendee_id != ?) AS booked FROM summit_tours t WHERE t.id = ?').bind(a.id, id).first() as any
+    if (!t || !t.open) return c.json({ ok: false, error: 'That walk is not open for booking.' }, 404)
+    if (Number(t.booked) >= Number(t.capacity)) return c.json({ ok: false, code: 'full', error: 'That walk is full. Choose another.', ...(await toursFor(c, a.id)) }, 409)
+    await c.env.DB.prepare(
+      "INSERT INTO summit_tour_bookings (tour_id, attendee_id) VALUES (?, ?) ON CONFLICT(attendee_id) DO UPDATE SET tour_id = excluded.tour_id, created_at = datetime('now')"
+    ).bind(id, a.id).run()
+    await h.audit(c, 'summit.tour.book', 'attendee', a.id, { tour_id: id }, { actor: 'tour booking', kind: 'public' })
+    const esc = h.payEsc
+    const html = summitMail('Your walk is booked',
+      `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(firstName(a.name))}</strong>,</p>` +
+      P(`You are booked on a guided walk of the showcase floor at ${SUMMIT_EVENT_NAME}.`) +
+      h.payRows([['Walk', esc(t.theme)], ['Starts', esc(t.starts_at) + ' IST, Friday 16 April 2027'], ['Length', esc(t.minutes) + ' minutes'], ['Meet at', esc(t.meet_at || 'the information desk')], ...(t.guide ? [['Led by', esc(t.guide)] as [string, string]] : [])]) +
+      P('Please be there five minutes early. To change or cancel, sign in again at aiagentssummit.org/ai-agent-summit/tours.'))
+    const sent = h.sendEmail(c, a.email, `Booked: ${t.theme}, ${t.starts_at} at ${SUMMIT_EVENT_NAME}`, h.noAppOnPhone(html), { unsubscribe: false }).catch((e: any) => console.error('tour mail', e?.message))
+    try { c.executionCtx.waitUntil(sent) } catch { await sent }
+    return c.json({ ok: true, ...(await toursFor(c, a.id)) })
+  } catch (e) {
+    if (noTable(e)) return c.json({ ok: false, error: 'Booking opens shortly.' }, 503)
+    throw e
+  }
+})
+
+app.get('/api/admin/agent-summit/tours', async (c) => {
+  try {
+    const tours = ((await c.env.DB.prepare('SELECT * FROM summit_tours ORDER BY starts_at, id').all()) as any).results || []
+    const people = ((await c.env.DB.prepare(
+      'SELECT b.tour_id, a.id, a.name, a.email, a.mobile, a.company, a.badge_type FROM summit_tour_bookings b JOIN attendees a ON a.id = b.attendee_id ORDER BY b.created_at'
+    ).all()) as any).results || []
+    return c.json({ ok: true, ready: true, tours: tours.map((t: any) => ({ ...t, people: people.filter((p: any) => p.tour_id === t.id) })) })
+  } catch (e) {
+    if (noTable(e)) return c.json({ ok: true, ready: false, migration: MIGRATION_0070, tours: [] })
+    throw e
+  }
+})
+
+app.post('/api/admin/agent-summit/tours', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const theme = text(b.theme, 120), starts = text(b.starts_at, 5), meet = text(b.meet_at, 160), guide = text(b.guide, 120)
+  const minutes = Math.min(180, Math.max(10, Math.floor(Number(b.minutes) || 45)))
+  const capacity = Math.min(200, Math.max(1, Math.floor(Number(b.capacity) || 12)))
+  if (!theme) return c.json({ ok: false, error: 'Give the walk a theme, for example "Finance agents".' }, 400)
+  if (!TOUR_TIME_RE.test(starts)) return c.json({ ok: false, error: 'Start time as HH:MM, for example 11:30.' }, 400)
+  try {
+    const id = Number(b.id) || 0
+    if (id) {
+      await c.env.DB.prepare('UPDATE summit_tours SET theme = ?, starts_at = ?, minutes = ?, capacity = ?, meet_at = ?, guide = ?, open = ? WHERE id = ?')
+        .bind(theme, starts, minutes, capacity, meet, guide, b.open === false ? 0 : 1, id).run()
+    } else {
+      await c.env.DB.prepare('INSERT INTO summit_tours (theme, starts_at, minutes, capacity, meet_at, guide) VALUES (?, ?, ?, ?, ?, ?)').bind(theme, starts, minutes, capacity, meet, guide).run()
+    }
+    await h.audit(c, id ? 'summit.tour.edit' : 'summit.tour.add', 'summit_tours', id || null, { theme, starts, capacity })
+    return c.json({ ok: true })
+  } catch (e) {
+    if (noTable(e)) return c.json({ ok: false, error: 'Run migration 0070 first: ' + MIGRATION_0070 }, 503)
+    throw e
+  }
+})
+
+app.post('/api/admin/agent-summit/tours/:id/delete', async (c) => {
+  const id = Number(c.req.param('id'))
+  try {
+    const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM summit_tour_bookings WHERE tour_id = ?').bind(id).first() as any
+    if (Number(n?.n || 0) > 0) return c.json({ ok: false, error: 'People are booked on this walk. Close it instead, and tell them.' }, 409)
+    await c.env.DB.prepare('DELETE FROM summit_tours WHERE id = ?').bind(id).run()
+    await h.audit(c, 'summit.tour.delete', 'summit_tours', id, {})
+    return c.json({ ok: true })
+  } catch (e) {
+    if (noTable(e)) return c.json({ ok: false, error: 'Run migration 0070 first: ' + MIGRATION_0070 }, 503)
+    throw e
+  }
 })
 
 export default app

@@ -28,12 +28,13 @@
 - Delegate: 3,999 (2,499 until 31 January 2027)
 - VIP: 12,999
 - Buyer and Investor: free, on approval within three working days; buyers and investors are invited, and no attendance or meeting is promised
-- Groups of five or more: team pricing on request (info@bharataiinnovation.com)
+- Groups (Delegate or VIP, one booking, paid online): 10% off each pass for 5 to 9 people, 15% off for 10 or more; up to 50 people (https://aiagentssummit.org/ai-agent-summit/group)
 - Cocktail evening (19:30 to 21:00): VIP, Buyer and Investor passes, showcase team passes and partner passes
 
 ## Partner packages (INR, excluding GST)
 - Presenting Partner 20,00,000 (one); Platinum 10,00,000 (two); Gold 5,00,000 (four); every partner pass includes lunch and the cocktail evening
 - Add-ons from 1,50,000; cocktail evening partner 5,00,000
+- Named items at 1,50,000 each: lanyards and badges, Wi-Fi, coffee bar, summit app, charging lounge, agent tours, a partner problem with a prize (the prize is on top)
 - Extra floor space: 6,000 per sq ft, 200 sq ft minimum, booked by 15 February 2027
 
 ## Pages
@@ -49,4 +50,6 @@
 - [For buyers and investors](https://aiagentssummit.org/ai-agent-summit/buyers)
 - [Make the case to your manager: a ready approval letter](https://aiagentssummit.org/ai-agent-summit/manager)
 - [Code of conduct](https://aiagentssummit.org/ai-agent-summit/conduct)
+- [Group passes](https://aiagentssummit.org/ai-agent-summit/group)
+- [Agent tours: theme routes for everyone, guided walks for Delegate, VIP, Buyer and Investor pass holders](https://aiagentssummit.org/ai-agent-summit/tours)
 - [Calendar file](https://aiagentssummit.org/ai-agent-summit/ai-agent-summit-2027.ics)

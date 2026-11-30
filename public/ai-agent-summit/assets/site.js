@@ -446,8 +446,11 @@
       var list = (j && j.problems) || [];
       if (boardList) boardList.innerHTML = list.map(function (p) { return '<option value="' + escH(String(p.text).slice(0, 190)) + '">'; }).join('');
       if (!board || !list.length) return;
+      // Partner problems with a prize first (29 Nov 2026).
+      list = list.slice().sort(function (x, y) { return (y.prize ? 1 : 0) - (x.prize ? 1 : 0); });
       board.innerHTML = list.map(function (p) {
-        return '<article class="pcard"><p class="pcard-top"><span>' + escH(p.sector) + '</span>' + (p.company ? '<em class="co">' + escH(p.company) + '</em>' : '') + '</p><p class="pcard-task">' + escH(p.text) + '</p></article>';
+        return '<article class="pcard' + (p.prize ? ' partner' : '') + '"><p class="pcard-top"><span>' + escH(p.sector) + '</span>' + (p.company ? '<em class="co">' + escH(p.company) + '</em>' : '') + '</p><p class="pcard-task">' + escH(p.text) + '</p>'
+          + (p.prize ? '<p class="pcard-prize"><b>Prize</b>' + escH(p.prize) + (p.partner ? ', from ' + escH(p.partner) : '') + '</p>' : '') + '</article>';
       }).join('');
       var lede = document.querySelector('[data-board-lede]');
       if (lede) lede.textContent = list.length === 1 ? 'One problem is on the board so far. Pick it for your demo or your challenge entry.' : list.length + ' problems are on the board so far. Pick one for your demo or your challenge entry.';
@@ -619,7 +622,7 @@
     if (top && 'IntersectionObserver' in window) {
       new IntersectionObserver(function (en) { past = !en[0].isIntersecting && en[0].boundingClientRect.top < 0; sync(); }).observe(top);
     } else { setTimeout(function () { past = true; sync(); }, 1500); }
-    var form = document.querySelector('#register, #apply, .updates');
+    var form = document.querySelector('#register, #apply, [data-group-form], .updates');
     if (form && 'IntersectionObserver' in window) {
       new IntersectionObserver(function (en) { formOn = en[0].isIntersecting; sync(); }, { threshold: 0.05 }).observe(form);
     }
@@ -700,4 +703,220 @@
       window.location.href = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(letter.value);
     });
   }
+  /* ---------- 29 Nov 2026: group passes, agent tours ---------- */
+  var inr = function (n) { return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); };
+  var postJSON = function (url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); });
+  };
+  var sayError = function (el, msg) { if (!el) return; el.textContent = msg || ''; el.className = 'form-status' + (msg ? ' error' : ''); };
+
+  // Group passes: everyone on one booking, priced live the way the server prices it (the list
+  // price today, less the tier, to the rupee; GST on the whole).
+  var gform = document.querySelector('[data-group-form]');
+  if (gform) {
+    var gcfg = null;
+    var rowsEl = gform.querySelector('[data-group-rows]');
+    var sumEl = gform.querySelector('[data-group-sum]');
+    var gStatus = gform.querySelector('[data-group-status]');
+    var payBtn = gform.querySelector('[data-group-pay]');
+    var rowN = 0;
+    var renumber = function () { [].forEach.call(rowsEl.children, function (r, i) { r.querySelector('.grow-n').textContent = i + 1; }); };
+    var people = function () {
+      return [].map.call(rowsEl.children, function (r) {
+        var o = {};
+        [].forEach.call(r.querySelectorAll('input'), function (i) { o[i.getAttribute('data-k')] = i.value.trim(); });
+        return o;
+      }).filter(function (p) { return p.name || p.email || p.mobile; });
+    };
+    var passKey = function () { var x = gform.querySelector('input[name="pass"]:checked'); return x ? x.value : 'delegate'; };
+    var tierFor = function (n) { return (gcfg ? gcfg.tiers : []).filter(function (t) { return n >= t.min; })[0] || null; };
+    var payLabel = 'Continue to payment';
+    var sum = function () {
+      var n = people().length;
+      if (!gcfg) { sumEl.innerHTML = '<p>Loading prices...</p>'; return; }
+      if (n < gcfg.min) {
+        sumEl.innerHTML = '<p>' + (n ? n + (n === 1 ? ' person' : ' people') + ' so far. ' : '') + 'Add at least ' + gcfg.min + ' people to see your price.</p>';
+        payBtn.innerHTML = payLabel + ' <span class="arr" aria-hidden="true">→</span>';
+        return;
+      }
+      var p = gcfg.prices[passKey()], t = tierFor(n);
+      var unit = Math.round(p.list * (100 - t.pct) / 100), base = unit * n, tax = Math.round(base * gcfg.gst) / 100;
+      var next = gcfg.tiers.filter(function (x) { return x.min > n; }).pop();
+      sumEl.innerHTML = '<div class="gsum-rows">'
+        + '<p><span>' + n + ' × ' + escH(p.label) + ', ' + t.pct + '% off</span><b>' + inr(unit) + ' each</b></p>'
+        + '<p><span>Passes</span><b>' + inr(base) + '</b></p>'
+        + '<p><span>GST ' + gcfg.gst + '%</span><b>' + inr(tax) + '</b></p>'
+        + '<p class="t"><span>To pay</span><b>' + inr(base + tax) + '</b></p></div>'
+        + (next ? '<p class="fine">Add ' + (next.min - n) + ' more for ' + next.pct + '% off every pass.</p>' : '');
+      payBtn.innerHTML = 'Pay ' + inr(base + tax) + ' securely <span class="arr" aria-hidden="true">→</span>';
+    };
+    var addRow = function (focus) {
+      rowN++;
+      var id = 'gm' + rowN;
+      var d = document.createElement('div');
+      d.className = 'grow';
+      d.innerHTML = '<span class="grow-n" aria-hidden="true"></span>'
+        + '<div class="field"><label for="' + id + 'n">Name</label><input id="' + id + 'n" data-k="name" maxlength="120" autocomplete="off"></div>'
+        + '<div class="field"><label for="' + id + 'e">Email</label><input id="' + id + 'e" data-k="email" type="email" maxlength="160" autocomplete="off"></div>'
+        + '<div class="field"><label for="' + id + 'm">Mobile</label><input id="' + id + 'm" data-k="mobile" type="tel" maxlength="20" autocomplete="off"></div>'
+        + '<div class="field"><label for="' + id + 't">Job title</label><input id="' + id + 't" data-k="job_title" maxlength="120" autocomplete="off"></div>'
+        + '<button type="button" class="grow-x" aria-label="Remove this person">×</button>';
+      rowsEl.appendChild(d);
+      renumber();
+      sum();
+      if (focus) d.querySelector('input').focus();
+    };
+    for (var gi = 0; gi < 5; gi++) addRow(false);
+    gform.querySelector('[data-group-add]').addEventListener('click', function () {
+      if (rowsEl.children.length >= (gcfg ? gcfg.max : 50)) { sayError(gStatus, 'One booking takes up to ' + (gcfg ? gcfg.max : 50) + ' people. For more, make a second booking.'); return; }
+      addRow(true);
+    });
+    rowsEl.addEventListener('click', function (e) {
+      var x = e.target.closest('.grow-x');
+      if (!x) return;
+      if (rowsEl.children.length > 1) x.parentNode.remove(); else [].forEach.call(x.parentNode.querySelectorAll('input'), function (i) { i.value = ''; });
+      renumber();
+      sum();
+    });
+    rowsEl.addEventListener('input', function (e) { var r = e.target.closest('.grow'); if (r) r.classList.remove('bad'); sum(); });
+    gform.addEventListener('change', function (e) { if (e.target.name === 'pass') sum(); });
+
+    getJSON('/api/agent-summit/group').then(function (j) {
+      if (!j || !j.ok) return;
+      gcfg = j;
+      Object.keys(j.prices).forEach(function (k) {
+        var el = gform.ownerDocument.querySelector('[data-gprice="' + k + '"]');
+        if (el) el.textContent = inr(j.prices[k].list);
+        var note = gform.ownerDocument.querySelector('[data-gnote="' + k + '"]');
+        if (note && !j.prices[k].early) note.textContent = 'per person';
+      });
+      if (!j.ready || !j.pay) {
+        payBtn.disabled = true;
+        sayError(gStatus, 'Group booking online opens shortly. Write to info@bharataiinnovation.com and we will hold your places.');
+      }
+      sum();
+    }).catch(function () { sumEl.innerHTML = '<p>We could not load the prices. Please refresh the page.</p>'; });
+
+    gform.addEventListener('submit', function (e) {
+      e.preventDefault();
+      sayError(gStatus, '');
+      [].forEach.call(rowsEl.querySelectorAll('.bad'), function (r) { r.classList.remove('bad'); });
+      var v = function (n) { var el = gform.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ''; };
+      var list = people();
+      if (!v('buyer_name') || !v('buyer_email') || !v('buyer_mobile') || !v('buyer_org')) { sayError(gStatus, 'Add your name, email, mobile and organisation under "You, the person booking".'); return; }
+      if (gcfg && list.length < gcfg.min) { sayError(gStatus, 'A group booking is ' + gcfg.min + ' passes or more. Add everyone who is coming.'); return; }
+      if (!gform.querySelector('[name="consent"]').checked) { sayError(gStatus, 'Please agree to the terms, the refund policy and the privacy policy to continue.'); return; }
+      var body = {
+        pass: passKey(), consent: 'yes', members: list,
+        buyer: { name: v('buyer_name'), email: v('buyer_email'), mobile: v('buyer_mobile'), organization: v('buyer_org'), job_title: v('buyer_title') },
+      };
+      if (v('legal_name') || v('gstin')) body.billing = { legal_name: v('legal_name'), gstin: v('gstin'), address: v('address') };
+      payBtn.disabled = true;
+      postJSON('/api/agent-summit/group', body).then(function (x) {
+        if (x.ok && x.j.pay_url) { location.href = x.j.pay_url; return; }
+        payBtn.disabled = false;
+        sayError(gStatus, x.j.error || 'We could not start the booking. Nothing was charged. Please try again.');
+        if (x.j.row) {
+          var filled = [].filter.call(rowsEl.children, function (r) { return [].some.call(r.querySelectorAll('input'), function (i) { return i.value.trim(); }); });
+          var bad = filled[x.j.row - 1];
+          if (bad) { bad.classList.add('bad'); bad.scrollIntoView({ block: 'center' }); }
+        }
+      }).catch(function () { payBtn.disabled = false; sayError(gStatus, 'Network error. Nothing was charged. Please try again.'); });
+    });
+  }
+
+  // Theme routes: one for every kind of agent with at least two companies in the directory. The
+  // ticks stay on this phone.
+  var routesEl = document.querySelector('[data-routes]');
+  if (routesEl) {
+    var RKEY = 'aas27-routes';
+    var ticks = {};
+    try { ticks = JSON.parse(localStorage.getItem(RKEY) || '{}') || {}; } catch (e) { ticks = {}; }
+    getJSON('/api/agent-summit/companies').then(function (j) {
+      var all = (j && j.companies) || [];
+      var by = {};
+      all.forEach(function (c) { var k = c.category || 'other'; (by[k] = by[k] || { label: c.category_label || 'Something else', items: [] }).items.push(c); });
+      var keys = Object.keys(by).filter(function (k) { return by[k].items.length >= 2; })
+        .sort(function (a, b) { return by[b].items.length - by[a].items.length || by[a].label.localeCompare(by[b].label); });
+      if (!keys.length) return;
+      var count = function (r) { var n = r.items.filter(function (c) { return ticks[c.id]; }).length; return n + ' of ' + r.items.length + ' visited'; };
+      routesEl.innerHTML = keys.map(function (k) {
+        var r = by[k];
+        return '<details class="troute" id="route-' + escH(k) + '"><summary><b>' + escH(r.label) + '</b><span data-route-count>' + count(r) + '</span></summary><ol>'
+          + r.items.map(function (c) {
+            return '<li><label class="check"><input type="checkbox" data-route-tick="' + Number(c.id) + '"' + (ticks[c.id] ? ' checked' : '') + '><span><b>' + escH(c.agent || c.company) + '</b>'
+              + (c.agent ? ' <em>' + escH(c.company) + '</em>' : '') + '<small>' + escH(String(c.summary || '').slice(0, 170)) + '</small></span></label></li>';
+          }).join('') + '</ol></details>';
+      }).join('');
+      var empty = document.querySelector('[data-routes-empty]');
+      if (empty) empty.hidden = true;
+      routesEl.addEventListener('change', function (e) {
+        var id = e.target.getAttribute('data-route-tick');
+        if (!id) return;
+        if (e.target.checked) ticks[id] = 1; else delete ticks[id];
+        try { localStorage.setItem(RKEY, JSON.stringify(ticks)); } catch (x) { /* ticks for this visit only */ }
+        var d = e.target.closest('details'), k = d.id.replace(/^route-/, '');
+        d.querySelector('[data-route-count]').textContent = count(by[k]);
+      });
+      var open = location.hash && document.getElementById(location.hash.slice(1));
+      if (open && open.tagName === 'DETAILS') { open.open = true; open.scrollIntoView(); }
+    }).catch(function () { /* the empty state stays */ });
+  }
+
+  // Guided walks: a pass holder signs in with email and mobile, then sees the walks with their
+  // times and seats left, and books one. Nothing is kept on the phone.
+  var tours = document.querySelector('[data-tours]');
+  if (tours) {
+    var signForm = tours.querySelector('[data-tours-sign]');
+    var listEl = tours.querySelector('[data-tours-list]');
+    var tStatus = tours.querySelector('[data-tours-status]');
+    var tourTok = null, who = '';
+    var showWalks = function (j) {
+      signForm.hidden = true;
+      listEl.hidden = false;
+      if (j.ready === false || !(j.tours || []).length) {
+        listEl.innerHTML = '<div class="card wnone"><h3>Hi ' + escH(who) + '</h3><p>The guided walks are not set yet. They are added as the floor plan is set, by early March: come back then, or watch your email.</p></div>';
+        return;
+      }
+      listEl.innerHTML = '<p class="whi">Hi <b>' + escH(who) + '</b>. ' + (j.booked ? 'You are booked on the walk marked below. You can change to another walk, or cancel.' : 'Choose one walk.') + '</p><div class="wgrid">'
+        + j.tours.map(function (t) {
+          var full = t.seats_left <= 0 && !t.mine;
+          return '<article class="wcard' + (t.mine ? ' mine' : '') + '"><p class="wtime">' + escH(t.starts_at) + ' <span>' + Number(t.minutes) + ' min</span></p><h3>' + escH(t.theme) + '</h3>'
+            + '<p class="wmeta">Meet at ' + escH(t.meet_at || 'the information desk') + (t.guide ? '<br>Led by ' + escH(t.guide) : '') + '</p>'
+            + '<p class="wseats">' + (t.mine ? 'You are booked' : full ? 'Full' : t.seats_left + (t.seats_left === 1 ? ' seat' : ' seats') + ' left') + '</p>'
+            + (t.mine ? '<button type="button" class="btn btn-secondary" data-tour-cancel>Cancel my booking</button>'
+              : full ? '' : '<button type="button" class="btn btn-primary" data-tour-book="' + Number(t.id) + '">' + (j.booked ? 'Change to this walk' : 'Book this walk') + '</button>')
+            + '</article>';
+        }).join('') + '</div><p class="form-status" role="alert" data-tours-err></p>';
+    };
+    var signedOut = function (msg) { tourTok = null; listEl.hidden = true; signForm.hidden = false; sayError(tStatus, msg); };
+    signForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      sayError(tStatus, '');
+      var btn = signForm.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      postJSON('/api/agent-summit/tours/sign-in', { email: signForm.email.value.trim(), mobile: signForm.mobile.value.trim() }).then(function (x) {
+        btn.disabled = false;
+        if (!x.ok) { sayError(tStatus, x.j.error || 'We could not sign you in. Please try again.'); return; }
+        tourTok = x.j.token || null;
+        who = x.j.name || '';
+        showWalks(x.j);
+      }).catch(function () { btn.disabled = false; sayError(tStatus, 'Network error. Please try again.'); });
+    });
+    listEl.addEventListener('click', function (e) {
+      var book = e.target.closest('[data-tour-book]'), cancel = e.target.closest('[data-tour-cancel]');
+      if (!book && !cancel) return;
+      if (cancel && !window.confirm('Cancel your place on this walk?')) return;
+      var b = book || cancel;
+      b.disabled = true;
+      postJSON('/api/agent-summit/tours/book', cancel ? { t: tourTok, cancel: true } : { t: tourTok, tour_id: Number(book.getAttribute('data-tour-book')) }).then(function (x) {
+        if (x.status === 401) { signedOut(x.j.error); return; }
+        if (x.j.tours) showWalks(x.j);
+        else b.disabled = false;
+        if (!x.ok) sayError(listEl.querySelector('[data-tours-err]'), x.j.error || 'We could not book that walk. Please try again.');
+      }).catch(function () { b.disabled = false; sayError(listEl.querySelector('[data-tours-err]'), 'Network error. Please try again.'); });
+    });
+  }
+
 })();

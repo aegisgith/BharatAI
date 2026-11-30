@@ -26,7 +26,7 @@ import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-medi
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
-import agentSummit, { configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, SUMMIT_EVENT_ID } from './routes/agent-summit'
+import agentSummit, { configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
 import { SENDER_DOMAIN, sendAs, sendersFor, pickSender } from './lib/senders'
@@ -4696,6 +4696,8 @@ async function settlePaidOrder(c: any, order: any, trackingId: string, paymentMo
   if (isShowcaseOrder(order)) return settleShowcaseOrder(c, order, trackingId, paymentMode)
   // An AI Agent Summit showcase package (26 Nov 2026): the application is paid, not a pass.
   if (isSummitPackageOrder(order)) return settleSummitPackageOrder(c, order, trackingId, paymentMode)
+  // An AI Agent Summit group booking (29 Nov 2026), before Mumbai's group check below.
+  if (isSummitGroupOrder(order)) return settleSummitGroupOrder(c, order, trackingId, paymentMode)
   if (isGroupOrder(order)) return settleGroupOrder(c, order, trackingId, paymentMode)
   const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(order.attendee_id).first() as any
   if (!a) throw new Error('attendee ' + order.attendee_id + ' no longer exists')
@@ -43663,7 +43665,7 @@ function adminPageScript(): string {
     // AI Agent Summit 2027 (event 3): its own dashboard in /js/admin-summit.js (one global,
     // SummitDesk) and /css/admin-summit.css, loaded the first time the section opens.
     // Bump SUMMIT_DESK_VERSION on any change to either.
-    var SUMMIT_DESK_VERSION = '20261130b';
+    var SUMMIT_DESK_VERSION = '20261130c';
     var summitDeskAssets = null;
     function summitDeskLoadAssets() {
       if (window.SummitDesk) return Promise.resolve();
