@@ -849,7 +849,9 @@ app.use('/api/events/2/*', (c) => c.json({ error: 'Not found' }, 404))
 // the caller's sign-in is a summit one whose pass includes the app (requireSignedIn with an
 // event, wrongEvent). Everything else stays shut: registering happens on the summit's own
 // pages under their pass rules and prices, and the public counts and glimpse name nobody.
-const SUMMIT_APP_ROUTES = new Set(['attendees/login', 'attendees/send-magic-link', 'attendees', 'suggested-attendees', 'speakers', 'attendee-filters'])
+// announcements: the summit's notices in the app (30 Nov 2026). sessions (the schedule) stays
+// shut: the summit publishes no schedule (the organiser, 26 Nov 2026).
+const SUMMIT_APP_ROUTES = new Set(['attendees/login', 'attendees/send-magic-link', 'attendees', 'suggested-attendees', 'speakers', 'attendee-filters', 'announcements'])
 app.use('/api/events/3/*', async (c, next) => {
   const rest = c.req.path.replace(/^\/api\/events\/3\/?/, '').replace(/\/+$/, '')
   if (SUMMIT_APP_ROUTES.has(rest)) return next()
@@ -10296,8 +10298,9 @@ app.post('/api/events/:id/attendees/login', async (c) => {
     'SELECT * FROM attendees WHERE event_id = ? AND email = ?'
   ).bind(eventId, email.trim().toLowerCase()).first()
   if (!attendee) return c.json({ error: 'No account found with this email.' }, 404)
-  // The summit's app is for the passes that include it (SUMMIT_APP_SQL): no session otherwise.
-  if (Number(eventId) === SUMMIT_EVENT_ID && !(await summitAppOk(c, (attendee as any).id))) return c.json({ error: SUMMIT_NO_APP, code: 'no_app' }, 403)
+  // Every summit pass signs in except a Buyer or Investor Pass not yet confirmed (SUMMIT_SIGNIN_SQL);
+  // networking is checked on each networking route (SUMMIT_APP_SQL).
+  if (Number(eventId) === SUMMIT_EVENT_ID && !(await summitSignInOk(c, (attendee as any).id))) return c.json({ error: SUMMIT_NOT_CONFIRMED, code: 'not_confirmed' }, 403)
   // An email scanner's sign-in is not the person's last sign-in, and does not put them online.
   if (!isScannerRequest(c)) {
     await c.env.DB.prepare('UPDATE attendees SET is_online = 1, last_login_at = datetime("now") WHERE id = ?').bind((attendee as any).id).run()
@@ -10355,10 +10358,10 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
     return c.json({ success: true, message: NEUTRAL_SIGNIN_REPLY })
   }
 
-  // A summit pass without the app gets the same neutral reply and no link: the sign-in
-  // screen says which passes include it (SUMMIT_APP_SQL).
+  // A Buyer or Investor Pass the team has not confirmed gets the same neutral reply and no
+  // link (SUMMIT_SIGNIN_SQL); every other summit pass gets its link.
   const summit = Number(eventId) === SUMMIT_EVENT_ID
-  if (summit && !(await summitAppOk(c, attendee.id))) return c.json({ success: true, message: NEUTRAL_SIGNIN_REPLY })
+  if (summit && !(await summitSignInOk(c, attendee.id))) return c.json({ success: true, message: NEUTRAL_SIGNIN_REPLY })
 
   // Build magic link URL. The summit's app is on its own domain.
   const appUrlRow = await c.env.DB.prepare("SELECT value FROM app_settings WHERE key = 'app_url'").first() as any
@@ -10782,6 +10785,18 @@ async function summitAppOk(c: any, id: any): Promise<boolean> {
   return !!r
 }
 const SUMMIT_NO_APP = 'The AI Agent Summit app comes with a paid Delegate or VIP Pass, a confirmed Buyer or Investor Pass, and for exhibitors and speakers, so your pass does not include it. To move up to a Delegate Pass, see aiagentssummit.org/ai-agent-summit/attend.'
+// Who may SIGN IN to the summit app (the organiser, 30 Nov 2026: "replicate every usable
+// feature"): everyone registered for the summit, for their own pass, photo and share card,
+// except a Buyer or Investor Pass the team has not confirmed yet. Networking (the directory,
+// connections, messages, meetings) stays with SUMMIT_APP_SQL above, so a Visitor signs in
+// but is never listed, asked or messaged.
+const SUMMIT_SIGNIN_SQL = (t: string) => `(COALESCE(${t}.badge_type, '') NOT IN ('Buyer Pass', 'Investor Pass') OR ${SUMMIT_APP_SQL(t)})`
+async function summitSignInOk(c: any, id: any): Promise<boolean> {
+  const r = await c.env.DB.prepare(`SELECT 1 AS ok FROM attendees a WHERE a.id = ? AND a.event_id = ? AND ${SUMMIT_SIGNIN_SQL('a')}`)
+    .bind(id, SUMMIT_EVENT_ID).first().catch(() => null)
+  return !!r
+}
+const SUMMIT_NOT_CONFIRMED = 'Your Buyer or Investor Pass is with the team. You can sign in to the app once they confirm it, and we email you when they do.'
 
 // What a profile must carry before its owner may approach a stranger. The person
 // deciding has to know who is asking and what they do; that is the whole
@@ -11062,7 +11077,7 @@ app.post('/api/connections', async (c) => {
   if (ev === SUMMIT_EVENT_ID && !isAdminRequest(c) && !(await summitAppOk(c, from_attendee_id))) return c.json({ error: 'no_app', message: SUMMIT_NO_APP }, 403)
 
   const senderUnpaid = await unpaidPaidPass(c, from_attendee_id, sender.badge_type)
-  if (!canInitiateNetworking(sender.badge_type) || senderUnpaid) {
+  if (ev !== SUMMIT_EVENT_ID && (!canInitiateNetworking(sender.badge_type) || senderUnpaid)) {
     return c.json({
       error: 'upgrade_required',
       payment_pending: senderUnpaid || undefined,
@@ -11244,7 +11259,7 @@ app.post('/api/messages', async (c) => {
     if (!(await summitAppOk(c, receiver_id))) return c.json({ error: 'That person is not on the summit app.' }, 404)
   }
   const senderUnpaid = await unpaidPaidPass(c, sender_id, senderRow.badge_type)
-  if ((!canInitiateNetworking(senderRow.badge_type) || senderUnpaid) && !isAdminRequest(c)) {
+  if (ev !== SUMMIT_EVENT_ID && (!canInitiateNetworking(senderRow.badge_type) || senderUnpaid) && !isAdminRequest(c)) {
     const replying = await c.env.DB.prepare(
       `SELECT 1 AS ok FROM messages WHERE sender_id = ? AND receiver_id = ? LIMIT 1`
     ).bind(receiver_id, sender_id).first()
@@ -11557,7 +11572,7 @@ app.post('/api/meetings', async (c) => {
   const ev = Number(requester.event_id) || 1
   if (ev === SUMMIT_EVENT_ID && !isAdminRequest(c) && !(await summitAppOk(c, requester_id))) return c.json({ error: SUMMIT_NO_APP, code: 'no_app' }, 403)
   const requesterUnpaid = await unpaidPaidPass(c, requester_id, requester.badge_type)
-  if (requester && (!canInitiateNetworking(requester.badge_type) || requesterUnpaid) && !isAdminRequest(c)) {
+  if (ev !== SUMMIT_EVENT_ID && requester && (!canInitiateNetworking(requester.badge_type) || requesterUnpaid) && !isAdminRequest(c)) {
     return c.json({ error: requesterUnpaid ? unpaidSentence(requester.badge_type, 'asking for a meeting') : 'Meeting requests are part of the Delegate and VIP passes.', code: 'networking_locked' }, 403)
   }
 
@@ -33545,7 +33560,16 @@ function mainPageScript(): string {
     // the page says which event it is (mainPageHTML), and the code below asks that event.
     const EVENT_ID = Number(document.documentElement.getAttribute('data-event')) || 1;
     const IS_SUMMIT = EVENT_ID === 3;
-    const SUMMIT_TABS = ['dashboard', 'networking', 'inbox', 'myprofile'];
+    const SUMMIT_TABS = ['dashboard', 'networking', 'exhibition', 'inbox', 'myprofile'];
+    // Who networks in the summit app: SUMMIT_APP_SQL on the server, which decides. A Buyer or
+    // Investor Pass signed in is a confirmed one (SUMMIT_SIGNIN_SQL), so the badge says enough.
+    function summitNetworkOk(u) {
+      if (!u) return false;
+      var b = String(u.badge_type || ''), r = String(u.role || '').toLowerCase();
+      if (b === 'Delegate Pass' || b === 'VIP Pass') return String(u.payment_status || '').toLowerCase() === 'paid';
+      return b === 'Buyer Pass' || b === 'Investor Pass' || b === 'Exhibitor' || b === 'Speaker' ||
+        r.indexOf('speaker') >= 0 || r.indexOf('exhibitor') >= 0 || r.indexOf('organi') >= 0;
+    }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
     // Attendees supply their own LinkedIn/website URLs, and escaping does nothing
     // about javascript: - only an allowed scheme does. Anything else renders no
@@ -35014,7 +35038,7 @@ function mainPageScript(): string {
       switch(tab) {
         case 'dashboard': loadDashboard(); break;
         case 'schedule': loadSchedule(); break;
-        case 'networking': skeletonCards('attendee-grid', 6, 'card'); loadAttendeeFilters(); loadSpeakerStrip(); loadAttendees(); break;
+        case 'networking': if (IS_SUMMIT && summitLocked('networking')) break; skeletonCards('attendee-grid', 6, 'card'); loadAttendeeFilters(); loadSpeakerStrip(); loadAttendees(); break;
         case 'exhibition': loadExhibitors(); break;
         case 'awards': loadAwards(); break;
         case 'agba-categories': loadAgbaCategories(); break;
@@ -35022,7 +35046,7 @@ function mainPageScript(): string {
         case 'startup-pitch': loadStartupPitch(); break;
         case 'innovation': loadInnovationShowcase(); break;
         case 'workshops': loadWorkshopSeat(true); break;
-        case 'inbox': loadInbox(); break;
+        case 'inbox': if (IS_SUMMIT && summitLocked('inbox')) break; loadInbox(); break;
         case 'myprofile': loadMyProfile(); break;
       }
     }
@@ -36078,6 +36102,7 @@ function mainPageScript(): string {
       return '<div class="text-center text-gray-500 py-12"><i class="fas ' + icon + ' text-4xl mb-3 block"></i><p class="max-w-sm mx-auto">' + text + '</p>' + cta + '</div>';
     }
     function isVisitorPass() {
+      if (IS_SUMMIT) return !!currentUser && !summitNetworkOk(currentUser);
       return (currentUser?.badge_type || '').toLowerCase().includes('visitor') || passAwaitingPayment();
     }
 
@@ -36269,6 +36294,7 @@ function mainPageScript(): string {
     function showUpgradeModal(reason, personName, wantPass) {
       const m = document.getElementById('visitor-upgrade-modal');
       if (!m) return;
+      if (IS_SUMMIT) { showSummitUpgrade(m, personName); return; }
       const title = document.getElementById('upgrade-modal-title');
       const copy = document.getElementById('upgrade-modal-copy');
       const go = document.getElementById('upgrade-modal-go');
@@ -36377,8 +36403,56 @@ function mainPageScript(): string {
 
     // The modal's one button, and the directory banner's: pay for the pass already
     // chosen, pay the step up, or choose a pass (on the tier the prompt was about).
+    // The summit's version: which passes include networking, and its own passes page. No
+    // Mumbai prices, steps or boardrooms.
+    function showSummitUpgrade(m, personName) {
+      var who = String(personName || '').trim();
+      var unpaid = !!currentUser && (currentUser.badge_type === 'Delegate Pass' || currentUser.badge_type === 'VIP Pass');
+      var set = function (id, fn) { var el = document.getElementById(id); if (el) fn(el); };
+      set('upgrade-modal-cards', function (el) { el.classList.add('hidden'); });
+      set('upgrade-modal-premium', function (el) { el.classList.add('hidden'); });
+      set('upgrade-modal-steps', function (el) { el.classList.add('hidden'); });
+      set('upgrade-modal-icon', function (el) { el.classList.remove('hidden'); });
+      set('upgrade-modal-title', function (el) { el.textContent = unpaid ? 'Your ' + currentUser.badge_type + ' is not paid yet' : who ? 'Reach out to ' + who : 'Networking at the summit'; });
+      set('upgrade-modal-copy', function (el) {
+        el.innerHTML = unpaid
+          ? 'People, connections, messages and meetings open the moment the payment goes through. The payment link is in your registration email.'
+          : 'In the summit app, people, connections, messages and meetings come with a paid <span class="text-white font-semibold">Delegate</span> or <span class="text-white font-semibold">VIP Pass</span>, a confirmed Buyer or Investor Pass, and for exhibitors and speakers. Your pass, photo and share card are here on every pass.';
+      });
+      set('upgrade-modal-go', function (el) { el.disabled = false; el.innerHTML = '<i class="fas fa-arrow-up-right-from-square mr-2"></i>See the summit passes'; });
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    // A summit pass without networking sees why, and the passes page, in place of the
+    // directory or the inbox, which the server would refuse it (SUMMIT_APP_SQL).
+    function summitLocked(tab) {
+      var t = document.getElementById('tab-' + tab);
+      if (!t) return false;
+      var locked = isVisitorPass();
+      var p = document.getElementById('summit-lock-' + tab);
+      if (locked && !p) {
+        p = document.createElement('div');
+        p.id = 'summit-lock-' + tab;
+        p.className = 'max-w-xl mx-auto px-4 py-16 text-center';
+        p.innerHTML = '<i class="fas fa-users text-4xl mb-4 block" style="color:#c6ff3d"></i>' +
+          '<h2 class="text-xl font-bold mb-2">Networking comes with Delegate and VIP</h2>' +
+          '<p class="text-sm text-gray-400 leading-relaxed">In the summit app, people, connections, messages and meetings come with a paid Delegate or VIP Pass, a confirmed Buyer or Investor Pass, and for exhibitors and speakers. Your pass, photo and share card are on Home and My Profile.</p>' +
+          '<a href="/ai-agent-summit/attend" class="inline-block mt-5 px-5 py-3 rounded-xl text-sm font-semibold no-underline" style="background:#c6ff3d;color:#07080a">See the summit passes</a>';
+        t.insertBefore(p, t.firstChild);
+      }
+      Array.prototype.forEach.call(t.children, function (ch) {
+        if (ch === p) return;
+        if (locked) { if (!ch.classList.contains('hidden')) { ch.classList.add('hidden'); ch.setAttribute('data-summit-hid', '1'); } }
+        else if (ch.getAttribute('data-summit-hid') === '1') { ch.classList.remove('hidden'); ch.removeAttribute('data-summit-hid'); }
+      });
+      if (p) p.classList.toggle('hidden', !locked);
+      return locked;
+    }
+
     function upgradeModalGo() {
       var m = document.getElementById('visitor-upgrade-modal');
+      if (IS_SUMMIT) { if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } window.location.href = '/ai-agent-summit/attend'; return; }
       // A paid pass moving up stays on the sheet, with the button busy, until the
       // checkout page opens: closing it first left a phone with nothing happening.
       if (paidUpgradeFrom() && _upgradeTarget) { startUpgradePayment(_upgradeTarget); return; }
@@ -36430,7 +36504,7 @@ function mainPageScript(): string {
     // load; the networking lock still offers the upgrade when they reach for it.
     function maybeOfferUpgrade() {
       try {
-        if (!currentUser || !isVisitorPass()) return;
+        if (!currentUser || !isVisitorPass() || IS_SUMMIT) return;
         var key = 'bhai_upsell_' + currentUser.id;
         var seen = localStorage.getItem(key);
         if (seen === '1') return;
@@ -37039,6 +37113,7 @@ function mainPageScript(): string {
     async function renderDashMatchRail() {
       const el = document.getElementById('dash-match-rail');
       if (!el || !currentUser) return;
+      if (IS_SUMMIT && isVisitorPass()) { el.classList.add('hidden'); return; }
       let pool = [];
       try { pool = await api.get('/api/events/' + EVENT_ID + '/suggested-attendees'); } catch (e) { el.classList.add('hidden'); return; }
       if (!Array.isArray(pool) || !pool.length) { el.classList.add('hidden'); return; }
@@ -37839,7 +37914,85 @@ function mainPageScript(): string {
     // ==================== EXHIBITION ====================
     let selectedExhibitorCategory = '';
 
+    // The summit's companies (30 Nov 2026): the showcase companies the team has listed in the
+    // agent directory (/api/agent-summit/companies, the same list as the website's). No floor
+    // plan, booth catalogue or booth requests: the summit sells its places on its own pages.
+    let _summitCompanies = null;
+    async function loadSummitCompanies() {
+      var tab = document.getElementById('tab-exhibition');
+      if (tab && !tab.getAttribute('data-summit')) {
+        tab.setAttribute('data-summit', '1');
+        var h2 = tab.querySelector('h2.ap-title'), sub = tab.querySelector('p.ap-sub');
+        if (h2) h2.textContent = 'Showcase companies';
+        if (sub) sub.textContent = 'The companies showing their AI agents at the summit, as the team lists them.';
+        var sb = tab.querySelector('.exh-subtab');
+        if (sb && sb.parentElement) sb.parentElement.classList.add('hidden');
+        var fp = document.getElementById('floor-plan');
+        if (fp && fp.parentElement) fp.parentElement.classList.add('hidden');
+        var srch = document.getElementById('exhibitor-search');
+        if (srch) srch.setAttribute('placeholder', 'Search companies, agents, cities...');
+      }
+      var grid = document.getElementById('exhibitor-grid'), cats = document.getElementById('exhibitor-categories');
+      if (!grid) return;
+      if (!_summitCompanies) {
+        try {
+          var r = await fetch('/api/agent-summit/companies');
+          var j = await r.json();
+          _summitCompanies = (j && j.companies) || [];
+        } catch (e) { grid.innerHTML = '<p class="text-sm text-gray-500 col-span-full">Could not load the companies. Check your connection and open this tab again.</p>'; return; }
+      }
+      var all = _summitCompanies;
+      var labels = [];
+      all.forEach(function (x) { if (x.category_label && labels.indexOf(x.category_label) < 0) labels.push(x.category_label); });
+      labels.sort();
+      if (cats) {
+        cats.innerHTML = labels.length < 2 ? '' :
+          '<button onclick="selectedExhibitorCategory=&quot;&quot;; loadExhibitors()" class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ' + (!selectedExhibitorCategory ? 'tab-active' : 'glass text-gray-400 hover:text-white') + '">All</button>' +
+          labels.map(function (l) { return '<button data-cat="' + esc(l) + '" onclick="selectedExhibitorCategory=this.dataset.cat; loadExhibitors()" class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ' + (selectedExhibitorCategory === l ? 'tab-active' : 'glass text-gray-400 hover:text-white') + '">' + esc(l) + '</button>'; }).join('');
+      }
+      var q = String((document.getElementById('exhibitor-search') || {}).value || '').trim().toLowerCase();
+      var shown = all.filter(function (x) {
+        if (selectedExhibitorCategory && x.category_label !== selectedExhibitorCategory) return false;
+        if (!q) return true;
+        return [x.company, x.agent, x.summary, x.city, x.category_label].join(' ').toLowerCase().indexOf(q) >= 0;
+      });
+      grid.innerHTML = shown.map(function (x) {
+        var site = safeUrl(x.website);
+        return '<div class="glass rounded-xl p-5">' +
+          '<h3 class="font-bold">' + esc(x.company) + '</h3>' +
+          (x.agent ? '<p class="text-sm" style="color:#c6ff3d">' + esc(x.agent) + '</p>' : '') +
+          '<div class="flex flex-wrap gap-1 mt-2 mb-3">' +
+            (x.category_label ? '<span class="px-2 py-0.5 rounded-full text-xs bg-white/5 text-gray-400">' + esc(x.category_label) + '</span>' : '') +
+            (x.city ? '<span class="px-2 py-0.5 rounded-full text-xs bg-white/5 text-gray-400"><i class="fas fa-map-pin mr-1"></i>' + esc(x.city) + '</span>' : '') +
+            (x.languages || []).map(function (l) { return '<span class="px-2 py-0.5 rounded-full text-[10px] bg-white/5 text-gray-400">' + esc(l) + '</span>'; }).join('') +
+          '</div>' +
+          '<p class="text-sm text-gray-400 mb-3">' + esc(x.summary || '') + '</p>' +
+          (site ? '<a href="' + site + '" target="_blank" rel="noopener" class="inline-block py-2 px-3 rounded-lg text-xs font-medium glass hover:bg-white/10 transition no-underline"><i class="fas fa-external-link-alt mr-1"></i>' + esc(x.domain || 'Website') + '</a>' : '') +
+        '</div>';
+      }).join('') || ((selectedExhibitorCategory || q)
+        ? '<div class="text-center text-gray-500 py-12 col-span-full"><p>No company matches that.</p><button onclick="clearExhibitorFilters()" class="mt-3 text-xs hover:underline font-medium" style="color:#c6ff3d">Clear filters</button></div>'
+        : '<div class="glass rounded-2xl p-8 text-center col-span-full"><i class="fas fa-robot text-4xl mb-3 block opacity-60" style="color:#c6ff3d"></i><p class="font-semibold">No companies listed yet</p><p class="text-sm text-gray-500 mt-1 max-w-sm mx-auto">Showcase companies appear here once their place is paid and the team lists them.</p><a href="/ai-agent-summit/showcase" class="inline-block mt-4 px-4 py-2 rounded-xl text-sm font-semibold no-underline" style="background:#c6ff3d;color:#07080a">Show your agent</a></div>');
+    }
+
+    // The Companies button in both bars, next to Network (the summit only).
+    function addSummitCompaniesNav() {
+      if (!IS_SUMMIT || document.querySelector('.nav-btn[data-tab="exhibition"]')) return;
+      document.querySelectorAll('.nav-btn[data-tab="networking"]').forEach(function (net) {
+        var b = document.createElement('button');
+        var phone = !!net.closest('.ap-nav-phone');
+        b.className = phone
+          ? 'nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-medium text-gray-400 hover:text-white transition-all'
+          : 'nav-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all';
+        b.setAttribute('data-tab', 'exhibition');
+        b.setAttribute('onclick', "switchTab('exhibition')");
+        b.innerHTML = phone ? '<i class="fas fa-building text-base"></i><span>Companies</span>' : 'Companies';
+        net.insertAdjacentElement('afterend', b);
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addSummitCompaniesNav); else addSummitCompaniesNav();
+
     async function loadExhibitors() {
+      if (IS_SUMMIT) { loadSummitCompanies(); return; }
       // Not awaited: the exhibitor list should not wait on the hall image.
       renderAppFloorPlan();
       const search = document.getElementById('exhibitor-search')?.value || '';
@@ -39093,7 +39246,8 @@ function mainPageScript(): string {
     }
 
     function offerRoomAfterConnect() {
-      if (isVisitorPass()) return;   // rooms are a Delegate/VIP facility
+      // Rooms are a Delegate/VIP facility at Bharat AI Innovation; the summit has no boardrooms.
+      if (IS_SUMMIT || isVisitorPass()) return;
       let el = document.getElementById('room-nudge');
       if (el) el.remove();
       el = document.createElement('div');
@@ -39199,8 +39353,7 @@ function mainPageScript(): string {
     let notifTimer = null;
     async function pollNotifications(firstRun) {
       if (notifTimer) { clearTimeout(notifTimer); notifTimer = null; }
-      // The summit has no announcements in the app (yet).
-      if (!currentUser || IS_SUMMIT) return;
+      if (!currentUser) return;
       try {
         const anns = await api.get(\`/api/events/\${EVENT_ID}/announcements\`);
         _notifCache = anns || [];
@@ -39213,7 +39366,7 @@ function mainPageScript(): string {
           const fresh = _notifCache.filter(a => (a.id || 0) > seen);
           fresh.slice(0, 2).forEach(a => {
             showToast('📢 ' + esc(a.title), a.announcement_type === 'urgent' ? 'error' : 'info');
-            fireOsNotification(a.title, a.content || 'Bharat AI Innovation 2026');
+            fireOsNotification(a.title, a.content || (IS_SUMMIT ? 'AI Agent Summit 2027' : 'Bharat AI Innovation 2026'));
           });
         }
         if (maxId) localStorage.setItem('bhai_notif_seen', String(maxId));

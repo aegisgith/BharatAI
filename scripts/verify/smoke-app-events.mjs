@@ -3,8 +3,12 @@
 //  - /api/events/3/* opens only what the summit app needs; register, counts and glimpse stay shut;
 //  - a Mumbai sign-in cannot list, open, connect with, message, meet or see the busy times of a
 //    summit person, and a summit sign-in cannot reach Mumbai's;
-//  - the summit app is for a paid Delegate or VIP, a confirmed Buyer or Investor, an exhibitor
-//    or a speaker: the directory lists only them, the others get no sign-in link and no session;
+//  - networking in the summit app is for a paid Delegate or VIP, a confirmed Buyer or Investor, an
+//    exhibitor or a speaker: the directory lists only them. Every other summit pass signs in (its
+//    pass, photo and share card) but is not listed, asked or messaged (30 Nov 2026); a Buyer or
+//    Investor not yet confirmed gets no link and no session;
+//  - a speaker whose badge still says Visitor Pass may start a conversation at the summit;
+//  - announcements are open for event 3, the schedule (sessions) is not;
 //  - the event of a request is the sender's own, whatever the body says;
 //  - summit meetings are on 16 April only, Mumbai's stay on 20 and 21 November;
 //  - the summit's emails are its own (aiagentssummit.org/app, no Mumbai boardrooms or app block);
@@ -115,7 +119,20 @@ check('Delhi stays shut', r.status === 404, r.status);
 mail = [];
 r = await hit('/api/events/3/attendees/send-magic-link', { method: 'POST', body: { email: 'vik@example.com' } });
 await settled();
-check('a summit Visitor gets the neutral reply and no link', r.status === 200 && r.json?.success === true && to('vik@example.com').length === 0, r.text + ' mails ' + mail.length);
+check('a summit Visitor gets a sign-in link (pass, photo, share card)', r.status === 200 && r.json?.success === true && to('vik@example.com').length === 1, r.text + ' mails ' + mail.length);
+const vikCode = to('vik@example.com')[0] ? (bodyOf(to('vik@example.com')[0]).match(/color:#0d1013;">(\d{6})</) || [])[1] : '';
+r = await hit('/api/events/3/attendees/login', { method: 'POST', body: { email: 'vik@example.com', code: vikCode } });
+check('the summit Visitor signs in, with a session', r.status === 200 && r.json?.id === 12 && /bai_session=12\./.test(r.cookie), r.status + ' ' + r.text.slice(0, 120));
+mail = [];
+r = await hit('/api/events/3/attendees/send-magic-link', { method: 'POST', body: { email: 'bina@example.com' } });
+await settled();
+check('an unconfirmed Buyer gets the neutral reply and no link', r.status === 200 && r.json?.success === true && to('bina@example.com').length === 0, r.text + ' mails ' + mail.length);
+r = await hit('/api/events/3/attendees/login', { method: 'POST', body: { email: 'bina@example.com', code: '123456' } });
+check('an unconfirmed Buyer gets no session', r.status !== 200 && !/bai_session=13\./.test(r.cookie || ''), r.status);
+r = await hit('/api/events/3/announcements');
+check('event 3 announcements are open', r.status === 200 && Array.isArray(r.json), r.status);
+r = await hit('/api/events/3/sessions');
+check('event 3 schedule stays shut', r.status === 404, r.status);
 r = await hit('/api/events/3/attendees/send-magic-link', { method: 'POST', body: { email: 'priya@example.com' } }, );
 await settled();
 const signin = to('priya@example.com')[0];
@@ -189,6 +206,9 @@ const connMail = to('meera@example.com')[0];
 check('the request email is the summit\'s, with its accept link on its own domain', !!connMail && /AI Agent Summit 2027/.test(connMail.Content.Subject) && /https:\/\/aiagentssummit\.org\/c\//.test(bodyOf(connMail)) && !/Bharat AI Innovation 2026/.test(bodyOf(connMail)), connMail ? connMail.Content.Subject : 'none');
 r = await hit('/api/connections', { as: 12, method: 'POST', body: { event_id: 3, from_attendee_id: 12, to_attendee_id: 11, message: reason } });
 check('a summit Visitor cannot ask', r.status === 403, r.status);
+r = await hit('/api/connections', { as: 17, method: 'POST', body: { event_id: 3, from_attendee_id: 17, to_attendee_id: 11, message: reason } });
+await settled();
+check('a summit speaker on a Visitor badge can ask', r.status === 201, r.status + ' ' + r.text);
 mail = [];
 r = await hit('/api/connections', { as: 1, method: 'POST', body: { event_id: 1, from_attendee_id: 1, to_attendee_id: 2, message: reason } });
 await settled();
