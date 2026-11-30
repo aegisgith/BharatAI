@@ -295,6 +295,20 @@ app.get('/api/admin/verify', (c) => c.json({ ok: true }))
 
 // Lets the panel say who it thinks you are, and whether that is an authenticated
 // account or just the shared password plus a typed-in name.
+// Admin event tabs (the organiser, 30 Nov 2026: one interface for every event, a tab each).
+// Every event in the events table, and any event_id passes exist for without a row (Delhi
+// sells as event 2 with none), named from EVENT_TAB_NAMES; in date order, undated last.
+const EVENT_TAB_NAMES: Record<number, string> = { 1: 'Bharat AI Innovation Mumbai 2026', 2: 'Bharat AI Innovation Delhi 2027', 3: 'AI Agent Summit 2027' }
+app.get('/api/admin/event-tabs', async (c) => {
+  const rows = ((((await c.env.DB.prepare('SELECT id, title, start_date FROM events').all().catch(() => null)) as any)?.results) || []) as any[]
+  const seen = new Map<number, any>()
+  for (const r of rows) seen.set(Number(r.id), { id: Number(r.id), title: EVENT_TAB_NAMES[Number(r.id)] || String(r.title || 'Event ' + r.id), start_date: r.start_date || null })
+  const used = ((((await c.env.DB.prepare('SELECT DISTINCT event_id AS id FROM attendees WHERE event_id IS NOT NULL').all().catch(() => null)) as any)?.results) || []) as any[]
+  for (const u of used) { const id = Number(u.id); if (id && !seen.has(id)) seen.set(id, { id, title: EVENT_TAB_NAMES[id] || 'Event ' + id, start_date: id === 2 ? '2027-02-01' : null }) }
+  const tabs = [...seen.values()].sort((a, b) => String(a.start_date || '9999').localeCompare(String(b.start_date || '9999')) || a.id - b.id)
+  return c.json({ tabs })
+})
+
 app.get('/api/admin/whoami', (c) => {
   let account: any = null
   try { account = staffAdminByRequest.get(c.req.raw) || null } catch { account = null }
@@ -842,7 +856,9 @@ app.get('/marketplace/listing/:id', (c) => {
 // Event 2 is Delhi 2027, which sells passes and has nothing else yet: its buyers must not
 // be listed by the directory or the app's other public routes, which all take an event id.
 // Written as a literal: this line runs before DELHI_EVENT_ID is declared.
-app.use('/api/events/2/*', (c) => c.json({ error: 'Not found' }, 404))
+// Admin reads every event through the same routes (event tabs, 30 Nov 2026), so an admin
+// request passes both guards below; everyone else is refused as before.
+app.use('/api/events/2/*', async (c, next) => isAdminRequest(c) ? next() : c.json({ error: 'Not found' }, 404))
 // Event 3 is the AI Agent Summit 2027 (routes/agent-summit.ts). Its networking app opened on
 // 27 Nov 2026 at aiagentssummit.org/app (the organiser: "go ahead"), so the routes that app
 // needs to sign in and show the summit's own people are open, and each of them checks that
@@ -853,6 +869,7 @@ app.use('/api/events/2/*', (c) => c.json({ error: 'Not found' }, 404))
 // shut: the summit publishes no schedule (the organiser, 26 Nov 2026).
 const SUMMIT_APP_ROUTES = new Set(['attendees/login', 'attendees/send-magic-link', 'attendees', 'suggested-attendees', 'speakers', 'attendee-filters', 'announcements'])
 app.use('/api/events/3/*', async (c, next) => {
+  if (isAdminRequest(c)) return next()
   const rest = c.req.path.replace(/^\/api\/events\/3\/?/, '').replace(/\/+$/, '')
   if (SUMMIT_APP_ROUTES.has(rest)) return next()
   return c.json({ error: 'Not found' }, 404)
@@ -42986,6 +43003,9 @@ function adminPageHTML(): string {
       </div>
     </header>
 
+    <!-- Event tabs: every screen below shows the chosen event (30 Nov 2026). -->
+    <nav id="event-tabs" class="evt-tabs" aria-label="Event"></nav>
+    <style>.evt-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 24px;border-bottom:1px solid rgba(255,255,255,0.08)}.evt-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;margin-right:4px}.evt-tab{padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#d1d5db;cursor:pointer}.evt-tab:hover{background:rgba(255,255,255,0.10)}.evt-on{background:#f97316;border-color:#f97316;color:#fff;cursor:default}</style>
     <!-- Content Sections -->
     <div class="p-6">
       <!-- Overview Section -->
@@ -43081,7 +43101,25 @@ function adminPageScript(): string {
     var PAYMENT_STATUSES = ${JSON.stringify(PAYMENT_STATUSES)};
     var PASS_LUNCH = ${JSON.stringify(LUNCH_BY_PASS)};
     var INVOICE_SETTING_KEYS = ${JSON.stringify(INVOICE_SETTING_KEYS)};
-    const EID = 1;
+    // The event every screen shows: the tab picked above the content (30 Nov 2026), kept per
+    // browser. Mumbai 2026 until a tab is picked.
+    const EID = (function () { try { var v = parseInt(localStorage.getItem('admin_event') || '1', 10); return v > 0 ? v : 1; } catch (e) { return 1; } })();
+    function pickAdminEvent(id) { try { localStorage.setItem('admin_event', String(id)); } catch (e) {} location.reload(); }
+    async function loadEventTabs() {
+      var bar = document.getElementById('event-tabs'); if (!bar) return;
+      var tabs = [];
+      try { var d = await api.get('/api/admin/event-tabs'); tabs = (d && d.tabs) || []; } catch (e) { tabs = []; }
+      if (!tabs.length) tabs = [{ id: 1, title: 'Bharat AI Innovation Mumbai 2026' }];
+      if (!tabs.some(function (t) { return t.id === EID; })) tabs.push({ id: EID, title: 'Event ' + EID });
+      bar.innerHTML = '<span class="evt-label">Event</span>' + tabs.map(function (t) {
+        var on = t.id === EID;
+        return '<button type="button" class="evt-tab' + (on ? ' evt-on' : '') + '" ' + (on ? 'aria-current="page"' : 'onclick="pickAdminEvent(' + Number(t.id) + ')"') + '>' + escH(t.title) + '</button>';
+      }).join('');
+      var cur = tabs.filter(function (t) { return t.id === EID; })[0];
+      if (cur) document.title = cur.title + ' · Admin';
+    }
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(loadEventTabs, 0); });
+    if (document.readyState !== 'loading') setTimeout(loadEventTabs, 0);
     let currentSection = 'overview';
     let chartInstances = {};
 
@@ -43464,7 +43502,23 @@ function adminPageScript(): string {
     // than navigated to, because navigating fires that section's API calls, which
     // 401 and bounce straight back to the gate. showDashboard() spends it.
     var pendingSection = null;
+    // Screens whose server side is still Mumbai 2026's (30 Nov 2026). On another event's tab they
+    // say so instead of showing, or acting on, Mumbai's people. Overview on Delhi or the summit
+    // opens that event's own desk.
+    var MUMBAI_ONLY_SECTIONS = ['payments', 'badge-desk', 'boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'inquiries', 'submissions', 'liveqa', 'after', 'whatsapp'];
+    function mumbaiOnlyNotice(what) {
+      return '<div class="glass rounded-xl p-6 max-w-2xl"><p class="text-base font-semibold text-white mb-2"><i class="fas fa-circle-info text-amber-400 mr-2"></i>' + escH(what) + ' is for Bharat AI Innovation Mumbai 2026 only, for now.</p>'
+        + '<p class="text-sm text-gray-400 mb-4">It does not follow the event tabs yet, so it is not shown here: on this tab it would show, or act on, Mumbai&rsquo;s people.</p>'
+        + '<button type="button" class="evt-tab" onclick="pickAdminEvent(1)">Switch to Mumbai 2026</button></div>';
+    }
+    function eventGuardsAction(what) {
+      if (EID === 1) return false;
+      alert(what + ' works for Bharat AI Innovation Mumbai 2026 only, for now. On the AI Agent Summit, use AI Agent Summit -> Email registrants. Switch to the Mumbai tab to use it there.');
+      return true;
+    }
     function switchSection(sec) {
+      if (sec === 'overview' && EID === 3) sec = 'agentsummit';
+      if (sec === 'overview' && EID === 2) sec = 'delhi2027';
       // Deep links and back/forward both land here, and neither waits for auth.
       // Behind the gate there is nothing to show and every fetch would 401, so
       // remember the destination instead and let signing in complete the journey.
@@ -43477,6 +43531,14 @@ function adminPageScript(): string {
       document.querySelector('[data-section="'+sec+'"]').classList.add('sidebar-active');
       document.querySelector('[data-section="'+sec+'"]').classList.remove('text-gray-400');
       document.querySelectorAll('.section-content').forEach(s => s.classList.add('hidden'));
+      if (EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0) {
+        var mh = document.getElementById('section-' + sec);
+        var label = ((document.querySelector('[data-section="' + sec + '"]') || {}).textContent || 'This screen').replace(/\\s+/g, ' ').trim().replace(/\\s*\\d+$/, '');
+        if (mh) { mh.classList.remove('hidden'); mh.innerHTML = mumbaiOnlyNotice(label); }
+        var pt = document.getElementById('page-title'); if (pt) pt.textContent = label;
+        var ps = document.getElementById('page-subtitle'); if (ps) ps.textContent = 'Not on this event yet';
+        return;
+      }
       document.getElementById('section-'+sec).classList.remove('hidden');
 
       const titles = { agentsummit:'AI Agent Summit 2027', overview:'Overview', workshops:'Workshop Seats', attendees:'Attendee Management', sessions:'Conference', exhibitors:'Exhibitor Management', 'booth-requests':'Booth Requests', 'floor-plan':'Floor Plan', sponsorship:'Sponsorship & Branding', awards:'Awards Management', announcements:'Announcement Management', innovation:'Innovation Talk & Showcase', 'startup-pitch':'Startup Pitch Management', inquiries:'Inquiry Management', submissions:'Submissions', media:'Media & Influencer Pass', payments:'Payments & Invoices', 'badge-desk':'Badge Desk', analytics:'Analytics & Reports', rooms:'Boardrooms', after:'After the Event', whatsapp:'WhatsApp', liveqa:'Live Q&A', delhi2027:'Delhi 2027', boothleads:'Booth Leads', settings:'Settings' };
@@ -46975,6 +47037,7 @@ function adminPageScript(): string {
     // without a photo, so this is the message that unblocks them - and until this
     // shipped it had never been sent to anybody at all.
     async function startPhotoChase() {
+      if (eventGuardsAction('Ask for photos')) return;
       var n = (lastAttendees || []).filter(function (a) { return !a.avatar_url; }).length;
       if (!confirm('Email the attendees who have no photo, asking for one?' + NL + NL +
         'It is paced deliberately for deliverability and only sends between 9am and 9pm IST, so a large run takes days. ' +
@@ -48328,7 +48391,7 @@ function adminPageScript(): string {
     // was a confirm() and then the send, and a mail that called every free Visitor
     // a Delegate went out before anyone had read it. Nothing leaves until Send.
     var notifyPrev = { audience: 'un-notified' };
-    function notifyAllAttendees() { return openNotifyPreview({ audience: 'un-notified' }); }
+    function notifyAllAttendees() { if (eventGuardsAction('Notify All')) return; return openNotifyPreview({ audience: 'un-notified' }); }
 
     // opts: { audience } for a new run, { id, name, email } for one attendee, or
     // { campaign, status, title } for a run already made (Settings, Bulk email, and

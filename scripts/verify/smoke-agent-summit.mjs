@@ -595,6 +595,21 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('the share card has the summit edition: its day, site, hashtags, no Mumbai partners', /AI Agent Summit/.test(card) && /Friday 16 April 2027/.test(card) && /aiagentssummit\.org/.test(card) && /#AIAgentSummit/.test(card) && /if \(!SUM\) drawPartnerStrip/.test(card), '');
 }
 
+// ---- one admin for every event: the event tabs (30 Nov 2026) ----
+{
+  const tabs = await hit('/api/admin/event-tabs', { headers: AUTH });
+  const ids = (tabs.json?.tabs || []).map((t) => t.id);
+  check('the admin lists a tab for each event with passes: Mumbai and the summit', tabs.status === 200 && ids.includes(1) && ids.includes(3) && (tabs.json.tabs.find((t) => t.id === 3) || {}).title === 'AI Agent Summit 2027', tabs.text);
+  const noAuth = await hit('/api/admin/event-tabs');
+  check('the event tabs need Admin', noAuth.status === 401 || noAuth.status === 403, String(noAuth.status));
+  const adminList = await hit('/api/events/3/attendees?limit=700&after_id=0', { headers: AUTH });
+  const adminDelhi = await hit('/api/events/2/attendees?limit=5&after_id=0', { headers: AUTH });
+  check('on the summit tab, Attendee Management lists the summit people through the same route', adminList.status === 200 && JSON.stringify(adminList.json || {}).includes('neha@agentco.example.com'), adminList.status + ' ' + adminList.text.slice(0, 120));
+  check('the Delhi tab is not refused for Admin either', adminDelhi.status === 200, String(adminDelhi.status));
+  const pubSessions = await hit('/api/events/3/sessions'), pubDelhi = await hit('/api/events/2/attendees');
+  check('without Admin, both event guards still refuse (no summit schedule, no Delhi list)', pubSessions.status === 404 && pubDelhi.status === 404, pubSessions.status + ' ' + pubDelhi.status);
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);
