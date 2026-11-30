@@ -2479,7 +2479,7 @@ app.get('/api/agent-summit/masterclasses', async (c) => {
   const a = mcAmounts()
   return c.json({ ok: true, ready: await mcReady(c), pay: !!(await h.onlinePaymentsOn(c)), price_inr: MASTERCLASS_PRICE_INR, gst: h.consts().PASS_GST_RATE,
     total_inr: a.total / 100, seats: MASTERCLASS_SEATS,
-    masterclasses: SUMMIT_MASTERCLASSES.map((m) => ({ key: m.key, title: m.title, lead: m.lead, seats_left: Math.max(0, MASTERCLASS_SEATS - (taken[m.key] || 0)) })) })
+    masterclasses: (await mcList(c)).map((m) => ({ key: m.key, title: m.title, lead: m.lead, seats_left: Math.max(0, MASTERCLASS_SEATS - (taken[m.key] || 0)) })) })
 })
 
 app.post('/api/agent-summit/masterclass', async (c) => {
@@ -2538,7 +2538,7 @@ app.post('/api/agent-summit/masterclass', async (c) => {
 export async function settleSummitMasterclassOrder(c: any, order: any, trackingId: string, paymentMode: string) {
   const s = await c.env.DB.prepare('SELECT * FROM summit_masterclass_seats WHERE order_id = ? AND event_id = ?').bind(order.order_id, SUMMIT_EVENT_ID).first() as any
   if (!s) throw new Error('no summit_masterclass_seats row for ' + order.order_id)
-  const mc = mcByKey(s.masterclass) || mcByTitle(String(order.pass_type || '').slice(MC_PREFIX.length)) || { key: s.masterclass, title: String(order.pass_type || '').slice(MC_PREFIX.length), lead: '', time: '' }
+  const mc = await mcWithLead(c, mcByKey(s.masterclass) || mcByTitle(String(order.pass_type || '').slice(MC_PREFIX.length))) || { key: s.masterclass, title: String(order.pass_type || '').slice(MC_PREFIX.length), lead: '', time: '' }
   await c.env.DB.prepare("UPDATE summit_masterclass_seats SET status = 'paid', paid_at = datetime('now') WHERE id = ?").bind(s.id).run()
   const paid = Number(((await c.env.DB.prepare("SELECT COUNT(*) AS n FROM summit_masterclass_seats WHERE event_id = ? AND masterclass = ? AND status = 'paid'")
     .bind(SUMMIT_EVENT_ID, mc.key).first()) as any)?.n || 0)
@@ -2584,7 +2584,7 @@ export async function settleSummitMasterclassOrder(c: any, order: any, trackingI
 export async function summitMasterclassPayResult(c: any, order: any) {
   const esc = h.payEsc
   const no = esc(order.order_id)
-  const mc = mcByTitle(String(order.pass_type || '').slice(MC_PREFIX.length))
+  const mc = await mcWithLead(c, mcByTitle(String(order.pass_type || '').slice(MC_PREFIX.length)))
   const title = esc(String(order.pass_type || '').slice(MC_PREFIX.length))
   const page = (t: string, body: string) => c.html(h.payPage(t, body, 'summit'))
   const again = h.payButton(MC_PAGE + '#book', 'Book the seat again')
@@ -2609,19 +2609,87 @@ export async function summitMasterclassPayResult(c: any, order: any) {
 
 app.get('/api/admin/agent-summit/masterclasses', async (c) => {
   const base = { ok: true, seats: MASTERCLASS_SEATS, price_inr: MASTERCLASS_PRICE_INR, migration: MIGRATION_0071 }
-  if (!(await mcReady(c))) return c.json({ ...base, ready: false, masterclasses: SUMMIT_MASTERCLASSES.map((m) => ({ ...m, paid: 0, held: 0, people: [] })) })
+  if (!(await mcReady(c))) return c.json({ ...base, ready: false, masterclasses: (await mcList(c)).map((m) => ({ ...m, paid: 0, held: 0, people: [] })) })
   const rows = ((await c.env.DB.prepare(
     `SELECT s.masterclass, s.status, s.order_id, s.created_at, s.paid_at, a.id AS attendee_id, a.name, a.email, a.mobile, a.company, a.job_title, a.badge_type, o.amount_paise
        FROM summit_masterclass_seats s LEFT JOIN attendees a ON a.id = s.attendee_id LEFT JOIN payment_orders o ON o.order_id = s.order_id
       WHERE s.event_id = ? AND (s.status = 'paid' OR (s.status = 'held' AND s.created_at > datetime('now', '-${MC_HOLD_MINUTES} minutes'))) ORDER BY s.id`
   ).bind(SUMMIT_EVENT_ID).all()) as any).results || []
-  return c.json({ ...base, ready: true, masterclasses: SUMMIT_MASTERCLASSES.map((m) => {
+  return c.json({ ...base, ready: true, masterclasses: (await mcList(c)).map((m) => {
     const mine = rows.filter((r: any) => r.masterclass === m.key)
     return { ...m, paid: mine.filter((r: any) => r.status === 'paid').length, held: mine.filter((r: any) => r.status === 'held').length,
       seats_left: Math.max(0, MASTERCLASS_SEATS - mine.length),
       people: mine.filter((r: any) => r.status === 'paid').map((r: any) => ({ attendee_id: r.attendee_id, name: r.name, email: r.email, mobile: r.mobile, company: r.company || '', job_title: r.job_title || '',
         badge_type: r.badge_type || '', order_id: r.order_id, paid_at: r.paid_at, amount_paise: Number(r.amount_paise) || 0 })) }
   }) })
+})
+
+// ---- Admin -> Workshops on the summit tab (30 Nov 2026): the masterclasses ----
+// The organiser: every feature Mumbai's Workshops screen had. Mumbai's gave seats free with a pass;
+// here every seat is paid for on its own, so the screen moves a paid seat to another masterclass
+// with room (no removing: that is a refund), names the lead (app_settings summit_masterclass_leads,
+// so the four leads still to be named need no code change), and downloads the list. The times are
+// the ones above. A move keeps the order, the receipt and the invoice as they were.
+const MC_LEADS_KEY = 'summit_masterclass_leads'
+async function mcLeads(c: any): Promise<Record<string, string>> {
+  try { const v = JSON.parse((await h.settingValue(c, MC_LEADS_KEY)) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} } catch { return {} }
+}
+// The masterclasses with any lead named in Admin.
+async function mcList(c: any): Promise<{ key: string; title: string; lead: string; time: string }[]> {
+  const L = await mcLeads(c)
+  return SUMMIT_MASTERCLASSES.map((m) => ({ ...m, lead: typeof L[m.key] === 'string' ? L[m.key] : m.lead }))
+}
+async function mcWithLead(c: any, mc: any): Promise<any> {
+  if (!mc) return mc
+  const L = await mcLeads(c)
+  return typeof L[mc.key] === 'string' ? { ...mc, lead: L[mc.key] } : mc
+}
+
+app.post('/api/admin/agent-summit/masterclasses/lead', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const mc = mcByKey(b.key)
+  if (!mc) return c.json({ error: 'That masterclass is not on the list.' }, 400)
+  const lead = String(b.lead ?? '').replace(/\s+/g, ' ').trim().slice(0, 120)
+  const L = await mcLeads(c)
+  L[mc.key] = lead
+  await c.env.DB.prepare("INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+    .bind(MC_LEADS_KEY, JSON.stringify(L)).run()
+  await h.audit(c, 'summit.masterclass_lead', 'masterclass', mc.key, { lead })
+  return c.json({ ok: true, key: mc.key, lead })
+})
+
+app.post('/api/admin/agent-summit/masterclasses/move', async (c) => {
+  if (!(await mcReady(c))) return c.json({ error: 'Masterclass seats need migration 0071 first: ' + MIGRATION_0071 }, 409)
+  const b = await c.req.json().catch(() => ({})) as any
+  const from = mcByKey(b.from), to = mcByKey(b.to)
+  const attendeeId = parseInt(String(b.attendee_id || ''), 10)
+  if (!from || !to || from.key === to.key) return c.json({ error: 'Choose another masterclass to move the seat to.' }, 400)
+  const seat = await c.env.DB.prepare("SELECT * FROM summit_masterclass_seats WHERE event_id = ? AND attendee_id = ? AND masterclass = ? AND status = 'paid' ORDER BY id LIMIT 1")
+    .bind(SUMMIT_EVENT_ID, attendeeId, from.key).first() as any
+  if (!seat) return c.json({ error: 'That paid seat is not on the list any more. Reload the screen.' }, 404)
+  const has = await c.env.DB.prepare(`SELECT 1 AS x FROM summit_masterclass_seats WHERE event_id = ? AND attendee_id = ? AND masterclass = ? AND ${MC_TAKEN_SQL} LIMIT 1`)
+    .bind(SUMMIT_EVENT_ID, attendeeId, to.key).first()
+  if (has) return c.json({ error: 'They already have a seat in ' + to.title + '.' }, 409)
+  const taken = (await mcTaken(c))[to.key] || 0
+  if (taken >= MASTERCLASS_SEATS) return c.json({ error: to.title + ' is full (' + MASTERCLASS_SEATS + ' seats).' }, 409)
+  await c.env.DB.prepare('UPDATE summit_masterclass_seats SET masterclass = ? WHERE id = ?').bind(to.key, seat.id).run()
+  await h.audit(c, 'summit.masterclass_move', 'attendee', attendeeId, { from: from.key, to: to.key, order_id: seat.order_id })
+  let emailed = false
+  if (b.email !== false) {
+    const a = await c.env.DB.prepare('SELECT name, email FROM attendees WHERE id = ?').bind(attendeeId).first() as any
+    const t = await mcWithLead(c, to)
+    if (a?.email) {
+      const esc = h.payEsc
+      const html = summitMail('Your masterclass seat has moved',
+        `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(titledName(a.name) || 'there')}</strong>,</p>` +
+        P(`Your paid masterclass seat at ${SUMMIT_EVENT_NAME} is now in <strong>${esc(t.title)}</strong>${t.lead ? ', with ' + esc(t.lead) : ''}, instead of ${esc(from.title)}. Nothing more to pay, and your receipt stays as it is.`) +
+        h.payRows([['Masterclass', esc(t.title)], ['Time', esc(t.time) + ' IST'], ['Date', 'Friday 16 April 2027, World Trade Center Mumbai']]) +
+        P('If this does not suit you, reply to this email and we will sort it out.'))
+      const r = await h.sendEmail(c, a.email, `Your masterclass seat has moved: ${t.title}`, h.noAppOnPhone(html), { unsubscribe: false }).catch(() => null) as any
+      emailed = !(r && r.ok === false) && !!r
+    }
+  }
+  return c.json({ ok: true, emailed })
 })
 
 // ==================== JOIN WITH ONE TAP (30 Nov 2026) ====================

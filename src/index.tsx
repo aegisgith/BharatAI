@@ -44017,7 +44017,7 @@ function adminPageScript(): string {
       document.querySelector('[data-section="'+sec+'"]').classList.add('sidebar-active');
       document.querySelector('[data-section="'+sec+'"]').classList.remove('text-gray-400');
       document.querySelectorAll('.section-content').forEach(s => s.classList.add('hidden'));
-      if (EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0 && !(sec === 'media' && EID === 3)) {
+      if (EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0 && !((sec === 'media' || sec === 'workshops') && EID === 3)) {
         var mh = document.getElementById('section-' + sec);
         var label = ((document.querySelector('[data-section="' + sec + '"]') || {}).textContent || 'This screen').replace(/\\s+/g, ' ').trim().replace(/\\s*\\d+$/, '');
         if (mh) { mh.classList.remove('hidden'); mh.innerHTML = eventPointer(sec, label) || mumbaiOnlyNotice(label); }
@@ -44472,7 +44472,83 @@ function adminPageScript(): string {
     // who sits where (move or remove), and who has paid for a seat and not taken
     // one. Placing someone ignores the switching cut-off but not the seat limit.
     var _adminWs = null;
+    // Workshops on the summit tab (30 Nov 2026): the masterclasses. Each seat is paid for on its own,
+    // so a seat moves to another masterclass with room but is never just removed (that is a refund).
+    var _summitMc = null;
+    async function loadSummitMasterclasses() {
+      var el = document.getElementById('section-workshops');
+      try {
+        var d = await api.get('/api/admin/agent-summit/masterclasses');
+        var bad = bodyError(d) || (d && Array.isArray(d.masterclasses) ? null : 'Masterclasses came back in an unexpected shape.');
+        if (bad) { sectionError(el, 'masterclasses', { message: bad }, 'loadSummitMasterclasses()'); return; }
+        _summitMc = d;
+        if (!d.ready) {
+          el.innerHTML = '<div class="glass rounded-2xl p-6 text-sm text-gray-300">Masterclass seats need migration 0071. Run this once, then reload:'
+            + '<pre class="mt-3 p-3 rounded-lg bg-black/30 text-xs text-gray-300 overflow-x-auto">' + deskEsc(d.migration || '') + '</pre></div>';
+          return;
+        }
+        var inputCls = 'w-full px-2 py-1.5 rounded-lg text-xs mt-1';
+        var total = d.masterclasses.reduce(function (n, m) { return n + (Number(m.paid) || 0); }, 0);
+        var cards = d.masterclasses.map(function (m) {
+          var others = d.masterclasses.filter(function (o) { return o.key !== m.key; });
+          var rows = (m.people || []).map(function (p) {
+            var opts = others.map(function (o) { return '<option value="' + deskEsc(o.key) + '"' + (o.seats_left > 0 ? '' : ' disabled') + '>' + deskEsc(o.title) + (o.seats_left > 0 ? '' : ' (full)') + '</option>'; }).join('');
+            return '<tr class="border-b border-white/5">'
+              + '<td class="py-2 pr-3 text-gray-200">' + deskEsc(p.name || '') + '</td>'
+              + '<td class="py-2 pr-3 text-gray-400">' + deskEsc(p.company || '') + '</td>'
+              + '<td class="py-2 pr-3 text-gray-400">' + deskEsc(p.email || '') + '</td>'
+              + '<td class="py-2 pr-3 text-gray-400">' + deskEsc(p.mobile || '') + '</td>'
+              + '<td class="py-2 pr-3 text-gray-400">' + deskEsc(p.badge_type || '') + '</td>'
+              + '<td class="py-2"><select data-attendee="' + Number(p.attendee_id) + '" data-from="' + deskEsc(m.key) + '" onchange="summitMcMove(this)" class="px-2 py-1 rounded-lg text-xs"><option value="">Move to</option>' + opts + '</select></td>'
+              + '</tr>';
+          }).join('') || '<tr><td colspan="6" class="py-3 text-gray-500">No paid seats yet.</td></tr>';
+          var taken = (Number(m.paid) || 0) + (Number(m.held) || 0);
+          return '<div class="glass rounded-2xl p-5 mb-5">'
+            + '<div class="flex flex-wrap items-start justify-between gap-3 mb-4">'
+            + '<div class="min-w-0"><h3 class="font-bold text-base">' + deskEsc(m.title) + '</h3><p class="text-xs text-gray-400">' + deskEsc(m.time || '') + ' IST &middot; ' + (m.lead ? 'with ' + deskEsc(m.lead) : 'lead to be named') + '</p></div>'
+            + '<span class="px-3 py-1 rounded-full text-xs font-semibold ' + (m.seats_left > 0 ? 'bg-green-500/15 text-green-300' : 'bg-red-500/15 text-red-300') + '">' + Number(m.paid || 0) + ' paid' + (m.held ? ', ' + Number(m.held) + ' at checkout' : '') + ' &middot; ' + taken + ' of ' + Number(d.seats) + ' seats</span>'
+            + '</div>'
+            + '<div class="flex flex-wrap items-end gap-3 mb-3"><label class="text-xs text-gray-400 flex-1 min-w-[220px]">Lead (shown on the masterclasses page and in the seat email)<input id="mc-lead-' + deskEsc(m.key) + '" value="' + deskEsc(m.lead || '') + '" maxlength="120" placeholder="To be named" class="' + inputCls + '"></label>'
+            + '<button data-key="' + deskEsc(m.key) + '" onclick="summitMcLead(this.dataset.key)" class="px-4 py-2 rounded-lg text-xs font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30">Save lead</button></div>'
+            + '<div class="overflow-x-auto mt-2"><table class="w-full text-xs"><thead><tr class="text-left text-gray-500 border-b border-white/10"><th class="py-2 pr-3 font-medium">Name</th><th class="py-2 pr-3 font-medium">Organisation</th><th class="py-2 pr-3 font-medium">Email</th><th class="py-2 pr-3 font-medium">Mobile</th><th class="py-2 pr-3 font-medium">Pass</th><th class="py-2 font-medium"></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+            + '</div>';
+        }).join('');
+        el.innerHTML = '<div class="glass rounded-2xl p-5 mb-5 flex flex-wrap items-center gap-3">'
+          + '<p class="text-sm text-gray-300 flex-1 min-w-[240px]"><strong class="text-white">AI Agent Summit masterclasses.</strong> ' + total + ' paid seats across ' + d.masterclasses.length + ' masterclasses, ' + Number(d.seats) + ' seats each, Rs ' + Number(d.price_inr).toLocaleString('en-IN') + ' + GST a seat. Times are fixed on the day; a moved seat keeps its receipt.</p>'
+          + '<button onclick="summitMcCsv()" class="px-4 py-2 rounded-lg text-xs font-semibold glass text-gray-300 hover:bg-white/10"><i class="fas fa-download mr-1.5"></i>Download CSV</button>'
+          + '</div>' + cards;
+      } catch (e) { sectionError(el, 'masterclasses', e, 'loadSummitMasterclasses()'); }
+    }
+    async function summitMcLead(key) {
+      var x = document.getElementById('mc-lead-' + key);
+      try {
+        var r = await api.post('/api/admin/agent-summit/masterclasses/lead', { key: key, lead: x ? x.value : '' });
+        toast(r && r.lead ? 'Lead saved: ' + r.lead : 'Lead cleared: the page says the lead is to be announced.');
+      } catch (e) { toast((e && e.message) || 'Could not save the lead.', 'error'); }
+      loadSummitMasterclasses();
+    }
+    async function summitMcMove(sel) {
+      var attendeeId = Number(sel.getAttribute('data-attendee')), from = sel.getAttribute('data-from'), to = sel.value;
+      if (!to) return;
+      var t = (_summitMc && _summitMc.masterclasses || []).filter(function (m) { return m.key === to; })[0];
+      if (!confirm('Move this paid seat to ' + (t ? t.title : 'that masterclass') + '? They get an email saying so; the receipt stays as it is.')) { loadSummitMasterclasses(); return; }
+      try {
+        var r = await api.post('/api/admin/agent-summit/masterclasses/move', { attendee_id: attendeeId, from: from, to: to });
+        toast(r && r.emailed ? 'Seat moved, and they have been emailed.' : 'Seat moved. The email could not be sent, so tell them yourself.', r && r.emailed ? 'success' : 'error');
+      } catch (e) { toast((e && e.message) || 'Could not move the seat.', 'error'); }
+      loadSummitMasterclasses();
+    }
+    function summitMcCsv() {
+      var d = _summitMc; if (!d) return;
+      var NL = String.fromCharCode(10);
+      var q = function (v) { var s = String(v == null ? '' : v).split(NL).join(' '); return (s.indexOf('"') >= 0 || s.indexOf(',') >= 0) ? '"' + s.split('"').join('""') + '"' : s; };
+      var lines = [['Masterclass', 'Time (IST)', 'Lead', 'Name', 'Organisation', 'Title', 'Email', 'Mobile', 'Pass', 'Order', 'Paid at'].join(',')];
+      d.masterclasses.forEach(function (m) { (m.people || []).forEach(function (p) { lines.push([m.title, m.time, m.lead, p.name, p.company, p.job_title, p.email, p.mobile, p.badge_type, p.order_id, p.paid_at].map(q).join(',')); }); });
+      var blob = new Blob([lines.join(NL) + NL], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ai-agent-summit-masterclasses.csv'; document.body.appendChild(a); a.click(); a.remove();
+    }
     async function loadAdminWorkshops() {
+      if (EID === 3) return loadSummitMasterclasses();
       var el = document.getElementById('section-workshops');
       try {
         var d = await api.get('/api/admin/workshops');

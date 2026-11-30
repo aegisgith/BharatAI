@@ -830,7 +830,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   const mpjs = readFileSync(new URL('../../public/js/media-pass.js', import.meta.url), 'utf8');
   check('the form script posts to the page\'s own endpoint, Mumbai\'s by default', /form\.getAttribute\('data-endpoint'\) \|\| '\/api\/media-pass-application'/.test(mpjs), '');
   const js = (await hit('/admin.js')).text;
-  check('Media & Influencer opens on the summit tab', /!\(sec === 'media' && EID === 3\)/.test(js), '');
+  check('Media & Influencer opens on the summit tab', /!\(\(sec === 'media' \|\| sec === 'workshops'\) && EID === 3\)/.test(js), '');
 }
 
 // ---- Live Q&A for the summit (30 Nov 2026): the summit's sessions, its app, its hall screen ----
@@ -1112,6 +1112,28 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('the page shows it full', q.json?.masterclasses?.find((m) => m.key === 'voice')?.seats_left === 0, q.text);
   q = await hit('/api/admin/agent-summit/overview', { headers: AUTHM });
   check('a seat is not counted as a pass on the desk', Number(q.json?.sales?.passes_paid) === passesNow, '');
+
+  // Admin -> Workshops on the summit tab (30 Nov 2026): name a lead, move a paid seat, never past 60.
+  q = await hit('/api/admin/agent-summit/masterclasses/lead', { method: 'POST', headers: AUTHM, body: JSON.stringify({ key: 'leaders', lead: 'Priya Raman' }) });
+  const pub = await hit('/api/agent-summit/masterclasses');
+  check('a lead named in Admin shows on the masterclasses page', q.status === 200 && pub.json?.masterclasses?.find((m) => m.key === 'leaders')?.lead === 'Priya Raman'
+    && pub.json?.masterclasses?.find((m) => m.key === 'sheets')?.lead === 'Dr. Ashish Tendulkar', q.text + ' ' + pub.text.slice(0, 200));
+  const seatOwner = rows("SELECT attendee_id FROM summit_masterclass_seats WHERE masterclass = 'sheets' AND status = 'paid' ORDER BY id LIMIT 1")[0]?.attendee_id;
+  const move = (o) => hit('/api/admin/agent-summit/masterclasses/move', { method: 'POST', headers: AUTHM, body: JSON.stringify(o) });
+  q = await move({ attendee_id: seatOwner, from: 'sheets', to: 'voice' });
+  check('a seat cannot move into a full masterclass', q.status === 409 && /full/.test(q.json?.error || ''), q.text);
+  mail = [];
+  q = await move({ attendee_id: seatOwner, from: 'sheets', to: 'leaders' });
+  await settled();
+  const mv = mail.find((m) => /Your masterclass seat has moved: AI agents for business leaders/.test(m.Content.Subject));
+  check('a paid seat moves, and the person is told with the new time and lead', q.status === 200 && q.json?.emailed === true && rows("SELECT masterclass FROM summit_masterclass_seats WHERE attendee_id = ? AND status = 'paid'", [seatOwner]).map((r) => r.masterclass).join() === 'leaders'
+    && !!mv && /09:30 to 11:00 IST/.test(bodyOf(mv)) && /Priya Raman/.test(bodyOf(mv)) && !/IDFC|data-partners-block/.test(bodyOf(mv)), q.text + ' ' + mail.map((m) => m.Content.Subject).join(' | '));
+  q = await move({ attendee_id: seatOwner, from: 'sheets', to: 'leaders' });
+  check('moving a seat that has already moved says so', q.status === 404, q.text);
+  q = await hit('/api/admin/agent-summit/masterclasses/move', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ attendee_id: seatOwner, from: 'leaders', to: 'sheets' }) });
+  check('moving a seat needs Admin', q.status === 401 || q.status === 403, String(q.status));
+  const adminJs = (await hit('/admin.js')).text;
+  check('Workshops on the summit tab is the masterclasses screen', /if \(EID === 3\) return loadSummitMasterclasses\(\);/.test(adminJs) && /function summitMcMove\(sel\)/.test(adminJs) && /function summitMcCsv\(\)/.test(adminJs), '');
 
   const mp = readFileSync(new URL('../../public/ai-agent-summit/masterclasses.html', import.meta.url), 'utf8');
   const main = mp.slice(mp.indexOf('<main'), mp.indexOf('</main>'));
