@@ -610,6 +610,19 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('without Admin, both event guards still refuse (no summit schedule, no Delhi list)', pubSessions.status === 404 && pubDelhi.status === 404, pubSessions.status + ' ' + pubDelhi.status);
 }
 
+// ---- Payments follows the event tab (30 Nov 2026) ----
+{
+  const sp = await hit('/api/admin/payments-pending?event_id=3', { headers: AUTH });
+  const mine = (sp.json?.results || []).find((r) => r.email === 'pending.payer@example.com');
+  const early = Date.now() <= Date.parse('2027-01-31T23:59:59+05:30');
+  check('on the summit tab, Payments lists the summit pass waiting for payment, at the summit price and in summit words', sp.status === 200 && !!mine && mine.expected === ((early ? 2499 : 3999) * 100 + Math.round((early ? 2499 : 3999) * 100 * 0.18)) / 100 && /AI Agent Summit 2027/.test(mine.item_desc || ''), sp.text.slice(0, 300));
+  check('on the summit tab, paid online lists summit orders only', (sp.json?.paid_online || []).length >= 1 && (sp.json.paid_online || []).every((o) => o.event_id === 3), JSON.stringify((sp.json?.paid_online || []).map((o) => o.event_id)));
+  const mp = await hit('/api/admin/payments-pending?event_id=1', { headers: AUTH });
+  check('on the Mumbai tab, no summit person or order appears', mp.status === 200 && !(mp.json?.results || []).some((r) => r.email === 'pending.payer@example.com') && !(mp.json?.paid_online || []).some((o) => o.event_id === 3), mp.text.slice(0, 200));
+  const iv3 = await hit('/api/admin/invoices?event_id=3', { headers: AUTH }), ivAll = await hit('/api/admin/invoices', { headers: AUTH });
+  check('invoices can be listed per event, and all together as before', iv3.status === 200 && Array.isArray(iv3.json) && ivAll.status === 200 && Array.isArray(ivAll.json) && iv3.json.length <= ivAll.json.length, iv3.status + ' ' + ivAll.status);
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);

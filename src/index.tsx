@@ -4919,6 +4919,12 @@ app.get('/api/admin/payments-pending', async (c) => pendingPaymentsJSON(c))
 
 async function pendingPaymentsJSON(c: any) {
   if (!(await paymentStatusEnabled(c))) return c.json({ ready: false, results: [] })
+  // The admin's event tab (30 Nov 2026): ?event_id= picks the event; without it, Mumbai's
+  // waiting list and every event's paid-online orders, as before.
+  const evParam = parseInt(String(c.req.query('event_id') || ''), 10)
+  const ev = evParam > 0 ? evParam : 1
+  const evName = ev === DELHI_EVENT_ID ? DELHI_EVENT_NAME : ev === SUMMIT_EVENT_ID ? SUMMIT_EVENT_NAME : ''
+  const priceOf = (badge: string) => (ev === DELHI_EVENT_ID ? delhiPassAmounts(badge) : ev === SUMMIT_EVENT_ID ? summitPassAmounts(badge) : passAmounts(badge))
   const online = await paymentOrdersReady(c)
   const marks = PAID_TIERS.map(() => '?').join(', ')
   // Their latest online attempt, if any: "has not tried" and "tried twice and the
@@ -4930,7 +4936,7 @@ async function pendingPaymentsJSON(c: any) {
     `SELECT a.id, a.name, a.email, a.company, a.mobile, a.badge_type, a.created_at,
             (SELECT COUNT(*) FROM invoices i WHERE i.attendee_id = a.id) AS invoices${lastOrder}
        FROM attendees a
-      WHERE a.event_id = 1 AND a.badge_type IN (${marks})
+      WHERE a.event_id = ${Number(ev)} AND a.badge_type IN (${marks})
         AND lower(COALESCE(a.payment_status, 'pending')) = 'pending'
       ORDER BY a.created_at DESC
       LIMIT 300`
@@ -4946,11 +4952,11 @@ async function pendingPaymentsJSON(c: any) {
       `SELECT o.order_id, o.event_id, o.tracking_id, o.amount_paise, o.pass_type, o.paid_at, o.payment_mode,
               a.id, a.name, a.email, a.company, a.mobile
          FROM payment_orders o JOIN attendees a ON a.id = o.attendee_id
-        WHERE o.status = 'paid'
+        WHERE o.status = 'paid'${evParam > 0 ? ' AND o.event_id = ?' : ''}
           AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.order_ref = o.order_id AND i.invoice_no NOT LIKE '${RECEIPT_PREFIX}/%')
         ORDER BY o.paid_at DESC
         LIMIT 300`
-    ).all() as any
+    ).bind(...(evParam > 0 ? [ev] : [])).all() as any
     paidOnline = (rows.results || []).map((o: any) => ({
       ...o, badge_type: o.pass_type, amount: Number(o.amount_paise) / 100, paid_on: istStamp(o.paid_at),
       ...(isDelhiOrder(o) ? { pass_type: 'Delhi 2027: ' + o.pass_type, item_desc: o.pass_type + ' - ' + DELHI_EVENT_NAME } : {}),
@@ -4968,7 +4974,8 @@ async function pendingPaymentsJSON(c: any) {
         ...r,
         // What they should have been charged, so the number in the payment report can
         // be checked rather than retyped from memory.
-        expected: (passAmounts(r.badge_type)?.total || 0) / 100,
+        expected: (priceOf(r.badge_type)?.total || 0) / 100,
+        ...(evName ? { item_desc: r.badge_type + ' - ' + evName } : {}),
         last_order: order_id ? { order_id, ...payStage(status, created_at), created_at } : null,
       }
     }),
@@ -5723,9 +5730,16 @@ app.post('/api/admin/help-mail/send', async (c) => {
 app.get('/api/admin/invoices', async (c) => invoiceListJSON(c))
 
 async function invoiceListJSON(c: any) {
-  const { results } = await c.env.DB.prepare(
-    'SELECT id, invoice_no, buyer_name, buyer_email, buyer_company, total_paise, emailed_at, created_at FROM invoices ORDER BY id DESC LIMIT 200'
-  ).all() as any
+  // The admin's event tab (30 Nov 2026): an invoice belongs to its person's event; one with
+  // no person is told by its description. Without ?event_id=, every invoice, as before.
+  const ev = parseInt(String(c.req.query('event_id') || ''), 10)
+  const { results } = await c.env.DB.prepare(ev > 0
+    ? `SELECT i.id, i.invoice_no, i.buyer_name, i.buyer_email, i.buyer_company, i.total_paise, i.emailed_at, i.created_at
+         FROM invoices i LEFT JOIN attendees a ON a.id = i.attendee_id
+        WHERE COALESCE(a.event_id, CASE WHEN i.item_desc LIKE '%' || ? || '%' THEN ${SUMMIT_EVENT_ID} WHEN i.item_desc LIKE '%Delhi 2027%' THEN ${DELHI_EVENT_ID} ELSE 1 END) = ?
+        ORDER BY i.id DESC LIMIT 200`
+    : 'SELECT id, invoice_no, buyer_name, buyer_email, buyer_company, total_paise, emailed_at, created_at FROM invoices ORDER BY id DESC LIMIT 200'
+  ).bind(...(ev > 0 ? [SUMMIT_EVENT_NAME, ev] : [])).all() as any
   return c.json(await Promise.all((results || []).map(async (r: any) => ({
     ...r, total: rupees(r.total_paise), url: '/invoice/' + await invoiceTokenFor(c, r.id, r.invoice_no),
   }))))
@@ -43505,7 +43519,7 @@ function adminPageScript(): string {
     // Screens whose server side is still Mumbai 2026's (30 Nov 2026). On another event's tab they
     // say so instead of showing, or acting on, Mumbai's people. Overview on Delhi or the summit
     // opens that event's own desk.
-    var MUMBAI_ONLY_SECTIONS = ['payments', 'badge-desk', 'boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'inquiries', 'submissions', 'liveqa', 'after', 'whatsapp'];
+    var MUMBAI_ONLY_SECTIONS = ['badge-desk', 'boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'inquiries', 'submissions', 'liveqa', 'after', 'whatsapp'];
     function mumbaiOnlyNotice(what) {
       return '<div class="glass rounded-xl p-6 max-w-2xl"><p class="text-base font-semibold text-white mb-2"><i class="fas fa-circle-info text-amber-400 mr-2"></i>' + escH(what) + ' is for Bharat AI Innovation Mumbai 2026 only, for now.</p>'
         + '<p class="text-sm text-gray-400 mb-4">It does not follow the event tabs yet, so it is not shown here: on this tab it would show, or act on, Mumbai&rsquo;s people.</p>'
@@ -44191,8 +44205,8 @@ function adminPageScript(): string {
     async function loadPayments() {
       var el = document.getElementById('section-payments');
       try {
-        var pending = await api.get('/api/admin/payments-pending');
-        var invoices = await api.get('/api/admin/invoices');
+        var pending = await api.get('/api/admin/payments-pending?event_id=' + EID);
+        var invoices = await api.get('/api/admin/invoices?event_id=' + EID);
         var _bad = bodyError(pending) || bodyError(invoices) ||
           (pending && Array.isArray(pending.results) ? null : 'Pending payments came back in an unexpected shape.') ||
           (Array.isArray(invoices) ? null : 'Invoices came back in an unexpected shape.');
@@ -44274,10 +44288,13 @@ function adminPageScript(): string {
               '<div class="max-h-96 overflow-y-auto pr-1">' + issued + '</div>' +
             '</div>' +
           '</div>';
+        // Abandoned checkouts, the upgrade campaign, its funnel and the offers are Mumbai's.
+        if (EID === 1) {
         loadAbandoned();
         loadUpgradeCampaign();
         loadUpgradeFunnel();
         loadOffersDesk();
+        }
       } catch (err) {
         el.innerHTML = '<div class="text-center py-12 text-red-400"><i class="fas fa-exclamation-triangle text-3xl mb-3"></i><p>Failed to load payments: ' + err.message + '</p></div>';
       }
