@@ -43884,6 +43884,31 @@ function adminPageScript(): string {
         + '<p class="text-sm text-gray-400 mb-4">It does not follow the event tabs yet, so it is not shown here: on this tab it would show, or act on, Mumbai&rsquo;s people.</p>'
         + '<button type="button" class="evt-tab" onclick="pickAdminEvent(1)">Switch to Mumbai 2026</button></div>';
     }
+    // Where another event keeps what a Mumbai-only screen holds (30 Nov 2026): Booth Requests and
+    // Media point to that event's own place instead of an empty list.
+    function openInquiriesOf(type) { inquiryFilterType = type; switchSection('inquiries'); }
+    var EVENT_POINTERS = {
+      'booth-requests': {
+        3: { text: 'Summit companies apply for a showcase on the summit site, so their applications are in Inquiries, under Showcase applications. Packages, payments and showcase slots are on AI Agent Summit.',
+             go: [['Showcase applications', "openInquiriesOf('agent_showcase')"], ['AI Agent Summit', "switchSection('agentsummit')"]] },
+        2: { text: 'Delhi booths are applied for on the Delhi exhibit page, so the applications are in Inquiries, under Booth enquiries.',
+             go: [['Booth enquiries', "openInquiriesOf('booth_inquiry')"], ['Delhi 2027', "switchSection('delhi2027')"]] },
+      },
+      'media': {
+        3: { text: 'The summit has no media pass form yet. Journalists who signed up on the summit site as Press and media are on AI Agent Summit, in the Updates list.',
+             go: [['AI Agent Summit', "switchSection('agentsummit')"]] },
+        2: { text: 'Delhi has no media pass form yet (Mumbai’s closed when Mumbai ended). Press enquiries from the contact form are in Inquiries, under Media.',
+             go: [['Media enquiries', "openInquiriesOf('media')"]] },
+      },
+    };
+    function eventPointer(sec, label) {
+      var p = (EVENT_POINTERS[sec] || {})[EID];
+      if (!p) return '';
+      return '<div class="glass rounded-xl p-6 max-w-2xl"><p class="text-base font-semibold text-white mb-2"><i class="fas fa-circle-info text-sky-400 mr-2"></i>' + escH(label) + ' on this event</p>'
+        + '<p class="text-sm text-gray-300 mb-4">' + escH(p.text) + '</p><div class="flex flex-wrap gap-2">'
+        + p.go.map(function (g) { return '<button type="button" class="evt-tab" onclick="' + g[1] + '">' + escH(g[0]) + '</button>'; }).join('')
+        + '</div></div>';
+    }
     function eventGuardsAction(what) {
       if (EID === 1) return false;
       alert(what + ' works for Bharat AI Innovation Mumbai 2026 only, for now. On the AI Agent Summit, use AI Agent Summit -> Email registrants. Switch to the Mumbai tab to use it there.');
@@ -43907,7 +43932,7 @@ function adminPageScript(): string {
       if (EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0) {
         var mh = document.getElementById('section-' + sec);
         var label = ((document.querySelector('[data-section="' + sec + '"]') || {}).textContent || 'This screen').replace(/\\s+/g, ' ').trim().replace(/\\s*\\d+$/, '');
-        if (mh) { mh.classList.remove('hidden'); mh.innerHTML = mumbaiOnlyNotice(label); }
+        if (mh) { mh.classList.remove('hidden'); mh.innerHTML = eventPointer(sec, label) || mumbaiOnlyNotice(label); }
         var pt = document.getElementById('page-title'); if (pt) pt.textContent = label;
         var ps = document.getElementById('page-subtitle'); if (ps) ps.textContent = 'Not on this event yet';
         return;

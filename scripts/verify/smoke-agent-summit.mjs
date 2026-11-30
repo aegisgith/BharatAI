@@ -776,6 +776,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   const tabs = await hit('/api/admin/event-tabs', { headers: AUTH });
   check('every event has a tab, in date order: Mumbai, the summit, Delhi', (tabs.json?.tabs || []).map((t) => t.id).join() === '1,3,2', tabs.text);
   const js = (await hit('/admin.js')).text;
+  check('Booth Requests and Media on the summit and Delhi tabs point to where that event keeps them', /function eventPointer\(sec, label\)/.test(js) && /eventPointer\(sec, label\) \|\| mumbaiOnlyNotice\(label\)/.test(js) && /openInquiriesOf\('agent_showcase'\)/.test(js) && /openInquiriesOf\('booth_inquiry'\)/.test(js), '');
   check('the admin page sends its tab with every request, and Inquiries follows it', /h\['X-Admin-Event'\] = String\(EID\)/.test(js) && !/MUMBAI_ONLY_SECTIONS = \[[^\]]*'inquiries'/.test(js), '');
 }
 
