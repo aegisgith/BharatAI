@@ -617,7 +617,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   // 27 Nov 2026: the directory, the buyers page, the code of conduct, the manager letter and the updates list.
   const fresh = ['companies.html', 'buyers.html', 'conduct.html', 'manager.html'].map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]);
   check('the four new pages have the shared footer, the code of conduct link and the current assets',
-    fresh.every(([, s]) => /class="foot-status"/.test(s) && /href="\/ai-agent-summit\/conduct"/.test(s) && /site\.css\?v=20261129a/.test(s) && /site\.js\?v=20261129a/.test(s)), fresh.filter(([, s]) => !/class="foot-status"/.test(s)).map(([f]) => f).join(', '));
+    fresh.every(([, s]) => /class="foot-status"/.test(s) && /href="\/ai-agent-summit\/conduct"/.test(s) && /site\.css\?v=20261130d/.test(s) && /site\.js\?v=20261130d/.test(s)), fresh.filter(([, s]) => !/class="foot-status"/.test(s)).map(([f]) => f).join(', '));
   check('no em dash on the new pages', fresh.every(([, s]) => !s.includes('—')), fresh.filter(([, s]) => s.includes('—')).map(([f]) => f).join(', '));
   const buyers = fresh.find(([f]) => f === 'buyers.html')[1];
   check('the buyers page invites and says plainly what is not promised', /We cannot promise that a particular company, buyer or investor will be there, or that a meeting will happen/.test(buyers) && /pass=buyer#register/.test(buyers) && /pass=investor#register/.test(buyers), '');
@@ -746,11 +746,88 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   const gp = readFileSync(new URL('group.html', sdir), 'utf8'), tp = readFileSync(new URL('tours.html', sdir), 'utf8');
   const pt = readFileSync(new URL('partners.html', sdir), 'utf8'), atp = readFileSync(new URL('attend.html', sdir), 'utf8');
   check('the group and tours pages have the shared footer, the current assets and no em dash',
-    [gp, tp].every((s) => /class="foot-status"/.test(s) && /site\.css\?v=20261129a/.test(s) && /site\.js\?v=20261129a/.test(s) && !s.includes('—')) && /data-group-form/.test(gp) && /data-routes/.test(tp) && /data-tours-sign/.test(tp), '');
+    [gp, tp].every((s) => /class="foot-status"/.test(s) && /site\.css\?v=20261130d/.test(s) && /site\.js\?v=20261130d/.test(s) && !s.includes('—')) && /data-group-form/.test(gp) && /data-routes/.test(tp) && /data-tours-sign/.test(tp), '');
   check('the tours page shows no walk times before sign-in', !/\b\d{1,2}:\d{2}\b/.test(tp.slice(tp.indexOf('<main'), tp.indexOf('</main>'))), '');
   check('the partners page sells the named items at Rs 1,50,000 each', ['Wi-Fi partner', 'Coffee bar', 'Summit app partner', 'Charging lounge', 'Agent tours partner', 'A partner problem with a prize', 'Lanyards and badges']
     .every((n) => new RegExp('<b>' + n + '</b><span class="p">₹1,50,000</span>').test(pt)), '');
   check('the Attend page states the group rate and links the group page', /href="\/ai-agent-summit\/group">Group passes<\/a>: 10% off each Delegate or VIP Pass for 5 to 9 people, 15% off for 10 or more/.test(atp) && !/team pricing/.test(atp), '');
+}
+
+// ---- Masterclass seats (30 Nov 2026) ----
+{
+  const AUTHM = { Authorization: 'Bearer smoke-admin', 'Content-Type': 'application/json' };
+  const ASHA = { email: 'asha.rao@example.com', mobile: '98200 11111' };
+  let q = await hit('/api/agent-summit/masterclasses');
+  check('the masterclasses list: five, Rs 4,999 + 18% GST, 60 seats each, and no times in public',
+    q.json?.masterclasses?.length === 5 && q.json?.price_inr === 4999 && q.json?.total_inr === 5898.82 && q.json?.seats === 60 && q.json?.ready === false
+      && q.json.masterclasses.every((m) => m.seats_left === 60 && !('time' in m)) && !/\d{1,2}:\d{2}/.test(q.text), q.text);
+  q = await post('/api/agent-summit/masterclass', { masterclass: 'sheets', ...ASHA, consent: 'yes' }, '10.8.8.1');
+  check('before 0071 a seat says seats open shortly and charges nothing', q.status === 503 && rows("SELECT COUNT(*) AS n FROM payment_orders WHERE pass_type LIKE 'Masterclass seat:%'")[0].n === 0, q.text);
+  q = await hit('/api/admin/agent-summit/masterclasses', { headers: AUTHM });
+  check('before 0071 Admin -> Masterclasses names the migration', q.json?.ready === false && /0071_summit_masterclasses/.test(q.json?.migration || ''), q.text.slice(0, 200));
+  db.exec(readFileSync(new URL('../../migrations/0071_summit_masterclasses.sql', import.meta.url), 'utf8'));
+  db.exec(readFileSync(new URL('../../migrations/0071_summit_masterclasses.sql', import.meta.url), 'utf8'));
+  check('migration 0071 runs twice without error', true);
+
+  q = await post('/api/agent-summit/masterclass', { masterclass: 'nope', ...ASHA, consent: 'yes' }, '10.8.8.1');
+  check('an unknown masterclass is refused', q.status === 400 && q.json?.field === 'masterclass', q.text);
+  q = await post('/api/agent-summit/masterclass', { masterclass: 'sheets', email: 'nobody@example.com', mobile: '98777 40009', consent: 'yes' }, '10.8.8.1');
+  check('no pass, no seat: pointed to get a pass', q.status === 404 && q.json?.code === 'no_pass', q.text);
+  q = await post('/api/agent-summit/masterclass', { masterclass: 'sheets', email: ASHA.email, mobile: '90000 00001', consent: 'yes' }, '10.8.8.1');
+  check('the right email with the wrong mobile is not a pass', q.status === 404 && q.json?.code === 'no_pass', q.text);
+  await post('/api/agent-summit/pass', { pass: 'delegate', first_name: 'Kiran', last_name: 'Desai', email: 'kiran@mcco.example.com', phone: '98777 40001', organization: 'McCo', job_title: 'CTO', city: 'Mumbai', consent: 'yes' }, '10.8.8.2');
+  q = await post('/api/agent-summit/masterclass', { masterclass: 'sheets', email: 'kiran@mcco.example.com', mobile: '98777 40001', consent: 'yes' }, '10.8.8.1');
+  check('an unpaid Delegate Pass has to be paid before a seat', q.status === 409 && q.json?.code === 'pass_unpaid', q.text);
+
+  const ashaBefore = rows('SELECT badge_type, payment_status FROM attendees WHERE email = ?', [ASHA.email])[0];
+  q = await post('/api/agent-summit/masterclass', { masterclass: 'sheets', ...ASHA, consent: 'yes' }, '10.8.8.3', 'https://aiagentssummit.org');
+  const mo = rows("SELECT * FROM payment_orders WHERE pass_type = 'Masterclass seat: Developing AI agents with Excel and Google Sheets'")[0] || {};
+  check('a Visitor Pass holder starts a seat: one event-3 order of Rs 4,999 + 18% GST, checkout on bharataiinnovation.com, the seat held',
+    q.status === 200 && mo.event_id === 3 && mo.base_paise === 499900 && mo.gst_paise === 89982 && mo.amount_paise === 589882 && /^https:\/\/bharataiinnovation\.com\/pay\/ccavenue\//.test(q.json?.pay_url || '')
+      && rows('SELECT status FROM summit_masterclass_seats WHERE order_id = ?', [mo.order_id])[0]?.status === 'held', q.text + ' ' + JSON.stringify(mo));
+  q = await hit('/api/agent-summit/masterclasses');
+  check('a held seat counts against the 60', q.json?.masterclasses?.find((m) => m.key === 'sheets')?.seats_left === 59, q.text);
+  const mco = await hit(new URL((await post('/api/agent-summit/masterclass', { masterclass: 'sheets', ...ASHA, consent: 'yes' }, '10.8.8.3')).json.pay_url).pathname);
+  check('starting again replaces the open payment rather than holding two seats',
+    rows("SELECT COUNT(*) AS n FROM summit_masterclass_seats WHERE status = 'held' AND masterclass = 'sheets'")[0].n === 1 && /Masterclass seat: Developing AI agents with Excel and Google Sheets/.test(mco.text), mco.text.slice(0, 200));
+  const mo2 = rows("SELECT o.* FROM payment_orders o JOIN summit_masterclass_seats s ON s.order_id = o.order_id WHERE s.status = 'held'")[0] || {};
+  mail = [];
+  q = await hit('/pay/ccavenue/return', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ encResp: kitEncrypt(gatewayAnswer(SECRET, mo2)) }).toString() });
+  await settled();
+  const ashaAfter = rows('SELECT badge_type, payment_status FROM attendees WHERE email = ?', [ASHA.email])[0];
+  check('paid: the seat is paid and the pass is untouched',
+    rows('SELECT status FROM summit_masterclass_seats WHERE order_id = ?', [mo2.order_id])[0]?.status === 'paid' && JSON.stringify(ashaAfter) === JSON.stringify(ashaBefore), JSON.stringify([ashaBefore, ashaAfter]));
+  const seatMail = to(ASHA.email).find((m) => /^Your seat in Developing AI agents with Excel and Google Sheets: AI Agent Summit 2027$/.test(m.Content.Subject));
+  check('the seat holder is emailed the masterclass, its time and the lead; the team is told the count',
+    !!seatMail && /11:15 to 12:45 IST/.test(bodyOf(seatMail)) && /Dr\. Ashish Tendulkar/.test(bodyOf(seatMail)) && !/Save the Bharat AI app/i.test(bodyOf(seatMail))
+      && mail.some((m) => /^Masterclass seat paid: Developing AI agents with Excel and Google Sheets, .*seat 1 of 60$/.test(m.Content.Subject)), mail.map((m) => m.Content.Subject).join(' | '));
+  const mres = await hit(q.location ? new URL(q.location, 'https://bharataiinnovation.com').pathname + new URL(q.location, 'https://bharataiinnovation.com').search : '/pay/result');
+  check('the result page confirms the seat and gives its time', mres.status === 200 && /Developing AI agents with Excel and Google Sheets/.test(mres.text) && /11:15 to 12:45 IST/.test(mres.text), (q.location || '') + ' ' + mres.text.slice(0, 300));
+  check('the receipt names the masterclass seat', rows('SELECT item_desc FROM invoices WHERE order_ref = ?', [mo2.order_id])[0]?.item_desc === 'Masterclass seat: Developing AI agents with Excel and Google Sheets - AI Agent Summit 2027',
+    JSON.stringify(rows('SELECT item_desc FROM invoices WHERE order_ref = ?', [mo2.order_id])));
+  q = await post('/api/agent-summit/masterclass', { masterclass: 'sheets', ...ASHA, consent: 'yes' }, '10.8.8.4');
+  check('one seat a person in each masterclass', q.status === 409 && q.json?.code === 'has_seat', q.text);
+  q = await hit('/api/admin/agent-summit/overview', { headers: AUTHM });
+  const passesNow = Number(q.json?.sales?.passes_paid);
+  q = await hit('/api/admin/agent-summit/masterclasses', { headers: AUTHM });
+  const sh = q.json?.masterclasses?.find((m) => m.key === 'sheets');
+  check('Admin -> Masterclasses lists the paid seat with its time', q.json?.ready === true && sh?.paid === 1 && sh?.people?.[0]?.email === ASHA.email && sh?.time === '11:15 to 12:45', q.text.slice(0, 300));
+  q = await hit('/api/admin/agent-summit/masterclasses');
+  check('the masterclass list needs Admin', q.status === 401 || q.status === 403, String(q.status));
+
+  // Full: 60 seats paid, the 61st is refused.
+  for (let i = 0; i < 60; i++) db.run("INSERT INTO summit_masterclass_seats (event_id, masterclass, attendee_id, order_id, status) VALUES (3, 'voice', ?, ?, 'paid')", [100000 + i, 'FILL-' + i]);
+  q = await post('/api/agent-summit/masterclass', { masterclass: 'voice', ...ASHA, consent: 'yes' }, '10.8.8.5');
+  check('a full masterclass is refused and says so', q.status === 409 && q.json?.code === 'full', q.text);
+  q = await hit('/api/agent-summit/masterclasses');
+  check('the page shows it full', q.json?.masterclasses?.find((m) => m.key === 'voice')?.seats_left === 0, q.text);
+  q = await hit('/api/admin/agent-summit/overview', { headers: AUTHM });
+  check('a seat is not counted as a pass on the desk', Number(q.json?.sales?.passes_paid) === passesNow, '');
+
+  const mp = readFileSync(new URL('../../public/ai-agent-summit/masterclasses.html', import.meta.url), 'utf8');
+  const main = mp.slice(mp.indexOf('<main'), mp.indexOf('</main>'));
+  check('the masterclasses page has the booking form, the current assets, no times and no em dash',
+    /data-mc-form/.test(mp) && /site\.js\?v=20261130d/.test(mp) && !/\b\d{1,2}:\d{2}\b/.test(main) && !mp.includes('—') && !/Seats open soon/.test(mp), '');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall AI Agent Summit checks passed');

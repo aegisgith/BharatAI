@@ -28,6 +28,8 @@ import { titledName } from '../lib/greet'
 //   POST /api/agent-summit/updates      the updates list (summit_updates, migration 0068)
 //   GET|POST /api/agent-summit/group    group passes, 10% off from 5, 15% from 10 (group_orders, event 3)
 //   POST /api/agent-summit/tours/sign-in, /tours/book   staff-led walks (summit_tours, migration 0070)
+//   GET  /api/agent-summit/masterclasses, POST /api/agent-summit/masterclass   masterclass seats, Rs 4,999 + GST
+//                                        on any pass (summit_masterclass_seats, migration 0071)
 //   GET  /api/admin/agent-summit/passes Admin -> Overview card "AI Agent Summit passes"
 //
 // Rules this keeps (handbook §2, §14 6 Nov): every query on attendees / payment_orders
@@ -299,6 +301,7 @@ async function sendFreePassEmail(c: any, a: any, kind: string) {
 export async function summitPayResult(c: any, order: any) {
   if (isSummitPackageOrder(order)) return packagePayResult(c, order)
   if (isSummitGroupOrder(order)) return summitGroupPayResult(c, order)
+  if (isSummitMasterclassOrder(order)) return summitMasterclassPayResult(c, order)
   const esc = h.payEsc
   const no = esc(order.order_id)
   const page = (title: string, body: string) => c.html(h.payPage(title, body, 'summit'))
@@ -940,7 +943,7 @@ export async function summitSales(c: any): Promise<{ registered: number; paid: n
     paid: await one("SELECT COUNT(DISTINCT attendee_id) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
     paise: await one("SELECT COALESCE(SUM(amount_paise), 0) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
     // Showcase packages (26 Nov 2026) are in paid and paise; the desk shows them apart from the passes.
-    passes_paid: await one(`SELECT COUNT(DISTINCT attendee_id) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid' AND pass_type NOT IN (${PACKAGE_LABELS_SQL}) AND pass_type NOT LIKE 'Group booking:%'`, SUMMIT_EVENT_ID)
+    passes_paid: await one(`SELECT COUNT(DISTINCT attendee_id) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid' AND pass_type NOT IN (${PACKAGE_LABELS_SQL}) AND pass_type NOT LIKE 'Group booking:%' AND pass_type NOT LIKE 'Masterclass seat:%'`, SUMMIT_EVENT_ID)
       // Group bookings (29 Nov 2026): one order, a pass for each person on it.
       + await one("SELECT COALESCE(SUM(qty), 0) AS n FROM group_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
     packages_paid: await one(`SELECT COUNT(*) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid' AND pass_type IN (${PACKAGE_LABELS_SQL})`, SUMMIT_EVENT_ID),
@@ -1871,7 +1874,7 @@ app.get('/pay/summit-again', async (c) => {
   c.header('Cache-Control', 'no-store')
   const page = (title: string, body: string, status = 200) => c.html(h.payPage(title, body, 'summit'), status as any)
   const order = await h.orderFromLinkToken(c, String(c.req.query('o') || ''))
-  if (!order || !isSummitOrder(order) || isSummitPackageOrder(order)) {
+  if (!order || !isSummitOrder(order) || isSummitPackageOrder(order) || isSummitMasterclassOrder(order)) {
     return page('Link not valid', h.payH1('That payment link is not valid.') + h.payP('Nothing has been charged. Start again from the summit page.') + h.payButton(SUMMIT_PAGE + 'attend', 'Get a pass'), 404)
   }
   const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ? AND event_id = ?').bind(order.attendee_id, SUMMIT_EVENT_ID).first() as any
@@ -2399,6 +2402,225 @@ app.post('/api/admin/agent-summit/tours/:id/delete', async (c) => {
     if (noTable(e)) return c.json({ ok: false, error: 'Run migration 0070 first: ' + MIGRATION_0070 }, 503)
     throw e
   }
+})
+
+// ==================== Masterclass seats (30 Nov 2026) ====================
+// The organiser, 27 Nov 2026: masterclasses on AI agents on the summit day, in a second room, as
+// a paid add-on to any summit pass; Rs 4,999 + GST a seat, 60 seats each, 90 minutes (30 Nov 2026).
+// Five of them (masterclasses.html), one after another in the one room.
+//
+// Someone with a summit pass (any pass, the free Visitor Pass too; a paid pass must be paid) books
+// with the email and mobile on that pass. One CCAvenue order a seat, under that attendee:
+// payment_orders.pass_type is 'Masterclass seat: <title>', and settlePaidOrder (index.tsx) hands
+// it to settleSummitMasterclassOrder, so the pass itself is never touched. The seat is a row in
+// summit_masterclass_seats (migration 0071): 'held' while the payment is open (it counts against
+// the 60 for an hour, as long as a payment link lasts), 'paid' once the money lands. A payment
+// that lands after the room filled is still a seat (the money is taken), and the team is told.
+// The running order (organiser, 30 Nov 2026, "u decide"; handbook): 90 minutes each, one room.
+// `time` goes only to people with a seat (their email and result page), never on a public page or
+// the public API: there is no published schedule.
+export const SUMMIT_MASTERCLASSES: { key: string; title: string; lead: string; time: string }[] = [
+  { key: 'sheets', title: 'Developing AI agents with Excel and Google Sheets', lead: 'Dr. Ashish Tendulkar', time: '11:15 to 12:45' },
+  { key: 'leaders', title: 'AI agents for business leaders', lead: '', time: '09:30 to 11:00' },
+  { key: 'building', title: 'Building agentic AI', lead: '', time: '13:30 to 15:00' },
+  { key: 'bfsi', title: 'Agents in banking and insurance', lead: '', time: '15:15 to 16:45' },
+  { key: 'voice', title: 'Voice agents in Indian languages', lead: '', time: '17:00 to 18:30' },
+]
+export const MASTERCLASS_PRICE_INR = 4999
+export const MASTERCLASS_SEATS = 60
+const MC_HOLD_MINUTES = 60
+const MC_PREFIX = 'Masterclass seat: '
+const MC_PAGE = '/ai-agent-summit/masterclasses'
+const MIGRATION_0071 = 'npx wrangler d1 execute bharatai-production --remote --file=migrations/0071_summit_masterclasses.sql'
+const mcByKey = (k: unknown) => SUMMIT_MASTERCLASSES.find((m) => m.key === String(k || '').toLowerCase()) || null
+const mcByTitle = (t: string) => SUMMIT_MASTERCLASSES.find((m) => m.title === t) || null
+export function isSummitMasterclassOrder(o: any): boolean {
+  const t = String(o?.pass_type || '')
+  return isSummitOrder(o) && t.startsWith(MC_PREFIX) && !!mcByTitle(t.slice(MC_PREFIX.length))
+}
+function mcAmounts() {
+  const base = MASTERCLASS_PRICE_INR * 100
+  const gst = Math.round(base * h.consts().PASS_GST_RATE / 100)
+  return { base, gst, total: base + gst }
+}
+
+let _mcTable = false
+async function mcReady(c: any): Promise<boolean> {
+  if (_mcTable) return true
+  try { await c.env.DB.prepare('SELECT id FROM summit_masterclass_seats LIMIT 1').first(); _mcTable = true } catch { /* 0071 has not run */ }
+  return _mcTable
+}
+const MC_TAKEN_SQL = `(status = 'paid' OR (status = 'held' AND created_at > datetime('now', '-${MC_HOLD_MINUTES} minutes')))`
+async function mcTaken(c: any): Promise<Record<string, number>> {
+  const out: Record<string, number> = {}
+  if (!(await mcReady(c))) return out
+  const rows = ((await c.env.DB.prepare(`SELECT masterclass, COUNT(*) AS n FROM summit_masterclass_seats WHERE event_id = ? AND ${MC_TAKEN_SQL} GROUP BY masterclass`)
+    .bind(SUMMIT_EVENT_ID).all()) as any).results || []
+  for (const r of rows) out[r.masterclass] = Number(r.n) || 0
+  return out
+}
+
+// Why this person cannot add a seat to their pass, or null. Any summit pass will do, but a paid
+// pass has to be paid: the seat is an add-on, not a way round the pass.
+function mcRefusal(a: any): string | null {
+  const badge = String(a?.badge_type || '').trim()
+  if (!badge) return 'We cannot find a summit pass for you. Get a pass first (the Visitor Pass is free), then book your seat.'
+  const { PAID_TIERS } = h.consts()
+  if ((PAID_TIERS.includes(badge) || badge === 'Academic Pass') && String(a.payment_status || '').toLowerCase() !== 'paid') {
+    return 'Your ' + badge + ' is not paid yet. Finish paying for it first (the link is in the email we sent you), then book your seat.'
+  }
+  return null
+}
+
+app.get('/api/agent-summit/masterclasses', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const taken = await mcTaken(c)
+  const a = mcAmounts()
+  return c.json({ ok: true, ready: await mcReady(c), pay: !!(await h.onlinePaymentsOn(c)), price_inr: MASTERCLASS_PRICE_INR, gst: h.consts().PASS_GST_RATE,
+    total_inr: a.total / 100, seats: MASTERCLASS_SEATS,
+    masterclasses: SUMMIT_MASTERCLASSES.map((m) => ({ key: m.key, title: m.title, lead: m.lead, seats_left: Math.max(0, MASTERCLASS_SEATS - (taken[m.key] || 0)) })) })
+})
+
+app.post('/api/agent-summit/masterclass', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const bad = (error: string, field = '', status = 400, extra: any = {}) => c.json({ ok: false, error, field, ...extra }, status)
+  const mc = mcByKey(b.masterclass)
+  if (!mc) return bad('Choose a masterclass.', 'masterclass')
+  const email = text(b.email, 160).toLowerCase()
+  const mobile = text(b.mobile, 20)
+  if (!SG_EMAIL_RE.test(email)) return bad('Please check your email. It should look like name@example.com.', 'email')
+  if (mobile.replace(/\D/g, '').length < 10) return bad('Please check your mobile number. It needs at least 10 digits.', 'mobile')
+  if (!agreed(b.consent)) return bad('Please agree to the terms, the refund policy and the privacy policy to continue.', 'consent')
+  if (!(await mcReady(c))) return bad('Masterclass seats open shortly. Nothing was charged. Write to info@bharataiinnovation.com and we will tell you when they open.', '', 503)
+  if (!(await h.onlinePaymentsOn(c))) return bad('Online payment is not available just now. Nothing was charged. Please try again in a little while, or write to info@bharataiinnovation.com.', '', 503)
+  const billing = b.billing !== undefined ? h.cleanBilling(b.billing) : undefined
+  if (billing && 'error' in billing) return bad(billing.error, 'billing')
+  if (await ipOver(c, 'summit.masterclass', 20)) return bad('Too many attempts from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.', '', 429)
+
+  // The pass: the email and the mobile on it must both match, so nobody learns who holds a pass.
+  const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(SUMMIT_EVENT_ID, email).first() as any
+  if (!a || !h.mobileKey(a.mobile) || h.mobileKey(a.mobile) !== h.mobileKey(mobile)) {
+    await h.audit(c, 'summit.masterclass', 'attendee', a ? a.id : null, { masterclass: mc.key, found: false }, { actor: 'masterclass booking', kind: 'public' })
+    return bad('We cannot find a summit pass with that email and mobile. Use the ones you registered with, or get a pass first (the Visitor Pass is free).', 'email', 404, { code: 'no_pass' })
+  }
+  const refused = mcRefusal(a)
+  if (refused) return bad(refused, '', 409, { code: 'pass_unpaid' })
+  const mine = await c.env.DB.prepare("SELECT id FROM summit_masterclass_seats WHERE event_id = ? AND attendee_id = ? AND masterclass = ? AND status = 'paid' LIMIT 1")
+    .bind(SUMMIT_EVENT_ID, a.id, mc.key).first()
+  if (mine) return bad('You already have a seat in ' + mc.title + '. To book a seat for a colleague, use their pass email and mobile.', 'masterclass', 409, { code: 'has_seat' })
+  // A payment this person left open for the same masterclass gives its seat back first.
+  await c.env.DB.prepare("UPDATE summit_masterclass_seats SET status = 'replaced' WHERE event_id = ? AND attendee_id = ? AND masterclass = ? AND status = 'held'")
+    .bind(SUMMIT_EVENT_ID, a.id, mc.key).run()
+  const taken = (await mcTaken(c))[mc.key] || 0
+  if (taken >= MASTERCLASS_SEATS) return bad(mc.title + ' is full. Choose another masterclass, or write to info@bharataiinnovation.com to hear if a seat comes free.', 'masterclass', 409, { code: 'full' })
+  const recent = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND event_id = ? AND created_at > datetime('now', '-1 hour')"
+  ).bind(a.id, SUMMIT_EVENT_ID).first() as any
+  if (Number(recent?.n || 0) >= h.consts().PAY_ORDERS_PER_HOUR) return bad('That is a lot of payment attempts in one hour. Please wait a little, or write to info@bharataiinnovation.com.', '', 429)
+  if (billing && billing.billing) await h.saveBilling(c, a.id, billing.billing)
+
+  const amounts = mcAmounts()
+  const rand = Array.from(crypto.getRandomValues(new Uint8Array(4))).map((x) => (x % 36).toString(36)).join('')
+  const orderId = ('BAI' + a.id + '-' + Date.now().toString(36) + rand).toUpperCase()
+  await c.env.DB.prepare('INSERT INTO summit_masterclass_seats (event_id, masterclass, attendee_id, order_id) VALUES (?, ?, ?, ?)')
+    .bind(SUMMIT_EVENT_ID, mc.key, a.id, orderId).run()
+  await c.env.DB.prepare(
+    'INSERT INTO payment_orders (order_id, attendee_id, event_id, pass_type, previous_badge, base_paise, gst_paise, amount_paise) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(orderId, a.id, SUMMIT_EVENT_ID, MC_PREFIX + mc.title, a.badge_type || '', amounts.base, amounts.gst, amounts.total).run()
+  await h.audit(c, 'summit.masterclass', 'attendee', a.id, { order_id: orderId, masterclass: mc.key, amount_paise: amounts.total }, { actor: 'masterclass booking', kind: 'public' })
+  return c.json({ ok: true, order_id: orderId, masterclass: mc.key, amount: amounts.total / 100,
+    pay_url: (await checkoutBase(c)) + '/pay/ccavenue/' + await h.payLinkToken(c, orderId) })
+})
+
+// The money has arrived for a seat: the seat is the person's, whatever the room count says by now
+// (the team is told if it went past 60). The pass is left as it is.
+export async function settleSummitMasterclassOrder(c: any, order: any, trackingId: string, paymentMode: string) {
+  const s = await c.env.DB.prepare('SELECT * FROM summit_masterclass_seats WHERE order_id = ? AND event_id = ?').bind(order.order_id, SUMMIT_EVENT_ID).first() as any
+  if (!s) throw new Error('no summit_masterclass_seats row for ' + order.order_id)
+  const mc = mcByKey(s.masterclass) || mcByTitle(String(order.pass_type || '').slice(MC_PREFIX.length)) || { key: s.masterclass, title: String(order.pass_type || '').slice(MC_PREFIX.length), lead: '', time: '' }
+  await c.env.DB.prepare("UPDATE summit_masterclass_seats SET status = 'paid', paid_at = datetime('now') WHERE id = ?").bind(s.id).run()
+  const paid = Number(((await c.env.DB.prepare("SELECT COUNT(*) AS n FROM summit_masterclass_seats WHERE event_id = ? AND masterclass = ? AND status = 'paid'")
+    .bind(SUMMIT_EVENT_ID, mc.key).first()) as any)?.n || 0)
+  const over = paid > MASTERCLASS_SEATS
+  await h.audit(c, 'payment.received', 'attendee', order.attendee_id, {
+    order_id: order.order_id, tracking_id: trackingId, pass_type: order.pass_type, amount_paise: order.amount_paise, payment_mode: paymentMode,
+    masterclass: { key: mc.key, seats_paid: paid, over },
+  }, { actor: 'CCAvenue', kind: 'gateway' })
+
+  const mails = (async () => {
+    const esc = h.payEsc
+    try {
+      const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(order.attendee_id).first() as any
+      const receipt = a ? await h.receiptForOrder(c, order, a, trackingId).catch(() => null) : null
+      const amount = h.rupees(Number(order.amount_paise))
+      if (a && a.email) {
+        const html = summitMail('Your masterclass seat',
+          `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(titledName(a.name) || 'there')}</strong>,</p>` +
+          P(`Thank you. Your seat in <strong>${esc(mc.title)}</strong> at ${SUMMIT_EVENT_NAME} is confirmed. It goes with your ${esc(a.badge_type || 'summit pass')}, which stays as it is.`) +
+          h.payRows([
+            ['Masterclass', esc(mc.title) + (mc.lead ? ', with ' + esc(mc.lead) : '')],
+            ['When', 'Friday 16 April 2027, ' + (mc.time ? mc.time + ' IST' : 'time to follow by email') + '. Please be in the room 10 minutes before.'],
+            ['Where', 'The masterclass room, World Trade Center, Cuffe Parade, Mumbai'],
+            ['Amount paid', `&#8377;${amount} <span style="font-weight:normal;color:#666;">(includes ${h.consts().PASS_GST_RATE}% GST)</span>`],
+            ['Order number', esc(order.order_id)], ['CCAvenue reference', esc(trackingId)],
+          ]) +
+          (receipt ? P(`Receipt <strong>${esc(receipt.invoice_no)}</strong>: <a href="${esc(receipt.url)}" style="color:#3a5a00;font-weight:bold;">view the receipt</a>. Your GST invoice follows separately.`) : P('Your receipt and GST invoice follow separately.')) +
+          P('Bring a laptop if you have one: most of the masterclasses are hands on.'))
+        await h.sendEmail(c, a.email, `Your seat in ${mc.title}: ${SUMMIT_EVENT_NAME}`, h.noAppOnPhone(html), { unsubscribe: false })
+      }
+      await h.sendEmail(c, await teamAddress(c), `Masterclass seat paid: ${mc.title}, ${a ? a.name : 'attendee ' + order.attendee_id}, seat ${paid} of ${MASTERCLASS_SEATS}${over ? ' (CHECK: over capacity)' : ''}`,
+        `<div style="font-family:Arial,sans-serif;max-width:560px;font-size:14px;line-height:1.6;color:#333;"><p style="margin:0 0 12px;"><strong>${esc(a ? a.name : '')}</strong>${a && a.company ? ', ' + esc(a.company) : ''} (${esc(a ? a.badge_type : '')}) paid &#8377;${amount} including GST for a seat in <strong>${esc(mc.title)}</strong>: order ${esc(order.order_id)}, CCAvenue ${esc(trackingId)}${paymentMode ? ' (' + esc(paymentMode) + ')' : ''}. ${esc(a ? a.email : '')}, ${esc(a ? a.mobile : '')}.${receipt ? ' Receipt ' + esc(receipt.invoice_no) + '.' : ' <strong>No receipt was raised automatically: raise it by hand.</strong>'}</p>` +
+        `<p style="margin:0;">${paid} of ${MASTERCLASS_SEATS} seats in this masterclass are now paid.</p>` +
+        (over ? `<p style="margin:12px 0 0;color:#8a1c12;"><strong>This payment landed after the room was full. Add a seat or refund it.</strong></p>` : '') + '</div>', { unsubscribe: false })
+    } catch (e: any) { console.error('summit masterclass emails failed', order?.order_id, e?.message) }
+  })()
+  let scheduled = false
+  try { c.executionCtx.waitUntil(mails); scheduled = true } catch { /* no ctx */ }
+  if (!scheduled) await mails
+}
+
+// The result page for a seat (summitPayResult sends it here).
+export async function summitMasterclassPayResult(c: any, order: any) {
+  const esc = h.payEsc
+  const no = esc(order.order_id)
+  const mc = mcByTitle(String(order.pass_type || '').slice(MC_PREFIX.length))
+  const title = esc(String(order.pass_type || '').slice(MC_PREFIX.length))
+  const page = (t: string, body: string) => c.html(h.payPage(t, body, 'summit'))
+  const again = h.payButton(MC_PAGE + '#book', 'Book the seat again')
+  if (order.status === 'paid') {
+    return page('Payment received', h.payH1('Payment received. Thank you.') +
+      h.payP(`Your seat in <strong>${title}</strong> at ${SUMMIT_EVENT_NAME} is confirmed. We have emailed you the details and the receipt.`) +
+      h.payRows([...(mc ? [['When', 'Friday 16 April 2027, ' + mc.time + ' IST, in the masterclass room'] as [string, string]] : []),['Amount paid', `&#8377;${h.rupees(Number(order.amount_paise))} <span style="font-weight:normal;color:#666;">(includes GST)</span>`], ['Order number', no], ['CCAvenue reference', esc(order.tracking_id)]]) +
+      h.payButton(SUMMIT_PAGE + 'ai-agent-summit-2027.ics', 'Save the date'))
+  }
+  if (order.status === 'awaited') {
+    return page('Waiting for your bank', h.payH1('Your bank has not confirmed yet.') +
+      h.payP('Please do not pay a second time. If the money has left your account, the seat is confirmed as soon as the bank reports it.') +
+      h.payP(`If nothing has changed in a day, write to info@bharataiinnovation.com quoting order <strong>${no}</strong>.`))
+  }
+  if (order.status === 'mismatch') {
+    return page('We are checking this payment', h.payH1('We need to check this payment.') +
+      h.payP(`The amount the payment gateway reported is not the price of the seat, so the seat is not confirmed yet. Our team has been told and will write to you. Your order number is <strong>${no}</strong>.`))
+  }
+  return page('Payment not completed', h.payH1(order.status === 'aborted' ? 'You cancelled the payment.' : order.status === 'created' ? 'We have not heard back about this payment.' : 'The payment did not go through.') +
+    h.payP('The seat is not booked. If money left your account, your bank returns it on its own; if it has not come back within a week, write to info@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') + again)
+}
+
+app.get('/api/admin/agent-summit/masterclasses', async (c) => {
+  const base = { ok: true, seats: MASTERCLASS_SEATS, price_inr: MASTERCLASS_PRICE_INR, migration: MIGRATION_0071 }
+  if (!(await mcReady(c))) return c.json({ ...base, ready: false, masterclasses: SUMMIT_MASTERCLASSES.map((m) => ({ ...m, paid: 0, held: 0, people: [] })) })
+  const rows = ((await c.env.DB.prepare(
+    `SELECT s.masterclass, s.status, s.order_id, s.created_at, s.paid_at, a.id AS attendee_id, a.name, a.email, a.mobile, a.company, a.job_title, a.badge_type, o.amount_paise
+       FROM summit_masterclass_seats s LEFT JOIN attendees a ON a.id = s.attendee_id LEFT JOIN payment_orders o ON o.order_id = s.order_id
+      WHERE s.event_id = ? AND (s.status = 'paid' OR (s.status = 'held' AND s.created_at > datetime('now', '-${MC_HOLD_MINUTES} minutes'))) ORDER BY s.id`
+  ).bind(SUMMIT_EVENT_ID).all()) as any).results || []
+  return c.json({ ...base, ready: true, masterclasses: SUMMIT_MASTERCLASSES.map((m) => {
+    const mine = rows.filter((r: any) => r.masterclass === m.key)
+    return { ...m, paid: mine.filter((r: any) => r.status === 'paid').length, held: mine.filter((r: any) => r.status === 'held').length,
+      seats_left: Math.max(0, MASTERCLASS_SEATS - mine.length),
+      people: mine.filter((r: any) => r.status === 'paid').map((r: any) => ({ attendee_id: r.attendee_id, name: r.name, email: r.email, mobile: r.mobile, company: r.company || '', job_title: r.job_title || '',
+        badge_type: r.badge_type || '', order_id: r.order_id, paid_at: r.paid_at, amount_paise: Number(r.amount_paise) || 0 })) }
+  }) })
 })
 
 export default app

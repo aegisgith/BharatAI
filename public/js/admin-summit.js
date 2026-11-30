@@ -31,6 +31,7 @@
   var dir = null;
   var upd = null;
   var grp = null;
+  var mcs = null;
   var trs = null;
 
   function esc(v) {
@@ -385,6 +386,35 @@
     host.querySelectorAll('[data-tf^="' + (id || 0) + ':"]').forEach(function (i) { o[i.getAttribute('data-tf').split(':')[1]] = i.value; });
     return o;
   }
+  function mcTab() {
+    if (!mcs) return '<p class="asd-empty">Loading the masterclasses...</p>';
+    var list = mcs.masterclasses || [];
+    var out = '';
+    if (!mcs.ready) {
+      out += '<div class="asd-note"><b>Run migration 0071 first.</b> Until it runs, nobody can book a masterclass seat: the page says seats open shortly. In a terminal, in the app folder:'
+        + '<pre class="asd-pre">' + esc(mcs.migration) + '</pre></div>';
+    }
+    var paid = list.reduce(function (n, m) { return n + Number(m.paid || 0); }, 0);
+    out += '<div class="asd-bar"><span class="asd-count">' + num(paid) + ' seats paid, ' + rs(paid * mcs.price_inr * 118) + ' with GST</span>'
+      + '<a class="asd-btn" href="/ai-agent-summit/masterclasses" target="_blank" rel="noopener"><i class="fas fa-external-link-alt" aria-hidden="true"></i> The masterclasses page</a></div>'
+      + '<p class="asd-sub">A seat is an add-on to any summit pass: &#8377;' + num(mcs.price_inr) + ' + GST, ' + num(mcs.seats) + ' seats each, 90 minutes. People book with the email and mobile on their pass and pay online; the pass itself is not changed. A seat being paid for is held for an hour. Each person gets their time by email.</p>';
+    return out + list.map(function (m) {
+      var ppl = m.people || [];
+      return '<div class="asd-note"><b>' + esc(m.time) + ': ' + esc(m.title) + '</b> <span class="asd-sub">' + (m.lead ? 'with ' + esc(m.lead) : 'lead to be announced') + '</span>'
+        + '<div class="asd-sub">' + num(m.paid) + ' of ' + num(mcs.seats) + ' paid' + (m.held ? ', ' + num(m.held) + ' being paid for now' : '') + '</div>'
+        + (ppl.length ? '<div class="asd-wrap"><table class="asd-table"><thead><tr><th>Name</th><th>Contact</th><th>Pass</th><th>Paid</th></tr></thead><tbody>'
+          + ppl.map(function (p) {
+            return '<tr><td>' + esc(p.name) + '<div class="asd-sub">' + esc(p.job_title) + (p.company ? ', ' + esc(p.company) : '') + '</div></td><td>' + esc(p.email) + '<div class="asd-sub">' + esc(p.mobile) + '</div></td>'
+              + '<td>' + esc(p.badge_type) + '</td><td class="asd-nowrap">' + rs(p.amount_paise) + '<div class="asd-sub">' + ist(p.paid_at) + '</div><div class="asd-sub">' + esc(p.order_id) + '</div></td></tr>';
+          }).join('') + '</tbody></table></div>' : '')
+        + '</div>';
+    }).join('');
+  }
+  async function loadMcs() {
+    try { mcs = await opts.api.get('/api/admin/agent-summit/masterclasses'); if (!mcs || !mcs.ok) throw new Error((mcs && mcs.error) || 'No answer'); }
+    catch (e) { mcs = null; toast('Could not load the masterclasses: ' + (e && e.message), 'error'); }
+    draw();
+  }
   async function loadGrp() {
     try { grp = await opts.api.get('/api/admin/agent-summit/groups'); if (!grp || !grp.ok) throw new Error((grp && grp.error) || 'No answer'); }
     catch (e) { grp = null; toast('Could not load group bookings: ' + (e && e.message), 'error'); }
@@ -433,7 +463,7 @@
     var passes = d.passes || [];
     var tabs = [['passes', 'Passes', num(passes.length)], ['apps', 'Showcase applications', num((d.applications || []).length)], ['partners', 'Partner enquiries', num((d.partners || []).length)],
       ['dir', 'Directory', dir ? num((dir.companies || []).filter(function (r) { return r.listed_at; }).length) : ''], ['upd', 'Updates list', upd ? num(upd.total) : ''],
-      ['grp', 'Group passes', grp ? num((grp.groups || []).length) : ''], ['trs', 'Tours', trs ? num((trs.tours || []).length) : ''],
+      ['grp', 'Group passes', grp ? num((grp.groups || []).length) : ''], ['mcs', 'Masterclasses', mcs ? num((mcs.masterclasses || []).reduce(function (n, m) { return n + Number(m.paid || 0); }, 0)) : ''], ['trs', 'Tours', trs ? num((trs.tours || []).length) : ''],
       ['board', 'Problem board', day ? num((day.problems || []).length) : ''], ['day', 'On the day', ''], ['report', 'Report', '']];
     host.innerHTML = '<div class="asd">'
       + '<div class="asd-card asd-head"><div><h2><i class="fas fa-robot" aria-hidden="true"></i> AI Agent Summit 2027</h2>'
@@ -446,7 +476,7 @@
         return '<button type="button" role="tab" class="asd-tab' + (tab === t[0] ? ' on' : '') + '" aria-selected="' + (tab === t[0]) + '" data-tab="' + t[0] + '">' + esc(t[1]) + ' <span>' + t[2] + '</span></button>';
       }).join('') + '</div>'
       + (tab === 'passes' ? passesTable(passes) : tab === 'apps' ? appsTable(d.applications || []) : tab === 'partners' ? partnersTable(d.partners || [])
-        : tab === 'dir' ? dirTab() : tab === 'upd' ? updTab() : tab === 'grp' ? grpTab() : tab === 'trs' ? trsTab() : tab === 'board' ? boardTab() : tab === 'day' ? dayTab() : reportTab())
+        : tab === 'dir' ? dirTab() : tab === 'upd' ? updTab() : tab === 'grp' ? grpTab() : tab === 'mcs' ? mcTab() : tab === 'trs' ? trsTab() : tab === 'board' ? boardTab() : tab === 'day' ? dayTab() : reportTab())
       + '</div></div>';
     var qi = host.querySelector('#asd-q');
     if (qi) qi.addEventListener('input', function () { q = qi.value; var pos = qi.selectionStart; draw(); var n = host.querySelector('#asd-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } });
@@ -484,11 +514,12 @@
       if (tab === 'dir' && !dir) loadDir();
       if (tab === 'upd' && !upd) loadUpd();
       if (tab === 'grp' && !grp) loadGrp();
+      if (tab === 'mcs' && !mcs) loadMcs();
       if (tab === 'trs' && !trs) loadTrs();
       return;
     }
     var act = b.dataset.act;
-    if (act === 'reload') { load(); if (day) loadDay(); if (rep) loadReport(); if (dir) loadDir(); if (upd) loadUpd(); if (grp) loadGrp(); if (trs) loadTrs(); return; }
+    if (act === 'reload') { load(); if (day) loadDay(); if (rep) loadReport(); if (dir) loadDir(); if (upd) loadUpd(); if (grp) loadGrp(); if (mcs) loadMcs(); if (trs) loadTrs(); return; }
     var did = Number(b.dataset.id);
     if (act === 'dir-list' || act === 'dir-save' || act === 'dir-hide') {
       var dta = host.querySelector('[data-dir-text="' + did + '"]');

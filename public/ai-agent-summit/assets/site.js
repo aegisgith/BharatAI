@@ -919,4 +919,61 @@
     });
   }
 
+  /* ---------- 30 Nov 2026: masterclass seats ----------
+     Seats left on each card and in the form, from the server. The pass holder books with the
+     email and mobile on their pass and goes straight to CCAvenue. */
+  var mcForm = document.querySelector('[data-mc-form]');
+  if (mcForm) {
+    var mcStatus = mcForm.querySelector('[data-mc-status]');
+    var mcPay = mcForm.querySelector('[data-mc-pay]');
+    var mcLeft = function (n) { return n <= 0 ? 'Full' : n + (n === 1 ? ' seat left' : ' seats left'); };
+    getJSON('/api/agent-summit/masterclasses').then(function (j) {
+      if (!j || !j.ok) return;
+      (j.masterclasses || []).forEach(function (m) {
+        var card = document.querySelector('[data-mc-left="' + m.key + '"]');
+        if (card && j.ready) card.textContent = mcLeft(m.seats_left) + ' of ' + j.seats;
+        var radio = mcForm.querySelector('input[name="masterclass"][value="' + m.key + '"]');
+        var seat = mcForm.querySelector('[data-mc-seat="' + m.key + '"]');
+        if (j.ready && seat) seat.textContent = (m.lead ? 'With ' + m.lead + '. ' : '') + mcLeft(m.seats_left);
+        if (j.ready && radio && m.seats_left <= 0) { radio.disabled = true; if (radio.checked) radio.checked = false; }
+      });
+      if (!mcForm.querySelector('input[name="masterclass"]:checked')) {
+        var first = mcForm.querySelector('input[name="masterclass"]:not(:disabled)');
+        if (first) first.checked = true;
+      }
+      if (!j.ready || !j.pay) {
+        mcPay.disabled = true;
+        sayError(mcStatus, 'Masterclass seats open shortly. Write to info@bharataiinnovation.com and we will tell you when they open.');
+      }
+    }).catch(function () { /* the form still works; the server checks the seats */ });
+    var pick = location.hash.match(/^#mc-(\w+)$/);
+    if (pick) { var r0 = mcForm.querySelector('input[name="masterclass"][value="' + pick[1] + '"]'); if (r0) r0.checked = true; }
+    document.querySelectorAll('.crit[id^="mc-"]').forEach(function (card) {
+      card.addEventListener('click', function (e) {
+        if (e.target.closest('a')) return;
+        var r = mcForm.querySelector('input[name="masterclass"][value="' + card.id.slice(3) + '"]');
+        if (r && !r.disabled) { r.checked = true; }
+      });
+    });
+    mcForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      sayError(mcStatus, '');
+      var v = function (n) { var el = mcForm.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ''; };
+      var mc = mcForm.querySelector('input[name="masterclass"]:checked');
+      if (!mc) { sayError(mcStatus, 'Choose a masterclass.'); return; }
+      if (!v('email') || !v('mobile')) { sayError(mcStatus, 'Add the email and mobile on your summit pass.'); return; }
+      if (!mcForm.querySelector('[name="consent"]').checked) { sayError(mcStatus, 'Please agree to the terms, the refund policy and the privacy policy to continue.'); return; }
+      var body = { masterclass: mc.value, email: v('email'), mobile: v('mobile'), consent: 'yes' };
+      if (v('legal_name') || v('gstin')) body.billing = { legal_name: v('legal_name'), gstin: v('gstin'), address: v('address') };
+      mcPay.disabled = true;
+      postJSON('/api/agent-summit/masterclass', body).then(function (x) {
+        if (x.ok && x.j.pay_url) { location.href = x.j.pay_url; return; }
+        mcPay.disabled = false;
+        var msg = x.j.error || 'We could not start the payment. Nothing was charged. Please try again.';
+        if (x.j.code === 'no_pass') { mcStatus.className = 'form-status error'; mcStatus.innerHTML = escH(msg) + ' <a class="link" href="/ai-agent-summit/attend">Get a pass</a>'; }
+        else sayError(mcStatus, msg);
+      }).catch(function () { mcPay.disabled = false; sayError(mcStatus, 'Network error. Nothing was charged. Please try again.'); });
+    });
+  }
+
 })();

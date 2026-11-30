@@ -18,8 +18,8 @@
 <link rel="icon" href="/ai-agent-summit/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/ai-agent-summit/images/apple-touch-icon.png">
 <link rel="preload" href="/ai-agent-summit/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/ai-agent-summit/assets/site.css?v=20261129a">
-<script src="/ai-agent-summit/assets/site.js?v=20261129a" defer></script>
+<link rel="stylesheet" href="/ai-agent-summit/assets/site.css?v=20261130d">
+<script src="/ai-agent-summit/assets/site.js?v=20261130d" defer></script>
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to content</a>
@@ -48,7 +48,7 @@
     <p class="crumbs"><a href="/ai-agent-summit/">Home</a> / Masterclasses</p>
     <h1>Masterclasses on AI agents</h1>
     <p>90 minutes with a practitioner, in a room of 60, on the summit day at WTC Mumbai. Add a seat to any summit pass for &#8377;4,999 + GST.</p>
-    <div class="hero-actions"><a href="/ai-agent-summit/attend" class="btn btn-primary btn-lg">Get a pass first <span class="arr" aria-hidden="true">→</span></a><a href="#list" class="btn btn-secondary btn-lg">See the masterclasses</a></div>
+    <div class="hero-actions"><a href="#book" class="btn btn-primary btn-lg">Book a seat <span class="arr" aria-hidden="true">→</span></a><a href="/ai-agent-summit/attend" class="btn btn-secondary btn-lg">Get a pass first</a></div>
   </div>
 </section>
 
@@ -56,35 +56,40 @@
   <div class="container">
     <div class="head"><h2 class="h2">Five masterclasses</h2><p class="lede">They run in the masterclass room while the companies demo on the main stage, so you can do one and still see most of the stage.</p></div>
     <div class="criteria">
-      <article class="crit">
+      <article class="crit" id="mc-sheets">
         <b>Developing AI agents with Excel and Google Sheets</b>
         <span><strong>For</strong> analysts, finance and operations teams, and anyone whose work lives in spreadsheets.</span>
         <span>Build working agents from the spreadsheets your team already uses, in Excel and in Google Sheets.</span>
         <span class="fine">With Dr. Ashish Tendulkar</span>
+        <span class="fine mc-left" data-mc-left="sheets"></span>
       </article>
-      <article class="crit">
+      <article class="crit" id="mc-leaders">
         <b>AI agents for business leaders</b>
         <span><strong>For</strong> CIOs, CXOs and managers deciding where agents belong. No code.</span>
         <span>Where agents pay off and where they do not, the risks, how to buy them, and how to govern them once they are running.</span>
         <span class="fine">Masterclass lead to be announced</span>
+        <span class="fine mc-left" data-mc-left="leaders"></span>
       </article>
-      <article class="crit">
+      <article class="crit" id="mc-building">
         <b>Building agentic AI</b>
         <span><strong>For</strong> engineers and technical founders.</span>
         <span>Hands on: tools, memory, several agents working together, testing an agent, and taking it to production.</span>
         <span class="fine">Masterclass lead to be announced</span>
+        <span class="fine mc-left" data-mc-left="building"></span>
       </article>
-      <article class="crit">
+      <article class="crit" id="mc-bfsi">
         <b>Agents in banking and insurance</b>
         <span><strong>For</strong> people in banks, insurers, lenders and fintechs.</span>
         <span>KYC, claims and lending agents, and keeping them within the rules.</span>
         <span class="fine">Masterclass lead to be announced</span>
+        <span class="fine mc-left" data-mc-left="bfsi"></span>
       </article>
-      <article class="crit">
+      <article class="crit" id="mc-voice">
         <b>Voice agents in Indian languages</b>
         <span><strong>For</strong> teams building for customers who would rather talk than type.</span>
         <span>Call-centre and public-service voice agents in Hindi, Marathi and other Indian languages.</span>
         <span class="fine">Masterclass lead to be announced</span>
+        <span class="fine mc-left" data-mc-left="voice"></span>
       </article>
     </div>
   </div>
@@ -97,9 +102,50 @@
       <div><dt>&#8377;4,999 + GST a seat</dt><dd>On top of any summit pass. Buy a seat for each masterclass you want.</dd></div>
       <div><dt>60 seats each</dt><dd>First come, first served. A small room keeps it hands on, with time for your questions.</dd></div>
       <div><dt>90 minutes, on 16 April</dt><dd>In the masterclass room at World Trade Center, Mumbai. Your masterclass's time comes with your seat.</dd></div>
-      <div><dt>Seats open soon</dt><dd>Masterclass seats go on sale to summit pass holders shortly. Get your pass now and we will email you when they open.</dd></div>
+      <div><dt>Any pass will do</dt><dd>Even the free Visitor Pass. Book with the email and mobile on your pass; a Delegate, VIP or Academic Pass has to be paid first.</dd></div>
     </dl>
-    <div class="hero-actions"><a href="/ai-agent-summit/attend" class="btn btn-primary">Get a pass <span class="arr" aria-hidden="true">→</span></a></div>
+  </div>
+</section>
+
+<section class="section" id="book">
+  <div class="container">
+    <form class="card gform" data-mc-form novalidate>
+      <h2 class="h3">1. Which masterclass?</h2>
+      <div class="choices mc-choices" role="radiogroup" aria-label="Masterclass">
+        <div class="choice"><input type="radio" name="masterclass" id="mc-c-sheets" value="sheets" checked><label for="mc-c-sheets"><b>Developing AI agents with Excel and Google Sheets</b><span data-mc-seat="sheets">With Dr. Ashish Tendulkar</span></label></div>
+        <div class="choice"><input type="radio" name="masterclass" id="mc-c-leaders" value="leaders"><label for="mc-c-leaders"><b>AI agents for business leaders</b><span data-mc-seat="leaders">No code</span></label></div>
+        <div class="choice"><input type="radio" name="masterclass" id="mc-c-building" value="building"><label for="mc-c-building"><b>Building agentic AI</b><span data-mc-seat="building">Hands on, for engineers</span></label></div>
+        <div class="choice"><input type="radio" name="masterclass" id="mc-c-bfsi" value="bfsi"><label for="mc-c-bfsi"><b>Agents in banking and insurance</b><span data-mc-seat="bfsi">KYC, claims, lending</span></label></div>
+        <div class="choice"><input type="radio" name="masterclass" id="mc-c-voice" value="voice"><label for="mc-c-voice"><b>Voice agents in Indian languages</b><span data-mc-seat="voice">Hindi, Marathi and more</span></label></div>
+      </div>
+
+      <h2 class="h3">2. Your summit pass</h2>
+      <p class="fine">The email and mobile you registered with. No pass yet? <a class="link" href="/ai-agent-summit/attend">Get one first</a>: the Visitor Pass is free.</p>
+      <div class="fields">
+        <div class="field"><label for="mc-email">Email</label><input id="mc-email" name="email" type="email" required maxlength="160" autocomplete="email"></div>
+        <div class="field"><label for="mc-mobile">Mobile</label><input id="mc-mobile" name="mobile" type="tel" required maxlength="20" autocomplete="tel"></div>
+      </div>
+
+      <details class="gbill">
+        <summary>GST invoice in your company's name <span class="muted">(optional)</span></summary>
+        <div class="fields">
+          <div class="field full"><label for="mc-legal">Registered company name</label><input id="mc-legal" name="legal_name" maxlength="160" autocomplete="organization"></div>
+          <div class="field"><label for="mc-gstin">GSTIN</label><input id="mc-gstin" name="gstin" maxlength="20" placeholder="27AAACB1234C1Z5"></div>
+          <div class="field full"><label for="mc-addr">Billing address <span class="muted">(needed with a GSTIN)</span></label><textarea id="mc-addr" name="address" rows="3" maxlength="400"></textarea></div>
+        </div>
+      </details>
+
+      <div class="gsum"><div class="gsum-rows">
+        <p><span>One seat</span><b>₹4,999</b></p>
+        <p><span>GST 18%</span><b>₹899.82</b></p>
+        <p class="t"><span>To pay</span><b>₹5,898.82</b></p>
+      </div></div>
+
+      <div class="field full consent"><label class="check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="/ai-agent-summit/terms" target="_blank">terms</a>, the <a href="/ai-agent-summit/refund" target="_blank">refund policy</a> and the <a href="/ai-agent-summit/privacy" target="_blank">privacy policy</a>.</span></label></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary btn-lg" data-mc-pay>Pay ₹5,898.82 securely <span class="arr" aria-hidden="true">→</span></button></div>
+      <p class="form-status" role="alert" data-mc-status></p>
+      <p class="fine">You pay on CCAvenue, on bharataiinnovation.com: card, UPI and net banking details never reach this site. Your masterclass's time comes with your seat. Booking for a colleague? Use the email and mobile on their pass.</p>
+    </form>
   </div>
 </section>
 </main>

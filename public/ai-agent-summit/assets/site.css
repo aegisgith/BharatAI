@@ -1367,3 +1367,9 @@ html[data-hero="c"] .nav.is-clear:not(.open) .nav-links a.nav-signin:hover { bor
 .pcard.partner { border-color: var(--acc-line, rgba(198, 255, 61, 0.4)); }
 .pcard-prize { margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: var(--acc-soft, rgba(198, 255, 61, 0.08)); font-size: 0.88rem; color: var(--ink); }
 .pcard-prize b { color: var(--acc); margin-right: 6px; }
+
+/* Masterclass seats (30 Nov 2026): five choices in one column, seats left on each card. */
+.mc-choices { grid-template-columns: 1fr; }
+.crit .mc-left:empty { display: none; }
+.crit .mc-left { color: var(--acc); margin-top: 6px; }
+.crit[id^="mc-"] { cursor: pointer; }
