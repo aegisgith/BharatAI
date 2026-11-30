@@ -780,6 +780,59 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('the admin page sends its tab with every request, and Inquiries follows it', /h\['X-Admin-Event'\] = String\(EID\)/.test(js) && !/MUMBAI_ONLY_SECTIONS = \[[^\]]*'inquiries'/.test(js), '');
 }
 
+// ---- Media and Influencer Pass for the summit (30 Nov 2026): Mumbai's form, desk and approval ----
+{
+  const MEDIA = { kind: 'media', name: 'Priya Nair', email: 'priya@newsdesk.example.com', mobile: '98200 44444', organisation: 'Tech Daily', designation: 'Senior Reporter', city: 'Mumbai',
+    outlet: 'Tech Daily', beat: 'Enterprise technology', work_links: ['https://techdaily.example.com/story'], coverage: 'A feature on AI agents in Indian banks, with interviews on the floor.', agree: true };
+  const INFL = { kind: 'influencer', name: 'Rohan Mehta', email: 'rohan@creator.example.com', mobile: '98200 55556', organisation: 'Rohan Talks AI', designation: 'Creator', city: 'Pune',
+    platforms: [{ platform: 'instagram', handle: '@rohantalksai', followers: '45k' }], niche: 'AI tools', audience: 'All India', formats: ['reels'], during: 'Two reels from the showcase floor.', samples: ['https://instagram.com/p/abc'], agree: true };
+  mail = [];
+  let r = await post('/api/agent-summit/press', MEDIA, '10.5.5.1');
+  await settled();
+  const pq = rows("SELECT * FROM inquiries WHERE email = 'priya@newsdesk.example.com'")[0] || {};
+  const ack = to('priya@newsdesk.example.com')[0];
+  check('a journalist applies on the summit press page: one request, tagged for the summit', r.status === 200 && r.json?.ok && pq.inquiry_type === 'media' && JSON.parse(pq.metadata || '{}').edition === 'agent-summit-2027', r.text);
+  check('the acknowledgement is the summit\'s, with no partners block', !!ack && /AI Agent Summit 2027/.test(ack.Content.Subject) && /16 April 2027/.test(bodyOf(ack)) && !/IDFC|data-partners-block|20 and 21 November/.test(bodyOf(ack)), ack ? ack.Content.Subject : mail.map((m) => m.Content.Subject).join(' | '));
+  check('the team is told, and the subject names the summit', mail.some((m) => /^New Media Pass request, AI Agent Summit 2027: Priya Nair/.test(m.Content.Subject)), mail.map((m) => m.Content.Subject).join(' | '));
+  r = await post('/api/agent-summit/press', { ...MEDIA, email: 'other@newsdesk.example.com', work_links: [] }, '10.5.5.2');
+  check('the same checks as Mumbai: a journalist needs a link to their work', r.status === 400 && r.json?.field === 'work_1', r.text);
+  r = await post('/api/agent-summit/press', INFL, '10.5.5.3');
+  await settled();
+  check('a creator applies with their channels', r.status === 200, r.text);
+
+  const list = (ev) => hit('/api/admin/media-pass', { headers: { ...AUTH, 'X-Admin-Event': String(ev) } });
+  const l3 = await list(3), l1 = await list(1);
+  check('Admin, Media & Influencer on the summit tab lists the summit\'s requests only', l3.status === 200 && (l3.json?.rows || []).length === 2 && l3.json.rows.every((x) => x.from_form) && !(l1.json?.rows || []).some((x) => x.email === 'priya@newsdesk.example.com'), l3.text.slice(0, 200));
+  const cnt = await hit('/api/admin/media-pass/count', { headers: { ...AUTH, 'X-Admin-Event': '3' } });
+  check('its waiting count is the summit\'s', cnt.json?.new === 2, cnt.text);
+
+  mail = [];
+  const pr = (l3.json?.rows || []).find((x) => x.email === 'priya@newsdesk.example.com') || {};
+  r = await hit('/api/admin/media-pass/' + pr.id + '/approve', { method: 'POST', headers: AUTH, body: JSON.stringify({ note: 'See you at the press desk.' }) });
+  const pa = rows("SELECT * FROM attendees WHERE event_id = 3 AND email = 'priya@newsdesk.example.com'")[0] || {};
+  const am = to('priya@newsdesk.example.com')[0];
+  check('approving issues a summit Media Pass, confirmed, with their details', r.status === 200 && r.json?.ok && pa.badge_type === 'Media Pass' && pa.payment_status === 'paid' && pa.company === 'Tech Daily' && pa.registration_source === 'agent-summit-press'
+    && rows("SELECT COUNT(*) AS n FROM attendees WHERE event_id = 1 AND email = 'priya@newsdesk.example.com'")[0].n === 0, r.text.slice(0, 200) + ' ' + JSON.stringify(pa));
+  check('the approval email has the summit entry pass link and the note, and no Mumbai words', !!am && /\/summit-pass\/\d+\.\d+\.[0-9a-f]{32}/.test(bodyOf(am)) && /See you at the press desk/.test(bodyOf(am)) && !/20 and 21 November|IDFC|data-partners-block/.test(bodyOf(am)), am ? bodyOf(am).slice(0, 200) : 'no mail');
+  const ps = await hit('/api/admin/agent-summit/passes/email', { method: 'POST', headers: AUTH, body: JSON.stringify({ dry: true }) });
+  check('the Media Pass counts for the summit\'s entry pass emails', ps.status === 200 && Number(ps.json?.to_send) >= 1, ps.text);
+  mail = [];
+  r = await hit('/api/admin/media-pass/' + pr.id + '/resend', { method: 'POST', headers: AUTH, body: '{}' });
+  check('the pass link can be sent again', r.status === 200 && /\/summit-pass\//.test(bodyOf(to('priya@newsdesk.example.com')[0] || { Content: { Body: [{ Content: '' }] } })), r.text.slice(0, 160));
+  const ro = (l3.json?.rows || []).find((x) => x.email === 'rohan@creator.example.com') || {};
+  mail = [];
+  r = await hit('/api/admin/media-pass/' + ro.id + '/decline', { method: 'POST', headers: AUTH, body: JSON.stringify({ email: true }) });
+  const dm = to('rohan@creator.example.com')[0];
+  check('declining sends the summit\'s polite no, pointing to its passes', r.status === 200 && !!dm && /AI Agent Summit 2027/.test(dm.Content.Subject) && /aiagentssummit\.org\/ai-agent-summit\/attend/.test(bodyOf(dm)) && !/IDFC|data-partners-block/.test(bodyOf(dm)), r.text.slice(0, 160));
+
+  const page = readFileSync(new URL('../../public/ai-agent-summit/press.html', import.meta.url), 'utf8');
+  check('the press page: the same form, posting to the summit, the current assets, no em dash', /id="mp-form" data-endpoint="\/api\/agent-summit\/press"/.test(page) && /\/js\/media-pass\.js\?v=20261130m/.test(page) && /id="pf-instagram-handle"/.test(page) && /site\.css\?v=20261130e/.test(page) && !page.includes('—'), '');
+  const mpjs = readFileSync(new URL('../../public/js/media-pass.js', import.meta.url), 'utf8');
+  check('the form script posts to the page\'s own endpoint, Mumbai\'s by default', /form\.getAttribute\('data-endpoint'\) \|\| '\/api\/media-pass-application'/.test(mpjs), '');
+  const js = (await hit('/admin.js')).text;
+  check('Media & Influencer opens on the summit tab', /!\(sec === 'media' && EID === 3\)/.test(js), '');
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);

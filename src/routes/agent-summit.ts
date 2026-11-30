@@ -212,7 +212,7 @@ export function summitPageHeader(): string {
   </div>`
 }
 
-function summitMail(title: string, inner: string): string {
+export function summitMail(title: string, inner: string): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f2f3f5;font-family:Arial,sans-serif;">
   <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:10px;overflow:hidden;">
     ${summitHeader(title)}

@@ -175,7 +175,8 @@
     }
   }
   function post(body) {
-    return fetch('/api/media-pass-application', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) })
+    // The summit's press page posts to its own address (data-endpoint, 30 Nov 2026).
+    return fetch(form.getAttribute('data-endpoint') || '/api/media-pass-application', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); });
   }
 

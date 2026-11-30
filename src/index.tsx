@@ -26,7 +26,7 @@ import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-medi
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
-import agentSummit, { summitJoinOffer, summitJoinLink, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, SUMMIT_EVENT_ID } from './routes/agent-summit'
+import agentSummit, { summitJoinOffer, summitJoinLink, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
 import { SENDER_DOMAIN, sendAs, sendersFor, pickSender } from './lib/senders'
@@ -27537,31 +27537,31 @@ const mediaMailShell = (title: string, inner: string) => `<!DOCTYPE html><html><
       ${emailBrandHeader(title, '20&ndash;21 Nov 2026 &bull; World Trade Center, Mumbai')}
       <div style="padding:26px 24px;">${inner}</div></div></body></html>`
 
-function mediaPassAckMail(a: MediaPassAnswers, id: number, updated: boolean): { subject: string; html: string } {
+function mediaPassAckMail(a: MediaPassAnswers, id: number, updated: boolean, ed: MediaEdition = MEDIA_EDITIONS[1]): { subject: string; html: string } {
   const e = payEsc, pass = MEDIA_PASS_BADGE[a.kind]
   const first = titledName(a.name) || a.name
   const an = pass === 'Influencer Pass' ? 'an' : 'a'
-  const html = mediaMailShell('We have your request', `
+  const html = mediaShellFor(ed, 'We have your request', `
         ${payP('Hi <strong>' + e(first) + '</strong>,')}
-        ${payP((updated ? 'Thank you. We have your updated request for ' : 'Thank you for applying for ') + an + ' <strong>' + e(pass) + '</strong> to Bharat AI Innovation 2026, on 20 and 21 November at the World Trade Center, Mumbai.')}
+        ${payP((updated ? 'Thank you. We have your updated request for ' : 'Thank you for applying for ') + an + ' <strong>' + e(pass) + '</strong> to ' + ed.name + ', ' + ed.when + '.')}
         ${payP('<strong>' + MEDIA_PASS_REPLY + '</strong> If we approve it, that email has the link to your pass.')}
         ${payRows([['Your reference', e(mediaPassRef(id))], ['Name', e(a.name)], ['Organisation or channel', e(a.organisation)]])}
         ${payRows(mediaPassAnswerRows(a, false))}
         ${payP('To change anything, fill in the form again with the same email address: we keep your newest answers.')}
-        ${payP('When you post about the event, please tag Bharat AI Innovation (' + MEDIA_PASS_INSTAGRAM + ' on Instagram).')}`)
-  return { subject: (updated ? 'We have your updated ' : 'We have your ') + pass + ' request - Bharat AI Innovation 2026', html }
+        ${payP('When you post about the event, ' + ed.tag + '.')}`)
+  return { subject: (updated ? 'We have your updated ' : 'We have your ') + pass + ' request - ' + ed.name, html }
 }
 
-function mediaPassTeamMail(a: MediaPassAnswers, id: number, updated: boolean): { subject: string; html: string } {
+function mediaPassTeamMail(a: MediaPassAnswers, id: number, updated: boolean, ed: MediaEdition = MEDIA_EDITIONS[1]): { subject: string; html: string } {
   const e = payEsc, pass = MEDIA_PASS_BADGE[a.kind]
   const total = mediaFollowersTotal(a)
   const what = a.kind === 'influencer' ? a.organisation + ', ' + mediaNum(total) + ' followers' : (a.outlet || a.organisation)
-  const html = mediaMailShell((updated ? 'Updated ' : 'New ') + pass + ' request', `
+  const html = mediaShellFor(ed, (updated ? 'Updated ' : 'New ') + pass + ' request', `
         ${payRows([['Reference', e(mediaPassRef(id))], ['Name', e(a.name)], ['Email', e(a.email)], ['Mobile', e(a.mobile)], ['Organisation or channel', e(a.organisation)], ['Designation', e(a.designation)], ['City', e(a.city)]])}
         ${payRows(mediaPassAnswerRows(a, true))}
         <div style="text-align:center;margin:18px 0;">${payButton('https://bharataiinnovation.com/admin#media', 'Review it in Admin')}</div>
-        ${payP('Approve and issue the pass, or decline, in Admin, Media &amp; Influencer. ' + (updated ? 'They sent the form again, so the answers above replace the earlier ones.' : 'They have been told: ' + MEDIA_PASS_REPLY))}`)
-  return { subject: (updated ? 'Updated ' : 'New ') + pass + ' request: ' + a.name + ' (' + what + ')', html }
+        ${payP('Approve and issue the pass, or decline, in Admin, Media &amp; Influencer' + (ed.ev === 1 ? '' : ', on the ' + ed.name + ' tab') + '. ' + (updated ? 'They sent the form again, so the answers above replace the earlier ones.' : 'They have been told: ' + MEDIA_PASS_REPLY))}`)
+  return { subject: (updated ? 'Updated ' : 'New ') + pass + ' request' + (ed.ev === 1 ? '' : ', ' + ed.name) + ': ' + a.name + ' (' + what + ')', html }
 }
 
 // The page.
@@ -27726,6 +27726,23 @@ ${siteHeaderHTML('/passes')}
 // Pass in Mumbai's app (event 1). Delhi has no app or pass yet, so a journalist or
 // creator for Delhi sends a media enquiry from /contact, which the desk answers with
 // its Delhi media reply. Requests already made stay in Admin as they were.
+// The media pass for each event (30 Nov 2026, the organiser: every feature Mumbai had). Mumbai's
+// form at /media-pass (closed since Mumbai ended) and the summit's at /ai-agent-summit/press
+// (the same form and /js/media-pass.js, posting to /api/agent-summit/press). A request is an
+// inquiries row of type media; the summit's carries metadata.edition, which is how the admin's
+// event tab and the approval tell them apart. Approving issues the pass on that event's row.
+type MediaEdition = { ev: number; name: string; when: string; whenMail: string; tag: string; edition: string; passes: string; app: string }
+const MEDIA_EDITIONS: Record<number, MediaEdition> = {
+  1: { ev: 1, name: 'Bharat AI Innovation 2026', when: 'on 20 and 21 November at the World Trade Center, Mumbai', whenMail: '20&ndash;21 Nov 2026 &bull; World Trade Center, Mumbai',
+       tag: 'please tag Bharat AI Innovation (' + MEDIA_PASS_INSTAGRAM + ' on Instagram)', edition: '', passes: 'https://bharataiinnovation.com/passes', app: '' },
+  3: { ev: 3, name: 'AI Agent Summit 2027', when: 'on Friday 16 April 2027 at the World Trade Center, Mumbai', whenMail: 'Friday 16 April 2027 &bull; World Trade Center, Mumbai',
+       tag: 'please tag AI Agent Summit 2027 and use #AIAgentSummit2027', edition: 'agent-summit-2027', passes: 'https://aiagentssummit.org/ai-agent-summit/attend', app: 'https://aiagentssummit.org/app' },
+}
+const mediaEd = (ev: number): MediaEdition => MEDIA_EDITIONS[ev] || MEDIA_EDITIONS[1]
+const mediaEventOf = (inq: any): number => { try { return JSON.parse(String(inq?.metadata || '{}'))?.edition === 'agent-summit-2027' ? 3 : 1 } catch { return 1 } }
+// The summit's mails wear its own header and carry no partners block.
+const mediaShellFor = (ed: MediaEdition, title: string, inner: string) => ed.ev === 3 ? withoutPartners(summitMail(title, inner)) : mediaMailShell(title, inner)
+
 const MEDIA_PASS_CLOSED_TEXT = 'Media and influencer passes for Bharat AI Innovation Delhi 2027 (28 and 29 July 2027, Bharat Mandapam, New Delhi) open closer to the event. To cover Delhi 2027, send a media enquiry from bharataiinnovation.com/contact#media and our team will reply.'
 
 app.get('/media-pass', (c) => {
@@ -27738,6 +27755,15 @@ app.get('/media-pass', (c) => {
 app.post('/api/media-pass-application', async (c) => {
   c.header('Cache-Control', 'no-store')
   if (mumbaiIsOver()) return c.json({ error: MEDIA_PASS_CLOSED_TEXT, code: 'closed' }, 410)
+  return mediaPassApply(c, MEDIA_EDITIONS[1])
+})
+// The summit's press page (/ai-agent-summit/press), open until the summit.
+app.post('/api/agent-summit/press', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  if (Date.now() > Date.parse('2027-04-16T18:00:00+05:30')) return c.json({ error: 'Media and influencer passes for AI Agent Summit 2027 have closed. Write to info@bharataiinnovation.com.', code: 'closed' }, 410)
+  return mediaPassApply(c, MEDIA_EDITIONS[3])
+})
+async function mediaPassApply(c: any, ed: MediaEdition) {
   const body = await c.req.json().catch(() => null) as any
   if (!body || typeof body !== 'object') return c.json({ error: 'Please fill in the form and try again.' }, 400)
   const thanks = { ok: true, message: 'Thank you. We have your request. ' + MEDIA_PASS_REPLY }
@@ -27752,21 +27778,21 @@ app.post('/api/media-pass-application', async (c) => {
 
   // The same address again: an open request from this form in the last week takes the
   // newest answers; an approved one is not asked twice.
-  const earlier = ((await c.env.DB.prepare(
+  const earlier = (((await c.env.DB.prepare(
     "SELECT id, status, metadata, created_at FROM inquiries WHERE event_id = 1 AND inquiry_type = 'media' AND lower(email) = ? AND created_at > datetime('now', '-7 days') ORDER BY id DESC LIMIT 10"
-  ).bind(a.email).all()).results || []) as any[]
+  ).bind(a.email).all()).results || []) as any[]).filter(r => mediaEventOf(r) === ed.ev)
   const fromForm = (r: any) => { try { return JSON.parse(r.metadata || '{}').source === 'media_pass_form' } catch { return false } }
   const approved = earlier.find(r => r.status === 'won' && fromForm(r))
   if (approved) return c.json({ ok: true, already: 'approved', message: 'Your request is already approved. The email with the link to your pass went to ' + a.email + '. If you cannot find it, write to info@bharataiinnovation.com.' })
   const open = earlier.find(r => INQUIRY_OPEN.includes(String(r.status)) && fromForm(r))
 
   const meta = {
-    source: 'media_pass_form', kind: a.kind, designation: a.designation, city: a.city,
+    source: 'media_pass_form', ...(ed.edition ? { edition: ed.edition } : {}), kind: a.kind, designation: a.designation, city: a.city,
     outlet: a.outlet, beat: a.beat, work_links: a.work_links, coverage: a.coverage,
     platforms: a.platforms, followers_total: mediaFollowersTotal(a), niche: a.niche, audience: a.audience, formats: a.formats,
     before: a.before, during: a.during, after: a.after, samples: a.samples, collabs: a.collabs, agreed_at: new Date().toISOString(),
   }
-  const subject = 'Media & Influencer Pass: ' + (a.kind === 'influencer' ? 'Influencer - ' + a.organisation : 'Media - ' + (a.outlet || a.organisation))
+  const subject = (ed.ev === 1 ? '' : ed.name + ' ') + 'Media & Influencer Pass: ' + (a.kind === 'influencer' ? 'Influencer - ' + a.organisation : 'Media - ' + (a.outlet || a.organisation))
   let id: number
   if (open) {
     id = Number(open.id)
@@ -27788,7 +27814,7 @@ app.post('/api/media-pass-application', async (c) => {
   await audit(c, open ? 'media-pass.updated' : 'media-pass.applied', 'inquiry', id, { kind: a.kind, email: a.email, followers: mediaFollowersTotal(a) }, { actor: 'public form', kind: 'public' })
 
   const team = (await settingValue(c, 'inquiry_notify_email')) || 'info@bharataiinnovation.com'
-  const ack = mediaPassAckMail(a, id, !!open), note = mediaPassTeamMail(a, id, !!open)
+  const ack = mediaPassAckMail(a, id, !!open, ed), note = mediaPassTeamMail(a, id, !!open, ed)
   const mails = Promise.all([
     sendAdminEmail(c, a.email, ack.subject, ack.html, { unsubscribe: false }),
     sendAdminEmail(c, team, note.subject, note.html, { unsubscribe: false }),
@@ -27798,7 +27824,7 @@ app.post('/api/media-pass-application', async (c) => {
   }).catch(() => null)
   try { c.executionCtx.waitUntil(mails) } catch { await mails }
   return c.json({ ...thanks, id, ref: mediaPassRef(id), updated: !!open })
-})
+}
 
 // Approved = Won, declined = Closed or Lost; anything else is waiting for a decision.
 const mediaPassState = (status: any) => {
@@ -27808,16 +27834,17 @@ const mediaPassState = (status: any) => {
 
 // The requests as the screen draws them, newest first, each with the pass the person
 // holds now (by email, event 1), so a paid pass is plain before anyone approves.
-async function mediaPassRows(c: any, onlyId = 0): Promise<any[]> {
+async function mediaPassRows(c: any, onlyId = 0, ev = 1): Promise<any[]> {
+  // The admin's event tab (30 Nov 2026): Mumbai's requests on its tab, the summit's on the summit's.
   const st = c.env.DB.prepare(
-    "SELECT * FROM inquiries WHERE event_id = 1 AND inquiry_type = 'media'" + (onlyId ? ' AND id = ?' : '') + ' ORDER BY created_at DESC, id DESC LIMIT 500')
+    "SELECT i.* FROM inquiries i WHERE i.event_id = 1 AND i.inquiry_type = 'media'" + (onlyId ? ' AND i.id = ?' : ' AND ' + inqEventSql(ev)) + ' ORDER BY i.created_at DESC, i.id DESC LIMIT 500')
   const rows = (((await (onlyId ? st.bind(onlyId) : st).all()).results) || []) as any[]
   const emails = [...new Set(rows.map(r => String(r.email || '').trim().toLowerCase()).filter(Boolean))]
   const held: Record<string, any> = {}
   for (let i = 0; i < emails.length; i += 90) {
     const part = emails.slice(i, i + 90)
     const found = ((await c.env.DB.prepare(
-      `SELECT id, lower(email) AS e, badge_type, payment_status, role, pass_downloaded_at, last_login_at FROM attendees WHERE event_id = 1 AND lower(email) IN (${part.map(() => '?').join(',')}) ORDER BY id DESC`
+      `SELECT id, lower(email) AS e, badge_type, payment_status, role, pass_downloaded_at, last_login_at FROM attendees WHERE event_id = ${Number(ev) || 1} AND lower(email) IN (${part.map(() => '?').join(',')}) ORDER BY id DESC`
     ).bind(...part).all()).results || []) as any[]
     for (const f of found) held[f.e] = f
   }
@@ -27849,7 +27876,7 @@ async function mediaPassRows(c: any, onlyId = 0): Promise<any[]> {
 }
 
 app.get('/api/admin/media-pass', async (c) => {
-  const rows = await mediaPassRows(c)
+  const rows = await mediaPassRows(c, 0, adminEventOf(c))
   const counts: Record<string, number> = { new: 0, approved: 0, declined: 0, all: rows.length }
   for (const r of rows) counts[r.state] = (counts[r.state] || 0) + 1
   return c.json({
@@ -27860,7 +27887,7 @@ app.get('/api/admin/media-pass', async (c) => {
 
 app.get('/api/admin/media-pass/count', async (c) => {
   const r = await c.env.DB.prepare(
-    `SELECT COUNT(*) AS n FROM inquiries WHERE event_id = 1 AND inquiry_type = 'media' AND status IN (${INQUIRY_OPEN.map(() => '?').join(',')})`
+    `SELECT COUNT(*) AS n FROM inquiries i WHERE i.event_id = 1 AND i.inquiry_type = 'media' AND ${inqEventSql(adminEventOf(c))} AND i.status IN (${INQUIRY_OPEN.map(() => '?').join(',')})`
   ).bind(...INQUIRY_OPEN).first() as any
   return c.json({ new: Number(r?.n || 0) })
 })
@@ -27869,11 +27896,13 @@ app.get('/api/admin/media-pass/count', async (c) => {
 // row for that email, the rules issueSpeakerPass keeps. A free Visitor Pass, an empty
 // one, or a paid tier nobody paid for is raised (and one of these two moves to the other);
 // any other pass is theirs and is kept. Blank details are filled in, never overwritten.
-async function issueMediaPass(c: any, x: { kind: string; name: string; email: string; mobile: string; company: string; designation: string; city: string; linkedin: string }):
+async function issueMediaPass(c: any, x: { kind: string; name: string; email: string; mobile: string; company: string; designation: string; city: string; linkedin: string }, ev = 1):
     Promise<{ attendeeId: number; pass: string; created: boolean; raised: boolean; kept: boolean } | { error: string }> {
   const email = String(x.email || '').trim().toLowerCase()
   if (!validEmailSyntax(email)) return { error: 'That email address does not look right, so no pass was issued. Correct it in Inquiries first.' }
-  const eventId = 1
+  const eventId = Number(ev) || 1
+  // A summit pass is confirmed when payment_status is paid (its entry pass and desk read that); Mumbai's said waived.
+  const settled = eventId === 1 ? 'waived' : 'paid'
   const target = MEDIA_PASS_BADGE[x.kind] || 'Media Pass', role = MEDIA_PASS_ROLE[x.kind] || 'Media'
   const cols = await attendeeColumns(c)
   const row = await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(eventId, email).first() as any
@@ -27891,7 +27920,7 @@ async function issueMediaPass(c: any, x: { kind: string; name: string; email: st
     const put = (col: string, v: any) => { if (cols.has(col)) { sets.push(col + ' = ?'); vals.push(v) } }
     const blank = (col: string) => !String(row[col] ?? '').trim()
     if (raised) {
-      put('badge_type', target); put('payment_status', 'waived'); put('main_event', 1)
+      put('badge_type', target); put('payment_status', settled); put('main_event', 1)
       const r = String(row.role || '').trim().toLowerCase()
       if (!r || r === 'attendee' || r === 'media' || r === 'influencer') put('role', role)
     }
@@ -27909,7 +27938,7 @@ async function issueMediaPass(c: any, x: { kind: string; name: string; email: st
   const set: Record<string, any> = {
     company: String(x.company || '').trim(), job_title: String(x.designation || '').trim(), city: String(x.city || '').trim(),
     linkedin_url: String(x.linkedin || '').trim(), mobile: await freeMobile(null),
-    badge_type: target, role, country: 'India', payment_status: 'waived', lunch_inclusion: 'Yes',
+    badge_type: target, role, country: 'India', payment_status: settled, lunch_inclusion: 'Yes',
     registration_date: new Date().toISOString().slice(0, 19).replace('T', ' '),
   }
   const name = String(x.name || '').trim() || email
@@ -27921,7 +27950,7 @@ async function issueMediaPass(c: any, x: { kind: string; name: string; email: st
     vals.push(set[f] ?? '')
   }
   if (cols.has('main_event')) { names.push('main_event'); vals.push(1) }
-  if (cols.has('registration_source')) { names.push('registration_source'); vals.push('media_pass') }
+  if (cols.has('registration_source')) { names.push('registration_source'); vals.push(eventId === SUMMIT_EVENT_ID ? 'agent-summit-press' : 'media_pass') }
   names.push('is_online')
   vals.push(0)
   const r = await c.env.DB.prepare(`INSERT INTO attendees (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).bind(...vals).run()
@@ -27931,7 +27960,8 @@ async function issueMediaPass(c: any, x: { kind: string; name: string; email: st
 }
 
 // "Your pass is approved", with the button that signs them in at their pass.
-async function mediaPassApprovedMail(c: any, x: { name: string; email: string; pass: string; kept: boolean; note: string }): Promise<{ subject: string; html: string }> {
+async function mediaPassApprovedMail(c: any, x: { name: string; email: string; pass: string; kept: boolean; note: string; attendeeId?: number }, ev = 1): Promise<{ subject: string; html: string }> {
+  if (ev === SUMMIT_EVENT_ID) return summitMediaApprovedMail(c, x)
   const e = payEsc
   const appUrl = (await settingValue(c, 'app_url')) || 'https://bharataiinnovation.com/app'
   const email = String(x.email || '').trim().toLowerCase()
@@ -27958,18 +27988,36 @@ async function mediaPassApprovedMail(c: any, x: { name: string; email: string; p
   return { subject: x.kept ? 'Your request is approved - Bharat AI Innovation 2026' : 'Your ' + x.pass + ' is approved - Bharat AI Innovation 2026', html }
 }
 
-function mediaPassDeclinedMail(x: { name: string; kind: string; note: string }): { subject: string; html: string } {
-  const e = payEsc
+function mediaPassDeclinedMail(x: { name: string; kind: string; note: string }, ev = 1): { subject: string; html: string } {
+  const e = payEsc, ed = mediaEd(ev)
   const first = titledName(x.name) || 'there'
   const pass = MEDIA_PASS_BADGE[x.kind] || 'Media Pass'
-  const html = mediaMailShell('About your request', `
+  const html = mediaShellFor(ed, 'About your request', `
         ${payP('Hi <strong>' + e(first) + '</strong>,')}
-        ${payP('Thank you for applying for ' + (pass === 'Influencer Pass' ? 'an ' : 'a ') + e(pass) + ' to Bharat AI Innovation 2026, and for telling us about your work.')}
+        ${payP('Thank you for applying for ' + (pass === 'Influencer Pass' ? 'an ' : 'a ') + e(pass) + ' to ' + ed.name + ', and for telling us about your work.')}
         ${payP('We review every request, and this time we are not able to offer you a pass.')}
         ${x.note ? payP(e(x.note).replace(/\n/g, '<br>')) : ''}
         ${payP('You are welcome to attend. The passes are here:')}
-        <div style="text-align:center;margin:18px 0;">${payButton('https://bharataiinnovation.com/passes', 'See the passes')}</div>`)
-  return { subject: 'Your ' + pass + ' request - Bharat AI Innovation 2026', html }
+        <div style="text-align:center;margin:18px 0;">${payButton(ed.passes, 'See the passes')}</div>`)
+  return { subject: 'Your ' + pass + ' request - ' + ed.name, html }
+}
+
+// The summit's "approved" mail: the entry pass link (/summit-pass/<token>) and the summit app.
+async function summitMediaApprovedMail(c: any, x: { name: string; email: string; pass: string; kept: boolean; note: string; attendeeId?: number }): Promise<{ subject: string; html: string }> {
+  const e = payEsc, ed = MEDIA_EDITIONS[3]
+  const first = titledName(x.name) || 'there'
+  const link = x.attendeeId ? await summitPassLink(c, Number(x.attendeeId)) : ''
+  const html = mediaShellFor(ed, 'Your request is approved', `
+        ${payP('Hi <strong>' + e(first) + '</strong>,')}
+        ${payP(x.kept
+          ? 'Thank you for applying. Your request is approved. You already hold a <strong>' + e(x.pass) + '</strong> for ' + ed.name + ', so you keep it: it is the pass you show at the entrance.'
+          : 'Good news: your request is approved. Your <strong>' + e(x.pass) + '</strong> for ' + ed.name + ', ' + ed.when + ', is ready.')}
+        ${x.note ? payP('<strong>A note from our team:</strong> ' + e(x.note).replace(/\n/g, '<br>')) : ''}
+        ${link ? '<div style="text-align:center;margin:20px 0;"><a href="' + e(link) + '" style="display:inline-block;padding:13px 28px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:4px;font-weight:bold;font-size:15px;">Open my entry pass</a></div>' : ''}
+        ${payP('Keep the pass on your phone, or print it, and bring a photo ID. You can also sign in to the summit app at <a href="' + ed.app + '" style="color:#3a5a00;font-weight:bold;">aiagentssummit.org/app</a> with ' + e(String(x.email || '').trim().toLowerCase()) + '.')}
+        ${payP('Need help on the day, an interview with a speaker or a good place to film? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#3a5a00;">info@bharataiinnovation.com</a> or call +91 89765 80367.')}
+        ${payP('When you post about the summit, ' + ed.tag + '.')}`)
+  return { subject: x.kept ? 'Your request is approved - ' + ed.name : 'Your ' + x.pass + ' is approved - ' + ed.name, html }
 }
 
 async function mediaPassInquiry(c: any): Promise<any> {
@@ -27995,14 +28043,15 @@ app.post('/api/admin/media-pass/:id/approve', async (c) => {
   const note = String(body.note ?? '').trim().slice(0, 600)
   const tell = body.email !== false
   const li = (Array.isArray(meta.platforms) ? meta.platforms : []).find((p: any) => p?.platform === 'linkedin' && /^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(String(p.handle || '')))
+  const ev = mediaEventOf(inq)
   const issued = await issueMediaPass(c, {
     kind, name: inq.name, email: inq.email, mobile: inq.phone || '', company: inq.organization || '',
     designation: meta.designation || '', city: meta.city || '', linkedin: li ? String(li.handle) : '',
-  })
+  }, ev)
   if ('error' in issued) return c.json({ error: issued.error }, 400)
   let emailed = false, emailError = ''
   if (tell) {
-    const mail = await mediaPassApprovedMail(c, { name: inq.name, email: inq.email, pass: issued.pass, kept: issued.kept, note })
+    const mail = await mediaPassApprovedMail(c, { name: inq.name, email: inq.email, pass: issued.pass, kept: issued.kept, note, attendeeId: issued.attendeeId }, ev)
     const sent = await sendAdminEmail(c, String(inq.email).trim().toLowerCase(), mail.subject, mail.html, { unsubscribe: false })
     emailed = sent.ok
     if (!sent.ok) emailError = sent.error
@@ -28013,7 +28062,7 @@ app.post('/api/admin/media-pass/:id/approve', async (c) => {
   const did = issued.kept ? 'keeps their ' + issued.pass : issued.pass + ' issued'
   await mediaPassDecide(c, inq, 'won', meta, `[approved ${istStamp(at)}${me ? ' by ' + me : ''}] ${did}${tell ? (emailed ? ', emailed the pass link' : ', the email could not be sent') : ', not emailed'}${note ? '. ' + note : ''}`)
   await audit(c, 'media-pass.approved', 'inquiry', inq.id, { kind, pass: issued.pass, kept: issued.kept, created: issued.created, attendee_id: issued.attendeeId, emailed, ...(emailError ? { email_error: emailError } : {}) })
-  return c.json({ ok: true, pass: issued.pass, kept: issued.kept, created: issued.created, attendee_id: issued.attendeeId, emailed, email_error: emailError, row: (await mediaPassRows(c, inq.id))[0] || null })
+  return c.json({ ok: true, pass: issued.pass, kept: issued.kept, created: issued.created, attendee_id: issued.attendeeId, emailed, email_error: emailError, row: (await mediaPassRows(c, inq.id, ev))[0] || null })
 })
 
 // The pass link again, for an approved request whose email went astray.
@@ -28022,17 +28071,18 @@ app.post('/api/admin/media-pass/:id/resend', async (c) => {
   if (!inq) return c.json({ error: 'That request is not on the list.' }, 404)
   if (inq.status !== 'won') return c.json({ error: 'Only an approved request has a pass link to send.' }, 409)
   const meta = mediaPassMeta(inq)
-  const a = await c.env.DB.prepare('SELECT badge_type FROM attendees WHERE event_id = 1 AND lower(email) = ? ORDER BY id LIMIT 1').bind(String(inq.email || '').trim().toLowerCase()).first() as any
+  const ev = mediaEventOf(inq)
+  const a = await c.env.DB.prepare('SELECT id, badge_type FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(ev, String(inq.email || '').trim().toLowerCase()).first() as any
   if (!a) return c.json({ error: 'Nobody is registered with this email any more. Approve it again from Inquiries, or add them in Attendees.' }, 409)
   const pass = String(a.badge_type || '')
-  const mail = await mediaPassApprovedMail(c, { name: inq.name, email: inq.email, pass, kept: !MEDIA_PASS_BADGES.includes(pass), note: '' })
+  const mail = await mediaPassApprovedMail(c, { name: inq.name, email: inq.email, pass, kept: !MEDIA_PASS_BADGES.includes(pass), note: '', attendeeId: Number(a.id) }, ev)
   const sent = await sendAdminEmail(c, String(inq.email).trim().toLowerCase(), mail.subject, mail.html, { unsubscribe: false })
   if (!sent.ok) return c.json({ error: 'The email could not be sent: ' + sent.error }, 502)
   const me = inqActorName(c), at = new Date().toISOString()
   meta.decision = { ...(meta.decision || {}), resent_at: at, resent_by: me }
   await mediaPassDecide(c, inq, 'won', meta, `[pass link sent again ${istStamp(at)}${me ? ' by ' + me : ''}]`)
   await audit(c, 'media-pass.resent', 'inquiry', inq.id, { pass })
-  return c.json({ ok: true, row: (await mediaPassRows(c, inq.id))[0] || null })
+  return c.json({ ok: true, row: (await mediaPassRows(c, inq.id, ev))[0] || null })
 })
 
 app.post('/api/admin/media-pass/:id/decline', async (c) => {
@@ -28047,7 +28097,7 @@ app.post('/api/admin/media-pass/:id/decline', async (c) => {
   const tell = body.email === true
   // The email first: when it cannot go, nothing changes and the screen says so.
   if (tell) {
-    const mail = mediaPassDeclinedMail({ name: inq.name, kind, note })
+    const mail = mediaPassDeclinedMail({ name: inq.name, kind, note }, mediaEventOf(inq))
     const sent = await sendAdminEmail(c, String(inq.email).trim().toLowerCase(), mail.subject, mail.html, { unsubscribe: false })
     if (!sent.ok) return c.json({ error: 'Not declined: the email could not be sent (' + sent.error + '). Try again, or untick Email them.' }, 502)
   }
@@ -28055,7 +28105,7 @@ app.post('/api/admin/media-pass/:id/decline', async (c) => {
   meta.decision = { state: 'declined', kind, by: me, at, note, emailed: tell }
   await mediaPassDecide(c, inq, 'closed', meta, `[declined ${istStamp(at)}${me ? ' by ' + me : ''}]${tell ? ' emailed a polite no' : ' not emailed'}${note ? '. ' + note : ''}`)
   await audit(c, 'media-pass.declined', 'inquiry', inq.id, { kind, emailed: tell })
-  return c.json({ ok: true, emailed: tell, row: (await mediaPassRows(c, inq.id))[0] || null })
+  return c.json({ ok: true, emailed: tell, row: (await mediaPassRows(c, inq.id, mediaEventOf(inq)))[0] || null })
 })
 
 // ==================== STANDALONE INQUIRY FORM (embeddable URL for main website) ====================
@@ -43895,8 +43945,6 @@ function adminPageScript(): string {
              go: [['Booth enquiries', "openInquiriesOf('booth_inquiry')"], ['Delhi 2027', "switchSection('delhi2027')"]] },
       },
       'media': {
-        3: { text: 'The summit has no media pass form yet. Journalists who signed up on the summit site as Press and media are on AI Agent Summit, in the Updates list.',
-             go: [['AI Agent Summit', "switchSection('agentsummit')"]] },
         2: { text: 'Delhi has no media pass form yet (Mumbai’s closed when Mumbai ended). Press enquiries from the contact form are in Inquiries, under Media.',
              go: [['Media enquiries', "openInquiriesOf('media')"]] },
       },
@@ -43929,7 +43977,7 @@ function adminPageScript(): string {
       document.querySelector('[data-section="'+sec+'"]').classList.add('sidebar-active');
       document.querySelector('[data-section="'+sec+'"]').classList.remove('text-gray-400');
       document.querySelectorAll('.section-content').forEach(s => s.classList.add('hidden'));
-      if (EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0) {
+      if (EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0 && !(sec === 'media' && EID === 3)) {
         var mh = document.getElementById('section-' + sec);
         var label = ((document.querySelector('[data-section="' + sec + '"]') || {}).textContent || 'This screen').replace(/\\s+/g, ' ').trim().replace(/\\s*\\d+$/, '');
         if (mh) { mh.classList.remove('hidden'); mh.innerHTML = eventPointer(sec, label) || mumbaiOnlyNotice(label); }
