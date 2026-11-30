@@ -727,6 +727,15 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('the Delhi pass page has the "Registered with us before?" box', /Registered with us before\?/.test(reg) && /'\/api\/delhi\/join'/.test(reg), '');
 }
 
+// ---- Badge Desk follows the admin's event tab (30 Nov 2026) ----
+{
+  db.run("UPDATE attendees SET checked_in_at = datetime('now'), checked_in_by = 'desk1' WHERE event_id = 3 AND email = 'meera@mumbai.example.com'");
+  const n3 = rows('SELECT COUNT(*) AS n FROM attendees WHERE event_id = 3')[0].n, n1 = rows('SELECT COUNT(*) AS n FROM attendees WHERE event_id = 1')[0].n;
+  const s3 = await hit('/api/admin/checkin-stats?event_id=3', { headers: AUTH }), s1 = await hit('/api/admin/checkin-stats', { headers: AUTH });
+  check('Badge Desk on the summit tab counts summit passes and its own arrivals only', s3.status === 200 && s3.json?.total === n3 && s3.json?.checkedIn === 1 && s3.json?.recent?.[0]?.name === 'Meera Joshi', s3.text.slice(0, 200));
+  check('Badge Desk without a tab is Mumbai, as before', s1.status === 200 && s1.json?.total === n1 && !(s1.json?.recent || []).some((x) => x.name === 'Meera Joshi'), s1.text.slice(0, 200));
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);

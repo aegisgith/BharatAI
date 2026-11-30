@@ -6296,19 +6296,21 @@ app.patch('/api/admin/staff/:id', async (c) => {
 
 app.get('/api/admin/checkin-stats', async (c) => {
   if (!isAdminRequest(c)) return c.json({ error: 'Admin only' }, 401)
+  // The admin's event tab (30 Nov 2026): ?event_id= picks the event; Mumbai without it, as before.
+  const ev = Math.max(1, parseInt(String(c.req.query('event_id') || '1'), 10) || 1)
   const cols = await c.env.DB.prepare('PRAGMA table_info(attendees)').all() as any
   if (!(cols.results || []).some((r: any) => r.name === 'checked_in_at')) {
     return c.json({ ready: false, total: 0, checkedIn: 0, byTier: [], recent: [], buckets: [], byDesk: [] })
   }
   const mc = await mainEventClause(c)
   const totals = await c.env.DB.prepare(
-    'SELECT COUNT(*) AS total, SUM(CASE WHEN checked_in_at IS NOT NULL THEN 1 ELSE 0 END) AS checked_in FROM attendees WHERE event_id = 1' + mc).first() as any
+    'SELECT COUNT(*) AS total, SUM(CASE WHEN checked_in_at IS NOT NULL THEN 1 ELSE 0 END) AS checked_in FROM attendees WHERE event_id = ' + ev + mc).first() as any
   const byTier = await c.env.DB.prepare(
     `SELECT COALESCE(${await passLabelSql(c)}, 'Visitor Pass') AS badge_type, COUNT(*) AS total,
             SUM(CASE WHEN checked_in_at IS NOT NULL THEN 1 ELSE 0 END) AS checked_in
-     FROM attendees WHERE event_id = 1${mc} GROUP BY 1 ORDER BY 2 DESC`).all() as any
+     FROM attendees WHERE event_id = ${ev}${mc} GROUP BY 1 ORDER BY 2 DESC`).all() as any
   const recent = await c.env.DB.prepare(
-    'SELECT name, badge_type, checked_in_at, checked_in_by FROM attendees WHERE event_id = 1 AND checked_in_at IS NOT NULL' + mc + ' ORDER BY checked_in_at DESC LIMIT 15').all() as any
+    'SELECT name, badge_type, checked_in_at, checked_in_by FROM attendees WHERE event_id = ' + ev + ' AND checked_in_at IS NOT NULL' + mc + ' ORDER BY checked_in_at DESC LIMIT 15').all() as any
   // Arrivals per quarter hour today, on the Mumbai clock, so the desk lead can see
   // the queue building rather than infer it from a total. checked_in_at is UTC;
   // IST is a fixed +05:30, so the shift is exact.
@@ -6317,24 +6319,24 @@ app.get('/api/admin/checkin-stats', async (c) => {
   const buckets = await c.env.DB.prepare(
     `SELECT strftime('%H', ${IST}) || ':' || printf('%02d', (CAST(strftime('%M', ${IST}) AS INTEGER) / 15) * 15) AS bucket,
             COUNT(*) AS n
-       FROM attendees WHERE event_id = 1 AND checked_in_at IS NOT NULL${mc} AND ${today}
+       FROM attendees WHERE event_id = ${ev} AND checked_in_at IS NOT NULL${mc} AND ${today}
       GROUP BY 1 ORDER BY 1`).all() as any
   // Who admitted how many: which desk is carrying the queue, and which one has
   // stopped scanning.
   const byDesk = await c.env.DB.prepare(
     `SELECT COALESCE(NULLIF(TRIM(checked_in_by), ''), 'unknown') AS desk, COUNT(*) AS n,
             SUM(CASE WHEN ${today} THEN 1 ELSE 0 END) AS today
-       FROM attendees WHERE event_id = 1 AND checked_in_at IS NOT NULL${mc}
+       FROM attendees WHERE event_id = ${ev} AND checked_in_at IS NOT NULL${mc}
       GROUP BY 1 ORDER BY 2 DESC`).all() as any
   // With the per-day table (0051): arrivals by day, and today's quarter hours include
   // people back for a second day, whom the one stamp on attendees cannot show.
   let days: any[] = []
   let todayBuckets: any[] | null = null
   if (await checkinsReady(c)) {
-    days = ((await c.env.DB.prepare('SELECT day, COUNT(*) AS n FROM checkins WHERE event_id = 1 GROUP BY day ORDER BY day').all()).results || []) as any[]
+    days = ((await c.env.DB.prepare('SELECT day, COUNT(*) AS n FROM checkins WHERE event_id = ' + ev + ' GROUP BY day ORDER BY day').all()).results || []) as any[]
     todayBuckets = ((await c.env.DB.prepare(
       `SELECT strftime('%H', ${IST}) || ':' || printf('%02d', (CAST(strftime('%M', ${IST}) AS INTEGER) / 15) * 15) AS bucket, COUNT(*) AS n
-         FROM checkins WHERE event_id = 1 AND day = ? GROUP BY 1 ORDER BY 1`).bind(istDate()).all()).results || []) as any[]
+         FROM checkins WHERE event_id = ${ev} AND day = ? GROUP BY 1 ORDER BY 1`).bind(istDate()).all()).results || []) as any[]
   }
   return c.json({
     ready: true,
@@ -43782,7 +43784,7 @@ function adminPageScript(): string {
     // Screens whose server side is still Mumbai 2026's (30 Nov 2026). On another event's tab they
     // say so instead of showing, or acting on, Mumbai's people. Overview on Delhi or the summit
     // opens that event's own desk.
-    var MUMBAI_ONLY_SECTIONS = ['badge-desk', 'boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'inquiries', 'submissions', 'liveqa', 'after', 'whatsapp'];
+    var MUMBAI_ONLY_SECTIONS = ['boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'inquiries', 'submissions', 'liveqa', 'after', 'whatsapp'];
     function mumbaiOnlyNotice(what) {
       return '<div class="glass rounded-xl p-6 max-w-2xl"><p class="text-base font-semibold text-white mb-2"><i class="fas fa-circle-info text-amber-400 mr-2"></i>' + escH(what) + ' is for Bharat AI Innovation Mumbai 2026 only, for now.</p>'
         + '<p class="text-sm text-gray-400 mb-4">It does not follow the event tabs yet, so it is not shown here: on this tab it would show, or act on, Mumbai&rsquo;s people.</p>'
@@ -44961,7 +44963,7 @@ function adminPageScript(): string {
     async function loadBadgeDesk() {
       var el = document.getElementById('section-badge-desk');
       try {
-        var stats = await api.get('/api/admin/checkin-stats');
+        var stats = await api.get('/api/admin/checkin-stats?event_id=' + EID);
         var team = await api.get('/api/admin/staff');
         var _bad = bodyError(stats) || badList(team);
         if (_bad) { sectionError(el, 'the badge desk', { message: _bad }, 'loadBadgeDesk()'); return; }
