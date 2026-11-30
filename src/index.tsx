@@ -25244,6 +25244,22 @@ async function qaModerator(c: any, sessionId: any, k: any): Promise<boolean> {
   return !!want && safeEqualA(String(k || ''), want)
 }
 // The moderator's link for one session (the same link for everyone who moderates it).
+// Which event's app a session's questions are asked in (30 Nov 2026): the summit's sessions in
+// aiagentssummit.org/app, Mumbai's in the Bharat AI Innovation app. Delhi has no app yet. A signed-in
+// person asks, reads and votes only on their own event's sessions.
+const QA_OTHER_EVENT = 'This session is at another event. Sign in to that event\u2019s app to ask.'
+function qaEventName(ev: any): string { return Number(ev) === SUMMIT_EVENT_ID ? 'AI Agent Summit' : Number(ev) === DELHI_EVENT_ID ? 'Bharat AI Innovation Delhi' : 'Bharat AI Innovation' }
+async function qaAskUrl(c: any, s: any): Promise<string> {
+  const ev = Number(s?.event_id) || 1
+  if (ev === DELHI_EVENT_ID || s?.session_type === 'break') return ''
+  const app = ev === SUMMIT_EVENT_ID ? 'https://aiagentssummit.org/app' : ((await settingValue(c, 'app_url')) || 'https://bharataiinnovation.com/app')
+  return app + '?action=ask&session=' + Number(s.id)
+}
+async function qaSameEvent(c: any, attendeeId: any, ev: any): Promise<boolean> {
+  const a = await c.env.DB.prepare('SELECT event_id FROM attendees WHERE id = ?').bind(attendeeId).first().catch(() => null) as any
+  return !!a && (Number(a.event_id) || 1) === (Number(ev) || 1)
+}
+
 async function qaLink(c: any, sessionId: any, stage = false): Promise<string> {
   const base = ((await settingValue(c, 'app_url')) || 'https://bharataiinnovation.com/app').replace(/\/app\/?$/, '')
   return `${base}/live?s=${Number(sessionId)}&k=${await qaKey(c, sessionId)}${stage ? '&view=stage' : ''}`
@@ -25262,7 +25278,9 @@ app.get('/api/sessions/:id/questions', async (c) => {
   if (k && !mod) return c.json({ error: 'This moderator link is not complete. Please ask the organisers for it again.' }, 401)
   const me = mod ? null : await verifyAttendeeSession(c)
   if (!mod && !me) return c.json({ error: 'Sign in to the event app to see and ask questions.' }, 401)
-  const info = { id: session.id, title: session.title || '', start_time: session.start_time || '', end_time: session.end_time || '', takes_questions: session.session_type !== 'break' }
+  if (me && !(await qaSameEvent(c, me, session.event_id))) return c.json({ error: QA_OTHER_EVENT }, 403)
+  const info = { id: session.id, title: session.title || '', start_time: session.start_time || '', end_time: session.end_time || '', takes_questions: session.session_type !== 'break',
+    event_id: Number(session.event_id) || 1, event_name: qaEventName(session.event_id), ask_url: await qaAskUrl(c, session) }
   let rows: any[] = []
   try {
     rows = ((await c.env.DB.prepare(
@@ -25305,6 +25323,7 @@ app.post('/api/sessions/:id/questions', async (c) => {
   const session = Number.isFinite(sid) ? await c.env.DB.prepare('SELECT id, event_id, session_type FROM sessions WHERE id = ?').bind(sid).first() as any : null
   if (!session) return c.json({ error: 'This session is not on the programme.' }, 404)
   if (session.session_type === 'break') return c.json({ error: 'Breaks do not take questions.' }, 400)
+  if (!(await qaSameEvent(c, me, session.event_id))) return c.json({ error: QA_OTHER_EVENT }, 403)
   const b = await c.req.json().catch(() => ({})) as any
   const body = String(b.body ?? '').replace(/\s+/g, ' ').trim()
   if (body.length < 5) return c.json({ error: 'Write your question in a few words.' }, 400)
@@ -25326,7 +25345,7 @@ app.post('/api/sessions/:id/questions', async (c) => {
 })
 
 async function qaQuestion(c: any, id: any): Promise<any> {
-  try { return await c.env.DB.prepare('SELECT id, session_id, attendee_id, status FROM session_questions WHERE id = ?').bind(id).first() }
+  try { return await c.env.DB.prepare('SELECT id, event_id, session_id, attendee_id, status FROM session_questions WHERE id = ?').bind(id).first() }
   catch (e: any) { if (qaTableMissing(e)) return null; throw e }
 }
 
@@ -25337,6 +25356,7 @@ app.post('/api/questions/:id/vote', async (c) => {
   const q = await qaQuestion(c, c.req.param('id'))
   if (!q || q.status === 'hidden' || q.status === 'withdrawn') return c.json({ error: 'This question is no longer open.' }, 404)
   if (Number(q.attendee_id) === Number(me)) return c.json({ error: 'That is your own question.' }, 400)
+  if (!(await qaSameEvent(c, me, q.event_id))) return c.json({ error: QA_OTHER_EVENT }, 403)
   const had = await c.env.DB.prepare('SELECT 1 AS x FROM session_question_votes WHERE question_id = ? AND attendee_id = ?').bind(q.id, me).first()
   if (had) await c.env.DB.prepare('DELETE FROM session_question_votes WHERE question_id = ? AND attendee_id = ?').bind(q.id, me).run()
   else await c.env.DB.prepare('INSERT OR IGNORE INTO session_question_votes (question_id, attendee_id) VALUES (?, ?)').bind(q.id, me).run()
@@ -34450,6 +34470,7 @@ function mainPageScript(): string {
     // ==================== INIT ====================
     let pendingAction = null; // Store pending action (e.g. 'download-pass') for post-login
     let pendingPayPass = null; // ?pass= on a finish-paying link, kept like pendingAction
+    let pendingAskSession = null; // ?session= on an "ask a question" link (the code on the hall screen)
 
     // Emailed links carry ?action=. download-pass opens the pass generator;
     // complete-profile is the profile-reminder campaign, which lands the person on
@@ -34479,6 +34500,16 @@ function mainPageScript(): string {
       // "Choose my workshop" in the paid welcome and on the payment result page.
       if (act === 'workshop') {
         if (currentUser) { pendingAction = null; setTimeout(function () { openWorkshopChoice(); }, 900); }
+        return;
+      }
+      // "Scan to ask" on the hall screen (/live?view=stage, 30 Nov 2026): that session's questions,
+      // once signed in. The summit's app has no programme to open them from.
+      if (act === 'ask') {
+        if (currentUser) {
+          pendingAction = null;
+          const sid = parseInt(String(pendingAskSession || ''), 10);
+          if (sid > 0) setTimeout(function () { openSessionQuestions(sid); }, 900);
+        }
         return;
       }
       // "Find people to meet" in the networking email: the Network tab, once signed in.
@@ -34636,6 +34667,7 @@ function mainPageScript(): string {
       const signinParam = urlParams.get('signin');
       pendingAction = urlParams.get('action'); // Store action before URL cleanup
       pendingPayPass = urlParams.get('pass');
+      pendingAskSession = urlParams.get('session');
       // "Show me how" at the foot of every email: the steps, signed in or not. The
       // action leaves the address, so an icon saved from this page opens plain /app.
       if (pendingAction === 'save-app') {
@@ -43928,7 +43960,7 @@ function adminPageScript(): string {
     // Screens whose server side is still Mumbai 2026's (30 Nov 2026). On another event's tab they
     // say so instead of showing, or acting on, Mumbai's people. Overview on Delhi or the summit
     // opens that event's own desk.
-    var MUMBAI_ONLY_SECTIONS = ['boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'submissions', 'liveqa', 'after', 'whatsapp'];
+    var MUMBAI_ONLY_SECTIONS = ['boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'submissions', 'after', 'whatsapp'];
     function mumbaiOnlyNotice(what) {
       return '<div class="glass rounded-xl p-6 max-w-2xl"><p class="text-base font-semibold text-white mb-2"><i class="fas fa-circle-info text-amber-400 mr-2"></i>' + escH(what) + ' is for Bharat AI Innovation Mumbai 2026 only, for now.</p>'
         + '<p class="text-sm text-gray-400 mb-4">It does not follow the event tabs yet, so it is not shown here: on this tab it would show, or act on, Mumbai&rsquo;s people.</p>'
@@ -44255,7 +44287,7 @@ function adminPageScript(): string {
     // Live Q&A: every session's questions and the moderator links, in /js/admin-qa.js
     // (one global, QaDesk) with its own stylesheet, loaded the first time the section
     // opens. Bump QA_DESK_VERSION on any change to either.
-    var QA_DESK_VERSION = '20261112a';
+    var QA_DESK_VERSION = '20261130q';
     var qaDeskAssets = null;
     function qaDeskLoadAssets() {
       if (window.QaDesk) return Promise.resolve();
@@ -44287,7 +44319,7 @@ function adminPageScript(): string {
         try { await qaDeskLoadAssets(); }
         catch (err) { sectionError(host, 'liveqa', { message: err.message }, 'loadAdminLiveQa()'); return; }
       }
-      await window.QaDesk.mount(host, { api: api, toast: toast });
+      await window.QaDesk.mount(host, { api: api, toast: toast, eventId: EID });
     }
     // Delhi 2027: partner and discount codes, in /js/admin-delhi.js (one global, DelhiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump

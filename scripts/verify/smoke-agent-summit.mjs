@@ -833,6 +833,34 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('Media & Influencer opens on the summit tab', /!\(sec === 'media' && EID === 3\)/.test(js), '');
 }
 
+// ---- Live Q&A for the summit (30 Nov 2026): the summit's sessions, its app, its hall screen ----
+{
+  const cookieOf = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; return 'bai_session=' + id + '.' + exp + '.' + require('crypto').createHmac('sha256', SECRET).update(id + '.' + exp).digest('hex'); };
+  db.exec(readFileSync(new URL('../../migrations/0060_session_questions.sql', import.meta.url), 'utf8'));
+  db.run("INSERT INTO sessions (event_id, title, start_time, end_time, session_type) VALUES (3, 'Agents in banking: what shipped', '2027-04-16 10:00', '2027-04-16 10:40', 'panel')");
+  const sid = rows("SELECT id FROM sessions WHERE event_id = 3 ORDER BY id DESC LIMIT 1")[0].id;
+  const meera3 = rows("SELECT id FROM attendees WHERE event_id = 3 AND email = 'meera@mumbai.example.com'")[0].id;
+  const zoya1 = rows("SELECT id FROM attendees WHERE event_id = 1 AND email = 'zoya@mumbai.example.com'")[0].id;
+  let r = await hit('/api/sessions/' + sid + '/questions', { headers: { Cookie: cookieOf(meera3) } });
+  check('a summit pass holder opens a summit session\'s questions, named for the summit app', r.status === 200 && r.json?.session?.event_name === 'AI Agent Summit' && r.json?.session?.ask_url === 'https://aiagentssummit.org/app?action=ask&session=' + sid, r.text.slice(0, 200));
+  r = await hit('/api/sessions/' + sid + '/questions', { method: 'POST', headers: { Cookie: cookieOf(meera3), 'Content-Type': 'application/json' }, body: JSON.stringify({ body: 'Which bank put an agent in front of customers first?' }) });
+  check('and asks a question', r.status === 201, r.text);
+  const qid = r.json?.id;
+  r = await hit('/api/sessions/' + sid + '/questions', { method: 'POST', headers: { Cookie: cookieOf(zoya1), 'Content-Type': 'application/json' }, body: JSON.stringify({ body: 'A question from the Mumbai app' }) });
+  check('someone signed in to the Mumbai app cannot ask on a summit session', r.status === 403, r.text);
+  r = await hit('/api/questions/' + qid + '/vote', { method: 'POST', headers: { Cookie: cookieOf(zoya1), 'Content-Type': 'application/json' }, body: '{}' });
+  check('nor vote on its questions', r.status === 403, r.text);
+  r = await hit('/api/admin/session-questions?event=3', { headers: AUTH });
+  const s3 = (r.json?.sessions || []).find((s) => s.id === sid) || {};
+  check('Admin, Live Q&A lists the summit\'s sessions with the moderator and hall links', r.status === 200 && s3.live === 1 && /\/live\?s=\d+&k=/.test(s3.moderator_url || '') && /view=stage/.test(s3.stage_url || ''), r.text.slice(0, 200));
+  const js = (await hit('/admin.js')).text, appJs = (await hit('/app.js')).text;
+  const qa = readFileSync(new URL('../../public/js/admin-qa.js', import.meta.url), 'utf8');
+  const live = readFileSync(new URL('../../public/live.html', import.meta.url), 'utf8');
+  check('Live Q&A follows the admin\'s tab, with the summit in its list', /QaDesk\.mount\(host, \{ api: api, toast: toast, eventId: EID \}\)/.test(js) && /QA_DESK_VERSION = '20261130q'/.test(js) && /<option value="3"/.test(qa) && /o\.eventId/.test(qa), '');
+  check('the hall screen shows a code to scan and ask, in the event\'s own app', /qrcode-generator\.js/.test(live) && /id="lv-qr"/.test(live) && /j\.session\.ask_url/.test(live), '');
+  check('the app opens a session\'s questions from ?action=ask&session=', /act === 'ask'/.test(appJs) && /openSessionQuestions\(sid\)/.test(appJs), '');
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);

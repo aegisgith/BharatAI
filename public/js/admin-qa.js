@@ -35,7 +35,7 @@
     var asked = list.reduce(function (n, s) { return n + s.live + s.answered + s.hidden; }, 0);
     var head = '<div class="aqd-head"><h2><i class="fas fa-comments" aria-hidden="true"></i> Questions from the room</h2>'
       + '<p>Attendees ask and vote in the app, under each session&rsquo;s <b>Questions</b> button. Send each session&rsquo;s moderator its link (WhatsApp is fine): it opens on a phone with the questions, most votes first, and they mark each one answered or hide it. Open the hall link on the projector if the room should see the top questions; it shows no names.</p>'
-      + '<div class="aqd-bar"><label for="aqd-event">Event</label><select id="aqd-event"><option value="1"' + (eventId === 1 ? ' selected' : '') + '>Mumbai, 20&ndash;21 Nov 2026</option><option value="2"' + (eventId === 2 ? ' selected' : '') + '>Delhi, 28&ndash;29 Jul 2027</option></select>'
+      + '<div class="aqd-bar"><label for="aqd-event">Event</label><select id="aqd-event"><option value="1"' + (eventId === 1 ? ' selected' : '') + '>Mumbai, 20&ndash;21 Nov 2026</option><option value="2"' + (eventId === 2 ? ' selected' : '') + '>Delhi, 28&ndash;29 Jul 2027</option><option value="3"' + (eventId === 3 ? ' selected' : '') + '>AI Agent Summit, 16 Apr 2027</option></select>'
       + '<span class="aqd-note">' + list.length + ' sessions &middot; ' + asked + ' questions asked</span></div></div>';
     var warn = d.ready === false ? '<p class="aqd-warn">The questions tables are not in the database yet. Apply migration 0060 first; until then the app says questions open shortly.</p>' : '';
     if (!list.length) return host.innerHTML = '<div class="aqd">' + head + warn + '<p class="aqd-note">No sessions for this event yet.</p></div>';
@@ -80,6 +80,8 @@
 
   async function mount(el, o) {
     opts = o;
+    // The admin's event tab (30 Nov 2026) picks the event each time the screen opens.
+    if (o && Number(o.eventId) > 0) eventId = Number(o.eventId);
     if (host !== el) {
       host = el;
       host.addEventListener('click', onClick);

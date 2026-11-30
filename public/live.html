@@ -52,6 +52,10 @@
     body.stage .lv-empty { color: rgba(255,255,255,0.7); font-size: clamp(1.2rem, 2.2vw, 2rem); margin-top: 4vh; }
     body.stage .lv-foot { margin-top: auto; padding-top: 3vh; color: rgba(255,255,255,0.75); font-size: clamp(1rem, 1.6vw, 1.6rem); }
     .lv-foot { display: none; }
+    .lv-ask { display: flex; align-items: center; gap: 3vw; }
+    .lv-qr { flex: none; background: #fff; border-radius: 12px; padding: 10px; line-height: 0; }
+    .lv-qr svg { width: clamp(120px, 14vw, 240px); height: auto; display: block; }
+    .lv-qr[hidden] { display: none; }
     body.stage .lv-foot { display: block; }
     @media (prefers-reduced-motion: no-preference) { .lv-q { transition: transform .2s ease-out; } }
     </style>
@@ -70,8 +74,9 @@
         <ol class="lv-list" id="lv-live"></ol>
         <details class="lv-more" id="lv-answered-box" hidden><summary id="lv-answered-sum">Answered</summary><ol class="lv-list" id="lv-answered"></ol></details>
         <details class="lv-more" id="lv-hidden-box" hidden><summary id="lv-hidden-sum">Hidden</summary><ol class="lv-list" id="lv-hidden"></ol></details>
-        <p class="lv-foot">Ask in the Bharat AI Innovation app: open the session, then Questions.</p>
+        <div class="lv-foot"><div class="lv-ask"><div class="lv-qr" id="lv-qr" hidden></div><p id="lv-foot-text">Ask in the Bharat AI Innovation app: open the session, then Questions.</p></div></div>
     </main>
+    <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
     <script>
     (function () {
         var q = new URLSearchParams(location.search);
@@ -144,6 +149,16 @@
             } catch (e) { el('lv-status').textContent = 'No connection just now. Trying again.'; return; }
             if (!res.ok) { stop(j.error || 'This link does not open a session. Please ask the organisers for it again.'); return; }
             el('lv-title').textContent = (j.session && j.session.title) || '';
+            // The event's own app (30 Nov 2026: the summit's is aiagentssummit.org/app), and on the
+            // hall screen a code that opens this session's questions in it.
+            if (j.session && j.session.event_name) {
+                el('lv-foot-text').textContent = j.session.ask_url
+                    ? 'Scan to ask in the ' + j.session.event_name + ' app, or open the app: ' + j.session.ask_url.replace(/^https:\/\//, '').replace(/\?.*$/, '') + '.'
+                    : 'Ask in the ' + j.session.event_name + ' app: open the session, then Questions.';
+            }
+            if (STAGE && j.session && j.session.ask_url && window.qrcode && el('lv-qr').hidden) {
+                try { var qr = window.qrcode(0, 'M'); qr.addData(j.session.ask_url); qr.make(); el('lv-qr').innerHTML = qr.createSvgTag(6, 2); el('lv-qr').hidden = false; } catch (e) {}
+            }
             document.title = 'Questions · ' + ((j.session && j.session.title) || 'Bharat AI Innovation');
             el('lv-when').textContent = j.session ? when(j.session.start_time, j.session.end_time) : '';
             if (j.ready === false) { el('lv-status').textContent = 'Questions open shortly.'; return; }
