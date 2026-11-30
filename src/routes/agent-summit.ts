@@ -1837,4 +1837,124 @@ app.get('/api/admin/agent-summit/passes/:id/link', async (c) => {
   return c.json({ ok: true, link: await summitPassLink(c, Number(a.id)), name: a.name })
 })
 
+// ==================== REMINDERS AND ANNOUNCEMENTS (30 Nov 2026) ====================
+//
+// The organiser: "take best call and finish the job". Mumbai had reminders for a payment
+// left half-way and campaigns to its registrants; the summit had neither. Both are buttons
+// on Admin -> AI Agent Summit -> Passes, never automatic:
+//  - Remind unpaid: a Delegate, VIP or Academic Pass still 'pending' with an order. One
+//    click in the email (/pay/summit-again) opens a new checkout at today's price. At most
+//    REMIND_MAX reminders a person, REMIND_GAP_DAYS apart (audit summit.pay_reminder).
+//  - Email registrants: a subject and a plain message to the confirmed passes (all, or one
+//    pass type), with the unsubscribe line; nobody who has unsubscribed. A test goes to the
+//    team address first. Each person gets a message once (audit summit.announce, keyed by
+//    the subject), so a batch that stops can be pressed again.
+
+const REMIND_GAP_DAYS = 3
+const REMIND_MAX = 3
+const MAIL_BATCH = 80
+const UNPAID_SQL = `a.event_id = ${SUMMIT_EVENT_ID} AND lower(COALESCE(a.payment_status, '')) = 'pending' AND a.badge_type IN ('Delegate Pass', 'VIP Pass', 'Academic Pass')`
+
+// From the email: a new checkout for the same pass, straight to CCAvenue.
+app.get('/pay/summit-again', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const page = (title: string, body: string, status = 200) => c.html(h.payPage(title, body, 'summit'), status as any)
+  const order = await h.orderFromLinkToken(c, String(c.req.query('o') || ''))
+  if (!order || !isSummitOrder(order) || isSummitPackageOrder(order)) {
+    return page('Link not valid', h.payH1('That payment link is not valid.') + h.payP('Nothing has been charged. Start again from the summit page.') + h.payButton(SUMMIT_PAGE + 'attend', 'Get a pass'), 404)
+  }
+  const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ? AND event_id = ?').bind(order.attendee_id, SUMMIT_EVENT_ID).first() as any
+  if (!a) return page('Link not valid', h.payH1('That payment link is not valid.') + h.payButton(SUMMIT_PAGE + 'attend', 'Get a pass'), 404)
+  if (String(a.payment_status || '').toLowerCase() === 'paid') {
+    return page('Already paid', h.payH1('Your pass is already paid. Thank you.') + h.payP(`Your <strong>${h.payEsc(a.badge_type)}</strong> for ${SUMMIT_EVENT_NAME} is confirmed. We email your entry pass in the week before the summit.`) + h.payButton(SUMMIT_PAGE, 'Back to the AI Agent Summit'))
+  }
+  if (!(await h.onlinePaymentsOn(c))) return page('Try again later', h.payH1('Online payment is not available just now.') + h.payP('Nothing was charged. Please try the link again in a little while, or write to info@bharataiinnovation.com.'), 503)
+  const r = await startSummitOrder(c, a, String(order.pass_type))
+  if ('error' in r) return page('Not started', h.payH1('We could not start the payment.') + h.payP(h.payEsc(r.error)), r.status)
+  return c.redirect(r.pay_url, 303)
+})
+
+async function unpaidToRemind(c: any): Promise<any[]> {
+  const rows = ((((await c.env.DB.prepare(
+    `SELECT a.id, a.name, a.email, a.badge_type,
+            (SELECT o.order_id FROM payment_orders o WHERE o.attendee_id = a.id AND o.event_id = ? AND o.status <> 'paid' ORDER BY o.id DESC LIMIT 1) AS last_order,
+            (SELECT COUNT(*) FROM admin_audit au WHERE au.action = 'summit.pay_reminder' AND au.entity_id = CAST(a.id AS TEXT)) AS reminded,
+            (SELECT MAX(au.created_at) FROM admin_audit au WHERE au.action = 'summit.pay_reminder' AND au.entity_id = CAST(a.id AS TEXT)) AS last_reminder
+       FROM attendees a WHERE ${UNPAID_SQL} ORDER BY a.id`
+  ).bind(SUMMIT_EVENT_ID).all()) as any).results) || []) as any[]
+  const gap = Date.now() - REMIND_GAP_DAYS * 86400000
+  return rows.filter((r) => r.last_order && Number(r.reminded) < REMIND_MAX &&
+    (!r.last_reminder || Date.parse(String(r.last_reminder).replace(' ', 'T') + 'Z') < gap))
+}
+
+app.post('/api/admin/agent-summit/remind-unpaid', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const rows = await unpaidToRemind(c)
+  if (b.dry) return c.json({ ok: true, dry: true, to_send: rows.length })
+  const base = await checkoutBase(c)
+  let sent = 0, failed = 0
+  for (const a of rows.slice(0, MAIL_BATCH)) {
+    const amounts = summitPassAmounts(String(a.badge_type))
+    const link = base + '/pay/summit-again?o=' + encodeURIComponent(await h.payLinkToken(c, a.last_order))
+    const esc = h.payEsc
+    const html = summitMail('Your pass is waiting',
+      `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(titledName(a.name) || 'there')}</strong>,</p>` +
+      P(`You started a <strong>${esc(a.badge_type)}</strong> for ${SUMMIT_EVENT_NAME}, but the payment did not go through, so the pass is not confirmed yet. Nothing was charged for it.`) +
+      h.payRows([['Pass', esc(a.badge_type)], ...(amounts ? [['To pay', `&#8377;${h.rupees(amounts.total)} <span style="font-weight:normal;color:#666;">(includes GST, today's price)</span>`] as [string, string]] : []), ['Date', 'Friday 16 April 2027, World Trade Center Mumbai']]) +
+      `<div style="text-align:center;margin:0 0 20px;"><a href="${esc(link)}" style="display:inline-block;padding:13px 28px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:4px;font-weight:bold;font-size:15px;">Complete the payment</a></div>` +
+      P('If you have paid already, or have changed your mind, you can ignore this email.'))
+    const r = await h.sendEmail(c, a.email, `Your ${a.badge_type} is waiting: ${SUMMIT_EVENT_NAME}`, h.noAppOnPhone(html), { unsubscribe: false }).catch(() => null) as any
+    if (r && r.ok === false) { failed++; continue }
+    sent++
+    await h.audit(c, 'summit.pay_reminder', 'attendee', a.id, { order_id: a.last_order, badge: a.badge_type })
+  }
+  return c.json({ ok: true, sent, failed, left: Math.max(0, rows.length - MAIL_BATCH) })
+})
+
+// The message: plain text the team types. Blank lines make paragraphs, links work.
+function announceHTML(message: string): string {
+  const esc = h.payEsc
+  return String(message).replace(/\r\n/g, '\n').trim().split(/\n{2,}/).map((para) =>
+    P(esc(para).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#3a5a00;font-weight:bold;">$1</a>').replace(/\n/g, '<br>'))).join('')
+}
+async function announceKey(subject: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(subject.trim().toLowerCase())))
+  return Array.from(d.slice(0, 8)).map((x) => x.toString(16).padStart(2, '0')).join('')
+}
+const AUDIENCES = ['all', 'Visitor Pass', 'Delegate Pass', 'VIP Pass', 'Academic Pass', 'Buyer Pass', 'Investor Pass', 'Exhibitor']
+
+app.post('/api/admin/agent-summit/announce', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const subject = text(b.subject, 140)
+  const message = String(b.message ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, 6000)
+  const audience = AUDIENCES.includes(String(b.audience)) ? String(b.audience) : 'all'
+  if (subject.length < 4) return c.json({ error: 'Write a subject.' }, 400)
+  if (message.length < 20) return c.json({ error: 'Write the message (at least a sentence).' }, 400)
+  const html = summitMail(h.payEsc(subject), `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi,</p>` + announceHTML(message))
+  if (b.test) {
+    const to = await teamAddress(c)
+    await h.sendEmail(c, to, '[Test] ' + subject, h.noAppOnPhone(html), { unsubscribe: false })
+    return c.json({ ok: true, test: true, to })
+  }
+  const key = await announceKey(subject)
+  let unsub = ''
+  try { await c.env.DB.prepare('SELECT unsubscribed_at FROM attendees LIMIT 1').first(); unsub = ' AND a.unsubscribed_at IS NULL' } catch { /* pre-0042 */ }
+  const rows = ((((await c.env.DB.prepare(
+    `SELECT a.id, a.name, a.email FROM attendees a WHERE ${PASS_ELIGIBLE_SQL}${unsub}${audience === 'all' ? '' : ' AND a.badge_type = ?'}
+       AND NOT EXISTS (SELECT 1 FROM admin_audit au WHERE au.action = 'summit.announce' AND au.entity_id = CAST(a.id AS TEXT) AND json_extract(au.detail, '$.key') = ?)
+     ORDER BY a.id`
+  ).bind(...(audience === 'all' ? [] : [audience]), key).all()) as any).results) || []) as any[]
+  if (b.dry) return c.json({ ok: true, dry: true, to_send: rows.length })
+  let sent = 0, failed = 0
+  for (const a of rows.slice(0, MAIL_BATCH)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(a.email || ''))) { failed++; continue }
+    const personal = html.replace('<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi,</p>', `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${h.payEsc(titledName(a.name) || 'there')}</strong>,</p>`)
+    const r = await h.sendEmail(c, a.email, subject, h.noAppOnPhone(personal), {}).catch(() => null) as any
+    if (r && r.ok === false) { failed++; continue }
+    sent++
+    await h.audit(c, 'summit.announce', 'attendee', a.id, { key, subject, audience })
+  }
+  return c.json({ ok: true, sent, failed, left: Math.max(0, rows.length - MAIL_BATCH) })
+})
+
 export default app

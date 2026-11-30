@@ -535,6 +535,49 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('a confirmed pass gives the desk a link on aiagentssummit.org for WhatsApp', r.status === 200 && /^https:\/\/aiagentssummit\.org\/summit-pass\//.test(r.json?.link || ''), r.text);
 }
 
+// ---- reminders and announcements (30 Nov 2026) ----
+{
+  const RU = '/api/admin/agent-summit/remind-unpaid', AN = '/api/admin/agent-summit/announce';
+  r = await hit(RU, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const r2 = await hit(AN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  check('reminders and announcements need Admin', [401, 403].includes(r.status) && [401, 403].includes(r2.status), r.status + ' ' + r2.status);
+  r = await hit(RU, { method: 'POST', headers: AUTH, body: JSON.stringify({ dry: true }) });
+  const toRemind = r.json?.to_send || 0;
+  check('the unpaid Delegate Pass is counted for a reminder', toRemind >= 1, r.text);
+  mail = [];
+  r = await hit(RU, { method: 'POST', headers: AUTH, body: '{}' });
+  await settled();
+  const rem = to('pending.payer@example.com').find((m) => /^Your Delegate Pass is waiting: AI Agent Summit 2027$/.test(m.Content.Subject));
+  check('the reminder goes out with a one-click link to pay, and no partners block', r.json?.sent === toRemind && !!rem && /\/pay\/summit-again\?o=/.test(bodyOf(rem)) && !/IDFC|data-partners-block/.test(bodyOf(rem)), r.text + ' ' + mail.map((m) => m.Content.Subject).join(' | '));
+  r = await hit(RU, { method: 'POST', headers: AUTH, body: JSON.stringify({ dry: true }) });
+  check('nobody is reminded twice within three days', r.json?.to_send === 0, r.text);
+  const again = bodyOf(rem || { Content: { Body: [{ Content: '' }] } }).match(/\/pay\/summit-again\?o=[^"&<\s]+/)?.[0] || '';
+  const pg = await hit(again.replace(/&amp;/g, '&'));
+  check('the link in the reminder opens a new checkout on bharataiinnovation.com', pg.status === 303 && /^https:\/\/bharataiinnovation\.com\/pay\/ccavenue\//.test(pg.location || ''), pg.status + ' ' + pg.location);
+  const bad = await hit('/pay/summit-again?o=BAI1-XYZ.deadbeef');
+  check('a changed reminder link does not open', bad.status === 404, String(bad.status));
+
+  r = await hit(AN, { method: 'POST', headers: AUTH, body: JSON.stringify({ subject: '', message: 'x' }) });
+  check('an announcement needs a subject and a message', r.status === 400, r.text);
+  const A1 = { subject: 'The programme is out', message: 'Hello from the summit team.\n\nThe programme is at https://aiagentssummit.org/ and the venue opens at 08:30.' };
+  mail = [];
+  r = await hit(AN, { method: 'POST', headers: AUTH, body: JSON.stringify({ ...A1, test: true }) });
+  await settled();
+  check('a test goes only to the team address', r.json?.test === true && mail.length === 1 && /^\[Test\] The programme is out$/.test(mail[0]?.Content.Subject || ''), mail.map((m) => m.Recipients.To.join(',')).join(' | '));
+  db.run("UPDATE attendees SET unsubscribed_at = datetime('now') WHERE email = 'asha.rao@example.com'");
+  r = await hit(AN, { method: 'POST', headers: AUTH, body: JSON.stringify({ ...A1, dry: true }) });
+  const n1 = r.json?.to_send || 0;
+  mail = [];
+  r = await hit(AN, { method: 'POST', headers: AUTH, body: JSON.stringify(A1) });
+  await settled();
+  const ann = mail.find((m) => m.Content.Subject === 'The programme is out');
+  check('the announcement reaches the confirmed passes, with links, the unsubscribe line and no partners block', n1 >= 1 && r.json?.sent === n1 && !!ann && /href="https:\/\/aiagentssummit\.org\/"/.test(bodyOf(ann)) && /unsubscribe/i.test(bodyOf(ann)) && !/IDFC|data-partners-block/.test(bodyOf(ann)), r.text);
+  check('nobody who unsubscribed and nobody unpaid gets it', !to('asha.rao@example.com').length && !to('pending.payer@example.com').length, mail.map((m) => m.Recipients.To.join(',')).join(' | '));
+  r = await hit(AN, { method: 'POST', headers: AUTH, body: JSON.stringify({ ...A1, dry: true }) });
+  check('pressing Send again sends nothing twice', r.json?.to_send === 0, r.text);
+  db.run("UPDATE attendees SET unsubscribed_at = NULL WHERE email = 'asha.rao@example.com'");
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);

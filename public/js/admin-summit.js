@@ -81,6 +81,19 @@
     }).join('') + '</div>';
   }
 
+  // Email registrants (30 Nov 2026): kept here so a redraw does not lose what was typed.
+  var compose = false, cs = '', cm = '', ca = 'all';
+  function composeHTML() {
+    var aud = [['all', 'Every confirmed pass'], ['Visitor Pass', 'Visitor'], ['Delegate Pass', 'Delegate'], ['VIP Pass', 'VIP'], ['Academic Pass', 'Academic'], ['Buyer Pass', 'Buyer'], ['Investor Pass', 'Investor'], ['Exhibitor', 'Exhibitor']];
+    return '<div class="asd-compose"><b>Email registrants</b><span class="asd-sub">Confirmed passes only, nobody who has unsubscribed, each person once per subject. Blank lines make paragraphs; links work.</span>'
+      + '<input id="asd-cs" maxlength="140" placeholder="Subject" value="' + esc(cs) + '">'
+      + '<textarea id="asd-cm" rows="7" placeholder="Message">' + esc(cm) + '</textarea>'
+      + '<div class="asd-bar"><select id="asd-ca">' + aud.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (ca === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'
+      + '<button type="button" class="asd-btn" data-act="ann-test">Send me a test</button>'
+      + '<button type="button" class="asd-btn asd-primary" data-act="ann-send">Send</button>'
+      + '<button type="button" class="asd-btn" data-act="compose">Close</button></div></div>';
+  }
+
   function passesTable(passes) {
     var needle = q.toLowerCase();
     var rows = passes.filter(function (a) {
@@ -101,7 +114,10 @@
       + '<span class="asd-count">' + num(rows.length) + ' of ' + num(passes.length) + '</span>'
       + '<button type="button" class="asd-btn" data-act="csv"><i class="fas fa-download" aria-hidden="true"></i> CSV</button>'
       + '<button type="button" class="asd-btn asd-primary" data-act="passes"><i class="fas fa-ticket" aria-hidden="true"></i> Email entry passes</button>'
+      + '<button type="button" class="asd-btn" data-act="remind"><i class="fas fa-bell" aria-hidden="true"></i> Remind unpaid</button>'
+      + '<button type="button" class="asd-btn" data-act="compose"><i class="fas fa-envelope" aria-hidden="true"></i> Email registrants</button>'
       + '</div>';
+    if (compose) filter += composeHTML();
     if (!rows.length) return filter + '<p class="asd-empty">' + (passes.length ? 'Nobody matches.' : 'Nobody has registered for the AI Agent Summit yet. The form is at /ai-agent-summit/attend.') + '</p>';
     return filter + '<div class="asd-wrap"><table class="asd-table"><thead><tr><th>Person</th><th>Organisation</th><th>Pass</th><th>Status</th><th>Registered</th><th></th></tr></thead><tbody>'
       + rows.map(function (a) {
@@ -469,6 +485,41 @@
     if (act === 'csv') { csv(); return; }
     if (act === 'desk') { if (opts.openInquiries) opts.openInquiries(b.dataset.type); return; }
     // Entry passes (29 Nov 2026): a dry run says how many, then batches until none are left.
+    if (act === 'compose') { compose = !compose; draw(); return; }
+    if (act === 'ann-test' || act === 'ann-send') {
+      var body = { subject: cs, message: cm, audience: ca };
+      b.disabled = true;
+      try {
+        if (act === 'ann-test') {
+          var t0 = await opts.api.post('/api/admin/agent-summit/announce', Object.assign({ test: true }, body));
+          toast(t0 && t0.ok ? 'Test sent to ' + t0.to + '.' : (t0 && t0.error) || 'Could not send the test.', t0 && t0.ok ? 'success' : 'error');
+        } else {
+          var d1 = await opts.api.post('/api/admin/agent-summit/announce', Object.assign({ dry: true }, body));
+          if (!d1 || !d1.ok) { toast((d1 && d1.error) || 'Could not count.', 'error'); b.disabled = false; return; }
+          if (!d1.to_send) { toast('Nobody left to send this to: everyone in that group has had it.'); b.disabled = false; return; }
+          if (!w.confirm('Send "' + cs + '" to ' + num(d1.to_send) + ' people now? Send yourself a test first if you have not.')) { b.disabled = false; return; }
+          var s1 = 0, f1 = 0, r2;
+          do { r2 = await opts.api.post('/api/admin/agent-summit/announce', body); if (!r2 || !r2.ok) break; s1 += r2.sent; f1 += r2.failed; } while (r2.left > 0 && r2.sent > 0);
+          toast('Sent to ' + num(s1) + (f1 ? ', ' + num(f1) + ' could not be sent' : '') + '.', f1 ? 'error' : 'success');
+        }
+      } catch (e) { toast('Could not send: ' + (e && e.message), 'error'); }
+      b.disabled = false;
+      return;
+    }
+    if (act === 'remind') {
+      b.disabled = true;
+      try {
+        var d2 = await opts.api.post('/api/admin/agent-summit/remind-unpaid', { dry: true });
+        if (!d2 || !d2.ok) { toast((d2 && d2.error) || 'Could not count.', 'error'); b.disabled = false; return; }
+        if (!d2.to_send) { toast('Nobody to remind now. A person is reminded at most 3 times, 3 days apart.'); b.disabled = false; return; }
+        if (w.confirm('Remind ' + num(d2.to_send) + ' people whose payment did not go through? Each gets a link to pay.')) {
+          var r3 = await opts.api.post('/api/admin/agent-summit/remind-unpaid', {});
+          toast(r3 && r3.ok ? 'Reminded ' + num(r3.sent) + (r3.failed ? ', ' + num(r3.failed) + ' could not be sent' : '') + '.' : (r3 && r3.error) || 'Could not send.', r3 && r3.ok && !r3.failed ? 'success' : 'error');
+        }
+      } catch (e) { toast('Could not send: ' + (e && e.message), 'error'); }
+      b.disabled = false;
+      return;
+    }
     if (act === 'passes') {
       b.disabled = true;
       try {
@@ -543,7 +594,11 @@
   w.SummitDesk = {
     mount: async function (el, o) {
       opts = o || {};
-      if (host !== el) { host = el; host.addEventListener('click', onClick); host.addEventListener('change', onChange); }
+      if (host !== el) {
+        host = el; host.addEventListener('click', onClick); host.addEventListener('change', onChange);
+        host.addEventListener('input', function (e) { var t = e.target; if (t.id === 'asd-cs') cs = t.value; else if (t.id === 'asd-cm') cm = t.value; });
+        host.addEventListener('change', function (e) { if (e.target.id === 'asd-ca') ca = e.target.value; });
+      }
       if (!data) host.innerHTML = '<div class="text-center py-12 text-gray-500">Loading...</div>';
       await load();
     }
