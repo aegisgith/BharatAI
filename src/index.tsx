@@ -25243,11 +25243,12 @@ async function qaModerator(c: any, sessionId: any, k: any): Promise<boolean> {
   const want = await qaKey(c, sessionId)
   return !!want && safeEqualA(String(k || ''), want)
 }
-// The moderator's link for one session (the same link for everyone who moderates it).
 // Which event's app a session's questions are asked in (30 Nov 2026): the summit's sessions in
 // aiagentssummit.org/app, Mumbai's in the Bharat AI Innovation app. Delhi has no app yet. A signed-in
-// person asks, reads and votes only on their own event's sessions.
-const QA_OTHER_EVENT = 'This session is at another event. Sign in to that event\u2019s app to ask.'
+// person asks, reads and votes only on their own event's sessions; at the summit, with a confirmed
+// pass (the organiser, 30 Nov 2026: Visitor, Media and Influencer included, nothing still unpaid
+// or waiting for the team).
+const QA_OTHER_EVENT = 'This session\u2019s questions are for confirmed passes to its event. If your pass is for another event, or still waiting for payment or for our team, it cannot ask here yet.'
 function qaEventName(ev: any): string { return Number(ev) === SUMMIT_EVENT_ID ? 'AI Agent Summit' : Number(ev) === DELHI_EVENT_ID ? 'Bharat AI Innovation Delhi' : 'Bharat AI Innovation' }
 async function qaAskUrl(c: any, s: any): Promise<string> {
   const ev = Number(s?.event_id) || 1
@@ -25256,10 +25257,17 @@ async function qaAskUrl(c: any, s: any): Promise<string> {
   return app + '?action=ask&session=' + Number(s.id)
 }
 async function qaSameEvent(c: any, attendeeId: any, ev: any): Promise<boolean> {
-  const a = await c.env.DB.prepare('SELECT event_id FROM attendees WHERE id = ?').bind(attendeeId).first().catch(() => null) as any
-  return !!a && (Number(a.event_id) || 1) === (Number(ev) || 1)
+  const a = await c.env.DB.prepare('SELECT id, event_id, badge_type, payment_status FROM attendees WHERE id = ?').bind(attendeeId).first().catch(() => null) as any
+  if (!a || (Number(a.event_id) || 1) !== (Number(ev) || 1)) return false
+  if (Number(a.event_id) !== SUMMIT_EVENT_ID) return true
+  // The app passes (paid Delegate or VIP, confirmed Buyer or Investor, exhibitors, speakers), and
+  // any other pass that is settled: a Visitor, Media or Influencer Pass.
+  if (await summitAppOk(c, a.id)) return true
+  const settled = ['paid', 'waived'].includes(String(a.payment_status || '').trim().toLowerCase())
+  return settled && !['Buyer Pass', 'Investor Pass'].includes(String(a.badge_type || ''))
 }
 
+// The moderator's link for one session (the same link for everyone who moderates it).
 async function qaLink(c: any, sessionId: any, stage = false): Promise<string> {
   const base = ((await settingValue(c, 'app_url')) || 'https://bharataiinnovation.com/app').replace(/\/app\/?$/, '')
   return `${base}/live?s=${Number(sessionId)}&k=${await qaKey(c, sessionId)}${stage ? '&view=stage' : ''}`

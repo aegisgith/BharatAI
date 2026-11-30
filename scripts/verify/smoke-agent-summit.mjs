@@ -850,9 +850,15 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('someone signed in to the Mumbai app cannot ask on a summit session', r.status === 403, r.text);
   r = await hit('/api/questions/' + qid + '/vote', { method: 'POST', headers: { Cookie: cookieOf(zoya1), 'Content-Type': 'application/json' }, body: '{}' });
   check('nor vote on its questions', r.status === 403, r.text);
+  const visitor = rows("SELECT id FROM attendees WHERE event_id = 3 AND badge_type = 'Visitor Pass' AND lower(payment_status) = 'paid' ORDER BY id LIMIT 1")[0];
+  const unpaid = rows("SELECT id FROM attendees WHERE event_id = 3 AND badge_type = 'Delegate Pass' AND lower(payment_status) = 'pending' ORDER BY id LIMIT 1")[0];
+  const media = rows("SELECT id FROM attendees WHERE event_id = 3 AND badge_type = 'Media Pass' ORDER BY id LIMIT 1")[0];
+  const ask = (id, t) => hit('/api/sessions/' + sid + '/questions', { method: 'POST', headers: { Cookie: cookieOf(id), 'Content-Type': 'application/json' }, body: JSON.stringify({ body: t }) });
+  const rv = await ask(visitor?.id, 'What does an agent cost to run each month?'), rm = await ask(media?.id, 'Can we film the showcase floor?'), ru = await ask(unpaid?.id, 'A question before paying for my pass');
+  check('a Visitor and a Media Pass ask too; a pass still waiting for payment cannot', !!visitor && !!media && !!unpaid && rv.status === 201 && rm.status === 201 && ru.status === 403, [rv.status, rm.status, ru.status, ru.text].join(' '));
   r = await hit('/api/admin/session-questions?event=3', { headers: AUTH });
   const s3 = (r.json?.sessions || []).find((s) => s.id === sid) || {};
-  check('Admin, Live Q&A lists the summit\'s sessions with the moderator and hall links', r.status === 200 && s3.live === 1 && /\/live\?s=\d+&k=/.test(s3.moderator_url || '') && /view=stage/.test(s3.stage_url || ''), r.text.slice(0, 200));
+  check('Admin, Live Q&A lists the summit\'s sessions with the moderator and hall links', r.status === 200 && s3.live === 3 && /\/live\?s=\d+&k=/.test(s3.moderator_url || '') && /view=stage/.test(s3.stage_url || ''), r.text.slice(0, 200));
   const js = (await hit('/admin.js')).text, appJs = (await hit('/app.js')).text;
   const qa = readFileSync(new URL('../../public/js/admin-qa.js', import.meta.url), 'utf8');
   const live = readFileSync(new URL('../../public/live.html', import.meta.url), 'utf8');
