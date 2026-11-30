@@ -25736,6 +25736,76 @@ app.get('/api/my-join-links', async (c) => {
   return c.json({ summit, delhi })
 })
 
+// ==================== DELHI: EMAIL REGISTRANTS (30 Nov 2026) ====================
+//
+// Notify All on the admin's Delhi tab (one interface for every event): a subject and a plain
+// message to Delhi's paid passes, its free Visitor Pass waitlist, or both, in Delhi's own
+// header and with the unsubscribe line. The same rules as the summit's Email registrants: a
+// test to the team address first, a dry count, batches of 80, nobody who has unsubscribed,
+// each address once per subject (audit delhi.announce keyed by the subject), so a batch that
+// stops can be pressed again. Mumbai's campaigns are written for Mumbai and stay there.
+const DELHI_ANNOUNCE_BATCH = 80
+const DELHI_ANNOUNCE_AUDIENCES = ['all', 'paid', 'waitlist']
+function delhiAnnounceHTML(subject: string, message: string, name: string): string {
+  const paras = String(message).replace(/\r\n/g, '\n').trim().split(/\n{2,}/).map((para) =>
+    `<p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;">${payEsc(para).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#C84F00;font-weight:bold;">$1</a>').replace(/\n/g, '<br>')}</p>`).join('')
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+    <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
+      ${emailBrandHeader(payEsc(subject), DELHI_WHEN)}
+      <div style="padding:26px 24px;">
+        <p style="margin:0 0 10px;font-size:15px;color:#333;">Hi${name ? ' <strong>' + payEsc(name) + '</strong>' : ''},</p>
+        ${paras}
+        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>. <a href="https://bharataiinnovation.com/delhi" style="color:#555;">See what is on in Delhi</a>.</p>
+      </div>
+    </div></body></html>`
+}
+async function delhiAnnounceKey(subject: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(subject.trim().toLowerCase())))
+  return Array.from(d.slice(0, 8)).map((x) => x.toString(16).padStart(2, '0')).join('')
+}
+// Everyone in the audience not yet sent this subject, one row per address.
+async function delhiAnnounceRows(c: any, audience: string, key: string): Promise<Array<{ name: string; email: string }>> {
+  const all = async (sql: string, ...b: any[]): Promise<any[]> => { try { return (((await c.env.DB.prepare(sql).bind(...b).all()) as any).results || []) as any[] } catch { return [] } }
+  const out = new Map<string, { name: string; email: string }>()
+  const add = (r: any) => { const e = String(r.email || '').trim().toLowerCase(); if (validEmailSyntax(e) && !isNoEmail(e) && !out.has(e)) out.set(e, { name: String(r.name || ''), email: e }) }
+  if (audience !== 'waitlist') {
+    for (const r of await all(`SELECT a.name, a.email FROM attendees a WHERE a.event_id = ? AND lower(COALESCE(a.payment_status, '')) = 'paid'${await suppressionClause(c, 'a.')} ORDER BY a.id`, DELHI_EVENT_ID)) add(r)
+  }
+  if (audience !== 'paid') {
+    const cols = await attendeeColumns(c)
+    const unsub = cols.has('unsubscribed_at') ? ' AND lower(q.email) NOT IN (SELECT lower(email) FROM attendees WHERE unsubscribed_at IS NOT NULL AND email IS NOT NULL)' : ''
+    for (const r of await all(`SELECT q.name, q.email FROM inquiries q WHERE q.inquiry_type = ?${unsub} ORDER BY q.id`, DELHI_PASS_TYPE)) add(r)
+  }
+  const sent = new Set((await all("SELECT entity_id FROM admin_audit WHERE action = 'delhi.announce' AND json_extract(detail, '$.key') = ?", key)).map((r: any) => String(r.entity_id || '').toLowerCase()))
+  return [...out.values()].filter((r) => !sent.has(r.email))
+}
+
+app.post('/api/admin/delhi/announce', async (c) => {
+  if (!isAdminRequest(c)) return c.json({ error: 'Admin only' }, 401)
+  const b = await c.req.json().catch(() => ({})) as any
+  const subject = String(b.subject ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, 140)
+  const message = String(b.message ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, 6000)
+  const audience = DELHI_ANNOUNCE_AUDIENCES.includes(String(b.audience)) ? String(b.audience) : 'all'
+  if (subject.length < 4) return c.json({ error: 'Write a subject.' }, 400)
+  if (message.length < 20) return c.json({ error: 'Write the message (at least a sentence).' }, 400)
+  if (b.test) {
+    const to = (await settingValue(c, 'inquiry_notify_email')) || 'info@bharataiinnovation.com'
+    const r = await sendAdminEmail(c, to, '[Test] ' + subject, delhiAnnounceHTML(subject, message, ''), { unsubscribe: false })
+    return r.ok ? c.json({ ok: true, test: true, to }) : c.json({ error: r.error }, 502)
+  }
+  const key = await delhiAnnounceKey(subject)
+  const rows = await delhiAnnounceRows(c, audience, key)
+  if (b.dry) return c.json({ ok: true, dry: true, to_send: rows.length })
+  let sent = 0, failed = 0
+  for (const a of rows.slice(0, DELHI_ANNOUNCE_BATCH)) {
+    const r = await sendAdminEmail(c, a.email, subject, delhiAnnounceHTML(subject, message, titledName(a.name) || '')).catch(() => null) as any
+    if (!r || r.ok === false) { failed++; continue }
+    sent++
+    await audit(c, 'delhi.announce', 'email', a.email, { key, subject, audience })
+  }
+  return c.json({ ok: true, sent, failed, left: Math.max(0, rows.length - DELHI_ANNOUNCE_BATCH) })
+})
+
 // Admin: every enquiry, each told who its sender already is, with its score, plus
 // what the desk needs to draw itself (owners, settings, whether 0053 is in).
 // Delhi free passes have a pill of their own: a long list of them must never bury the
@@ -48673,7 +48743,66 @@ function adminPageScript(): string {
     // was a confirm() and then the send, and a mail that called every free Visitor
     // a Delegate went out before anyone had read it. Nothing leaves until Send.
     var notifyPrev = { audience: 'un-notified' };
-    function notifyAllAttendees() { if (eventGuardsAction('Notify All')) return; return openNotifyPreview({ audience: 'un-notified' }); }
+    // Notify All on the Delhi and summit tabs (30 Nov 2026): each event's own Email registrants,
+    // in its own words. Mumbai's campaigns are written for Mumbai, so they stay on its tab.
+    var EVENT_COMPOSE = {
+      2: { name: 'Bharat AI Innovation Delhi 2027', url: '/api/admin/delhi/announce',
+           note: 'Delhi people only, in Delhi’s own email. Nobody who has unsubscribed, each address once per subject. Blank lines make paragraphs; links work.',
+           aud: [['all', 'Paid passes and the free waitlist'], ['paid', 'Paid passes only'], ['waitlist', 'Free Visitor Pass waitlist only']] },
+      3: { name: 'AI Agent Summit 2027', url: '/api/admin/agent-summit/announce',
+           note: 'Confirmed summit passes only, in the summit’s own email. Nobody who has unsubscribed, each person once per subject. Blank lines make paragraphs; links work.',
+           aud: [['all', 'Every confirmed pass'], ['Visitor Pass', 'Visitor'], ['Delegate Pass', 'Delegate'], ['VIP Pass', 'VIP'], ['Academic Pass', 'Academic'], ['Buyer Pass', 'Buyer'], ['Investor Pass', 'Investor'], ['Exhibitor', 'Exhibitor']] },
+    };
+    function openEventCompose() {
+      var cfg = EVENT_COMPOSE[EID];
+      if (!cfg) return;
+      var old = document.getElementById('evt-compose'); if (old) old.remove();
+      var wrap = document.createElement('div');
+      wrap.id = 'evt-compose';
+      wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Email registrants');
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;padding:16px;';
+      var fld = 'width:100%;margin:0 0 10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;font:inherit;font-size:14px;';
+      wrap.innerHTML = '<div class="glass" style="width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px;padding:22px;background:#151827;">'
+        + '<p style="margin:0 0 4px;font-size:17px;font-weight:700;color:#fff;">Email registrants: ' + escH(cfg.name) + '</p>'
+        + '<p style="margin:0 0 14px;font-size:13px;color:#9ca3af;">' + escH(cfg.note) + '</p>'
+        + '<input id="evc-s" maxlength="140" placeholder="Subject" style="' + fld + '">'
+        + '<textarea id="evc-m" rows="8" placeholder="Message" style="' + fld + 'resize:vertical;"></textarea>'
+        + '<select id="evc-a" style="' + fld + '">' + cfg.aud.map(function (o) { return '<option value="' + escH(o[0]) + '">' + escH(o[1]) + '</option>'; }).join('') + '</select>'
+        + '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">'
+        + '<button type="button" id="evc-close" class="px-4 py-2 rounded-xl text-sm glass hover:bg-white/10 text-gray-300">Close</button>'
+        + '<button type="button" id="evc-test" class="px-4 py-2 rounded-xl text-sm glass hover:bg-white/10 text-gray-200">Send me a test</button>'
+        + '<button type="button" id="evc-send" class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white">Send</button>'
+        + '</div></div>';
+      document.body.appendChild(wrap);
+      var close = function () { wrap.remove(); };
+      wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
+      document.getElementById('evc-close').onclick = close;
+      document.getElementById('evc-s').focus();
+      var body = function () { return { subject: document.getElementById('evc-s').value.trim(), message: document.getElementById('evc-m').value, audience: document.getElementById('evc-a').value }; };
+      document.getElementById('evc-test').onclick = async function () {
+        var b = this; b.disabled = true;
+        try {
+          var t = await api.post(cfg.url, Object.assign({ test: true }, body()));
+          toast(t && t.ok ? 'Test sent to ' + t.to + '.' : (t && t.error) || 'Could not send the test.', t && t.ok ? 'success' : 'error');
+        } catch (e) { toast('Could not send the test: ' + (e && e.message), 'error'); }
+        b.disabled = false;
+      };
+      document.getElementById('evc-send').onclick = async function () {
+        var b = this, m = body(); b.disabled = true;
+        try {
+          var d = await api.post(cfg.url, Object.assign({ dry: true }, m));
+          if (!d || !d.ok) { toast((d && d.error) || 'Could not count.', 'error'); b.disabled = false; return; }
+          if (!d.to_send) { toast('Nobody left to send this to: everyone in that group has had it.'); b.disabled = false; return; }
+          if (!confirm('Send "' + m.subject + '" to ' + Number(d.to_send).toLocaleString('en-IN') + ' people for ' + cfg.name + ' now? Send yourself a test first if you have not.')) { b.disabled = false; return; }
+          var s = 0, f = 0, r;
+          do { r = await api.post(cfg.url, m); if (!r || !r.ok) break; s += r.sent; f += r.failed; } while (r.left > 0 && r.sent > 0);
+          toast('Sent to ' + s.toLocaleString('en-IN') + (f ? ', ' + f + ' could not be sent' : '') + '.', f ? 'error' : 'success');
+          if (!f) close();
+        } catch (e) { toast('Could not send: ' + (e && e.message), 'error'); }
+        b.disabled = false;
+      };
+    }
+    function notifyAllAttendees() { if (EID !== 1 && EVENT_COMPOSE[EID]) return openEventCompose(); if (eventGuardsAction('Notify All')) return; return openNotifyPreview({ audience: 'un-notified' }); }
 
     // opts: { audience } for a new run, { id, name, email } for one attendee, or
     // { campaign, status, title } for a run already made (Settings, Bulk email, and

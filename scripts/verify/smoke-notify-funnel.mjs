@@ -198,7 +198,7 @@ check('previewing sent nothing, marked nothing and minted no token',
 r = await hit('GET', '/api/admin/notify-preview');
 check('the preview is for admins only', r.status === 401 || r.status === 403, String(r.status));
 check('/admin.js: Notify All and the RSVP chase open the preview; a running campaign has Pause in the list',
-  adminJs.includes('function notifyAllAttendees() { return openNotifyPreview(') && adminJs.includes("openNotifyPreview({ audience: 'non-responders' })") && adminJs.includes('pauseCampaignFromList(') && adminJs.includes("'/api/admin/notify-preview?'"), '');
+  /function notifyAllAttendees\(\) \{[^}]*return openNotifyPreview\(\{ audience: 'un-notified' \}\); \}/.test(adminJs) && adminJs.includes("openNotifyPreview({ audience: 'non-responders' })") && adminJs.includes('pauseCampaignFromList(') && adminJs.includes("'/api/admin/notify-preview?'"), '');
 check('/admin.js: the Notification Status card has Preview email and the run strip; the list has Preview',
   adminJs.includes('Preview email</button>') && adminJs.includes('id="notify-run-strip"') && adminJs.includes('loadNotifyRunStrip();') && adminJs.includes('previewCampaignFromList('), '');
 

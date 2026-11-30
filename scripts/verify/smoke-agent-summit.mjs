@@ -736,6 +736,32 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('Badge Desk without a tab is Mumbai, as before', s1.status === 200 && s1.json?.total === n1 && !(s1.json?.recent || []).some((x) => x.name === 'Meera Joshi'), s1.text.slice(0, 200));
 }
 
+// ---- Notify All on the Delhi tab: Delhi's own Email registrants (30 Nov 2026) ----
+{
+  db.run("UPDATE attendees SET payment_status = 'paid' WHERE event_id = 2 AND email = 'kabir@mumbai.example.com'");
+  db.run("INSERT INTO inquiries (event_id, inquiry_type, name, email, phone, organization, subject, message, metadata, status) VALUES (1, 'delhi_pass', 'Gone Person', 'gone@delhi.example.com', '98100 00001', 'X', 'Delhi 2027', '', '{}', 'waitlisted')");
+  db.run("INSERT INTO attendees (event_id, name, email, mobile, badge_type, payment_status, unsubscribed_at) VALUES (1, 'Gone Person', 'gone@delhi.example.com', '98100 00001', 'Visitor Pass', 'paid', datetime('now'))");
+  const M = { subject: 'Delhi venue update', message: 'The halls at Bharat Mandapam are confirmed. More soon: https://bharataiinnovation.com/delhi' };
+  let r = await post('/api/admin/delhi/announce', { ...M, dry: true });
+  check('Delhi announce needs Admin', r.status === 401, String(r.status));
+  const ap = (o) => hit('/api/admin/delhi/announce', { method: 'POST', headers: AUTH, body: JSON.stringify(o) });
+  r = await ap({ ...M, dry: true });
+  // Kabir (paid and waitlisted, once), Ritu (waitlist); not Gone (unsubscribed), not Mumbai-only people.
+  check('Delhi: paid passes and the waitlist, each address once, nobody who unsubscribed', r.status === 200 && r.json?.to_send === 2, r.text);
+  r = await ap({ ...M, dry: true, audience: 'paid' });
+  check('Delhi: paid passes only', r.json?.to_send === 1, r.text);
+  mail = [];
+  r = await ap({ ...M, test: true });
+  check('Delhi: a test goes only to the team address', r.json?.test === true && mail.length === 1 && /^\[Test\] Delhi venue update$/.test(mail[0]?.Content.Subject || ''), r.text);
+  mail = [];
+  r = await ap(M);
+  check('Delhi: sent in Delhi\'s words, with each person\'s name and no summit branding', r.json?.sent === 2 && to('kabir@mumbai.example.com').length === 1 && /Bharat Mandapam/.test(bodyOf(to('kabir@mumbai.example.com')[0])) && /Kabir/.test(bodyOf(to('kabir@mumbai.example.com')[0])) && !/AI Agent Summit/.test(bodyOf(mail[0])) && !to('gone@delhi.example.com').length, r.text + ' ' + mail.map((m) => m.Recipients.To.join()).join(' | '));
+  r = await ap({ ...M, dry: true });
+  check('Delhi: pressed again, nobody gets it twice', r.json?.to_send === 0, r.text);
+  const js = (await hit('/admin.js')).text;
+  check('Notify All on the Delhi and summit tabs opens that event\'s own Email registrants', /function openEventCompose\(\)/.test(js) && /EID !== 1 && EVENT_COMPOSE\[EID\]\) return openEventCompose\(\)/.test(js) && /\/api\/admin\/delhi\/announce/.test(js), '');
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);
