@@ -347,6 +347,16 @@ const testRow = msgs('test = 1')[0];
 check('a test to my own phone reads as the first person’s, but its button never signs me in as them', r.status === 200 && testRow.wa_number === '919820012345' && testRow.target_url === SITE + '/app' && !/signin/.test(testRow.payload) && testRow.attendee_id === null, JSON.stringify(testRow));
 check('a test needs a full number', (await as('POST', '/api/admin/whatsapp/test', { kind: 'pass', to: '12345' })).status === 400, '');
 
+// ---------- the summit's passes (30 Nov 2026: the admin's event tab) ----------
+db.run("INSERT INTO attendees (id, event_id, name, email, mobile, badge_type, payment_status) VALUES (990301, 3, 'Sam Summit', 'sam@summit.test', '+91 98444 00001', 'Visitor Pass', 'paid')");
+db.run("INSERT INTO attendees (id, event_id, name, email, mobile, badge_type, payment_status) VALUES (990302, 3, 'Bina Buyer', 'bina@summit.test', '+91 98444 00002', 'Buyer Pass', 'paid')");
+db.run("INSERT INTO attendees (id, event_id, name, email, mobile, badge_type, payment_status) VALUES (990303, 3, 'Dev Delegate', 'dev@summit.test', '+91 98444 00003', 'Delegate Pass', 'pending')");
+r = await as('POST', '/api/admin/whatsapp/audience', { kind: 'pass', event: 3 });
+check('the summit tab: its confirmed passes only, named for the summit (no unconfirmed Buyer Pass, nothing unpaid)', r.json?.count === 1 && /AI Agent Summit 2027/.test(r.json?.preview?.text || ''), JSON.stringify(r.json).slice(0, 300));
+r = await as('POST', '/api/admin/whatsapp/send', { kind: 'pass', event: 3, attendee_id: 990301 });
+const summitRow = msgs("kind = 'pass' AND attendee_id = 990301")[0] || {};
+check('a summit pass links to the summit pass page, never the Bharat AI app', r.status === 200 && /^https:\/\/aiagentssummit\.org\/summit-pass\/990301\.\d+\.[0-9a-f]{32}$/.test(summitRow.target_url || '') && !/signin/.test(summitRow.payload || '') && summitRow.event_id === 3, summitRow.target_url);
+
 // ---------- a send that stops itself ----------
 r = await as('POST', '/api/admin/whatsapp/send', { kind: 'custom', template: custom, audience: 'list', list: 'A, 9111100001\nB, 9111100002\nC, 9111100003', expect: 3 });
 const batch3 = r.json?.batch;

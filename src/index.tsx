@@ -745,6 +745,8 @@ app.route('/', morePhotos)
 // Admin -> WhatsApp (public/js/admin-whatsapp.js), routes/whatsapp.ts, migration 0065.
 // The button on a pass message signs the person in, as the links in our emails do.
 configureWhatsapp({ audit, actor: (c: any) => adminActor(c).actor, columns: (c: any) => attendeeColumns(c),
+  summitPass: (c: any, id: number) => summitPassLink(c, id),
+  eventName: (id: number) => id === SUMMIT_EVENT_ID ? SUMMIT_EVENT_NAME : id === DELHI_EVENT_ID ? DELHI_EVENT_NAME : '',
   passToken: (c: any, id: number) => signPassToken(c, id),
   appUrl: async (c: any) => (await settingValue(c, 'app_url')) || 'https://bharataiinnovation.com/app',
   signIn: async (c: any, eventId: number, email: string, action: string) => {
@@ -43968,7 +43970,7 @@ function adminPageScript(): string {
     // Screens whose server side is still Mumbai 2026's (30 Nov 2026). On another event's tab they
     // say so instead of showing, or acting on, Mumbai's people. Overview on Delhi or the summit
     // opens that event's own desk.
-    var MUMBAI_ONLY_SECTIONS = ['boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'submissions', 'after', 'whatsapp'];
+    var MUMBAI_ONLY_SECTIONS = ['boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'submissions', 'after'];
     function mumbaiOnlyNotice(what) {
       return '<div class="glass rounded-xl p-6 max-w-2xl"><p class="text-base font-semibold text-white mb-2"><i class="fas fa-circle-info text-amber-400 mr-2"></i>' + escH(what) + ' is for Bharat AI Innovation Mumbai 2026 only, for now.</p>'
         + '<p class="text-sm text-gray-400 mb-4">It does not follow the event tabs yet, so it is not shown here: on this tab it would show, or act on, Mumbai&rsquo;s people.</p>'
@@ -44221,7 +44223,7 @@ function adminPageScript(): string {
     // WhatsApp: sending from our own number and the replies live in /js/admin-whatsapp.js
     // (one global, WaDesk) with their own stylesheet, loaded the first time the section
     // opens. Bump WA_DESK_VERSION on any change to either.
-    var WA_DESK_VERSION = '20261124k';
+    var WA_DESK_VERSION = '20261130w';
     var waDeskAssets = null;
     function waDeskLoadAssets() {
       if (window.WaDesk) return Promise.resolve();
@@ -44253,7 +44255,7 @@ function adminPageScript(): string {
         try { await waDeskLoadAssets(); }
         catch (err) { sectionError(host, 'whatsapp', { message: err.message }, 'loadAdminWhatsapp()'); return; }
       }
-      await window.WaDesk.mount(host, { api: api, toast: toast, authHeaders: authHeaders });
+      await window.WaDesk.mount(host, { api: api, toast: toast, authHeaders: authHeaders, eventId: EID });
     }
     // Booth Leads: who can scan at each booth, its leads, and the lead-scanning guide, in
     // /js/admin-leads.js (one global, LeadsDesk) with its own stylesheet, loaded the first

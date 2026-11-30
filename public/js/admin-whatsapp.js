@@ -958,6 +958,8 @@
 
   async function mount(el, o) {
     opts = o || {};
+    // The admin's event tab (30 Nov 2026) is the event a pass or an announcement is for.
+    if (Number(opts.eventId) > 0) draft.event = Number(opts.eventId);
     if (host !== el) {
       host = el;
       host.addEventListener('click', onClick);

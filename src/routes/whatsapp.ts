@@ -72,7 +72,12 @@ type Hooks = {
   // The app link that signs this person in and opens `action` (index.tsx).
   signIn?: (c: any, eventId: number, email: string, action: string) => Promise<string>
   appUrl?: (c: any) => Promise<string>
+  // The summit's pass page (/summit-pass/<token>) and each event's name (30 Nov 2026: the
+  // admin's event tab; a summit pass is not in the Bharat AI app).
+  summitPass?: (c: any, id: number) => Promise<string>
+  eventName?: (id: number) => string
 }
+const SUMMIT_EVENT = 3
 let hooks: Hooks = {}
 export function configureWhatsapp(h: Hooks) { hooks = { ...hooks, ...h } }
 
@@ -585,8 +590,10 @@ async function build(c: any, spec: Spec, tpl: Tpl, links = true): Promise<Built>
 
   if (spec.kind === 'pass') {
     const ev = await one(c, 'SELECT title FROM events WHERE id = ?', eventId).catch(() => null)
-    const title = blank(ev?.title || 'Bharat AI Innovation', 60)
+    const title = blank((hooks.eventName && hooks.eventName(eventId)) || ev?.title || 'Bharat AI Innovation', 60)
     const where = "payment_status IN ('paid', 'waived')" + (has('main_event') ? ' AND main_event = 1' : '') + (has('entry_status') ? " AND COALESCE(entry_status, '') <> 'waitlisted'" : '')
+      // The summit: a Buyer or Investor Pass is a pass once the team has confirmed it.
+      + (eventId === SUMMIT_EVENT ? " AND (COALESCE(badge_type, '') NOT IN ('Buyer Pass', 'Investor Pass') OR EXISTS (SELECT 1 FROM admin_audit au WHERE au.action = 'summit.confirm' AND CAST(au.entity_id AS TEXT) = CAST(attendees.id AS TEXT)))" : '')
     const appUrl = hooks.appUrl ? await hooks.appUrl(c).catch(() => SITE + '/app') : SITE + '/app'
     for (const a of await all(c, `SELECT id, name, email, mobile, badge_type, registration_source${consent} FROM attendees WHERE event_id = ? AND ${where}${one1} ORDER BY id`, eventId)) {
       const n = numberFor(a, false) // their own pass: a service message, sent even to someone who left the mailing list
@@ -594,7 +601,8 @@ async function build(c: any, spec: Spec, tpl: Tpl, links = true): Promise<Built>
       const params = [greet(a.name), blank(a.badge_type || 'pass', 40), title]
       const p: Person = { attendee_id: Number(a.id), person: '', name: String(a.name || ''), number: n, params, image: '', target: '', text: fill(tpl.text, params) }
       const src = String(a.registration_source || '')
-      if (isNoEmail(a.email) || /^(team|exhibitor):/.test(src)) p.target = links && hooks.passToken ? `${SITE}/pass/${await hooks.passToken(c, Number(a.id))}` : SITE
+      if (eventId === SUMMIT_EVENT && hooks.summitPass) p.target = links ? await hooks.summitPass(c, Number(a.id)) : SITE
+      else if (isNoEmail(a.email) || /^(team|exhibitor):/.test(src)) p.target = links && hooks.passToken ? `${SITE}/pass/${await hooks.passToken(c, Number(a.id))}` : SITE
       else { p.target = `${appUrl}?email=${encodeURIComponent(String(a.email || ''))}&action=download-pass`; p.signin = { email: String(a.email || ''), action: 'download-pass' } }
       people.push(p)
     }
@@ -603,7 +611,7 @@ async function build(c: any, spec: Spec, tpl: Tpl, links = true): Promise<Built>
 
   // A picture or an announcement. Its blanks: the greeting, then [Name] [Pass] [Event] in order.
   const evRow = (tpl.fields || []).includes('event') ? await one(c, 'SELECT title FROM events WHERE id = ?', eventId).catch(() => null) : null
-  const evTitle = blank(evRow?.title || 'Bharat AI Innovation', 60)
+  const evTitle = blank((hooks.eventName && hooks.eventName(eventId)) || evRow?.title || 'Bharat AI Innovation', 60)
   const mk = (id: number | null, name: string, n: string, pass = ''): Person => {
     const params = [...(tpl.greet ? [greet(name)] : []),
       ...(tpl.fields || []).map(f => f === 'pass' ? blank(pass || 'pass', 40) : f === 'event' ? evTitle : greet(name))]
