@@ -1874,7 +1874,8 @@ app.get('/pay/summit-again', async (c) => {
   c.header('Cache-Control', 'no-store')
   const page = (title: string, body: string, status = 200) => c.html(h.payPage(title, body, 'summit'), status as any)
   const order = await h.orderFromLinkToken(c, String(c.req.query('o') || ''))
-  if (!order || !isSummitOrder(order) || isSummitPackageOrder(order) || isSummitMasterclassOrder(order)) {
+  // Only a plain pass order (Delegate, VIP, Academic): never a showcase package, group booking or masterclass seat, which have their own pages.
+  if (!order || !isSummitOrder(order) || !SUMMIT_PASS_PRICES_INR[String(order.pass_type)]) {
     return page('Link not valid', h.payH1('That payment link is not valid.') + h.payP('Nothing has been charged. Start again from the summit page.') + h.payButton(SUMMIT_PAGE + 'attend', 'Get a pass'), 404)
   }
   const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ? AND event_id = ?').bind(order.attendee_id, SUMMIT_EVENT_ID).first() as any
@@ -1891,7 +1892,7 @@ app.get('/pay/summit-again', async (c) => {
 async function unpaidToRemind(c: any): Promise<any[]> {
   const rows = ((((await c.env.DB.prepare(
     `SELECT a.id, a.name, a.email, a.badge_type,
-            (SELECT o.order_id FROM payment_orders o WHERE o.attendee_id = a.id AND o.event_id = ? AND o.status <> 'paid' ORDER BY o.id DESC LIMIT 1) AS last_order,
+            (SELECT o.order_id FROM payment_orders o WHERE o.attendee_id = a.id AND o.event_id = ? AND o.status <> 'paid' AND o.pass_type = a.badge_type ORDER BY o.id DESC LIMIT 1) AS last_order,
             (SELECT COUNT(*) FROM admin_audit au WHERE au.action = 'summit.pay_reminder' AND au.entity_id = CAST(a.id AS TEXT)) AS reminded,
             (SELECT MAX(au.created_at) FROM admin_audit au WHERE au.action = 'summit.pay_reminder' AND au.entity_id = CAST(a.id AS TEXT)) AS last_reminder
        FROM attendees a WHERE ${UNPAID_SQL} ORDER BY a.id`

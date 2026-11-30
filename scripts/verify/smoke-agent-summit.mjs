@@ -556,6 +556,12 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('the link in the reminder opens a new checkout on bharataiinnovation.com', pg.status === 303 && /^https:\/\/bharataiinnovation\.com\/pay\/ccavenue\//.test(pg.location || ''), pg.status + ' ' + pg.location);
   const bad = await hit('/pay/summit-again?o=BAI1-XYZ.deadbeef');
   check('a changed reminder link does not open', bad.status === 404, String(bad.status));
+  // Only a plain pass order opens there: a showcase package, group booking or masterclass seat has its own page (30 Nov 2026).
+  const other = rows("SELECT order_id FROM payment_orders WHERE event_id = 3 AND pass_type NOT IN ('Delegate Pass', 'VIP Pass', 'Academic Pass') ORDER BY id LIMIT 1")[0];
+  const linkFor = (id) => id + '.' + require('crypto').createHmac('sha256', env.PASS_SECRET || env.SESSION_SECRET).update('pay-link:' + id).digest('hex').slice(0, 24);
+  const passAgain = await hit('/pay/summit-again?o=' + encodeURIComponent(linkFor(rows("SELECT order_id FROM payment_orders o JOIN attendees a ON a.id = o.attendee_id WHERE a.email = 'pending.payer@example.com' ORDER BY o.id LIMIT 1")[0].order_id)));
+  const otherAgain = other ? await hit('/pay/summit-again?o=' + encodeURIComponent(linkFor(other.order_id))) : { status: 0 };
+  check('the pay-again link opens only for a pass order, never a package, group or masterclass one', passAgain.status === 303 && !!other && otherAgain.status === 404, passAgain.status + ' ' + otherAgain.status + ' ' + (other && other.order_id));
 
   r = await hit(AN, { method: 'POST', headers: AUTH, body: JSON.stringify({ subject: '', message: 'x' }) });
   check('an announcement needs a subject and a message', r.status === 400, r.text);
