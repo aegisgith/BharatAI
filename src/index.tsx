@@ -30697,7 +30697,7 @@ function mainPageHTML(ev: number = 1): string {
   <script src="/js/cert-render.js?v=2026112408" defer></script>
   <!-- The "I'm attending" card delegates post. App only: the badge desk has no
        reason to issue one, and it carries none of the pass's verification data. -->
-  <script src="/js/social-card.js?v=20261102"></script>
+  <script src="/js/social-card.js?v=20261130sc"></script>
   <script src="/js/photo-fingerprint.js?v=2"></script>
   <link rel="stylesheet" href="/css/fonts-app.css?v=1">
   <style>
@@ -33442,6 +33442,7 @@ function summitAppHTML(html: string): string {
   <meta name="theme-color" content="#08090c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AI Agent Summit">
+  <link rel="manifest" href="/ai-agent-summit/app.webmanifest">
   <link rel="apple-touch-icon" href="${SUMMIT_ICON}">
   <link rel="icon" type="image/png" sizes="512x512" href="${SUMMIT_ICON}">
   <meta property="og:type" content="website">
@@ -33454,6 +33455,7 @@ function summitAppHTML(html: string): string {
   swap('src="/images/logo-nav.webp" alt="Bharat AI Innovation Logo"', 'src="/ai-agent-summit/images/brand/logo-horizontal-light.png" alt="AI Agent Summit"')
   swap('src="/images/logo-nav.webp"', `src="${SUMMIT_ICON}"`)
   swap('alt="BHAI"', 'alt="AI Agent Summit"')
+  swap('aria-label="Bharat AI Innovation app"', 'aria-label="AI Agent Summit app"')
   swap('>Bharat AI Innovation 2026<', '>AI Agent Summit 2027<')
   swap('<p class="text-gray-400 mt-1 text-sm">Sign in to access networking, inbox & your profile</p>',
     '<p class="text-gray-400 mt-1 text-sm">Sign in with the email your pass is registered to. The app comes with a paid Delegate or VIP Pass, a confirmed Buyer or Investor Pass, and for exhibitors and speakers.</p>')
@@ -33477,11 +33479,11 @@ function summitAppHTML(html: string): string {
     html[data-event="3"] #tab-dashboard > :not(#summit-home):not(#pass-card-cta):not(#dash-match-rail):not(#goal-card):not(#profile-complete-card),
     html[data-event="3"] [data-tab="schedule"], html[data-event="3"] [data-tab="workshops"],
     html[data-event="3"] #auth-tab-register, html[data-event="3"] #register-form,
-    html[data-event="3"] #pcc-social, html[data-event="3"] #pcc-upgrade, html[data-event="3"] #pcc-upgrade-btn,
+    html[data-event="3"] #pcc-upgrade, html[data-event="3"] #pcc-upgrade-btn,
     html[data-event="3"] #pcc-guarantee-btn, html[data-event="3"] #pcc-expo-btn, html[data-event="3"] #pcc-workshop,
     html[data-event="3"] #my-quick-actions, html[data-event="3"] #my-booths-list, html[data-event="3"] div:has(> #my-booths-list),
     html[data-event="3"] #tab-myprofile [onclick="switchTab('exhibition')"],
-    html[data-event="3"] #tab-myprofile [onclick="openSocialCard()"], html[data-event="3"] #cert-btn, html[data-event="3"] #ws-cert-btn { display: none !important; }
+    html[data-event="3"] #cert-btn, html[data-event="3"] #ws-cert-btn { display: none !important; }
     #summit-home { background: radial-gradient(70% 90% at 88% 0%, rgba(198,255,61,0.14), transparent 62%), #08090c; color: #f2f4f7; }
     #summit-home .sh-in { padding-top: 40px; padding-bottom: 46px; }
     html[data-event="3"] #app .js-signin-btn { background: #c6ff3d !important; color: #07080a !important; box-shadow: none !important; }
@@ -35329,15 +35331,15 @@ function mainPageScript(): string {
       const eBtn = document.getElementById('pcc-expo-btn');
       if (eBtn) eBtn.classList.toggle('hidden', !waitlisted);
       const stateEl = document.getElementById('pcc-pass-state');
-      const slotText = visitor && !waitlisted && currentUser && currentUser.entry_slot ? String(currentUser.entry_slot) : '';
-      const satOpen = visitor && !waitlisted && Date.now() >= Date.parse('2026-11-20T18:30:00Z');
+      const slotText = !IS_SUMMIT && visitor && !waitlisted && currentUser && currentUser.entry_slot ? String(currentUser.entry_slot) : '';
+      const satOpen = !IS_SUMMIT && visitor && !waitlisted && Date.now() >= Date.parse('2026-11-20T18:30:00Z');
       if (stateEl) stateEl.textContent = pending ? ' is waiting for payment' : waitlisted ? ' is on the waiting list' : satOpen ? ' works any time today' : slotText ? ' is a free pass with an entry time' : visitor ? ' is a free pass: entry not guaranteed' : ' is ready';
       document.getElementById('pcc-pass-note').textContent = pending
         ? (payNow ? 'It is issued the moment your payment goes through. Pay now to finish.' : 'It will be issued as soon as your payment is confirmed.')
         : waitlisted ? (Date.now() >= Date.parse(window.__WL_CLOSE || '${WAITLIST_CLOSE_DEFAULT}') ? '${WAITLIST_CLOSED_TEXT} ${waitlistExpoText()}' : '${WAITLIST_TEXT} ${waitlistExpoText()} ${WAITLIST_PROFILE_SHORT}')
         : satOpen ? 'Saturday 21 Nov is open to every free pass: come any time from 8:30 am. Show this pass and a government photo ID at the badge desk.'
         : slotText ? 'Your entry time: ' + slotText + '. Show this pass and a government photo ID at the badge desk in that time. Every paid pass has guaranteed entry on both days, at any time.'
-        : visitor ? 'Entry on a free Visitor Pass is not guaranteed: it depends on slot availability on 20 and 21 Nov, a half-day slot or none, confirmed by email. Every paid pass has guaranteed entry on both days.'
+        : visitor && !IS_SUMMIT ? 'Entry on a free Visitor Pass is not guaranteed: it depends on slot availability on 20 and 21 Nov, a half-day slot or none, confirmed by email. Every paid pass has guaranteed entry on both days.'
         : IS_SUMMIT ? 'Keep it on your phone. On 16 April the badge desk scans it, with a government photo ID.'
         : 'Keep it on your phone — the badge desk scans it to check you in.';
       el.classList.remove('hidden');
@@ -42457,7 +42459,7 @@ function adminPageHTML(): string {
   <script src="/js/photo-fingerprint.js?v=2"></script>
   <!-- Same renderer the delegate's own app uses, so a card the desk sends a speaker
        is the card that speaker would have made themselves. -->
-  <script src="/js/social-card.js?v=20261102"></script>
+  <script src="/js/social-card.js?v=20261130sc"></script>
   <link rel="stylesheet" href="/css/fonts-app.css?v=1">
   <link rel="stylesheet" href="/static/conference-admin.css?v=20261116b">
   <style>

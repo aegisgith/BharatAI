@@ -584,6 +584,17 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   db.run("UPDATE attendees SET unsubscribed_at = NULL WHERE email = 'asha.rao@example.com'");
 }
 
+// ---- the summit app keeps the Bharat AI app's features (30 Nov 2026) ----
+{
+  const appPage = await hit('/app', {}, 'https://aiagentssummit.org');
+  const t = appPage.text;
+  check('the summit app can be saved to the home screen: its own manifest, name and icon', appPage.status === 200 && t.includes('<link rel="manifest" href="/ai-agent-summit/app.webmanifest">') && /"short_name": "AI Agent Summit"/.test(readFileSync(new URL('../../public/ai-agent-summit/app.webmanifest', import.meta.url), 'utf8')), appPage.status);
+  check('the share card is not hidden on the summit app', !/html\[data-event="3"\] #pcc-social|html\[data-event="3"\] #tab-myprofile \[onclick="openSocialCard\(\)"\]/.test(t) && /social-card\.js\?v=/.test(t), '');
+  check('no "Bharat AI Innovation app" label is left on the summit app', !t.includes('aria-label="Bharat AI Innovation app"'), '');
+  const card = readFileSync(new URL('../../public/js/social-card.js', import.meta.url), 'utf8');
+  check('the share card has the summit edition: its day, site, hashtags, no Mumbai partners', /AI Agent Summit/.test(card) && /Friday 16 April 2027/.test(card) && /aiagentssummit\.org/.test(card) && /#AIAgentSummit/.test(card) && /if \(!SUM\) drawPartnerStrip/.test(card), '');
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);

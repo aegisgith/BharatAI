@@ -1,0 +1,42 @@
+{
+  "name": "AI Agent Summit 2027",
+  "short_name": "AI Agent Summit",
+  "description": "The AI Agent Summit 2027 app: your pass, your share card, who is coming, messages and meetings. Friday 16 April 2027, World Trade Center Mumbai.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08090c",
+  "theme_color": "#08090c",
+  "lang": "en-IN",
+  "categories": [
+    "events",
+    "business"
+  ],
+  "icons": [
+    {
+      "src": "/ai-agent-summit/images/brand/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ai-agent-summit/images/brand/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "My pass",
+      "url": "/app?action=download-pass",
+      "description": "Your AI Agent Summit pass"
+    },
+    {
+      "name": "People",
+      "url": "/app#networking",
+      "description": "Who is coming"
+    }
+  ]
+}
