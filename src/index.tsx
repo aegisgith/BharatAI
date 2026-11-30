@@ -299,12 +299,31 @@ app.get('/api/admin/verify', (c) => c.json({ ok: true }))
 // Every event in the events table, and any event_id passes exist for without a row (Delhi
 // sells as event 2 with none), named from EVENT_TAB_NAMES; in date order, undated last.
 const EVENT_TAB_NAMES: Record<number, string> = { 1: 'Bharat AI Innovation Mumbai 2026', 2: 'Bharat AI Innovation Delhi 2027', 3: 'AI Agent Summit 2027' }
+const EVENT_TAB_DATES: Record<number, string> = { 1: '2026-11-20', 2: '2027-07-28', 3: '2027-04-16' }
+// The event an admin request is for: ?event_id=, else the X-Admin-Event header the admin page
+// sends with every request (its event tab), else Mumbai 2026 as before the tabs.
+function adminEventOf(c: any): number {
+  const n = parseInt(String(c.req.query('event_id') || c.req.header('X-Admin-Event') || '1'), 10)
+  return n > 0 && n < 1000 ? n : 1
+}
+// Which event an enquiry is for: inquiries.event_id is 1 on every row, so the edition the form
+// wrote in its metadata says (delhi-2027, agent-summit-2027); none is Mumbai 2026.
+const INQ_EDITION_SQL = "(CASE WHEN json_valid(i.metadata) THEN COALESCE(json_extract(i.metadata, '$.edition'), '') ELSE '' END)"
+function inqEventSql(ev: number): string {
+  if (ev === 2) return "(i.inquiry_type = 'delhi_pass' OR " + INQ_EDITION_SQL + " = 'delhi-2027')"
+  if (ev === 3) return INQ_EDITION_SQL + " = 'agent-summit-2027'"
+  if (ev === 1) return "(i.inquiry_type <> 'delhi_pass' AND " + INQ_EDITION_SQL + " NOT IN ('delhi-2027', 'agent-summit-2027'))"
+  return '1 = 0'
+}
 app.get('/api/admin/event-tabs', async (c) => {
   const rows = ((((await c.env.DB.prepare('SELECT id, title, start_date FROM events').all().catch(() => null)) as any)?.results) || []) as any[]
   const seen = new Map<number, any>()
   for (const r of rows) seen.set(Number(r.id), { id: Number(r.id), title: EVENT_TAB_NAMES[Number(r.id)] || String(r.title || 'Event ' + r.id), start_date: r.start_date || null })
   const used = ((((await c.env.DB.prepare('SELECT DISTINCT event_id AS id FROM attendees WHERE event_id IS NOT NULL').all().catch(() => null)) as any)?.results) || []) as any[]
-  for (const u of used) { const id = Number(u.id); if (id && !seen.has(id)) seen.set(id, { id, title: EVENT_TAB_NAMES[id] || 'Event ' + id, start_date: id === 2 ? '2027-02-01' : null }) }
+  for (const u of used) { const id = Number(u.id); if (id && !seen.has(id)) seen.set(id, { id, title: EVENT_TAB_NAMES[id] || 'Event ' + id, start_date: EVENT_TAB_DATES[id] || null }) }
+  // Every named event has a tab even before its first pass: Delhi's enquiries and waitlist
+  // live on its tab, and the first Delhi pass is what makes its events row.
+  for (const k of Object.keys(EVENT_TAB_NAMES)) { const id = Number(k); if (!seen.has(id)) seen.set(id, { id, title: EVENT_TAB_NAMES[id], start_date: EVENT_TAB_DATES[id] || null }) }
   const tabs = [...seen.values()].sort((a, b) => String(a.start_date || '9999').localeCompare(String(b.start_date || '9999')) || a.id - b.id)
   return c.json({ tabs })
 })
@@ -23731,11 +23750,12 @@ async function inquirySettings(c: any) {
 
 // Every enquiry of the event, each told who its sender already is. Delhi's free-pass
 // waitlist is left out unless asked for by type: it is a list of people, not of work.
-async function loadInquiryDesk(c: any, opts: { type?: string; status?: string } = {}) {
+async function loadInquiryDesk(c: any, opts: { type?: string; status?: string; event?: number } = {}) {
+  const ev = Number(opts.event) || 1
   const pipeline = await inqTableReady(c, 'inquiry_pipeline')
   let sql = pipeline
-    ? 'SELECT i.*, p.priority, p.deal_value_inr, p.next_action_at, p.next_action, p.lost_reason, p.closed_at FROM inquiries i LEFT JOIN inquiry_pipeline p ON p.inquiry_id = i.id WHERE i.event_id = 1'
-    : 'SELECT i.* FROM inquiries i WHERE i.event_id = 1'
+    ? 'SELECT i.*, p.priority, p.deal_value_inr, p.next_action_at, p.next_action, p.lost_reason, p.closed_at FROM inquiries i LEFT JOIN inquiry_pipeline p ON p.inquiry_id = i.id WHERE i.event_id = 1 AND ' + inqEventSql(ev)
+    : 'SELECT i.* FROM inquiries i WHERE i.event_id = 1 AND ' + inqEventSql(ev)
   const params: any[] = []
   if (opts.type) { sql += ' AND i.inquiry_type = ?'; params.push(opts.type) }
   else sql += " AND i.inquiry_type <> 'delhi_pass'"
@@ -23749,7 +23769,7 @@ async function loadInquiryDesk(c: any, opts: { type?: string; status?: string } 
   try {
     const { results: att } = await c.env.DB.prepare(
       `SELECT LOWER(a.email) AS e, a.id, a.badge_type, a.payment_status FROM attendees a
-        WHERE a.event_id = 1 AND LOWER(a.email) IN (SELECT LOWER(email) FROM inquiries WHERE event_id = 1)`
+        WHERE a.event_id = ${ev} AND LOWER(a.email) IN (SELECT LOWER(email) FROM inquiries WHERE event_id = 1)`
     ).all() as any
     for (const a of att || []) people.set(String(a.e), a)
   } catch { /* a bare database */ }
@@ -23758,7 +23778,7 @@ async function loadInquiryDesk(c: any, opts: { type?: string; status?: string } 
     const { results: ba } = await c.env.DB.prepare(
       `SELECT LOWER(ba.email) AS e, b.code, ba.status, ba.company_name FROM booth_allocations ba
          LEFT JOIN booths b ON b.id = ba.booth_id
-        WHERE ba.event_id = 1 AND ba.status IN ('held', 'confirmed') AND COALESCE(ba.email, '') <> ''`
+        WHERE ba.event_id = ${ev} AND ba.status IN ('held', 'confirmed') AND COALESCE(ba.email, '') <> ''`
     ).all() as any
     for (const b of ba || []) if (!booths.has(String(b.e)) || b.status === 'confirmed') booths.set(String(b.e), b)
   } catch { /* booths arrive with 0030 */ }
@@ -25814,14 +25834,16 @@ app.get('/api/admin/inquiries', async (c) => {
   c.header('Cache-Control', 'no-store')
   const type = c.req.query('type') || ''
   const status = c.req.query('status') || ''
-  const desk = await loadInquiryDesk(c, { type, status })
+  // The admin's event tab (30 Nov 2026): each event's own enquiries.
+  const ev = adminEventOf(c)
+  const desk = await loadInquiryDesk(c, { type, status, event: ev })
   const settings = await inquirySettings(c)
 
   const { results: typeCounts } = await c.env.DB.prepare(
-    'SELECT inquiry_type, COUNT(*) as count FROM inquiries WHERE event_id = 1 GROUP BY inquiry_type'
+    'SELECT i.inquiry_type, COUNT(*) as count FROM inquiries i WHERE i.event_id = 1 AND ' + inqEventSql(ev) + ' GROUP BY i.inquiry_type'
   ).all()
   const { results: statusCounts } = await c.env.DB.prepare(
-    'SELECT status, COUNT(*) as count FROM inquiries WHERE event_id = 1 GROUP BY status'
+    'SELECT i.status, COUNT(*) as count FROM inquiries i WHERE i.event_id = 1 AND ' + inqEventSql(ev) + ' GROUP BY i.status'
   ).all()
 
   return c.json({
@@ -43598,6 +43620,8 @@ function adminPageScript(): string {
       if (t) h['Authorization'] = 'Bearer ' + t;
       var op = getOperator();
       if (op) h['X-Admin-Actor'] = op;
+      // The event tab (30 Nov 2026): screens that follow it read this on the server.
+      try { if (typeof EID === 'number') h['X-Admin-Event'] = String(EID); } catch (e) {}
       return h;
     }
     // Is the dashboard actually up, or are we still behind the login gate?
@@ -43854,7 +43878,7 @@ function adminPageScript(): string {
     // Screens whose server side is still Mumbai 2026's (30 Nov 2026). On another event's tab they
     // say so instead of showing, or acting on, Mumbai's people. Overview on Delhi or the summit
     // opens that event's own desk.
-    var MUMBAI_ONLY_SECTIONS = ['boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'inquiries', 'submissions', 'liveqa', 'after', 'whatsapp'];
+    var MUMBAI_ONLY_SECTIONS = ['boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'submissions', 'liveqa', 'after', 'whatsapp'];
     function mumbaiOnlyNotice(what) {
       return '<div class="glass rounded-xl p-6 max-w-2xl"><p class="text-base font-semibold text-white mb-2"><i class="fas fa-circle-info text-amber-400 mr-2"></i>' + escH(what) + ' is for Bharat AI Innovation Mumbai 2026 only, for now.</p>'
         + '<p class="text-sm text-gray-400 mb-4">It does not follow the event tabs yet, so it is not shown here: on this tab it would show, or act on, Mumbai&rsquo;s people.</p>'

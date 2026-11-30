@@ -110,7 +110,7 @@ for (const [interest, type] of Object.entries(filed)) {
   await settled();
   check('with it: the thank-you names them', r.done && p.els['dl-done-text'].textContent.includes('Rahul') && p.els['dl-done-text'].textContent.includes('rahul@acme.example'));
   check('the team is told once, by email, with the mobile', mail.length === 1 && mail[0].Content.Body[0].Content.includes('+91 98200 55555'), mail.length);
-  const list = await api('/api/admin/inquiries?type=exhibition', { headers: ADMIN });
+  const list = await api('/api/admin/inquiries?type=exhibition&event_id=2', { headers: ADMIN });
   const shown = (list.json?.inquiries || list.json?.results || list.json || []).find?.((i) => i.email === 'rahul@acme.example');
   check('the organiser finds it in Admin, Enquiries, under Exhibition, marked Delhi', list.status === 200 && shown && shown.subject === 'Delhi 2027 · Exhibit' && shown.phone === '+91 98200 55555', list.text.slice(0, 200));
   check('and can see where it came from', JSON.parse(shown.metadata).utm_source === 'linkedin' && JSON.parse(shown.metadata).utm_campaign === 'delhi-launch' && JSON.parse(shown.metadata).page === '/delhi', shown.metadata);
@@ -209,9 +209,9 @@ const postPass = (o, headers = {}) => api('/api/delhi/register', { method: 'POST
   const board = await api('/api/admin/events/1/board', { headers: ADMIN });
   check('Overview: the board counts the Delhi passes', board.status === 200 && Number(board.json.todo.delhi_passes.total) === n, JSON.stringify(board.json?.todo?.delhi_passes));
   check('Overview: and they are not enquiries waiting on anyone', !(board.json.todo.inquiries || []).some((r) => r.type === 'delhi_pass'), JSON.stringify(board.json.todo.inquiries));
-  const pill = await api('/api/admin/inquiries?type=delhi_pass', { headers: ADMIN });
+  const pill = await api('/api/admin/inquiries?type=delhi_pass&event_id=2', { headers: ADMIN });
   check('Admin, Enquiries: all of them under their own pill', pill.status === 200 && pill.json.inquiries.length === n && pill.json.typeCounts.some((t) => t.inquiry_type === 'delhi_pass' && t.count === n), pill.text.slice(0, 120));
-  const all = await api('/api/admin/inquiries', { headers: ADMIN });
+  const all = await api('/api/admin/inquiries?event_id=2', { headers: ADMIN });
   check('Admin, Enquiries: the default list keeps real enquiries in view', all.status === 200 && all.json.inquiries.length > 0 && !all.json.inquiries.some((i) => i.inquiry_type === 'delhi_pass'), all.json?.inquiries?.length);
   const stranger = await api('/api/admin/inquiries?type=delhi_pass');
   check('a stranger cannot read the list', stranger.status === 401 || stranger.status === 403, stranger.status);

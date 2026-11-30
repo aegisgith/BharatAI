@@ -762,6 +762,23 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('Notify All on the Delhi and summit tabs opens that event\'s own Email registrants', /function openEventCompose\(\)/.test(js) && /EID !== 1 && EVENT_COMPOSE\[EID\]\) return openEventCompose\(\)/.test(js) && /\/api\/admin\/delhi\/announce/.test(js), '');
 }
 
+// ---- Inquiries follow the admin's event tab (30 Nov 2026) ----
+{
+  db.run("INSERT INTO inquiries (event_id, inquiry_type, name, email, phone, organization, subject, message, metadata) VALUES (1, 'sponsorship', 'Old Mumbai', 'old@mumbai.example.com', '98200 10101', 'OldCo', 'Mumbai stall', 'x', 'not json')");
+  const ask = (q, h = {}) => hit('/api/admin/inquiries' + q, { headers: { ...AUTH, ...h } });
+  const s3 = await ask('?event_id=3'), s1 = await ask(''), s2h = await ask('?type=delhi_pass', { 'X-Admin-Event': '2' });
+  const ed = (r) => { try { return JSON.parse(r.metadata || '{}').edition || ''; } catch { return ''; } };
+  const i3 = s3.json?.inquiries || [], i1 = s1.json?.inquiries || [];
+  check('the summit tab lists summit enquiries only, showcase applications among them', s3.status === 200 && i3.length > 0 && i3.every((r) => ed(r) === 'agent-summit-2027') && i3.some((r) => r.inquiry_type === 'agent_showcase')
+    && (s3.json?.typeCounts || []).every((t) => i3.some((r) => r.inquiry_type === t.inquiry_type)), s3.text.slice(0, 200));
+  check('the Mumbai tab keeps Mumbai\'s, even a row with broken metadata, and no summit or Delhi row', i1.some((r) => r.email === 'old@mumbai.example.com') && !i1.some((r) => ['agent-summit-2027', 'delhi-2027'].includes(ed(r))), s1.text.slice(0, 200));
+  check('the tab sent as a header works: the Delhi waitlist on the Delhi tab', (s2h.json?.inquiries || []).length >= 2 && s2h.json.inquiries.every((r) => r.inquiry_type === 'delhi_pass'), s2h.text.slice(0, 200));
+  const tabs = await hit('/api/admin/event-tabs', { headers: AUTH });
+  check('every event has a tab, in date order: Mumbai, the summit, Delhi', (tabs.json?.tabs || []).map((t) => t.id).join() === '1,3,2', tabs.text);
+  const js = (await hit('/admin.js')).text;
+  check('the admin page sends its tab with every request, and Inquiries follows it', /h\['X-Admin-Event'\] = String\(EID\)/.test(js) && !/MUMBAI_ONLY_SECTIONS = \[[^\]]*'inquiries'/.test(js), '');
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);

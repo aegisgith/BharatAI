@@ -104,7 +104,7 @@ const id = {
   }
   const d = await desk();
   const by = (k) => find(d, id[k]);
-  check('list: Delhi free passes are left out unless asked for', !by('delhi') && (await desk('?type=delhi_pass')).inquiries.every((r) => r.inquiry_type === 'delhi_pass') && (await desk('?type=delhi_pass')).inquiries.length === 1);
+  check('list: Delhi free passes are left out unless asked for', !by('delhi') && (await desk('?type=delhi_pass&event_id=2')).inquiries.every((r) => r.inquiry_type === 'delhi_pass') && (await desk('?type=delhi_pass&event_id=2')).inquiries.length === 1);
   check('list: a sender with a paid Delegate Pass is shown as paid', by('sponsorPaid').pass === 'Delegate Pass' && by('sponsorPaid').known_paid === true, JSON.stringify(by('sponsorPaid')));
   check('list: a free Visitor Pass is registered, not paid', by('visitor').pass === 'Visitor Pass' && by('visitor').known_paid === false);
   check('list: a VIP not paid for reads not paid (email matched whatever its capitals)', by('pending').pass === 'VIP Pass' && by('pending').pass_payment === 'pending' && by('pending').known_paid === false, JSON.stringify(by('pending')));

@@ -186,7 +186,7 @@ const count = () => q('SELECT COUNT(*) AS n FROM inquiries')[0].n;
 
 // ======== where the organisers act on it ========
 {
-  const list = await hit('GET', '/api/admin/inquiries?type=booth_inquiry', undefined, ADMIN);
+  const list = await hit('GET', '/api/admin/inquiries?type=booth_inquiry&event_id=2', undefined, ADMIN);
   const items = list.json?.inquiries || list.json?.results || [];
   const found = items.find((i) => i.email === 'kavya@acme.example');
   check('Admin, Inquiries: the application is a Booth enquiry with its answers', list.status === 200 && !!found && JSON.parse(found.metadata).application === 'Booth application, Delhi 2027', list.status);

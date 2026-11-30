@@ -99,7 +99,7 @@ const count = () => rows('SELECT COUNT(*) AS n FROM inquiries')[0].n;
   const r = await p.submit({ ...GOOD, email: 'nodal@example.gov.in' }, ['Innovation Talk & Showcase', 'Exhibition Pavilion']);
   check('with it: the thank-you names the officer', r.done && p.els['gv-done-text'].textContent.includes('Asha Rao') && p.els['gv-done-text'].textContent.includes('nodal@example.gov.in'));
   check('the team is told once', mail.length === 1, mail.length);
-  const list = await api('/api/admin/inquiries?type=government', { headers: ADMIN });
+  const list = await api('/api/admin/inquiries?type=government&event_id=2', { headers: ADMIN });
   const shown = (list.json?.inquiries || []).find((i) => i.email === 'nodal@example.gov.in');
   check('the organiser finds it in Admin, Enquiries, under Government', list.status === 200 && shown && shown.subject === 'Delhi 2027 · Govt AI · Adi Vaani' && shown.organization === GOOD.org, list.text.slice(0, 200));
   check('Admin\'s filter pill has a count to show for the type', (list.json?.typeCounts || []).some((t) => t.inquiry_type === 'government' && t.count >= 1), JSON.stringify(list.json?.typeCounts));
