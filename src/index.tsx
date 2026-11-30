@@ -26,7 +26,7 @@ import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-medi
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
-import agentSummit, { configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, SUMMIT_EVENT_ID } from './routes/agent-summit'
+import agentSummit, { summitJoinOffer, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
 import { SENDER_DOMAIN, sendAs, sendersFor, pickSender } from './lib/senders'
@@ -10382,6 +10382,13 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
   ).bind(eventId, normalizedEmail).first() as any
 
   if (!attendee) {
+    // The summit app (30 Nov 2026, one registration for every event): an address registered
+    // for another event and not the summit is emailed a one-tap join link. The reply stays
+    // the same neutral one, so it still says nothing about which addresses exist.
+    if (Number(eventId) === SUMMIT_EVENT_ID) {
+      const offer = summitJoinOffer(c, normalizedEmail).catch(() => false)
+      try { c.executionCtx.waitUntil(offer) } catch { await offer }
+    }
     // Neutral response: replying 404 here confirmed which addresses are registered,
     // letting anyone test a list of emails against the delegate database. The
     // wording MUST stay byte-identical to the success case below, or the two

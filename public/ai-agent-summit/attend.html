@@ -157,6 +157,22 @@
       <div class="contact-card">Need an invoice in your company's name? Add it in the organisation field and we will match it.</div>
     </aside>
     <div>
+      <!-- One registration for every event (30 Nov 2026): someone registered with Bharat AI Innovation joins from an emailed link, details carried over. -->
+      <form class="card" data-endpoint="/api/agent-summit/join" data-success="join-success" novalidate style="margin-bottom:18px">
+        <div class="fs">
+          <h3>Registered with Bharat AI Innovation before?</h3>
+          <p class="hint" style="margin:0 0 12px">No need to fill this form again. We email you a link: tap it, pick your pass, and your details carry over.</p>
+          <div class="field"><label for="join-email">The email you registered with</label><input id="join-email" name="email" type="email" required maxlength="200" autocomplete="email" data-msg="Enter the email you registered with."></div>
+          <p class="form-status" role="status" aria-live="polite"></p>
+          <button type="submit" class="btn btn-secondary">Email me a link to join</button>
+        </div>
+      </form>
+      <div class="success" id="join-success" role="status" aria-live="polite">
+  <span class="ok">Sent</span>
+  <h3>Check your email</h3>
+  <p data-msg></p>
+  <span class="ref" data-ref></span>
+</div>
       <form class="card" data-endpoint="/api/agent-summit/pass" data-success="register-success" novalidate>
         <div class="fs">
           <h3>Pass</h3>

@@ -623,6 +623,48 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('invoices can be listed per event, and all together as before', iv3.status === 200 && Array.isArray(iv3.json) && ivAll.status === 200 && Array.isArray(ivAll.json) && iv3.json.length <= ivAll.json.length, iv3.status + ' ' + ivAll.status);
 }
 
+// ---- one registration for every event: join the summit with one tap (30 Nov 2026) ----
+{
+  db.run("INSERT INTO attendees (event_id, name, email, company, job_title, mobile, city, industry, badge_type, payment_status) VALUES (1, 'Meera Joshi', 'meera@mumbai.example.com', 'FinCo', 'CFO', '98200 88888', 'Mumbai', 'BFSI', 'Visitor Pass', 'paid')");
+  db.run("INSERT INTO attendees (event_id, name, email, company, job_title, mobile, city, industry, badge_type, payment_status) VALUES (1, 'Kabir Rao', 'kabir@mumbai.example.com', 'Rao Labs', 'CTO', '98200 99999', 'Pune', 'IT', 'Visitor Pass', 'paid')");
+  mail = [];
+  let r = await post('/api/agent-summit/join', { email: 'Meera@Mumbai.example.com' }, '10.3.3.40');
+  const r0 = await post('/api/agent-summit/join', { email: 'nobody@nowhere.example.com' }, '10.3.3.40');
+  await settled();
+  const jm = to('meera@mumbai.example.com').find((m) => /^Join AI Agent Summit 2027 with one tap$/.test(m.Content.Subject));
+  check('someone registered for Mumbai is emailed a one-tap link to join the summit', r.status === 200 && r.json?.ok && !!jm && /\/summit-join\?t=/.test(bodyOf(jm)) && !/IDFC|data-partners-block/.test(bodyOf(jm)), r.text + ' ' + mail.map((m) => m.Content.Subject).join(' | '));
+  check('an unknown address gets the same reply and no email, so nothing says who is registered', r0.status === 200 && r0.json?.message === r.json?.message && !to('nobody@nowhere.example.com').length, r0.text);
+  const jl = new URL((bodyOf(jm || { Content: { Body: [{ Content: '' }] } }).match(/https:\/\/aiagentssummit\.org\/summit-join\?t=[^"&<\s]+/) || ['https://x/summit-join?t='])[0].replace(/&amp;/g, '&'));
+  let pg = await hit(jl.pathname + jl.search);
+  check('the join page knows them and only asks for the pass', pg.status === 200 && /Meera Joshi/.test(pg.text) && /FinCo/.test(pg.text) && /name="pass"/.test(pg.text) && !/name="phone"/.test(pg.text), pg.status + ' ' + pg.text.slice(0, 200));
+  const t = jl.searchParams.get('t');
+  const form = (o) => hit('/summit-join', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
+  mail = [];
+  pg = await form({ t, pass: 'visitor', consent: 'yes' });
+  await settled();
+  const meera3 = rows("SELECT * FROM attendees WHERE event_id = 3 AND email = 'meera@mumbai.example.com'")[0] || {};
+  check('a free pass is confirmed at once, with their details carried over and no new account', pg.status === 200 && /You are registered/.test(pg.text) && meera3.badge_type === 'Visitor Pass' && meera3.payment_status === 'paid' && meera3.company === 'FinCo' && meera3.job_title === 'CFO' && meera3.registration_source === 'agent-summit-join' && to('meera@mumbai.example.com').length === 1, JSON.stringify(meera3));
+  check('their Mumbai registration is untouched: one pass row per event', rows("SELECT COUNT(*) AS n FROM attendees WHERE event_id = 1 AND email = 'meera@mumbai.example.com'")[0].n === 1, '');
+  pg = await hit(jl.pathname + jl.search);
+  check('the link again says they are already registered', /already registered/.test(pg.text), pg.text.slice(0, 160));
+  r = await post('/api/agent-summit/join', { email: 'meera@mumbai.example.com' }, '10.3.3.41');
+  await settled();
+  check('no second join link once they hold a summit pass', to('meera@mumbai.example.com').filter((m) => /with one tap/.test(m.Content.Subject)).length === 0, '');
+
+  // A paid pass goes straight to checkout; the summit app's sign-in offers the link too.
+  mail = [];
+  r = await hit('/api/events/3/attendees/send-magic-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'kabir@mumbai.example.com' }) }, 'https://aiagentssummit.org');
+  await settled();
+  const km = to('kabir@mumbai.example.com').find((m) => /with one tap/.test(m.Content.Subject));
+  check('signing in to the summit app with a Mumbai address sends the join link, with the usual neutral reply', r.status === 200 && !!km, r.text + ' ' + mail.map((m) => m.Content.Subject).join(' | '));
+  const kl = new URL((bodyOf(km || { Content: { Body: [{ Content: '' }] } }).match(/https:\/\/aiagentssummit\.org\/summit-join\?t=[^"&<\s]+/) || ['https://x/summit-join?t='])[0].replace(/&amp;/g, '&'));
+  pg = await form({ t: kl.searchParams.get('t'), pass: 'delegate', consent: 'yes' });
+  const kabir3 = rows("SELECT * FROM attendees WHERE event_id = 3 AND email = 'kabir@mumbai.example.com'")[0] || {};
+  check('a paid pass is made from their details and goes straight to checkout', pg.status === 303 && /\/pay\/ccavenue\//.test(pg.location || '') && kabir3.badge_type === 'Delegate Pass' && kabir3.payment_status === 'pending' && kabir3.company === 'Rao Labs', pg.status + ' ' + pg.location + ' ' + JSON.stringify(kabir3));
+  pg = await form({ t: 'x' + kl.searchParams.get('t'), pass: 'visitor', consent: 'yes' });
+  check('a changed join link does not work', pg.status === 404, String(pg.status));
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);

@@ -2624,4 +2624,154 @@ app.get('/api/admin/agent-summit/masterclasses', async (c) => {
   }) })
 })
 
+// ==================== JOIN WITH ONE TAP (30 Nov 2026) ====================
+//
+// The organiser: "one event registration and access to all, but they need to make payment and
+// re-opt into the other event, no re-account creation". Someone already registered for another
+// event (Bharat AI Innovation Mumbai or Delhi) joins the summit from a link sent to that same
+// email: they pick a pass, their details carry over (name, company, title, mobile, city,
+// industry; the app copies the photo and the rest on sign-in), a free pass is confirmed at
+// once and a paid one goes straight to checkout. Still one pass row per event underneath
+// (payment, GST invoice and check-in are per event); the person never fills the form again.
+// Offered by POST /api/agent-summit/join (the attend page's "Registered before?" box) and
+// by the summit app's sign-in (send-magic-link in index.tsx calls summitJoinOffer for an
+// address with no summit pass). Replies stay neutral: nothing says which addresses exist.
+
+const JOIN_DAYS = 7
+const JOIN_PASSES: Record<string, { label: string; paid: boolean }> = {
+  visitor: { label: 'Visitor Pass', paid: false },
+  delegate: { label: 'Delegate Pass', paid: true },
+  vip: { label: 'VIP Pass', paid: true },
+  academic: { label: 'Academic Pass', paid: true },
+}
+const JOIN_NEUTRAL = 'If that email is registered with us, a link to join the summit is on its way. It works for 7 days.'
+const hexOf = (s: string) => Array.from(new TextEncoder().encode(s)).map((b) => b.toString(16).padStart(2, '0')).join('')
+const textOfHex = (hx: string) => { try { return new TextDecoder().decode(new Uint8Array((hx.match(/../g) || []).map((x) => parseInt(x, 16)))) } catch { return '' } }
+
+async function joinToken(c: any, email: string): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + JOIN_DAYS * 86400
+  return hexOf(email) + '.' + exp + '.' + (await h.sign(c, 'summit-join:' + email + ':' + exp)).slice(0, 32)
+}
+async function joinTokenEmail(c: any, token: unknown): Promise<string> {
+  const m = /^((?:[0-9a-f]{2}){3,200})\.(\d{9,11})\.([0-9a-f]{32})$/.exec(String(token || ''))
+  if (!m || Number(m[2]) * 1000 < Date.now()) return ''
+  const email = textOfHex(m[1])
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return ''
+  const want = (await h.sign(c, 'summit-join:' + email + ':' + m[2])).slice(0, 32)
+  return want && sameText(want, m[3]) ? email : ''
+}
+// The person's most recent registration for another event, or null.
+async function priorRegistration(c: any, email: string): Promise<any | null> {
+  return await c.env.DB.prepare(
+    'SELECT * FROM attendees WHERE lower(email) = ? AND event_id <> ? ORDER BY id DESC LIMIT 1'
+  ).bind(email, SUMMIT_EVENT_ID).first().catch(() => null)
+}
+async function summitRow(c: any, email: string): Promise<any | null> {
+  return await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1')
+    .bind(SUMMIT_EVENT_ID, email).first().catch(() => null)
+}
+
+// Sends the join link to a known address with no summit pass. Returns whether it sent.
+export async function summitJoinOffer(c: any, rawEmail: string): Promise<boolean> {
+  const email = String(rawEmail || '').trim().toLowerCase()
+  if (!email || await summitRow(c, email)) return false
+  const prior = await priorRegistration(c, email)
+  if (!prior) return false
+  const link = SUMMIT_ORIGIN_FOR_PASS + '/summit-join?t=' + encodeURIComponent(await joinToken(c, email))
+  const esc = h.payEsc
+  const html = summitMail('Join with one tap',
+    `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(titledName(prior.name) || 'there')}</strong>,</p>` +
+    P(`You are already registered with us, so there is nothing to fill in again. Tap below, pick your pass for ${SUMMIT_EVENT_NAME} (Friday 16 April 2027, World Trade Center Mumbai), and your details carry over. The Visitor Pass is free; paid passes go straight to payment.`) +
+    `<div style="text-align:center;margin:0 0 20px;"><a href="${esc(link)}" style="display:inline-block;padding:13px 28px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:4px;font-weight:bold;font-size:15px;">Join the AI Agent Summit</a></div>` +
+    P(`The link works for ${JOIN_DAYS} days. If you did not ask for it, you can ignore this email.`))
+  const r = await h.sendEmail(c, email, `Join ${SUMMIT_EVENT_NAME} with one tap`, h.noAppOnPhone(html), { unsubscribe: false }).catch(() => null) as any
+  await h.audit(c, 'summit.join_offer', 'attendee', prior.id, { from_event: prior.event_id }, { actor: 'public registration', kind: 'public' })
+  return !(r && r.ok === false)
+}
+
+app.post('/api/agent-summit/join', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const email = text(b.email, 160).toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return c.json({ ok: false, error: 'Enter the email you registered with.', errors: [{ field: 'email', message: 'Enter the email you registered with.' }] }, 400)
+  if (await ipOver(c, 'summit.join', 20)) return c.json({ ok: false, error: 'Too many requests from this connection. Please try again in an hour.' }, 429)
+  const send = summitJoinOffer(c, email).catch((e: any) => { console.error('summit join offer failed', e?.message); return false })
+  try { c.executionCtx.waitUntil(send) } catch { await send }
+  return c.json({ ok: true, message: JOIN_NEUTRAL })
+})
+
+function joinPage(c: any, title: string, body: string, status = 200) {
+  c.header('Cache-Control', 'no-store')
+  c.header('X-Robots-Tag', 'noindex')
+  return c.html(h.payPage(title, body, 'summit'), status as any)
+}
+function joinForm(token: string, prior: any, error = ''): string {
+  const esc = h.payEsc
+  const price = (label: string) => { const a = summitPassAmounts(label); return a ? '&#8377;' + h.rupees(a.total) + ' incl. GST' : 'Free' }
+  const opt = (k: string, first: boolean) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #d6dae1;border-radius:10px;margin:0 0 8px;cursor:pointer;">` +
+    `<input type="radio" name="pass" value="${k}"${first ? ' checked' : ''} style="margin-top:3px;"><span><strong style="color:#1E2140;">${esc(JOIN_PASSES[k].label)}</strong> <span style="color:#555;">&middot; ${price(JOIN_PASSES[k].label)}</span></span></label>`
+  return h.payH1('Join the AI Agent Summit') +
+    h.payP(`<strong>${esc(prior.name || '')}</strong>${prior.company ? ', ' + esc(prior.company) : ''}: your details carry over from your earlier registration. Pick your pass for Friday 16 April 2027, World Trade Center Mumbai.`) +
+    (error ? `<p role="alert" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#fdecea;color:#8a1c12;font-size:14px;">${esc(error)}</p>` : '') +
+    `<form method="post" action="/summit-join"><input type="hidden" name="t" value="${esc(token)}">` +
+    Object.keys(JOIN_PASSES).map((k, i) => opt(k, i === 0)).join('') +
+    `<p style="font-size:12px;color:#777;margin:4px 0 14px;">The Academic Pass is for students and faculty with a college ID. Buyer and Investor passes are on the summit's Get a pass page.</p>` +
+    `<label style="display:flex;gap:8px;font-size:13px;color:#444;margin:0 0 14px;"><input type="checkbox" name="consent" value="yes" required> I agree to the summit's terms and privacy policy.</label>` +
+    `<button type="submit" style="width:100%;padding:14px 24px;background:#c6ff3d;color:#07080a;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer;">Join</button></form>`
+}
+
+app.get('/summit-join', async (c) => {
+  const t = String(c.req.query('t') || '')
+  const email = await joinTokenEmail(c, t)
+  const prior = email ? await priorRegistration(c, email) : null
+  if (!email || !prior) return joinPage(c, 'Link not valid', h.payH1('That link is not valid any more.') + h.payP('Links work for 7 days. Ask for a new one on the summit page.') + h.payButton(SUMMIT_PAGE + 'attend', 'Get a pass'), 404)
+  const have = await summitRow(c, email)
+  if (have) return joinPage(c, 'Already registered', h.payH1('You are already registered for the summit.') + h.payP(`Your ${h.payEsc(have.badge_type || 'pass')} is on the summit app.`) + h.payButton('https://aiagentssummit.org/app', 'Open the summit app'))
+  return joinPage(c, 'Join the AI Agent Summit', joinForm(t, prior))
+})
+
+app.post('/summit-join', async (c) => {
+  const f = await c.req.parseBody().catch(() => ({})) as Record<string, any>
+  const t = String(f.t || '')
+  const email = await joinTokenEmail(c, t)
+  const prior = email ? await priorRegistration(c, email) : null
+  if (!email || !prior) return joinPage(c, 'Link not valid', h.payH1('That link is not valid any more.') + h.payButton(SUMMIT_PAGE + 'attend', 'Get a pass'), 404)
+  const k = String(f.pass || '')
+  if (!JOIN_PASSES[k]) return joinPage(c, 'Join the AI Agent Summit', joinForm(t, prior, 'Pick a pass.'), 400)
+  if (!['yes', 'on', 'true', '1'].includes(String(f.consent || '').toLowerCase())) return joinPage(c, 'Join the AI Agent Summit', joinForm(t, prior, 'Please agree to the terms and privacy policy.'), 400)
+  const label = JOIN_PASSES[k].label, paid = JOIN_PASSES[k].paid
+  let a = await summitRow(c, email)
+  if (!a) {
+    await ensureSummitEvent(c)
+    try {
+      const made = await c.env.DB.prepare(
+        `INSERT INTO attendees (event_id, name, email, company, job_title, mobile, city, industry, lunch_inclusion, badge_type, payment_status, registration_source, registration_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'No', ?, ?, 'agent-summit-join', datetime('now'))`
+      ).bind(SUMMIT_EVENT_ID, text(prior.name, 100), email, text(prior.company, 120), text(prior.job_title, 100), text(prior.mobile, 30), text(prior.city, 80), text(prior.industry, 80),
+        label, paid ? 'pending' : 'paid').run()
+      a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(made.meta.last_row_id).first()
+    } catch (e: any) {
+      if (!String(e?.message || '').includes('UNIQUE')) {
+        console.error('summit join failed', email, e?.message)
+        return joinPage(c, 'Not joined', h.payH1('We could not join you just now.') + h.payP('Nothing was charged. Please try the link again, or write to info@bharataiinnovation.com.'), 500)
+      }
+      a = await summitRow(c, email)
+    }
+    await h.audit(c, 'summit.join', 'attendee', a?.id, { pass: label, from_attendee: prior.id, from_event: prior.event_id }, { actor: 'public registration', kind: 'public' })
+    if (a && !paid) {
+      const sent = sendFreePassEmail(c, a, 'visitor').catch(() => null)
+      try { c.executionCtx.waitUntil(sent) } catch { await sent }
+    }
+  }
+  if (!a) return joinPage(c, 'Not joined', h.payH1('We could not join you just now.') + h.payP('Nothing was charged. Please try again.'), 500)
+  if (paid && String(a.payment_status || '').toLowerCase() !== 'paid') {
+    if (!(await h.onlinePaymentsOn(c))) return joinPage(c, 'Pay later', h.payH1('You are registered; payment is not available just now.') + h.payP('Online payment is off for a little while. We will email you a link to pay, or write to info@bharataiinnovation.com.'))
+    const r = await startSummitOrder(c, a, String(a.badge_type || label))
+    if ('error' in r) return joinPage(c, 'Not started', h.payH1('We could not start the payment.') + h.payP(h.payEsc(r.error)), r.status)
+    return c.redirect(r.pay_url, 303)
+  }
+  return joinPage(c, 'You are in', h.payH1('You are registered for the AI Agent Summit.') +
+    h.payP(`Your <strong>${h.payEsc(a.badge_type || label)}</strong> is confirmed, and an email with the details is on its way. Your pass, photo and share card are on the summit app.`) +
+    h.payButton('https://aiagentssummit.org/app', 'Open the summit app'))
+})
+
 export default app
