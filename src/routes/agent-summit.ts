@@ -2660,24 +2660,43 @@ async function joinTokenEmail(c: any, token: unknown): Promise<string> {
   const want = (await h.sign(c, 'summit-join:' + email + ':' + m[2])).slice(0, 32)
   return want && sameText(want, m[3]) ? email : ''
 }
-// The person's most recent registration for another event, or null.
+// The person's most recent registration for another event, or null. Delhi's free Visitor
+// Pass is a waitlist row in inquiries (type delhi_pass), so that counts too, read into the
+// same shape.
 async function priorRegistration(c: any, email: string): Promise<any | null> {
-  return await c.env.DB.prepare(
+  const a = await c.env.DB.prepare(
     'SELECT * FROM attendees WHERE lower(email) = ? AND event_id <> ? ORDER BY id DESC LIMIT 1'
   ).bind(email, SUMMIT_EVENT_ID).first().catch(() => null)
+  if (a) return a
+  const q = await c.env.DB.prepare(
+    "SELECT id, name, phone, organization, metadata FROM inquiries WHERE inquiry_type = 'delhi_pass' AND lower(email) = ? ORDER BY id DESC LIMIT 1"
+  ).bind(email).first().catch(() => null) as any
+  if (!q) return null
+  let m: any = {}
+  try { m = JSON.parse(String(q.metadata || '{}')) || {} } catch { m = {} }
+  return { id: null, event_id: 2, name: q.name, email, company: q.organization, job_title: m.designation || '', mobile: q.phone, city: m.city || '', industry: '' }
 }
 async function summitRow(c: any, email: string): Promise<any | null> {
   return await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1')
     .bind(SUMMIT_EVENT_ID, email).first().catch(() => null)
 }
 
+// The join link for a known address with no summit pass, or null. The app's join card
+// (GET /api/my-join-links in index.tsx) uses it for the signed-in person.
+export async function summitJoinLink(c: any, rawEmail: string): Promise<string | null> {
+  const email = String(rawEmail || '').trim().toLowerCase()
+  if (!email || await summitRow(c, email)) return null
+  if (!(await priorRegistration(c, email))) return null
+  return SUMMIT_ORIGIN_FOR_PASS + '/summit-join?t=' + encodeURIComponent(await joinToken(c, email))
+}
+
 // Sends the join link to a known address with no summit pass. Returns whether it sent.
 export async function summitJoinOffer(c: any, rawEmail: string): Promise<boolean> {
   const email = String(rawEmail || '').trim().toLowerCase()
-  if (!email || await summitRow(c, email)) return false
+  const link = await summitJoinLink(c, email)
+  if (!link) return false
   const prior = await priorRegistration(c, email)
   if (!prior) return false
-  const link = SUMMIT_ORIGIN_FOR_PASS + '/summit-join?t=' + encodeURIComponent(await joinToken(c, email))
   const esc = h.payEsc
   const html = summitMail('Join with one tap',
     `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(titledName(prior.name) || 'there')}</strong>,</p>` +

@@ -665,6 +665,68 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('a changed join link does not work', pg.status === 404, String(pg.status));
 }
 
+// ---- one registration for every event: join Delhi with one tap, and the app's join card (30 Nov 2026) ----
+{
+  const form = (path, o) => hit(path, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
+  const linkIn = (m, re) => new URL((bodyOf(m || { Content: { Body: [{ Content: '' }] } }).match(re) || ['https://x/?t='])[0].replace(/&amp;/g, '&'));
+  mail = [];
+  let r = await post('/api/delhi/join', { email: 'Kabir@Mumbai.example.com' }, '10.3.4.40');
+  const r0 = await post('/api/delhi/join', { email: 'nobody@nowhere.example.com' }, '10.3.4.40');
+  await settled();
+  const dm = to('kabir@mumbai.example.com').find((m) => /^Join Bharat AI Innovation Delhi 2027 with one tap$/.test(m.Content.Subject));
+  check('someone registered for Mumbai is emailed a one-tap link to join Delhi', r.status === 200 && r.json?.ok && !!dm && /\/delhi-join\?t=/.test(bodyOf(dm)), r.text + ' ' + mail.map((m) => m.Content.Subject).join(' | '));
+  check('Delhi: an unknown address gets the same reply and no email', r0.status === 200 && r0.json?.message === r.json?.message && !to('nobody@nowhere.example.com').length, r0.text);
+  const dl = linkIn(dm, /https:\/\/bharataiinnovation\.com\/delhi-join\?t=[^"&<\s]+/);
+  let pg = await hit(dl.pathname + dl.search);
+  check('the Delhi join page knows them and offers the waitlist and the paid passes', pg.status === 200 && /Kabir Rao/.test(pg.text) && /Rao Labs/.test(pg.text) && /value="visitor"/.test(pg.text) && /value="premium"/.test(pg.text) && !/name="phone"/.test(pg.text), pg.status + ' ' + pg.text.slice(0, 200));
+  const t = dl.searchParams.get('t');
+  mail = [];
+  pg = await form('/delhi-join', { t, pass: 'visitor', consent: 'yes' });
+  await settled();
+  const wl = rows("SELECT * FROM inquiries WHERE inquiry_type = 'delhi_pass' AND email = 'kabir@mumbai.example.com'");
+  check('the free pass puts them on the Delhi waitlist with their details, and emails them', pg.status === 200 && /on the Delhi waitlist/.test(pg.text) && wl.length === 1 && wl[0].name === 'Kabir Rao' && wl[0].organization === 'Rao Labs' && wl[0].status === 'waitlisted' && to('kabir@mumbai.example.com').some((m) => /waitlisted/i.test(m.Content.Subject)), pg.status + ' ' + JSON.stringify(wl));
+  pg = await hit(dl.pathname + dl.search);
+  check('once waitlisted, the link offers only the paid passes', pg.status === 200 && !/value="visitor"/.test(pg.text) && /value="delegate"/.test(pg.text) && /already on the free Visitor Pass waitlist/.test(pg.text), pg.text.slice(0, 200));
+  pg = await form('/delhi-join', { t, pass: 'delegate', consent: 'yes' });
+  const k2 = rows("SELECT * FROM attendees WHERE event_id = 2 AND email = 'kabir@mumbai.example.com'");
+  check('a paid Delhi pass is made from their details and goes straight to checkout', pg.status === 303 && /\/pay\/ccavenue\//.test(pg.location || '') && k2.length === 1 && k2[0].badge_type === 'Delegate Pass' && k2[0].payment_status === 'pending' && k2[0].company === 'Rao Labs' && k2[0].registration_source === 'delhi-join'
+    && rows('SELECT id FROM events WHERE id = 2').length === 1, pg.status + ' ' + pg.location + ' ' + JSON.stringify(k2));
+  check('their Mumbai and summit rows are untouched', rows("SELECT COUNT(*) AS n FROM attendees WHERE email = 'kabir@mumbai.example.com'")[0].n === 3, '');
+  pg = await form('/delhi-join', { t: 'x' + t, pass: 'visitor', consent: 'yes' });
+  check('a changed Delhi join link does not work', pg.status === 404, String(pg.status));
+
+  // Delhi's free waitlist counts as a registration for the summit's join too.
+  db.run("INSERT INTO inquiries (event_id, inquiry_type, name, email, phone, organization, subject, message, metadata, status) VALUES (1, 'delhi_pass', 'Ritu Sharma', 'ritu@delhi.example.com', '98100 12345', 'NCR Logistics', 'Delhi 2027 · Free Visitor Pass', 'COO, Gurugram', ?, 'waitlisted')", [JSON.stringify({ designation: 'COO', city: 'Gurugram' })]);
+  mail = [];
+  r = await post('/api/agent-summit/join', { email: 'ritu@delhi.example.com' }, '10.3.4.41');
+  await settled();
+  const rm = to('ritu@delhi.example.com').find((m) => /with one tap/.test(m.Content.Subject));
+  check('someone on the Delhi waitlist is emailed the summit join link', !!rm, mail.map((m) => m.Content.Subject).join(' | '));
+  const rl = linkIn(rm, /https:\/\/aiagentssummit\.org\/summit-join\?t=[^"&<\s]+/);
+  pg = await form('/summit-join', { t: rl.searchParams.get('t'), pass: 'visitor', consent: 'yes' });
+  const ritu3 = rows("SELECT * FROM attendees WHERE event_id = 3 AND email = 'ritu@delhi.example.com'")[0] || {};
+  check('their waitlist details carry over to the summit pass', pg.status === 200 && ritu3.name === 'Ritu Sharma' && ritu3.company === 'NCR Logistics' && ritu3.job_title === 'COO' && ritu3.city === 'Gurugram' && ritu3.mobile === '98100 12345', JSON.stringify(ritu3));
+
+  // The app's join card: the signed-in person's links, straight from the cookie.
+  const cookieFor = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; return 'bai_session=' + id + '.' + exp + '.' + require('crypto').createHmac('sha256', SECRET).update(id + '.' + exp).digest('hex'); };
+  r = await hit('/api/my-join-links');
+  check('the join links need the app sign-in', r.status === 401, String(r.status));
+  const meera1 = rows("SELECT id FROM attendees WHERE event_id = 1 AND email = 'meera@mumbai.example.com'")[0];
+  r = await hit('/api/my-join-links', { headers: { Cookie: cookieFor(meera1.id) } });
+  check('signed in to the Mumbai app with a summit pass: only Delhi is offered', r.status === 200 && r.json?.summit === null && /^https:\/\/bharataiinnovation\.com\/delhi-join\?t=/.test(r.json?.delhi || ''), r.text);
+  db.run("INSERT INTO attendees (event_id, name, email, company, job_title, mobile, city, industry, badge_type, payment_status) VALUES (1, 'Zoya Khan', 'zoya@mumbai.example.com', 'Khan AI', 'Founder', '98200 77777', 'Mumbai', 'IT', 'Visitor Pass', 'paid')");
+  const zoya = rows("SELECT id FROM attendees WHERE email = 'zoya@mumbai.example.com'")[0];
+  r = await hit('/api/my-join-links', { headers: { Cookie: cookieFor(zoya.id) } });
+  check('a Mumbai pass holder with nothing else is offered both, each link working', /^https:\/\/aiagentssummit\.org\/summit-join\?t=/.test(r.json?.summit || '') && /delhi-join\?t=/.test(r.json?.delhi || ''), r.text);
+  const zl = new URL(r.json?.summit || 'https://x/');
+  pg = await hit(zl.pathname + zl.search);
+  check('the card\'s summit link opens their join page', pg.status === 200 && /Zoya Khan/.test(pg.text), String(pg.status));
+  const app = await hit('/app'), appJs = await hit('/app.js');
+  check('the app has the join card and loads it on sign-in', /id="app-join"/.test(app.text) && /loadJoinCards\(\);/.test(appJs.text) && /\/api\/my-join-links/.test(appJs.text), app.status + ' ' + appJs.status);
+  const reg = readFileSync(new URL('../../public/delhi-register.html', import.meta.url), 'utf8');
+  check('the Delhi pass page has the "Registered with us before?" box', /Registered with us before\?/.test(reg) && /'\/api\/delhi\/join'/.test(reg), '');
+}
+
 // The day is Friday 16 April 2027 (the organiser, 26 Nov 2026): no page, calendar file or script says 17 or Saturday.
 {
   const dir = new URL('../../public/ai-agent-summit/', import.meta.url);

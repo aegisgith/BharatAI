@@ -26,7 +26,7 @@ import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-medi
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
-import agentSummit, { summitJoinOffer, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, SUMMIT_EVENT_ID } from './routes/agent-summit'
+import agentSummit, { summitJoinOffer, summitJoinLink, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
 import { SENDER_DOMAIN, sendAs, sendersFor, pickSender } from './lib/senders'
@@ -25518,6 +25518,222 @@ app.post('/api/delhi/register', async (c) => {
   return c.json({ success: true }, 201)
 })
 
+// ==================== DELHI: JOIN WITH ONE TAP (30 Nov 2026) ====================
+//
+// One registration for every event (the organiser, 30 Nov 2026: "no re-account creation").
+// Someone registered for Mumbai 2026 or the AI Agent Summit joins Delhi from a link sent to
+// that same email: they pick a pass and their details carry over. The free Visitor Pass is
+// Delhi's waitlist (an inquiries row, exactly as /api/delhi/register makes it); a paid pass
+// is an event-2 attendee and goes straight to checkout through startDelhiOrder. Offered by
+// POST /api/delhi/join (the "Registered before?" box on /delhi-register) and by the app's
+// join card (GET /api/my-join-links). Replies stay neutral: nothing says who is registered.
+const DELHI_JOIN_DAYS = 7
+const DELHI_JOIN_PASSES: Record<string, string> = { visitor: 'Free Visitor Pass', delegate: 'Delegate Pass', premium: 'Premium Delegate Pass', vip: 'VIP Pass', academic: 'Academic Pass' }
+const DELHI_JOIN_NEUTRAL = 'If that email is registered with us, a link to join Delhi is on its way. It works for 7 days.'
+const joinHexOf = (s: string) => Array.from(new TextEncoder().encode(s)).map((b) => b.toString(16).padStart(2, '0')).join('')
+const joinTextOfHex = (hx: string) => { try { return new TextDecoder().decode(new Uint8Array((hx.match(/../g) || []).map((x) => parseInt(x, 16)))) } catch { return '' } }
+
+async function delhiJoinToken(c: any, email: string): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + DELHI_JOIN_DAYS * 86400
+  return joinHexOf(email) + '.' + exp + '.' + (await hmacHexA(passTokenSecret(c), 'delhi-join:' + email + ':' + exp)).slice(0, 32)
+}
+async function delhiJoinEmail(c: any, token: unknown): Promise<string> {
+  if (!passTokenSecret(c)) return ''
+  const m = /^((?:[0-9a-f]{2}){3,200})\.(\d{9,11})\.([0-9a-f]{32})$/.exec(String(token || ''))
+  if (!m || Number(m[2]) * 1000 < Date.now()) return ''
+  const email = joinTextOfHex(m[1])
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return ''
+  const want = (await hmacHexA(passTokenSecret(c), 'delhi-join:' + email + ':' + m[2])).slice(0, 32)
+  return safeEqualA(m[3], want) ? email : ''
+}
+// The person's most recent pass for another event (Mumbai, the summit), or null.
+async function delhiPrior(c: any, email: string): Promise<any | null> {
+  return await c.env.DB.prepare('SELECT * FROM attendees WHERE lower(email) = ? AND event_id <> ? ORDER BY id DESC LIMIT 1')
+    .bind(email, DELHI_EVENT_ID).first().catch(() => null)
+}
+async function delhiRowOf(c: any, email: string): Promise<any | null> {
+  return await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1')
+    .bind(DELHI_EVENT_ID, email).first().catch(() => null)
+}
+async function delhiWaitlisted(c: any, email: string): Promise<boolean> {
+  return !!(await c.env.DB.prepare('SELECT 1 FROM inquiries WHERE inquiry_type = ? AND lower(email) = ? LIMIT 1').bind(DELHI_PASS_TYPE, email).first().catch(() => null))
+}
+
+// The join link for a known address with no paid Delhi pass, or null.
+async function delhiJoinLink(c: any, rawEmail: string): Promise<string | null> {
+  const email = String(rawEmail || '').trim().toLowerCase()
+  if (!email || !passTokenSecret(c)) return null
+  const row = await delhiRowOf(c, email)
+  if (row && String(row.payment_status || '').toLowerCase() === 'paid') return null
+  if (!(await delhiPrior(c, email))) return null
+  return 'https://bharataiinnovation.com/delhi-join?t=' + encodeURIComponent(await delhiJoinToken(c, email))
+}
+
+// Emails that link. Returns whether it sent.
+async function delhiJoinOffer(c: any, rawEmail: string): Promise<boolean> {
+  const email = String(rawEmail || '').trim().toLowerCase()
+  const link = await delhiJoinLink(c, email)
+  if (!link) return false
+  const prior = await delhiPrior(c, email)
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+    <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
+      ${emailBrandHeader('Join Delhi with one tap', DELHI_WHEN)}
+      <div style="padding:26px 24px;">
+        <p style="margin:0 0 8px;font-size:16px;font-weight:bold;color:#1E2140;">Hello ${payEsc(titledName(prior?.name) || 'there')},</p>
+        <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#444;">You are already registered with us, so there is nothing to fill in again. Tap below, pick your pass for ${DELHI_EVENT_NAME} (28&ndash;29 July 2027, Bharat Mandapam, New Delhi), and your details carry over. The Visitor Pass waitlist is free; paid passes go straight to payment.</p>
+        <div style="text-align:center;margin:0 0 22px;"><a href="${payEsc(link)}" style="display:inline-block;padding:13px 28px;background:#FF6B00;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold;font-size:15px;">Join Delhi 2027</a></div>
+        <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">The link works for ${DELHI_JOIN_DAYS} days. If you did not ask for it, you can ignore this email.</p>
+      </div>
+    </div></body></html>`
+  const r = await sendAdminEmail(c, email, 'Join ' + DELHI_EVENT_NAME + ' with one tap', html, { unsubscribe: false }).catch(() => null) as any
+  await audit(c, 'delhi.join_offer', 'attendee', prior?.id ?? null, { from_event: prior?.event_id ?? null }, { actor: 'public registration', kind: 'public' })
+  return !(r && r.ok === false)
+}
+
+app.post('/api/delhi/join', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const email = String(b.email ?? '').trim().slice(0, 160).toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return c.json({ ok: false, error: 'Enter the email you registered with.' }, 400)
+  const ip = String(c.req.header('CF-Connecting-IP') || '').slice(0, 64)
+  if (ip) {
+    const recent = await c.env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'delhi.join_ask' AND ip = ? AND created_at > datetime('now', '-1 hour')"
+    ).bind(ip).first().catch(() => null) as any
+    if (Number(recent?.n || 0) >= 20) return c.json({ ok: false, error: 'Too many requests from this connection. Please try again in an hour.' }, 429)
+  }
+  await audit(c, 'delhi.join_ask', 'registration', null, {}, { actor: 'public registration', kind: 'public' })
+  const send = delhiJoinOffer(c, email).catch((e: any) => { console.error('delhi join offer failed', e?.message); return false })
+  try { c.executionCtx.waitUntil(send) } catch { await send }
+  return c.json({ ok: true, message: DELHI_JOIN_NEUTRAL })
+})
+
+function delhiJoinPage(c: any, title: string, body: string, status = 200) {
+  c.header('Cache-Control', 'no-store')
+  c.header('X-Robots-Tag', 'noindex')
+  return c.html(payPage(title, body, true), status as any)
+}
+function delhiJoinBad(c: any) {
+  return delhiJoinPage(c, 'Link not valid', payH1('That link is not valid any more.') + payP('Links work for 7 days. Ask for a new one on the Delhi pass page.') + payButton('/delhi-register', 'Get a Delhi pass'), 404)
+}
+function delhiJoinForm(token: string, prior: any, waitlisted: boolean, error = ''): string {
+  const price = (label: string) => { const a = delhiPassAmounts(label); return a ? '&#8377;' + rupees(a.total) + ' incl. GST' : 'Free waitlist' }
+  const keys = Object.keys(DELHI_JOIN_PASSES).filter((k) => !(waitlisted && k === 'visitor'))
+  const opt = (k: string, first: boolean) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #d6dae1;border-radius:10px;margin:0 0 8px;cursor:pointer;">` +
+    `<input type="radio" name="pass" value="${k}"${first ? ' checked' : ''} style="margin-top:3px;"><span><strong style="color:#1E2140;">${payEsc(DELHI_JOIN_PASSES[k])}</strong> <span style="color:#555;">&middot; ${price(DELHI_JOIN_PASSES[k])}</span></span></label>`
+  return payH1('Join Bharat AI Innovation Delhi 2027') +
+    payP(`<strong>${payEsc(prior.name || '')}</strong>${prior.company ? ', ' + payEsc(prior.company) : ''}: your details carry over from your earlier registration. Pick your pass for 28&ndash;29 July 2027, Bharat Mandapam, New Delhi.` +
+      (waitlisted ? ' You are already on the free Visitor Pass waitlist; a paid pass confirms your place now.' : '')) +
+    (error ? `<p role="alert" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#fdecea;color:#8a1c12;font-size:14px;">${payEsc(error)}</p>` : '') +
+    `<form method="post" action="/delhi-join"><input type="hidden" name="t" value="${payEsc(token)}">` +
+    keys.map((k, i) => opt(k, i === 0)).join('') +
+    `<p style="font-size:12px;color:#777;margin:4px 0 14px;">The Academic Pass is for students and faculty with a valid ID. What each pass includes is on <a href="/delhi-register" style="color:#555;">the Delhi pass page</a>.</p>` +
+    `<label style="display:flex;gap:8px;font-size:13px;color:#444;margin:0 0 14px;"><input type="checkbox" name="consent" value="yes" required> I accept the <a href="/terms" style="color:#555;">terms</a> and the <a href="/refund" style="color:#555;">refund policy</a>.</label>` +
+    `<button type="submit" style="width:100%;padding:14px 24px;background:#FF6B00;color:#fff;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer;">Join</button></form>`
+}
+
+app.get('/delhi-join', async (c) => {
+  const t = String(c.req.query('t') || '')
+  const email = await delhiJoinEmail(c, t)
+  const prior = email ? await delhiPrior(c, email) : null
+  if (!email || !prior) return delhiJoinBad(c)
+  const have = await delhiRowOf(c, email)
+  if (have && String(have.payment_status || '').toLowerCase() === 'paid') {
+    return delhiJoinPage(c, 'Already registered', payH1('You are already registered for Delhi.') + payP(`Your ${payEsc(have.badge_type || 'pass')} for Delhi is confirmed. Your entry pass and the Delhi app come by email closer to the event.`) + payButton('/delhi', 'See Delhi 2027'))
+  }
+  return delhiJoinPage(c, 'Join Delhi 2027', delhiJoinForm(t, prior, await delhiWaitlisted(c, email)))
+})
+
+app.post('/delhi-join', async (c) => {
+  const f = await c.req.parseBody().catch(() => ({})) as Record<string, any>
+  const t = String(f.t || '')
+  const email = await delhiJoinEmail(c, t)
+  const prior = email ? await delhiPrior(c, email) : null
+  if (!email || !prior) return delhiJoinBad(c)
+  const waitlisted = await delhiWaitlisted(c, email)
+  const again = (msg: string, status = 400) => delhiJoinPage(c, 'Join Delhi 2027', delhiJoinForm(t, prior, waitlisted, msg), status)
+  const k = String(f.pass || '')
+  if (!DELHI_JOIN_PASSES[k] || (waitlisted && k === 'visitor')) return again('Pick a pass.')
+  if (!['yes', 'on', 'true', '1'].includes(String(f.consent || '').toLowerCase())) return again('Please accept the terms and the refund policy.')
+  const clip = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
+  const mobile = clip(prior.mobile, 20)
+  let a = await delhiRowOf(c, email)
+  const done = (h1: string, p: string) => delhiJoinPage(c, 'You are in', payH1(h1) + payP(p) + payButton('/delhi', 'See Delhi 2027'))
+
+  if (k === 'visitor') {
+    if (a) return done('You are already registered for Delhi.', 'Nothing more to do. We will email you about your pass.')
+    // One mobile, one person, as /api/delhi/register checks.
+    if (mobile) {
+      const { results: held } = await c.env.DB.prepare("SELECT email, phone FROM inquiries WHERE inquiry_type = ? AND phone != ''").bind(DELHI_PASS_TYPE).all() as any
+      const holder = (held || []).find((r: any) => mobileKey(r.phone) === mobileKey(mobile) && String(r.email || '').toLowerCase() !== email)
+      if (holder) return again('Your mobile number is already on the Delhi waitlist with ' + maskEmail(holder.email) + '. Please write to info@bharataiinnovation.com and we will sort it out.', 409)
+    }
+    const meta = { edition: 'delhi-2027', pass: 'Free Visitor Pass', designation: clip(prior.job_title, 120), city: clip(prior.city, 80), page: '/delhi-join', source: 'join', from_event: String(prior.event_id || '') }
+    const result = await c.env.DB.prepare(
+      `INSERT INTO inquiries (event_id, inquiry_type, name, email, phone, organization, subject, message, metadata, status)
+       SELECT 1, ?, ?, ?, ?, ?, ?, ?, ?, 'waitlisted'
+        WHERE NOT EXISTS (SELECT 1 FROM inquiries WHERE inquiry_type = ? AND lower(email) = ?)`
+    ).bind(DELHI_PASS_TYPE, clip(prior.name, 120), email, mobile, clip(prior.company, 160), 'Delhi 2027 · Free Visitor Pass',
+      [meta.designation, meta.city].filter(Boolean).join(', '), JSON.stringify(meta), DELHI_PASS_TYPE, email).run()
+    if (Number(result.meta?.changes ?? 1) > 0) {
+      await audit(c, 'delhi.register', 'inquiry', result.meta?.last_row_id, { source: 'join', from_attendee: prior.id, from_event: prior.event_id }, { actor: 'public registration', kind: 'public' })
+      const sent = sendDelhiPassEmail(c, { name: clip(prior.name, 120), email, company: clip(prior.company, 160), job_title: meta.designation }).catch(() => null)
+      try { c.executionCtx.waitUntil(sent) } catch { await sent }
+    }
+    return done('You are on the Delhi waitlist.', 'You are waitlisted for a free Visitor Pass to Delhi 2027, and an email with the details is on its way. We will email you when your pass is confirmed.')
+  }
+
+  const passType = DELHI_JOIN_PASSES[k]
+  if (a) {
+    const refused = delhiPayRefusal(a, passType)
+    if (refused) return again(refused, 409)
+    if (String(a.payment_status || '').toLowerCase() !== 'paid') {
+      await c.env.DB.prepare('UPDATE attendees SET badge_type = ? WHERE id = ?').bind(passType, a.id).run()
+      a = { ...a, badge_type: passType }
+    }
+  } else {
+    if (mobile) {
+      const holder = await mobileHolder(c, DELHI_EVENT_ID, mobile)
+      if (holder && String(holder.email || '').toLowerCase() !== email) return again('Your mobile number is already registered for Delhi with ' + maskEmail(holder.email) + '. Please write to info@bharataiinnovation.com and we will sort it out.', 409)
+    }
+    await c.env.DB.prepare(
+      "INSERT OR IGNORE INTO events (id, title, event_type, venue, start_date, end_date) VALUES (?, ?, 'conference', 'Bharat Mandapam, New Delhi', '2027-07-28', '2027-07-29')"
+    ).bind(DELHI_EVENT_ID, DELHI_EVENT_NAME).run()
+    try {
+      const made = await c.env.DB.prepare(
+        `INSERT INTO attendees (event_id, name, email, company, job_title, mobile, city, industry, lunch_inclusion, badge_type, payment_status, registration_source, registration_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'No', ?, 'pending', 'delhi-join', datetime('now'))`
+      ).bind(DELHI_EVENT_ID, clip(prior.name, 120), email, clip(prior.company, 160), passType === 'Academic Pass' ? '' : clip(prior.job_title, 120),
+        mobile, clip(prior.city, 80), clip(prior.industry, 80), passType).run()
+      a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(made.meta.last_row_id).first()
+    } catch (e: any) {
+      if (!String(e?.message || '').includes('UNIQUE')) {
+        console.error('delhi join failed', email, e?.message)
+        return delhiJoinPage(c, 'Not joined', payH1('We could not join you just now.') + payP('Nothing was charged. Please try the link again, or write to info@bharataiinnovation.com.'), 500)
+      }
+      a = await delhiRowOf(c, email)
+    }
+    await audit(c, 'delhi.join', 'attendee', a?.id, { pass: passType, from_attendee: prior.id, from_event: prior.event_id }, { actor: 'public registration', kind: 'public' })
+  }
+  if (!a) return delhiJoinPage(c, 'Not joined', payH1('We could not join you just now.') + payP('Nothing was charged. Please try again.'), 500)
+  if (!(await onlinePaymentsOn(c))) return delhiJoinPage(c, 'Pay later', payH1('You are registered; payment is not available just now.') + payP('Online payment is off for a little while. Nothing was charged. Please try the link again later, or write to info@bharataiinnovation.com.'))
+  const r = await startDelhiOrder(c, a, passType)
+  if ('error' in r) return delhiJoinPage(c, 'Not started', payH1('We could not start the payment.') + payP(payEsc(r.error)), r.status)
+  return c.redirect(r.pay_url, 303)
+})
+
+// The app's join card (30 Nov 2026): for the signed-in person, a one-tap link to each other
+// event they have no pass for. No email round trip: the cookie already says who they are.
+app.get('/api/my-join-links', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const me = await sessionAttendee(c)
+  if (!me) return c.json({ error: 'Sign in first.' }, 401)
+  const [summit, delhi] = await Promise.all([
+    summitJoinLink(c, me.email).catch(() => null),
+    delhiJoinLink(c, me.email).catch(() => null),
+  ])
+  return c.json({ summit, delhi })
+})
+
 // Admin: every enquiry, each told who its sender already is, with its score, plus
 // what the desk needs to draw itself (owners, settings, whether 0053 is in).
 // Delhi free passes have a pill of their own: a long list of them must never bury the
@@ -31592,6 +31808,11 @@ ${after ? `              <div class="ap-hero-img" role="img" aria-label="Bharat 
           </div>
         </div>
 
+        <!-- Join another event with one tap (30 Nov 2026): one card per event this person has no pass for. -->
+        <div class="hidden signed-in-only">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 hidden" id="app-join" style="gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));"></div>
+        </div>
+
         <!-- The Delhi edition, for signed-in people; hidden until the server says it is on -->
         <div class="hidden signed-in-only">
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 hidden" id="app-delhi">
@@ -34218,6 +34439,40 @@ function mainPageScript(): string {
       if (img && !img.getAttribute('src')) img.setAttribute('src', window.innerWidth > 700 ? '/images/delhi/mandapam-dusk-1600.webp' : '/images/delhi/mandapam-dusk-phone.webp');
       box.classList.remove('hidden');
     }
+    // ===== JOIN ANOTHER EVENT WITH ONE TAP (30 Nov 2026) =====
+    // One registration for every event: the signed-in person gets a card for each event
+    // they hold no pass for; the link opens a page with their details already filled in.
+    var JOIN_CARDS = {
+      summit: { tag: 'AI Agent Summit 2027', title: 'Join the AI Agent Summit', text: 'Friday 16 April 2027, World Trade Center Mumbai. Your details carry over; pick a pass and you are in.', cta: 'Join with one tap', bg: '#07080a', fg: '#ffffff', acc: '#c6ff3d', accFg: '#07080a' },
+      delhi: { tag: 'Delhi 2027', title: 'Join Bharat AI Innovation Delhi', text: '28-29 July 2027, Bharat Mandapam, New Delhi. Your details carry over; pick a pass and you are in.', cta: 'Join with one tap', bg: '#0E1030', fg: '#ffffff', acc: '#C84F00', accFg: '#ffffff' },
+    };
+    async function loadJoinCards() {
+      var box = document.getElementById('app-join');
+      if (!box) return;
+      var d = null;
+      try { var r = await fetch('/api/my-join-links', { credentials: 'same-origin', cache: 'no-store' }); if (r.ok) d = await r.json(); } catch (e) { d = null; }
+      var keys = d ? Object.keys(JOIN_CARDS).filter(function (k) { return typeof d[k] === 'string' && d[k].indexOf('https://') === 0; }) : [];
+      box.textContent = '';
+      keys.forEach(function (k) {
+        var m = JOIN_CARDS[k];
+        var a = document.createElement('a');
+        a.href = d[k]; a.target = '_blank'; a.rel = 'noopener';
+        a.setAttribute('style', 'display:block;border-radius:18px;padding:20px;text-decoration:none;background:' + m.bg + ';color:' + m.fg + ';');
+        var tag = document.createElement('span'); tag.textContent = m.tag;
+        tag.setAttribute('style', 'display:block;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:' + m.acc + ';');
+        var h = document.createElement('strong'); h.textContent = m.title;
+        h.setAttribute('style', 'display:block;margin-top:6px;font-size:19px;line-height:1.25;');
+        var t = document.createElement('span'); t.textContent = m.text;
+        t.setAttribute('style', 'display:block;margin-top:6px;font-size:14px;line-height:1.5;opacity:0.85;');
+        var b = document.createElement('span'); b.textContent = m.cta;
+        b.setAttribute('style', 'display:inline-block;margin-top:14px;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:700;background:' + m.acc + ';color:' + m.accFg + ';');
+        a.appendChild(tag); a.appendChild(h); a.appendChild(t); a.appendChild(b);
+        box.appendChild(a);
+      });
+      box.style.display = keys.length ? 'grid' : '';
+      box.classList.toggle('hidden', !keys.length);
+    }
+
     function delhiPromoOpened() {
       try {
         fetch('/api/app-promo/delhi-open', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -34585,6 +34840,7 @@ function mainPageScript(): string {
       updateNavAvatar();
       loadDashboard();
       checkUnread();
+      loadJoinCards();
       // The arrival-time prompt used to open itself 1.5s after every sign-in: a
       // full-screen modal asking about event logistics before the delegate had
       // seen their pass, their matches or anything else, and it came back on the

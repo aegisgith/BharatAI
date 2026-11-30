@@ -174,9 +174,39 @@
                 </form>
             </div>
             <p class="dr-free">Only the exhibition? <a href="/#updates">Join the free Visitor Pass waitlist</a></p>
+            <!-- One registration for every event (30 Nov 2026): registered for Mumbai 2026 or the AI Agent Summit? An emailed link, details carried over. -->
+            <div class="dr-card" id="dr-join" style="margin-top:1.2rem">
+                <h2 style="margin:0 0 0.4rem;font-size:1.1rem">Registered with us before?</h2>
+                <p style="margin:0 0 0.8rem;font-size:0.92rem;line-height:1.5;color:var(--dark-grey)">Registered for Bharat AI Innovation Mumbai 2026 or the AI Agent Summit? No need to fill this form. We email you a link: tap it, pick your pass, and your details carry over.</p>
+                <form id="dr-join-form" novalidate class="dr-code-row">
+                    <input id="dr-join-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="160" aria-label="The email you registered with" placeholder="The email you registered with">
+                    <button type="submit" class="dr-code-btn" id="dr-join-btn">Email me a link</button>
+                </form>
+                <p class="dr-code-msg" id="dr-join-msg" aria-live="polite"></p>
+            </div>
         </div>
     </main>
 
+    <script>
+    // The "Registered with us before?" box: POST /api/delhi/join answers the same either way.
+    (function () {
+      var f = document.getElementById('dr-join-form');
+      if (!f) return;
+      var msg = document.getElementById('dr-join-msg'), btn = document.getElementById('dr-join-btn'), inp = document.getElementById('dr-join-email');
+      f.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var email = inp.value.trim();
+        msg.className = 'dr-code-msg';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.className = 'dr-code-msg bad'; msg.textContent = 'Enter the email you registered with.'; inp.focus(); return; }
+        btn.disabled = true; msg.textContent = 'Sending...';
+        fetch('/api/delhi/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (x) { msg.className = 'dr-code-msg ' + (x.ok ? 'ok' : 'bad'); msg.textContent = x.ok ? (x.d.message || 'Check your email.') : (x.d.error || 'That did not work. Please try again.'); })
+          .catch(function () { msg.className = 'dr-code-msg bad'; msg.textContent = 'That did not work. Please check your connection and try again.'; })
+          .then(function () { btn.disabled = false; });
+      });
+    })();
+    </script>
     <script>
     // The paid form for Delhi. Checked here so nobody leaves for the gateway and only then
     // hears a box is empty; POST /api/delhi/pay checks it all again and sets the price.
