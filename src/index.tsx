@@ -25044,11 +25044,12 @@ app.get('/api/feedback', async (c) => {
   c.header('Cache-Control', 'no-store')
   const id = await feedbackWho(c, c.req.query('a'), c.req.query('k'))
   if (!id) return c.json({ error: 'This link is not complete. Please open the survey again from the email we sent you.' }, 401)
-  const a = await c.env.DB.prepare('SELECT id, name FROM attendees WHERE id = ?').bind(id).first() as any
+  const a = await c.env.DB.prepare('SELECT id, name, event_id FROM attendees WHERE id = ?').bind(id).first() as any
   if (!a) return c.json({ error: 'We could not find your registration. Please write to register@bharataiinnovation.com.' }, 404)
   let answer: any = null
   try {
-    answer = await c.env.DB.prepare('SELECT recommend, useful, met, entry, delhi, fix, updated_at FROM feedback WHERE event_id = ? AND attendee_id = ?').bind(AFTER_EVENT_ID, id).first()
+    // The person's own event (1 Dec 2026): the summit's survey keeps the summit's answers.
+    answer = await c.env.DB.prepare('SELECT recommend, useful, met, entry, delhi, fix, updated_at FROM feedback WHERE event_id = ? AND attendee_id = ?').bind(Number(a.event_id) || AFTER_EVENT_ID, id).first()
   } catch (e: any) { if (!feedbackTableMissing(e)) throw e }
   return c.json({
     first_name: netPlain(titledName(a.name), 40),
@@ -25073,14 +25074,14 @@ app.post('/api/feedback', async (c) => {
   const entry = feedbackOwn(FEEDBACK_ENTRY, body.entry)
   const delhi = feedbackOwn(FEEDBACK_DELHI, body.delhi)
   const fix = String(body.fix ?? '').replace(/\r\n?/g, '\n').trim().slice(0, 1000)
-  const a = await c.env.DB.prepare('SELECT id FROM attendees WHERE id = ?').bind(id).first() as any
+  const a = await c.env.DB.prepare('SELECT id, event_id FROM attendees WHERE id = ?').bind(id).first() as any
   if (!a) return c.json({ error: 'We could not find your registration. Please write to register@bharataiinnovation.com.' }, 404)
   try {
     await c.env.DB.prepare(
       `INSERT INTO feedback (event_id, attendee_id, recommend, useful, met, entry, delhi, fix) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(event_id, attendee_id) DO UPDATE SET recommend = excluded.recommend, useful = excluded.useful, met = excluded.met,
          entry = excluded.entry, delhi = excluded.delhi, fix = excluded.fix, updated_at = CURRENT_TIMESTAMP`
-    ).bind(AFTER_EVENT_ID, id, recommend, useful.join(','), met, entry, delhi, fix).run()
+    ).bind(Number(a.event_id) || AFTER_EVENT_ID, id, recommend, useful.join(','), met, entry, delhi, fix).run()
   } catch (e: any) {
     if (feedbackTableMissing(e)) return c.json({ error: 'The survey opens in a few minutes. Please try again shortly; your answers are still on this page.' }, 503)
     throw e
@@ -25126,14 +25127,14 @@ app.post('/api/admin/feedback/test', async (c) => {
   return c.json({ success: true })
 })
 
-async function feedbackRows(c: any): Promise<any[] | null> {
+async function feedbackRows(c: any, ev: number = AFTER_EVENT_ID): Promise<any[] | null> {
   try {
     const { results } = await c.env.DB.prepare(
       `SELECT f.attendee_id, f.recommend, f.useful, f.met, f.entry, f.delhi, f.fix, f.created_at, f.updated_at,
               a.name, a.email, a.company, a.job_title, a.badge_type
          FROM feedback f LEFT JOIN attendees a ON a.id = f.attendee_id
         WHERE f.event_id = ? ORDER BY f.updated_at DESC, f.id DESC`
-    ).bind(AFTER_EVENT_ID).all() as any
+    ).bind(ev).all() as any
     return (results || []) as any[]
   } catch (e: any) {
     if (feedbackTableMissing(e)) return null
@@ -25144,10 +25145,12 @@ async function feedbackRows(c: any): Promise<any[] | null> {
 // What people said, for Admin: how many answered, the recommend score, the counts per
 // answer, who would come to Delhi, and the one thing each would fix.
 app.get('/api/admin/feedback/summary', async (c) => {
-  const rows = await feedbackRows(c)
+  // The admin's event tab (1 Dec 2026): the summit's answers on the summit tab.
+  const ev = adminEventOf(c)
+  const rows = await feedbackRows(c, ev)
   if (rows === null) return c.json({ ready: false })
-  const came = Number(((await c.env.DB.prepare('SELECT COUNT(*) AS n FROM attendees WHERE event_id = ? AND checked_in_at IS NOT NULL').bind(AFTER_EVENT_ID).first()) as any)?.n || 0)
-  const campaigns = await c.env.DB.prepare("SELECT id, status, total, sent, failed, created_at FROM campaigns WHERE kind = 'feedback' ORDER BY id DESC LIMIT 5").all()
+  const came = Number(((await c.env.DB.prepare('SELECT COUNT(*) AS n FROM attendees WHERE event_id = ? AND checked_in_at IS NOT NULL').bind(ev).first()) as any)?.n || 0)
+  const campaigns = ev !== 1 ? [] : await c.env.DB.prepare("SELECT id, status, total, sent, failed, created_at FROM campaigns WHERE kind = 'feedback' ORDER BY id DESC LIMIT 5").all()
     .then((r: any) => (r.results || []) as any[]).catch(() => [] as any[])
   const by = Array.from({ length: 11 }, () => 0)
   let sum = 0
@@ -25162,6 +25165,7 @@ app.get('/api/admin/feedback/summary', async (c) => {
     met: tally(FEEDBACK_MET, (r) => [r.met]),
     entry: tally(FEEDBACK_ENTRY, (r) => [r.entry]),
     delhi: tally(FEEDBACK_DELHI, (r) => [r.delhi]),
+    delhi_means: ev === SUMMIT_EVENT_ID ? 'Would come back next year' : 'Delhi 2027',
     delhi_people: rows.filter((r) => r.delhi === 'yes' || r.delhi === 'maybe').slice(0, 300)
       .map((r) => ({ id: r.attendee_id, name: r.name || '', email: r.email || '', company: r.company || '', job_title: r.job_title || '', delhi: r.delhi })),
     comments: rows.filter((r) => String(r.fix || '').trim()).slice(0, 200)
@@ -25170,7 +25174,8 @@ app.get('/api/admin/feedback/summary', async (c) => {
 })
 
 app.get('/api/admin/feedback.csv', async (c) => {
-  const rows = await feedbackRows(c)
+  const ev = adminEventOf(c)
+  const rows = await feedbackRows(c, ev)
   if (rows === null) return c.json({ error: 'Apply migration 0057 on the database first.' }, 409)
   // A cell that starts like a formula is opened as text, so an answer cannot run in a spreadsheet.
   const cell = (v: any) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t }
@@ -25180,7 +25185,7 @@ app.get('/api/admin/feedback.csv', async (c) => {
     names(FEEDBACK_USEFUL, r.useful), names(FEEDBACK_MET, r.met), names(FEEDBACK_ENTRY, r.entry), names(FEEDBACK_DELHI, r.delhi), r.fix].map(cell).join(','))
   await audit(c, 'feedback.export', 'feedback', null, { rows: rows.length })
   return new Response('﻿' + [head.join(',')].concat(lines).join('\r\n'), {
-    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="feedback-bharat-ai-innovation-2026.csv"', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + (ev === SUMMIT_EVENT_ID ? 'feedback-ai-agent-summit-2027.csv' : 'feedback-bharat-ai-innovation-2026.csv') + '"', 'Cache-Control': 'no-store' },
   })
 })
 
@@ -25283,6 +25288,84 @@ app.post('/api/admin/exhibitor-results/:id/send', async (c) => {
   if (!sent.ok) return c.json({ error: sent.error }, 502)
   await audit(c, 'exhibitor_results.sent', 'exhibitor', r.id, { to: r.email, scanned: r.scanned, meetings: r.meetings, visits: r.visits, again: body.again === true })
   return c.json({ success: true, sent_at: istStamp(new Date().toISOString()) })
+})
+
+// ==================== THE SUMMIT'S SURVEY (1 Dec 2026) ====================
+//
+// The organiser: every feature Mumbai had. The same six questions and the same feedback table
+// (0057), worded for the summit on /ai-agent-summit/feedback; question 5 (would you come back next
+// year) is kept in the column Mumbai uses for Delhi. Admin -> After the Event on the summit tab
+// counts and sends it in batches of 80 (confirmed passes, everyone or only those who came),
+// nobody twice (audit summit.feedback_sent), nobody who answered or unsubscribed, and not before the
+// evening of the day (SUMMIT_FEEDBACK_FROM; env SUMMIT_FEEDBACK_FROM_MS for tests).
+const SUMMIT_FEEDBACK_FROM = Date.parse('2027-04-16T18:00:00+05:30')
+const SUMMIT_FEEDBACK_BATCH = 80
+async function summitFeedbackLink(c: any, id: any, score: number | null = null): Promise<string> {
+  return `https://aiagentssummit.org/ai-agent-summit/feedback?a=${Number(id)}&k=${await feedbackSig(c, id)}${score === null ? '' : '&r=' + score}`
+}
+async function summitFeedbackMail(c: any, a: any, preview = false): Promise<{ subject: string; html: string }> {
+  const link = async (score: number | null) => preview
+    ? `https://aiagentssummit.org/ai-agent-summit/feedback?preview=1${score === null ? '' : '&r=' + score}`
+    : await summitFeedbackLink(c, a.id, score)
+  const cells: string[] = []
+  for (let i = 0; i <= 10; i++) {
+    cells.push(`<td align="center" style="padding:0 1px;"><a href="${await link(i)}" style="display:block;width:24px;padding:10px 0;border:1px solid #D5D9EE;border-radius:6px;background:#ffffff;color:#1E2140;font-size:13px;font-weight:bold;text-decoration:none;">${i}</a></td>`)
+  }
+  const html = summitMail('How was it?',
+    `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${netFirstName(a.name)}</strong>,</p>` +
+    `<p style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#555;">Thank you for coming to ${SUMMIT_EVENT_NAME}. We have six quick questions. They take about two minutes, and your answers shape next year's summit.</p>` +
+    `<p style="margin:0 0 10px;font-size:15px;line-height:1.5;font-weight:bold;color:#1E2140;text-align:center;">How likely are you to recommend the AI Agent Summit to a colleague?</p>` +
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;border-collapse:collapse;"><tr>${cells.join('')}</tr></table>` +
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:330px;margin:6px auto 0;"><tr><td style="font-size:11px;color:#888;">0 = not at all</td><td align="right" style="font-size:11px;color:#888;">10 = definitely</td></tr></table>` +
+    `<p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#555;text-align:center;">Tap a number to start. The other five questions are on the next page.</p>` +
+    `<div style="text-align:center;margin:18px 0 6px;"><a href="${await link(null)}" style="display:inline-block;padding:12px 30px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:4px;font-weight:bold;font-size:14px;">Answer the six questions</a></div>`)
+  return { subject: `Two minutes: how was ${SUMMIT_EVENT_NAME}?`, html: withoutPartners(html) }
+}
+// Who the survey goes to: every confirmed summit pass (or only those who came), not yet asked,
+// not answered, not unsubscribed.
+async function summitFeedbackAudience(c: any, came: boolean): Promise<any[]> {
+  const sql = `SELECT a.id, a.name, a.email FROM attendees a
+     WHERE a.event_id = ? AND lower(COALESCE(a.payment_status, '')) IN ('paid', 'waived') AND COALESCE(a.main_event, 1) <> 0
+       AND (COALESCE(a.badge_type, '') NOT IN ('Buyer Pass', 'Investor Pass') OR EXISTS (SELECT 1 FROM admin_audit au WHERE au.action = 'summit.confirm' AND CAST(au.entity_id AS TEXT) = CAST(a.id AS TEXT)))
+       ${came ? 'AND a.checked_in_at IS NOT NULL' : ''}
+       AND NOT EXISTS (SELECT 1 FROM feedback f WHERE f.event_id = a.event_id AND f.attendee_id = a.id)
+       AND NOT EXISTS (SELECT 1 FROM admin_audit au WHERE au.action = 'summit.feedback_sent' AND CAST(au.entity_id AS TEXT) = CAST(a.id AS TEXT))
+       ${await suppressionClause(c, 'a.')} ORDER BY a.id`
+  return ((await c.env.DB.prepare(sql).bind(SUMMIT_EVENT_ID).all()) as any).results || []
+}
+app.get('/api/admin/agent-summit/feedback/preview', async (c) => {
+  const mail = await summitFeedbackMail(c, { id: 0, name: 'Asha Rao' }, true)
+  return c.json({ subject: mail.subject, html: mail.html })
+})
+app.post('/api/admin/agent-summit/feedback/test', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const to = String(b.to || '').trim()
+  if (!validEmailSyntax(to)) return c.json({ error: 'Type the email address to send the test to.' }, 400)
+  const mail = await summitFeedbackMail(c, { id: 0, name: 'Asha Rao' }, true)
+  const sent = await sendAdminEmail(c, to, '[Test] ' + mail.subject, noAppOnPhone(mail.html), { unsubscribe: false })
+  if (!sent.ok) return c.json({ error: sent.error }, 502)
+  await audit(c, 'summit.feedback_test', 'feedback', null, { to })
+  return c.json({ ok: true, to })
+})
+app.post('/api/admin/agent-summit/feedback/send', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const came = b.audience === 'came'
+  let rows: any[]
+  try { rows = await summitFeedbackAudience(c, came) }
+  catch (e: any) { if (feedbackTableMissing(e)) return c.json({ error: 'The survey needs the feedback table (migration 0057) first.' }, 409); throw e }
+  if (b.dry) return c.json({ ok: true, dry: true, to_send: rows.length })
+  const from = c.env?.SUMMIT_FEEDBACK_FROM_MS !== undefined ? Number(c.env.SUMMIT_FEEDBACK_FROM_MS) : SUMMIT_FEEDBACK_FROM
+  if (Date.now() < from) return c.json({ error: 'The survey goes after the summit: from 6 pm IST on Friday 16 April 2027. Send yourself a test meanwhile.' }, 409)
+  let sent = 0, failed = 0
+  for (const a of rows.slice(0, SUMMIT_FEEDBACK_BATCH)) {
+    if (!validEmailSyntax(a.email)) { failed++; continue }
+    const mail = await summitFeedbackMail(c, a)
+    const r = await sendAdminEmail(c, String(a.email).trim(), mail.subject, noAppOnPhone(mail.html)).catch(() => null) as any
+    if (!r || r.ok === false) { failed++; continue }
+    sent++
+    await audit(c, 'summit.feedback_sent', 'attendee', a.id, { audience: came ? 'came' : 'all' })
+  }
+  return c.json({ ok: true, sent, failed, left: Math.max(0, rows.length - SUMMIT_FEEDBACK_BATCH) })
 })
 
 // ==================== SESSION QUESTIONS ====================
@@ -44092,7 +44175,7 @@ function adminPageScript(): string {
       document.querySelector('[data-section="'+sec+'"]').classList.add('sidebar-active');
       document.querySelector('[data-section="'+sec+'"]').classList.remove('text-gray-400');
       document.querySelectorAll('.section-content').forEach(s => s.classList.add('hidden'));
-      if (EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0 && !((sec === 'media' || sec === 'workshops') && EID === 3)) {
+      if (EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0 && !((sec === 'media' || sec === 'workshops' || sec === 'after') && EID === 3)) {
         var mh = document.getElementById('section-' + sec);
         var label = ((document.querySelector('[data-section="' + sec + '"]') || {}).textContent || 'This screen').replace(/\\s+/g, ' ').trim().replace(/\\s*\\d+$/, '');
         if (mh) { mh.classList.remove('hidden'); mh.innerHTML = eventPointer(sec, label) || mumbaiOnlyNotice(label); }
@@ -44279,7 +44362,99 @@ function adminPageScript(): string {
         document.head.appendChild(s);
       });
     }
+    // After the Event on the summit tab (1 Dec 2026): the survey (send and results) and each
+    // showcase company's results. Certificates and photos come after the day.
+    var _sAfter = { sum: null, res: null };
+    async function loadSummitAfter() {
+      var el = document.getElementById('section-after');
+      el.innerHTML = '<div class="text-center py-12 text-gray-500">Loading...</div>';
+      try {
+        var both = await Promise.all([api.get('/api/admin/feedback/summary'), api.get('/api/admin/agent-summit/results')]);
+        _sAfter.sum = both[0] || {}; _sAfter.res = both[1] || {};
+      } catch (e) { sectionError(el, 'after the event', e, 'loadSummitAfter()'); return; }
+      var s = _sAfter.sum, list = (_sAfter.res && _sAfter.res.results) || [];
+      var card = 'glass rounded-2xl p-5 mb-5';
+      var btn = 'px-3 py-2 rounded-lg text-xs font-semibold glass text-gray-200 hover:bg-white/10';
+      var pri = 'px-3 py-2 rounded-lg text-xs font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30';
+      var survey = '<div class="' + card + '"><h3 class="font-bold text-base mb-1">Survey</h3>'
+        + '<p class="text-xs text-gray-400 mb-3">Six quick questions on aiagentssummit.org, in the summit&rsquo;s email. Each person once; nobody who has answered or unsubscribed. It can go from 6 pm IST on Friday 16 April 2027.</p>'
+        + '<div class="flex flex-wrap items-center gap-2">'
+        + '<button class="' + btn + '" onclick="summitAfterPreview()">Preview the email</button>'
+        + '<a class="' + btn + '" href="https://aiagentssummit.org/ai-agent-summit/feedback?preview=1" target="_blank" rel="noopener">Preview the survey page</a>'
+        + '<button class="' + btn + '" onclick="summitAfterTest()">Send me a test</button>'
+        + '<select id="sa-aud" class="px-2 py-2 rounded-lg text-xs"><option value="came">Only those who came (checked in)</option><option value="all">Every confirmed pass</option></select>'
+        + '<button class="' + pri + '" onclick="summitAfterSend(this)">Send the survey</button></div></div>';
+      var results = '<div class="' + card + '"><h3 class="font-bold text-base mb-3">What people said</h3>';
+      if (!s.ready) results += '<p class="text-sm text-gray-400">The survey needs the feedback table (migration 0057).</p>';
+      else {
+        var r = s.recommend || {};
+        var tally = function (t) { return (t || []).map(function (x) { return deskEsc(x.label) + ' <strong class="text-white">' + Number(x.n || 0) + '</strong>'; }).join(' &middot; '); };
+        results += '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">'
+          + statCard('Answered', Number(s.answered || 0), 'fa-clipboard-check', 'primary')
+          + statCard('Checked in', Number(s.came || 0), 'fa-door-open', 'green')
+          + statCard('Recommend score', r.score === null || r.score === undefined ? '-' : r.score, 'fa-thumbs-up', 'amber')
+          + statCard('Average (0-10)', r.average === null || r.average === undefined ? '-' : r.average, 'fa-star', 'purple') + '</div>'
+          + '<p class="text-sm text-gray-300 mb-1">Most useful: ' + tally(s.useful) + '</p>'
+          + '<p class="text-sm text-gray-300 mb-1">Met someone to follow up: ' + tally(s.met) + '</p>'
+          + '<p class="text-sm text-gray-300 mb-1">Getting in: ' + tally(s.entry) + '</p>'
+          + '<p class="text-sm text-gray-300 mb-3">Would come back next year: ' + tally(s.delhi) + '</p>'
+          + ((s.comments || []).length ? '<div class="max-h-72 overflow-y-auto">' + s.comments.map(function (x) { return '<p class="text-sm text-gray-300 py-2 border-b border-white/5"><strong class="text-white">' + deskEsc(x.name || 'Someone') + '</strong> <span class="text-xs text-gray-500">' + deskEsc(x.company || '') + ', ' + Number(x.recommend) + '/10</span><br>' + deskEsc(x.fix || '') + '</p>'; }).join('') + '</div>' : '<p class="text-sm text-gray-500">No comments yet.</p>')
+          + '<button class="' + btn + ' mt-3" onclick="downloadCsvViaApi(&quot;/api/admin/feedback.csv?event_id=3&quot;, &quot;feedback-ai-agent-summit-2027.csv&quot;)"><i class="fas fa-download mr-1.5"></i>Download all answers</button>';
+      }
+      results += '</div>';
+      var rows = list.map(function (x) {
+        return '<tr class="border-b border-white/5"><td class="py-2 pr-3 text-gray-200">' + deskEsc(x.company) + '<div class="text-[11px] text-gray-500">' + deskEsc(x.package) + ', ' + deskEsc(x.email) + '</div></td>'
+          + '<td class="py-2 pr-3 text-gray-300">' + Number(x.scanned) + ' <span class="text-[11px] text-gray-500">' + Number(x.hot) + ' hot, ' + Number(x.warm) + ' warm, ' + Number(x.cold) + ' cold</span></td>'
+          + '<td class="py-2 pr-3 text-gray-300">' + Number(x.meetings) + '</td>'
+          + '<td class="py-2 pr-3 text-gray-400 text-[11px]">' + (x.sent_at ? 'Sent ' + deskEsc(x.sent_at) : 'Not sent') + '</td>'
+          + '<td class="py-2 whitespace-nowrap"><button class="' + btn + '" data-id="' + Number(x.id) + '" onclick="summitResultPreview(this)">Preview</button> '
+          + '<button class="' + pri + '" data-id="' + Number(x.id) + '" data-sent="' + (x.sent_count ? 1 : 0) + '" onclick="summitResultSend(this)">' + (x.sent_count ? 'Send again' : 'Send') + '</button></td></tr>';
+      }).join('') || '<tr><td colspan="5" class="py-3 text-gray-500">No paid showcase packages yet.</td></tr>';
+      var companies = '<div class="' + card + '"><h3 class="font-bold text-base mb-1">Showcase companies: their results</h3>'
+        + '<p class="text-xs text-gray-400 mb-3">What each team did on the day: passes scanned (by rating) and meetings through the app. Emailed to the contact, with the way to their leads.</p>'
+        + '<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-gray-500 border-b border-white/10"><th class="py-2 pr-3 font-medium">Company</th><th class="py-2 pr-3 font-medium">Scanned</th><th class="py-2 pr-3 font-medium">Meetings</th><th class="py-2 pr-3 font-medium">Results email</th><th class="py-2 font-medium"></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      var later = '<div class="' + card + '"><h3 class="font-bold text-base mb-1">Certificates and photos</h3><p class="text-sm text-gray-400">These come after the day: certificates for everyone checked in, and the photos once they are taken.</p></div>';
+      el.innerHTML = survey + results + companies + later;
+    }
+    function summitAfterShow(html) {
+      var w2 = window.open('', '_blank');
+      if (w2) { w2.document.open(); w2.document.write(html); w2.document.close(); } else toast('Allow pop-ups to see the preview.', 'error');
+    }
+    async function summitAfterPreview() {
+      try { var d = await api.get('/api/admin/agent-summit/feedback/preview'); summitAfterShow(d.html || ''); } catch (e) { toast((e && e.message) || 'Could not load the preview.', 'error'); }
+    }
+    async function summitAfterTest() {
+      var to = prompt('Send a test of the survey email to:');
+      if (!to) return;
+      try { var r = await api.post('/api/admin/agent-summit/feedback/test', { to: to.trim() }); toast('Test sent to ' + r.to + '.'); } catch (e) { toast((e && e.message) || 'Could not send the test.', 'error'); }
+    }
+    async function summitAfterSend(b) {
+      var aud = (document.getElementById('sa-aud') || {}).value || 'came';
+      b.disabled = true;
+      try {
+        var d = await api.post('/api/admin/agent-summit/feedback/send', { audience: aud, dry: true });
+        if (!d.to_send) { toast('Nobody left to send it to.'); b.disabled = false; return; }
+        if (!confirm('Send the survey to ' + Number(d.to_send).toLocaleString('en-IN') + ' people now?')) { b.disabled = false; return; }
+        var s = 0, f = 0, r;
+        do { r = await api.post('/api/admin/agent-summit/feedback/send', { audience: aud }); s += r.sent; f += r.failed; } while (r.left > 0 && r.sent > 0);
+        toast('Sent to ' + s.toLocaleString('en-IN') + (f ? ', ' + f + ' could not be sent' : '') + '.', f ? 'error' : 'success');
+      } catch (e) { toast((e && e.message) || 'Could not send.', 'error'); }
+      b.disabled = false;
+      loadSummitAfter();
+    }
+    async function summitResultPreview(b) {
+      try { var d = await api.get('/api/admin/agent-summit/results/' + b.getAttribute('data-id') + '/preview'); summitAfterShow(d.html || ''); } catch (e) { toast((e && e.message) || 'Could not load the preview.', 'error'); }
+    }
+    async function summitResultSend(b) {
+      var again = b.getAttribute('data-sent') === '1';
+      if (!confirm(again ? 'Send the results to this company again?' : 'Send this company its results now?')) return;
+      b.disabled = true;
+      try { await api.post('/api/admin/agent-summit/results/' + b.getAttribute('data-id') + '/send', again ? { again: true } : {}); toast('Results sent.'); } catch (e) { toast((e && e.message) || 'Could not send.', 'error'); }
+      b.disabled = false;
+      loadSummitAfter();
+    }
     async function loadAdminAfter() {
+      if (EID === 3) return loadSummitAfter();
       var section = document.getElementById('section-after');
       if (!document.getElementById('after-main')) section.innerHTML = '<div id="after-certs"></div><div id="after-main"></div>';
       var host = document.getElementById('after-main');

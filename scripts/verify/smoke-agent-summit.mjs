@@ -872,7 +872,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   const mpjs = readFileSync(new URL('../../public/js/media-pass.js', import.meta.url), 'utf8');
   check('the form script posts to the page\'s own endpoint, Mumbai\'s by default', /form\.getAttribute\('data-endpoint'\) \|\| '\/api\/media-pass-application'/.test(mpjs), '');
   const js = (await hit('/admin.js')).text;
-  check('Media & Influencer opens on the summit tab', /!\(\(sec === 'media' \|\| sec === 'workshops'\) && EID === 3\)/.test(js), '');
+  check('Media & Influencer opens on the summit tab', /!\(\(sec === 'media' \|\| sec === 'workshops' \|\| sec === 'after'\) && EID === 3\)/.test(js), '');
 }
 
 // ---- Live Q&A for the summit (30 Nov 2026): the summit's sessions, its app, its hall screen ----
@@ -1250,6 +1250,51 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('and only once, unless sent again on purpose', r.status === 409 && r.json?.already === true, r.text);
   const js = (await hit('/admin.js')).text;
   check('Booth Leads follows the tab; Rooms on the summit says it has no boardrooms', !/MUMBAI_ONLY_SECTIONS = \[[^\]]*'boothleads'/.test(js) && /The AI Agent Summit has no boardrooms to book/.test(js), '');
+}
+
+// ---- After the Event on the summit tab (1 Dec 2026): the survey and the companies' results ----
+{
+  db.exec(readFileSync(new URL('../../migrations/0057_feedback.sql', import.meta.url), 'utf8'));
+  const sa = (path, o) => hit(path, { method: 'POST', headers: AUTH, body: JSON.stringify(o || {}) });
+  let r = await hit('/api/admin/agent-summit/feedback/preview', { headers: AUTH });
+  check('the survey email is the summit\'s, with no partners block', r.status === 200 && /AI Agent Summit 2027/.test(r.json?.subject || '') && /aiagentssummit\.org\/ai-agent-summit\/feedback\?preview=1/.test(r.json?.html || '') && !/IDFC|data-partners-block|Delhi/.test(r.json?.html || ''), r.text.slice(0, 200));
+  mail = [];
+  r = await sa('/api/admin/agent-summit/feedback/test', { to: 'team@bharataiinnovation.com' });
+  check('a test goes to one address', r.status === 200 && mail.length === 1 && /^\[Test\] Two minutes/.test(mail[0]?.Content.Subject || ''), r.text);
+  const d0 = await sa('/api/admin/agent-summit/feedback/send', { dry: true, audience: 'all' });
+  r = await sa('/api/admin/agent-summit/feedback/send', { audience: 'all' });
+  check('it is counted first, and refused before the evening of the day', d0.json?.to_send > 0 && r.status === 409 && /16 April 2027/.test(r.json?.error || ''), d0.text + ' ' + r.text);
+  env.SUMMIT_FEEDBACK_FROM_MS = '0';
+  mail = [];
+  r = await sa('/api/admin/agent-summit/feedback/send', { audience: 'all' });
+  const fm = mail.find((m) => /aiagentssummit\.org\/ai-agent-summit\/feedback\?a=\d+&(amp;)?k=[0-9a-f]{32}/.test(bodyOf(m)));
+  check('after the day it goes to the confirmed passes, each with their own link', r.status === 200 && r.json?.sent === d0.json?.to_send && !!fm, r.text);
+  const link = new URL((bodyOf(fm || { Content: { Body: [{ Content: '' }] } }).match(/https:\/\/aiagentssummit\.org\/ai-agent-summit\/feedback\?a=[^"<\s]+/) || ['https://x/?a='])[0].replace(/&amp;/g, '&'));
+  const A = link.searchParams.get('a'), K = link.searchParams.get('k');
+  r = await hit('/api/feedback?a=' + A + '&k=' + K, {}, 'https://aiagentssummit.org');
+  check('the survey page knows them', r.status === 200 && !!r.json?.first_name && r.json?.answered === null, r.text);
+  r = await hit('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: A, k: K, recommend: 9, useful: ['exhibition', 'workshops'], met: 'several', entry: 'good', delhi: 'yes', fix: 'More live demos.' }) }, 'https://aiagentssummit.org');
+  const fb = rows('SELECT * FROM feedback WHERE attendee_id = ?', [Number(A)])[0] || {};
+  check('an answer is kept as the summit\'s', r.status === 200 && fb.event_id === 3 && fb.recommend === 9 && fb.delhi === 'yes', r.text + ' ' + JSON.stringify(fb));
+  const s3 = await hit('/api/admin/feedback/summary', { headers: { ...AUTH, 'X-Admin-Event': '3' } }), s1 = await hit('/api/admin/feedback/summary', { headers: AUTH });
+  check('the summit tab\'s results count it, as coming back next year; Mumbai\'s do not', s3.json?.answered === 1 && s3.json?.delhi_means === 'Would come back next year' && s3.json?.recommend?.average === 9 && (s1.json?.answered || 0) === 0, s3.text.slice(0, 200));
+  const d1 = await sa('/api/admin/agent-summit/feedback/send', { dry: true, audience: 'all' });
+  check('nobody is asked twice', d1.json?.to_send === 0, d1.text);
+  delete env.SUMMIT_FEEDBACK_FROM_MS;
+
+  const appId = rows("SELECT id FROM inquiries WHERE inquiry_type = 'agent_showcase' AND json_valid(metadata) AND json_extract(metadata, '$.paid_order') IS NOT NULL ORDER BY id LIMIT 1")[0]?.id;
+  r = await hit('/api/admin/agent-summit/results', { headers: AUTH });
+  const rr = (r.json?.results || []).find((x) => x.id === appId) || {};
+  check('each showcase company\'s results: its leads by rating', r.status === 200 && rr.scanned === 1 && rr.hot === 1 && rr.team === 2, r.text.slice(0, 200));
+  mail = [];
+  r = await sa('/api/admin/agent-summit/results/' + appId + '/send');
+  const rm = mail.find((m) => /^Your results from AI Agent Summit 2027/.test(m.Content.Subject));
+  check('the results email goes to the contact, with the way to the leads', r.status === 200 && !!rm && /aiagentssummit\.org\/app\?action=leads/.test(bodyOf(rm)) && !/IDFC|data-partners-block|Delhi/.test(bodyOf(rm)), r.text);
+  r = await sa('/api/admin/agent-summit/results/' + appId + '/send');
+  check('and only once, unless sent again on purpose', r.status === 409 && r.json?.already === true, r.text);
+  const js = (await hit('/admin.js')).text;
+  const page = readFileSync(new URL('../../public/ai-agent-summit/feedback.html', import.meta.url), 'utf8');
+  check('After the Event on the summit tab is the summit\'s screen, and its survey page is the summit\'s', /if \(EID === 3\) return loadSummitAfter\(\);/.test(js) && /name="again"/.test(page) && /site\.js\?v=20261201l/.test(page) && !page.includes('—') && !/Delhi/.test(page.slice(page.indexOf('<main'), page.indexOf('</main>'))), '');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall AI Agent Summit checks passed');

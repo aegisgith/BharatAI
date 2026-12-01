@@ -3023,6 +3023,63 @@ export function summitLeadsGuideMail(company: string, first: string): { subject:
   return { subject: `Capture leads at your booth: ${SUMMIT_EVENT_NAME}`, html }
 }
 
+// ---- After the Event: each showcase company's results (1 Dec 2026) ----
+// Mumbai's exhibitor results for the summit: what each paid showcase company's team did on the day
+// (leads scanned, by rating; meetings held through the app), emailed to its contact once (again on
+// purpose), with the way to its leads in the summit app.
+export async function summitResultRows(c: any): Promise<any[]> {
+  const all = async (sql: string, ...b: any[]): Promise<any[]> => { try { return (((await c.env.DB.prepare(sql).bind(...b).all()) as any).results || []) as any[] } catch { return [] } }
+  const meetingsAll = await all("SELECT requester_id, requestee_id FROM meetings WHERE status = 'accepted' AND event_id = ?", SUMMIT_EVENT_ID)
+  const out: any[] = []
+  for (const id of await paidApplicationIds(c)) {
+    const t = await teamOf(c, id)
+    if (!t) continue
+    const l = (await all("SELECT COUNT(*) AS n, SUM(CASE WHEN rating = 'hot' THEN 1 ELSE 0 END) AS hot, SUM(CASE WHEN rating = 'warm' THEN 1 ELSE 0 END) AS warm, SUM(CASE WHEN rating = 'cold' THEN 1 ELSE 0 END) AS cold FROM exhibitor_leads WHERE exhibitor_id = ?", -id))[0] || {}
+    const mine = new Set(t.members.map((m: any) => Number(m.id)))
+    const meetings = meetingsAll.filter((m) => mine.has(Number(m.requester_id)) || mine.has(Number(m.requestee_id))).length
+    const s = (await all("SELECT MAX(created_at) AS at, COUNT(*) AS n FROM admin_audit WHERE action = 'summit.results_sent' AND entity = 'inquiry' AND entity_id = ?", String(id)))[0] || {}
+    out.push({ id, company: t.agent && t.agent !== t.company ? t.agent + ' (' + t.company + ')' : t.company, package: t.label,
+      contact_name: String(t.app.name || ''), email: String(t.app.email || '').trim().toLowerCase(), team: t.members.length,
+      scanned: Number(l.n) || 0, hot: Number(l.hot) || 0, warm: Number(l.warm) || 0, cold: Number(l.cold) || 0, meetings,
+      sent_at: Number(s.n) ? h.istStamp(s.at) : '', sent_count: Number(s.n) || 0 })
+  }
+  return out
+}
+function summitResultsMail(r: any): { subject: string; html: string } {
+  const esc = h.payEsc
+  const tile = (n: number, label: string, sub = '') => `<td valign="top" style="width:50%;padding:6px;"><div style="background:#F4F6F0;border-radius:10px;padding:16px 10px;text-align:center;"><div style="font-size:30px;line-height:1.1;font-weight:bold;color:#07080a;">${n}</div><div style="margin-top:6px;font-size:13px;line-height:1.4;color:#555;">${label}</div>${sub ? `<div style="margin-top:4px;font-size:12px;color:#888;">${sub}</div>` : ''}</div></td>`
+  const rated = [r.hot ? r.hot + ' hot' : '', r.warm ? r.warm + ' warm' : '', r.cold ? r.cold + ' cold' : ''].filter(Boolean).join(' &middot; ')
+  const html = summitMail('Your results',
+    `<p style="margin:0 0 6px;font-size:15px;color:#333;">Dear <strong>${esc(titledName(r.contact_name) || 'team')}</strong>,</p>` +
+    P(`Thank you for showcasing at ${SUMMIT_EVENT_NAME}. Here is what <strong>${esc(r.company)}</strong>'s team did on the day.`) +
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin:0 0 14px;"><tr>${tile(r.scanned, 'passes your team scanned', rated)}${tile(r.meetings, 'meetings your team held through the app')}</tr></table>` +
+    (r.scanned > 0
+      ? P('Every pass your team scanned is in the lead console of the summit app, with your ratings and notes, and downloads as a spreadsheet. Follow up this week, while the conversations are fresh.') +
+        `<div style="text-align:center;margin:0 0 18px;"><a href="https://aiagentssummit.org/app?action=leads" style="display:inline-block;padding:13px 28px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:4px;font-weight:bold;font-size:15px;">Open your leads</a></div>`
+      : P('Your team did not scan any passes this time. At the next summit, scan each visitor\'s pass with Scan a badge in the summit app: their name, company and title come to you, with your notes.')) +
+    P('Reply to this email with one thing we should do better for showcase companies. It reaches the organising team.'))
+  return { subject: `Your results from ${SUMMIT_EVENT_NAME}: ${r.company}`, html }
+}
+app.get('/api/admin/agent-summit/results', async (c) => c.json({ ok: true, results: await summitResultRows(c) }))
+app.get('/api/admin/agent-summit/results/:id/preview', async (c) => {
+  const r = (await summitResultRows(c)).find((x) => x.id === Number(c.req.param('id')))
+  if (!r) return c.json({ error: 'No paid showcase package with that id.' }, 404)
+  const mail = summitResultsMail(r)
+  return c.json({ to: r.email, subject: mail.subject, html: mail.html })
+})
+app.post('/api/admin/agent-summit/results/:id/send', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const r = (await summitResultRows(c)).find((x) => x.id === Number(c.req.param('id')))
+  if (!r) return c.json({ error: 'No paid showcase package with that id.' }, 404)
+  if (r.sent_count && b.again !== true) return c.json({ error: 'Already sent on ' + r.sent_at + '. Choose Send again to send it once more.', already: true }, 409)
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(r.email)) return c.json({ error: 'The application has no contact email.' }, 400)
+  const mail = summitResultsMail(r)
+  const sent = await h.sendEmail(c, r.email, mail.subject, h.noAppOnPhone(mail.html), { unsubscribe: false }).catch(() => null) as any
+  if (sent && sent.ok === false) return c.json({ error: sent.error || 'The email could not be sent.' }, 502)
+  await h.audit(c, 'summit.results_sent', 'inquiry', r.id, { to: r.email, scanned: r.scanned, meetings: r.meetings, again: b.again === true })
+  return c.json({ ok: true, sent_at: h.istStamp(new Date().toISOString()) })
+})
+
 // ==================== JOIN WITH ONE TAP (30 Nov 2026) ====================
 //
 // The organiser: "one event registration and access to all, but they need to make payment and
