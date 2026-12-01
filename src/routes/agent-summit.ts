@@ -1610,6 +1610,8 @@ function directoryCard(r: any) {
     summary: listedWords(r, m), domain: d, website: d ? (/^https?:\/\//i.test(site) ? site : 'https://' + site) : '',
     city: text(m.city, 80), languages: (Array.isArray(m.languages) ? m.languages : []).map((k: string) => AGENT_LANGUAGES[k]).filter(Boolean),
     listed_at: m.listed_at || null,
+    // The logo the company sent (Admin -> Submissions, 1 Dec 2026), else the site draws its website's icon.
+    logo: /^https:\/\/[^\s"'<>]+$/.test(String(m.logo_url || '')) ? String(m.logo_url) : '',
   }
 }
 
@@ -2750,14 +2752,14 @@ async function addTeamMember(c: any, team: any, x: any, actor: { actor: string; 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad('Add their email address. Their entry pass is sent there.')
   const typo = h.emailTypo(email)
   if (typo) return bad(typo.reason)
-  if (mobile.replace(/\D/g, '').length < 10) return bad('Add their mobile number, at least 10 digits.')
+  if ((mobile || !x.mobileOptional) && mobile.replace(/\D/g, '').length < 10) return bad('Add their mobile number, at least 10 digits.')
   if (team.used >= team.quota.n) return bad('All ' + team.quota.n + ' team passes are given. Remove someone to add another.', 409)
   const vip = (x.vip === true || x.vip === 'yes' || x.vip === 'on') && team.quota.vip > 0
   if (vip && team.vipUsed >= team.quota.vip) return bad('The VIP ' + (team.quota.vip === 1 ? 'pass is' : 'passes are') + ' given. Add them with a team pass, or remove a VIP first.', 409)
   const badge = vip ? 'VIP Pass' : 'Exhibitor'
   const appId = Number(team.app.id)
   const have = await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(SUMMIT_EVENT_ID, email).first() as any
-  const holder = await h.mobileHolder(c, SUMMIT_EVENT_ID, mobile, have ? have.id : null).catch(() => null) as any
+  const holder = mobile ? await h.mobileHolder(c, SUMMIT_EVENT_ID, mobile, have ? have.id : null).catch(() => null) as any : null
   if (holder && String(holder.email || '').toLowerCase() !== email) return bad('That mobile number is already registered for the summit with ' + h.maskEmail(holder.email) + '. Each person needs their own number.', 409)
   if (have) {
     const src = String(have.registration_source || ''), b = String(have.badge_type || ''), paid = String(have.payment_status || '').trim().toLowerCase() === 'paid'
@@ -2898,6 +2900,53 @@ app.post('/api/admin/agent-summit/teams/:id/email', async (c) => {
   await h.audit(c, 'summit.team_link', 'inquiry', id, { to })
   return c.json({ ok: true, to })
 })
+
+// ---- Admin -> Submissions on the summit tab (1 Dec 2026) ----
+// Showcase companies reply by email with their logo and their team (the payment email asks for
+// both). Submissions (INBOX SUBMISSIONS in index.tsx) files such an email under the summit when
+// its sender is a showcase contact or on a showcase team, and offers the same buttons as Mumbai's:
+// the logo goes on the company (metadata.logo_url, shown in the agent directory) and can be undone;
+// the people go on the company's team passes (addTeamMember above). The companies are given to that
+// screen as exhibitors with negative ids (-application id), so they never meet Mumbai's.
+export async function summitSubmissionWorld(c: any): Promise<{ exhibitors: any[]; team: any[] }> {
+  const apps = ((((await c.env.DB.prepare(
+    "SELECT id, email, organization, metadata FROM inquiries WHERE inquiry_type = 'agent_showcase' AND COALESCE(status, '') NOT IN ('lost', 'closed') ORDER BY organization"
+  ).all().catch(() => null)) as any)?.results) || []) as any[]
+  const exhibitors = apps.map((a) => { const m = parseMeta(a.metadata); return { id: -Number(a.id), company_name: String(a.organization || m.agent_name || ''), contact_email: String(a.email || '').trim().toLowerCase(), website_url: text(m.website, 300), logo_url: String(m.logo_url || '') } })
+  const mem = ((((await c.env.DB.prepare(
+    "SELECT name, email, registration_source FROM attendees WHERE event_id = ? AND registration_source LIKE 'agent-summit-team:%'"
+  ).bind(SUMMIT_EVENT_ID).all().catch(() => null)) as any)?.results) || []) as any[]
+  const team = mem.map((r) => { const parts = String(r.name || '').trim().split(/\s+/); return { exhibitor_id: -Number(String(r.registration_source).split(':')[1] || 0), email: String(r.email || '').trim().toLowerCase(), first_name: parts[0] || '', last_name: parts.slice(1).join(' ') } })
+  return { exhibitors, team }
+}
+export async function summitSubmissionLogo(c: any, appId: number, url: string): Promise<{ company: string; prev: string } | null> {
+  const r = await applicationRow(c, appId)
+  if (!r) return null
+  const m = parseMeta(r.metadata)
+  await c.env.DB.prepare("UPDATE inquiries SET metadata = json_set(COALESCE(metadata, '{}'), '$.logo_url', ?) WHERE id = ?").bind(url, appId).run()
+  return { company: String(r.organization || m.agent_name || ''), prev: String(m.logo_url || '') }
+}
+export async function summitSubmissionLogoUndo(c: any, appId: number, url: string, prev: string): Promise<void> {
+  const r = await applicationRow(c, appId)
+  if (!r || String(parseMeta(r.metadata).logo_url || '') !== url) return
+  await c.env.DB.prepare("UPDATE inquiries SET metadata = json_set(COALESCE(metadata, '{}'), '$.logo_url', ?) WHERE id = ?").bind(prev || '', appId).run()
+}
+export async function summitSubmissionTeam(c: any, appId: number, people: any[], by: string): Promise<{ company: string; added: { name: string; email: string }[]; skipped: string[] } | { error: string; status: number }> {
+  let team = await teamOf(c, appId)
+  if (!team) return { error: 'Team passes come with a paid showcase package, and this company has not paid yet.', status: 409 }
+  const added: { name: string; email: string }[] = [], skipped: string[] = []
+  for (const p of (Array.isArray(people) ? people : []).slice(0, 30)) {
+    const name = [p?.first_name, p?.last_name].map((x) => String(x || '').trim()).filter(Boolean).join(' ')
+    if (!name) continue
+    const email = String(p?.email || '').trim().toLowerCase()
+    if (!email) { skipped.push(name + ': no email address, and the entry pass goes by email'); continue }
+    const r = await addTeamMember(c, team, { name, email, mobile: p?.mobile, job_title: p?.designation, mobileOptional: true }, { actor: 'submissions: ' + by, kind: 'admin' })
+    if ('error' in r) { skipped.push(name + ': ' + r.error); continue }
+    added.push({ name, email })
+    team = (await teamOf(c, appId)) || team
+  }
+  return { company: team.company, added, skipped }
+}
 
 // ==================== JOIN WITH ONE TAP (30 Nov 2026) ====================
 //

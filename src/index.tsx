@@ -26,7 +26,7 @@ import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-medi
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
-import agentSummit, { summitJoinOffer, summitJoinLink, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
+import agentSummit, { summitJoinOffer, summitJoinLink, summitSubmissionWorld, summitSubmissionLogo, summitSubmissionLogoUndo, summitSubmissionTeam, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
 import { SENDER_DOMAIN, sendAs, sendersFor, pickSender } from './lib/senders'
@@ -22540,10 +22540,12 @@ async function subWorld(c: any, eventId: number): Promise<SubWorld> {
     try { return (((await c.env.DB.prepare(sql).bind(eventId).all()) || {}).results || []) as any[] }
     catch { if (!older) return []; try { return (((await c.env.DB.prepare(older).bind(eventId).all()) || {}).results || []) as any[] } catch { return [] } }
   }
+  // The summit (1 Dec 2026): its showcase companies, as exhibitors with negative ids, and their teams.
+  const summit = eventId === SUMMIT_EVENT_ID ? await summitSubmissionWorld(c).catch(() => ({ exhibitors: [], team: [] })) : { exhibitors: [], team: [] }
   return {
-    exhibitors: await q('SELECT id, company_name, contact_email, website_url, logo_url FROM exhibitors WHERE event_id = ? ORDER BY company_name'),
+    exhibitors: [...await q('SELECT id, company_name, contact_email, website_url, logo_url FROM exhibitors WHERE event_id = ? ORDER BY company_name'), ...summit.exhibitors],
     booths: await q("SELECT exhibitor_id, company_name, email FROM booth_allocations WHERE event_id = ? AND status = 'confirmed' AND exhibitor_id IS NOT NULL"),
-    team: await q('SELECT exhibitor_id, email, first_name, last_name FROM exhibitor_team WHERE event_id = ?'),
+    team: [...await q('SELECT exhibitor_id, email, first_name, last_name FROM exhibitor_team WHERE event_id = ?'), ...summit.team],
     talks: await q("SELECT id, speaker_name, company, speaker_email, exhibitor_id, speaker_photo_url FROM innovation_talks WHERE event_id = ? AND status <> 'cancelled' ORDER BY speaker_name",
       "SELECT id, speaker_name, company, '' AS speaker_email, exhibitor_id, speaker_photo_url FROM innovation_talks WHERE event_id = ? AND status <> 'cancelled' ORDER BY speaker_name"),
     speakers: await q('SELECT id, name, organisation, email, photo_url FROM speakers WHERE event_id = ? AND is_published = 1 ORDER BY sort_order, name'),
@@ -22744,11 +22746,18 @@ async function subApply(c: any, sub: any, a: any, by: string): Promise<{ ok: tru
     if (!pick) return { error: 'Choose which file is the logo.', status: 400 }
     if (pick.f.mime === 'application/pdf') return { error: 'The app cannot show a PDF as a logo. Save it as a PNG first; the website generator can take the PDF.', status: 400 }
     const id = parseInt(String(a.exhibitor_id), 10)
-    const ex = id ? await c.env.DB.prepare('SELECT id, company_name, logo_url FROM exhibitors WHERE id = ?').bind(id).first() as any : null
-    if (!ex) return { error: 'Choose the exhibitor the logo belongs to.', status: 400 }
     let origin = 'https://bharataiinnovation.com'
     try { origin = new URL(c.req.url).origin } catch { /* the default host */ }
     const url = origin + '/api/uploads/' + pick.f.key
+    if (id < 0) {
+      // A summit showcase company: the logo goes on its application, for the agent directory.
+      const done = await summitSubmissionLogo(c, -id, url)
+      if (!done) return { error: 'Choose the company the logo belongs to.', status: 400 }
+      await audit(c, 'submission.apply', 'submission', sub.id, { what, summit_application: -id, company_name: done.company, file: pick.f.filename }, who)
+      return { ok: true, entry: { what, target: done.company, exhibitor_id: id, file: pick.i, filename: pick.f.filename, url, prev: done.prev, at: now, by } }
+    }
+    const ex = id ? await c.env.DB.prepare('SELECT id, company_name, logo_url FROM exhibitors WHERE id = ?').bind(id).first() as any : null
+    if (!ex) return { error: 'Choose the exhibitor the logo belongs to.', status: 400 }
     await c.env.DB.prepare('UPDATE exhibitors SET logo_url = ? WHERE id = ?').bind(url, ex.id).run()
     await audit(c, 'submission.apply', 'submission', sub.id, { what, exhibitor_id: ex.id, company_name: ex.company_name, file: pick.f.filename }, who)
     return { ok: true, entry: { what, target: ex.company_name, exhibitor_id: ex.id, file: pick.i, filename: pick.f.filename, url, prev: String(ex.logo_url || ''), at: now, by } }
@@ -22774,6 +22783,14 @@ async function subApply(c: any, sub: any, a: any, by: string): Promise<{ ok: tru
   }
   if (what === 'team') {
     const id = parseInt(String(a.exhibitor_id), 10)
+    if (id < 0) {
+      // A summit showcase company: the people go on its team passes.
+      const r = await summitSubmissionTeam(c, -id, Array.isArray(a.people) ? a.people : [], by)
+      if ('error' in r) return { error: r.error, status: r.status }
+      if (!r.added.length) return { error: r.skipped.length ? r.skipped.join('; ') : 'Tick at least one person.', status: 400 }
+      await audit(c, 'submission.apply', 'submission', sub.id, { what, summit_application: -id, company_name: r.company, added: r.added.map(x => x.name), skipped: r.skipped }, who)
+      return { ok: true, entry: { what, target: r.company, exhibitor_id: id, people: r.added, skipped: r.skipped, at: now, by } }
+    }
     const ex = id ? await c.env.DB.prepare('SELECT id, company_name, event_id FROM exhibitors WHERE id = ?').bind(id).first() as any : null
     if (!ex) return { error: 'Choose the exhibitor these people belong to.', status: 400 }
     const people = Array.isArray(a.people) ? a.people.slice(0, 30) : []
@@ -22853,7 +22870,7 @@ app.post('/api/external/inbox-submissions', async (c) => {
   const sourceId = String(b?.source_id || '').trim().slice(0, 200)
   if (!sourceId) return c.json({ error: 'source_id is required' }, 400)
   const source = String(b.source || 'aimailpilot').replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'aimailpilot'
-  const eventId = Math.max(1, parseInt(String(b.event_id || '1'), 10) || 1)
+  let eventId = Math.max(1, parseInt(String(b.event_id || '1'), 10) || 1)
   let existing: any
   try { existing = await c.env.DB.prepare('SELECT id, status FROM inbox_submissions WHERE source = ? AND source_id = ?').bind(source, sourceId).first() }
   catch (e: any) { if (/no such table/i.test(String(e?.message || ''))) return c.json({ error: SUB_NOT_YET }, 503); throw e }
@@ -22936,7 +22953,19 @@ app.post('/api/external/inbox-submissions', async (c) => {
     await c.env.UPLOADS.put(key, m.bytes, { httpMetadata: { contentType: m.mime, cacheControl: 'public, max-age=31536000' } })
     stored.push({ key, filename: m.filename, mime: m.mime, size: m.bytes.length, w: m.w, h: m.h, use: m.use, hash: m.hash, ...(m.ai ? { ai: m.ai } : {}) })
   }
-  const world = await subWorld(c, eventId)
+  let world = await subWorld(c, eventId)
+  // The summit (1 Dec 2026): mail from a showcase contact or someone on a showcase team, and from
+  // nobody Mumbai knows for sure, is the summit's; so is mail that names the summit and one of its companies.
+  if (eventId === 1) {
+    const probe = { from_email: fromEmail, from_name: fromName, subject, body, filenames: stored.map(f => f.filename), reads: stored.map(f => f.ai && !f.ai.ours ? f.ai.reads : '') }
+    const mumbai = subMatch(probe, world)
+    if (!mumbai.exhibitors.some(x => x.sure)) {
+      const w3 = await subWorld(c, SUMMIT_EVENT_ID)
+      const m3 = subMatch(probe, w3)
+      const named = /ai\s*agent\s*summit|aiagentssummit/i.test(subject + ' ' + body)
+      if (m3.exhibitors.some(x => x.sure && x.id < 0) || (named && m3.exhibitors.some(x => x.id < 0))) { eventId = SUMMIT_EVENT_ID; world = w3 }
+    }
+  }
   for (const sf of stored) subAiMatchFile(sf, world)
   const matches = { ...subMatch({ from_email: fromEmail, from_name: fromName, subject, body, filenames: stored.map(f => f.filename), reads: stored.map(f => f.ai && !f.ai.ours ? f.ai.reads : '') }, world), people, ...(aiTried ? { ai_tried: true, ai_people: aiPeople } : {}) }
   let id: number
@@ -23153,7 +23182,8 @@ function subSniff(b: Uint8Array): string {
 // the pickers choose from.
 app.get('/api/admin/inbox-submissions', async (c) => {
   const status = String(c.req.query('status') || 'new')
-  const eventId = parseInt(c.req.query('event_id') || '1', 10) || 1
+  // ?event_id=, else the admin's event tab (1 Dec 2026), else Mumbai as before.
+  const eventId = adminEventOf(c)
   try {
     const q = status === 'all'
       ? c.env.DB.prepare('SELECT * FROM inbox_submissions WHERE event_id = ? ORDER BY received_at DESC LIMIT 300').bind(eventId)
@@ -23217,7 +23247,7 @@ app.get('/api/admin/inbox-submissions', async (c) => {
 })
 app.get('/api/admin/inbox-submissions/count', async (c) => {
   try {
-    const r = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM inbox_submissions WHERE status = 'new'").first() as any
+    const r = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM inbox_submissions WHERE status = 'new' AND event_id = ?").bind(adminEventOf(c)).first() as any
     return c.json({ ok: true, new: Number(r?.n || 0) })
   } catch { return c.json({ ok: true, new: 0 }) }
 })
@@ -23264,9 +23294,10 @@ app.post('/api/admin/inbox-submissions/:id/undo', async (c) => {
   const e = Number.isInteger(i) ? sub.applied[i] : null
   if (!e) return c.json({ error: 'Nothing to undo.' }, 400)
   if (e.undone) return c.json({ error: 'That was already undone.' }, 400)
-  if (e.what === 'team') return c.json({ error: 'People added to a team are removed in Teams & Passes, so their passes are taken back properly.' }, 400)
+  if (e.what === 'team') return c.json({ error: Number(e.exhibitor_id) < 0 ? 'People added to a summit team are removed on its team page (Admin, AI Agent Summit, Showcase teams), so their passes are taken back properly.' : 'People added to a team are removed in Teams & Passes, so their passes are taken back properly.' }, 400)
   const by = String(c.req.header('X-Admin-Actor') || '').slice(0, 80) || 'admin'
-  if (e.what === 'logo') await c.env.DB.prepare('UPDATE exhibitors SET logo_url = ? WHERE id = ? AND logo_url = ?').bind(e.prev || null, e.exhibitor_id, e.url).run()
+  if (e.what === 'logo' && Number(e.exhibitor_id) < 0) await summitSubmissionLogoUndo(c, -Number(e.exhibitor_id), e.url, e.prev || '')
+  else if (e.what === 'logo') await c.env.DB.prepare('UPDATE exhibitors SET logo_url = ? WHERE id = ? AND logo_url = ?').bind(e.prev || null, e.exhibitor_id, e.url).run()
   else if (e.what === 'talk_photo') await c.env.DB.prepare('UPDATE innovation_talks SET speaker_photo_url = ? WHERE id = ? AND speaker_photo_url = ?').bind(e.prev || '', e.talk_id, e.url).run()
   else if (e.what === 'speaker_photo') await c.env.DB.prepare('UPDATE speakers SET photo_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND photo_url = ?').bind(e.prev || null, e.speaker_id, e.url).run()
   else if (e.what === 'tag') { /* a name only: nothing in the app to put back */ }
@@ -43970,7 +44001,7 @@ function adminPageScript(): string {
     // Screens whose server side is still Mumbai 2026's (30 Nov 2026). On another event's tab they
     // say so instead of showing, or acting on, Mumbai's people. Overview on Delhi or the summit
     // opens that event's own desk.
-    var MUMBAI_ONLY_SECTIONS = ['boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'submissions', 'after'];
+    var MUMBAI_ONLY_SECTIONS = ['boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'after'];
     function mumbaiOnlyNotice(what) {
       return '<div class="glass rounded-xl p-6 max-w-2xl"><p class="text-base font-semibold text-white mb-2"><i class="fas fa-circle-info text-amber-400 mr-2"></i>' + escH(what) + ' is for Bharat AI Innovation Mumbai 2026 only, for now.</p>'
         + '<p class="text-sm text-gray-400 mb-4">It does not follow the event tabs yet, so it is not shown here: on this tab it would show, or act on, Mumbai&rsquo;s people.</p>'

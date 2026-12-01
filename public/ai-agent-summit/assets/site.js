@@ -651,7 +651,9 @@
       var weekAgo = Date.now() - 7 * 86400000;
       var card = function (c) {
         var initial = escH((c.company || c.agent || '?').trim().charAt(0).toUpperCase());
-        var logo = c.domain ? '<img src="/api/company-logo?d=' + encodeURIComponent(c.domain) + '" alt="" loading="lazy" width="30" height="30" data-initial="' + initial + '">' : '<b>' + initial + '</b>';
+        // The logo the company sent first (1 Dec 2026), else its website's icon, else its initial.
+        var logo = /^https:\/\//.test(c.logo || '') ? '<img src="' + escH(c.logo) + '" alt="" loading="lazy" width="30" height="30" data-initial="' + initial + '">'
+          : c.domain ? '<img src="/api/company-logo?d=' + encodeURIComponent(c.domain) + '" alt="" loading="lazy" width="30" height="30" data-initial="' + initial + '">' : '<b>' + initial + '</b>';
         var meta = [c.city ? escH(c.city) : '', (c.languages || []).length ? escH(c.languages.join(', ')) : '', c.website ? '<a href="' + escH(c.website) + '" target="_blank" rel="noopener">' + escH(c.domain) + ' <span aria-hidden="true">↗</span></a>' : ''].filter(Boolean);
         var isNew = c.listed_at && new Date(c.listed_at).getTime() > weekAgo;
         return '<article class="acard"><div class="acard-top"><span class="acard-logo">' + logo + '</span><div><h3>' + escH(c.agent || c.company) + '</h3><p class="acard-co">' + escH(c.company) + '</p></div>'
