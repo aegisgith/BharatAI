@@ -2948,6 +2948,81 @@ export async function summitSubmissionTeam(c: any, appId: number, people: any[],
   return { company: team.company, added, skipped }
 }
 
+// ---- Booth leads for showcase teams (1 Dec 2026) ----
+// Mumbai's lead scanning, for the summit: someone on a showcase team (or the contact who paid and
+// holds an Exhibitor pass) taps Scan a badge in the summit app and scans a visitor's pass; the lead
+// is kept in exhibitor_leads under the company's negative id (-application id), the convention
+// Submissions uses, so it never meets a Mumbai exhibitor. The lead console, ratings, notes and CSV
+// are Mumbai's own (index.tsx: leadActor -> exhibitorForAttendee -> summitExhibitorFor). Admin ->
+// Booth Leads on the summit tab lists the companies, their leads and the scanning guide.
+async function summitAppOfAttendee(c: any, attendeeId: any): Promise<number> {
+  const a = await c.env.DB.prepare('SELECT id, event_id, badge_type, registration_source FROM attendees WHERE id = ?').bind(attendeeId).first().catch(() => null) as any
+  if (!a || Number(a.event_id) !== SUMMIT_EVENT_ID) return 0
+  const m = /^agent-summit-team:(\d+)$/.exec(String(a.registration_source || ''))
+  if (m) return Number(m[1])
+  if (a.badge_type !== 'Exhibitor') return 0
+  const o = await c.env.DB.prepare(`SELECT order_id FROM payment_orders WHERE attendee_id = ? AND event_id = ? AND status = 'paid' AND pass_type IN (${PACKAGE_LABELS_SQL}) ORDER BY id DESC LIMIT 1`)
+    .bind(a.id, SUMMIT_EVENT_ID).first().catch(() => null) as any
+  if (!o) return 0
+  const app_ = await c.env.DB.prepare("SELECT id FROM inquiries WHERE inquiry_type = 'agent_showcase' AND json_valid(metadata) AND json_extract(metadata, '$.paid_order') = ? LIMIT 1")
+    .bind(o.order_id).first().catch(() => null) as any
+  return app_ ? Number(app_.id) : 0
+}
+export async function summitExhibitorFor(c: any, attendeeId: any): Promise<{ id: number; company_name: string; booth_number: string; event_id: number } | null> {
+  const appId = await summitAppOfAttendee(c, attendeeId)
+  const t = appId ? await teamOf(c, appId) : null
+  if (!t || !t.members.some((m: any) => m.id === Number(attendeeId))) return null
+  return { id: -appId, company_name: t.agent || t.company, booth_number: String(t.meta.booth || ''), event_id: SUMMIT_EVENT_ID }
+}
+export async function summitOnOwnTeam(c: any, appId: number, attendeeId: any): Promise<boolean> {
+  const t = await teamOf(c, appId)
+  return !!t && t.members.some((m: any) => m.id === Number(attendeeId))
+}
+// The Booth Leads rows for the summit tab, in the shape Mumbai's screen draws.
+export async function summitBoothLeadRows(c: any, onlyAppId: number, dayStartUtc: string, guideAction: string): Promise<any[]> {
+  const ids = onlyAppId ? [onlyAppId] : await paidApplicationIds(c)
+  const all = async (sql: string, ...b: any[]): Promise<any[]> => { try { return (((await c.env.DB.prepare(sql).bind(...b).all()) as any).results || []) as any[] } catch { return [] } }
+  const out: any[] = []
+  for (const id of ids) {
+    const t = await teamOf(c, id)
+    if (!t) continue
+    const memberIds = t.members.map((m: any) => m.id)
+    const signedIn = memberIds.length ? Number((await all(`SELECT COUNT(*) AS n FROM attendees WHERE id IN (${memberIds.map(() => '?').join(',')}) AND last_login_at IS NOT NULL`, ...memberIds))[0]?.n || 0) : 0
+    const l = (await all("SELECT COUNT(*) AS n, SUM(CASE WHEN rating = 'hot' THEN 1 ELSE 0 END) AS hot, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS today, MAX(created_at) AS last FROM exhibitor_leads WHERE exhibitor_id = ?", dayStartUtc, -id))[0] || {}
+    const g = (await all("SELECT MAX(created_at) AS at, COUNT(*) AS n FROM admin_audit WHERE action = ? AND entity = 'exhibitor' AND entity_id = ?", guideAction, String(-id)))[0] || {}
+    out.push({
+      id: -id, company: t.agent && t.agent !== t.company ? t.agent + ' (' + t.company + ')' : t.company, booth: String(t.meta.booth || ''),
+      owner_name: String(t.app.name || ''), owner_email: String(t.app.email || ''),
+      team: t.members.length, with_account: t.members.length, signed_in: signedIn, no_account_yet: 0, dashboard: 0,
+      leads: Number(l.n) || 0, hot: Number(l.hot) || 0, today: Number(l.today) || 0, last_scan: l.last ? h.istStamp(l.last) : '',
+      guide_sent_at: Number(g.n) ? h.istStamp(g.at) : '', guide_sent_count: Number(g.n) || 0,
+    })
+  }
+  return out
+}
+// Who gets the scanning guide: everyone on the team, once each.
+export async function summitLeadsGuideTo(c: any, appId: number): Promise<{ email: string; first: string }[]> {
+  const t = await teamOf(c, appId)
+  const seen = new Set<string>()
+  return (t ? t.members : []).map((m: any) => ({ email: String(m.email || '').trim().toLowerCase(), first: String(m.name || '').trim().split(/\s+/)[0] || '' }))
+    .filter((r: any) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(r.email) && !seen.has(r.email) && (seen.add(r.email), true))
+}
+export function summitLeadsGuideMail(company: string, first: string): { subject: string; html: string } {
+  const esc = h.payEsc
+  const step = (n: number, t: string) => `<tr><td valign="top" width="34" style="padding:0 10px 12px 0;"><div style="width:24px;height:24px;border-radius:12px;background:#c6ff3d;color:#07080a;font-weight:bold;font-size:13px;line-height:24px;text-align:center;">${n}</div></td><td valign="top" style="padding:0 0 12px;font-size:14px;line-height:1.6;color:#444;">${t}</td></tr>`
+  const html = summitMail('Capture leads at your booth',
+    `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(titledName(first) || 'there')}</strong>,</p>` +
+    P(`At ${SUMMIT_EVENT_NAME} your phone is your lead scanner for <strong>${esc(company)}</strong>. Every visitor's pass has a QR code; scan it and the visitor is saved to your company's list, with their name, company and title.`) +
+    `<table cellpadding="0" cellspacing="0" style="margin:0 0 16px;">` +
+    step(1, 'Open <a href="https://aiagentssummit.org/app" style="color:#3a5a00;font-weight:bold;">aiagentssummit.org/app</a> and sign in with the email this message came to. Add it to your home screen.') +
+    step(2, 'Tap <strong>Scan a badge</strong>, allow the camera, and point it at the visitor\'s QR code.') +
+    step(3, 'Mark the lead hot, warm or cold and add a note while you talk. Scans made with no signal are kept on the phone and saved when it is back.') +
+    step(4, '<strong>Lead console</strong> shows everyone your team scanned, and downloads them as a spreadsheet.') +
+    `</table>` +
+    P('Try it before the day: scan a colleague\'s pass. The app says they are on your own team (so they are not saved as a lead), which shows the scanner works. Questions? Write to info@bharataiinnovation.com.'))
+  return { subject: `Capture leads at your booth: ${SUMMIT_EVENT_NAME}`, html }
+}
+
 // ==================== JOIN WITH ONE TAP (30 Nov 2026) ====================
 //
 // The organiser: "one event registration and access to all, but they need to make payment and

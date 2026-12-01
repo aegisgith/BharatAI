@@ -1217,5 +1217,40 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('the directory draws the company\'s own logo first', /c\.logo \|\| ''/.test(sj) && /escH\(c\.logo\)/.test(sj), '');
 }
 
+// ---- Booth leads for showcase teams (1 Dec 2026): scan, console, Admin -> Booth Leads ----
+{
+  const crypto = require('crypto');
+  const cookieOf = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; return 'bai_session=' + id + '.' + exp + '.' + crypto.createHmac('sha256', SECRET).update(id + '.' + exp).digest('hex'); };
+  const passOf = (id) => id + '.' + crypto.createHmac('sha256', env.PASS_SECRET || env.SESSION_SECRET).update('pass:' + id).digest('hex').slice(0, 24);
+  const appId = rows("SELECT id FROM inquiries WHERE inquiry_type = 'agent_showcase' AND json_valid(metadata) AND json_extract(metadata, '$.paid_order') IS NOT NULL ORDER BY id LIMIT 1")[0]?.id;
+  const sara = rows("SELECT id FROM attendees WHERE event_id = 3 AND email = 'sara@agentco.example.com'")[0]?.id;
+  const kabir = rows("SELECT id FROM attendees WHERE event_id = 3 AND email = 'kabir.das@agentco.example.com'")[0]?.id;
+  const visitor = rows("SELECT id FROM attendees WHERE event_id = 3 AND email = 'meera@mumbai.example.com'")[0]?.id;
+  const mumbai = rows("SELECT id FROM attendees WHERE event_id = 1 AND email = 'zoya@mumbai.example.com'")[0]?.id;
+  const scan = (by, who, extra = {}) => hit('/api/exhibitor/leads/scan', { method: 'POST', headers: { Cookie: cookieOf(by), 'Content-Type': 'application/json' }, body: JSON.stringify({ token: passOf(who), ...extra }) });
+  db.exec(readFileSync(new URL('../../migrations/0051_leads_and_daily_checkins.sql', import.meta.url), 'utf8'));
+  let r = await scan(sara, visitor, { rating: 'hot', note: 'Wants a pilot in Q2' });
+  const lead = rows('SELECT * FROM exhibitor_leads WHERE attendee_id = ? AND exhibitor_id = ?', [visitor, -appId])[0] || {};
+  check('someone on a showcase team scans a visitor\'s summit pass: a lead for the company', r.status === 200 && r.json?.success && lead.event_id === 3 && lead.rating === 'hot' && /pilot/.test(lead.note), r.text.slice(0, 200));
+  r = await scan(kabir, sara);
+  check('a teammate\'s pass is not saved, and says why', r.status === 400 && r.json?.own === true, r.text);
+  r = await scan(sara, mumbai);
+  check('a Mumbai pass is not a lead at the summit', r.status === 400 && /not for this event/.test(r.json?.error || ''), r.text);
+  r = await hit('/api/exhibitor/leads', { headers: { Cookie: cookieOf(kabir) } });
+  check('the team\'s lead console shows the lead, whoever scanned it', r.status === 200 && r.json?.exhibitor?.id === -appId && (r.json?.leads || []).some((l) => l.rating === 'hot'), r.text.slice(0, 200));
+  const sp = await hit('/exhibitor/scan', { headers: { Cookie: cookieOf(sara) } }, 'https://aiagentssummit.org');
+  check('the scan page opens for the team on the summit site', sp.status === 200 && /InvoiceBot|AgentCo/.test(sp.text), String(sp.status));
+  const bl = await hit('/api/admin/booth-leads', { headers: { ...AUTH, 'X-Admin-Event': '3' } });
+  const row = (bl.json?.exhibitors || []).find((x) => x.id === -appId) || {};
+  check('Admin, Booth Leads on the summit tab lists the company with its team and leads', bl.status === 200 && row.team === 2 && row.leads === 1 && row.hot === 1 && bl.json?.totals?.leads === 1, bl.text.slice(0, 200));
+  mail = [];
+  r = await hit('/api/admin/booth-leads/' + (-appId) + '/guide', { method: 'POST', headers: AUTH, body: '{}' });
+  check('the scanning guide goes to the team, in the summit\'s words', r.status === 200 && r.json?.sent === 2 && to('sara@agentco.example.com').some((m) => /Capture leads at your booth: AI Agent Summit 2027/.test(m.Content.Subject) && /aiagentssummit\.org\/app/.test(bodyOf(m)) && !/IDFC|data-partners-block/.test(bodyOf(m))), r.text.slice(0, 200));
+  r = await hit('/api/admin/booth-leads/' + (-appId) + '/guide', { method: 'POST', headers: AUTH, body: '{}' });
+  check('and only once, unless sent again on purpose', r.status === 409 && r.json?.already === true, r.text);
+  const js = (await hit('/admin.js')).text;
+  check('Booth Leads follows the tab; Rooms on the summit says it has no boardrooms', !/MUMBAI_ONLY_SECTIONS = \[[^\]]*'boothleads'/.test(js) && /The AI Agent Summit has no boardrooms to book/.test(js), '');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall AI Agent Summit checks passed');
 process.exit(fails ? 1 : 0);

@@ -26,7 +26,7 @@ import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-medi
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
-import agentSummit, { summitJoinOffer, summitJoinLink, summitSubmissionWorld, summitSubmissionLogo, summitSubmissionLogoUndo, summitSubmissionTeam, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
+import agentSummit, { summitJoinOffer, summitJoinLink, summitExhibitorFor, summitOnOwnTeam, summitBoothLeadRows, summitLeadsGuideTo, summitLeadsGuideMail, summitSubmissionWorld, summitSubmissionLogo, summitSubmissionLogoUndo, summitSubmissionTeam, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
 import { SENDER_DOMAIN, sendAs, sendersFor, pickSender } from './lib/senders'
@@ -15883,7 +15883,10 @@ async function exhibitorForAttendee(c: any, attendeeId: any): Promise<{ id: numb
   const viaTeam = await c.env.DB.prepare('SELECT e.id, e.company_name, e.booth_number, e.event_id FROM exhibitor_team t JOIN exhibitors e ON e.id = t.exhibitor_id WHERE t.attendee_id = ? ORDER BY t.id LIMIT 1')
     .bind(attendeeId).first().catch(() => null)
   if (viaTeam) return shape(viaTeam)
-  return shape(await c.env.DB.prepare('SELECT id, company_name, booth_number, event_id FROM exhibitors WHERE attendee_id = ? ORDER BY id LIMIT 1').bind(attendeeId).first().catch(() => null))
+  const own = shape(await c.env.DB.prepare('SELECT id, company_name, booth_number, event_id FROM exhibitors WHERE attendee_id = ? ORDER BY id LIMIT 1').bind(attendeeId).first().catch(() => null))
+  if (own) return own
+  // A summit showcase team (1 Dec 2026): the company under its negative id (routes/agent-summit.ts).
+  return await summitExhibitorFor(c, attendeeId).catch(() => null)
 }
 
 // Who is asking, as an exhibitor: a team member in the event app, or the booth contact
@@ -15929,6 +15932,7 @@ async function leadTagsReady(c: any): Promise<boolean> {
 // Someone on the exhibitor's own team, or its linked booth contact: their pass is never
 // a lead. Scanning it says so instead, which is how a team tries the scanner out.
 async function onOwnTeam(c: any, exhibitorId: number, attendeeId: any): Promise<boolean> {
+  if (exhibitorId < 0) return summitOnOwnTeam(c, -exhibitorId, attendeeId).catch(() => false)
   const t = await c.env.DB.prepare('SELECT 1 AS hit FROM exhibitor_team WHERE exhibitor_id = ? AND attendee_id = ? LIMIT 1').bind(exhibitorId, attendeeId).first().catch(() => null)
   if (t) return true
   return !!(await c.env.DB.prepare('SELECT 1 AS hit FROM exhibitors WHERE id = ? AND attendee_id = ?').bind(exhibitorId, attendeeId).first().catch(() => null))
@@ -16288,9 +16292,11 @@ async function leadsGuideMail(c: any, ex: { company: string; booth: string; owne
   return { subject: `Collect leads at your booth: ${netPlain(ex.company, 80)} | Bharat AI Innovation 2026`, html }
 }
 
+// The summit's showcase companies (1 Dec 2026): Booth Leads on its tab; their ids are negative.
+const summitLeadRow = async (c: any, id: number) => (await summitBoothLeadRows(c, -id, istDayStartUtc(), LEADS_GUIDE_SENT))[0] || null
 app.get('/api/admin/booth-leads', async (c) => {
   c.header('Cache-Control', 'no-store')
-  const rows = await boothLeadRows(c)
+  const rows = adminEventOf(c) === SUMMIT_EVENT_ID ? await summitBoothLeadRows(c, 0, istDayStartUtc(), LEADS_GUIDE_SENT) : await boothLeadRows(c)
   const sum = (k: string) => rows.reduce((n, r) => n + (Number(r[k]) || 0), 0)
   return c.json({
     ready: await leadsReady(c), tags_ready: await leadTagsReady(c), exhibitors: rows,
@@ -16300,6 +16306,14 @@ app.get('/api/admin/booth-leads', async (c) => {
 // What the guide will say, and to whom. Nothing is sent and no sign-in link is made.
 app.get('/api/admin/booth-leads/:id/guide', async (c) => {
   c.header('Cache-Control', 'no-store')
+  const sid = Number(c.req.param('id')) || 0
+  if (sid < 0) {
+    const sx = await summitLeadRow(c, sid)
+    if (!sx) return c.json({ error: 'Exhibitor not found' }, 404)
+    const to = await summitLeadsGuideTo(c, -sid)
+    const mail = summitLeadsGuideMail(sx.company, to[0]?.first || '')
+    return c.json({ exhibitor: sx, recipients: to.map(r => ({ email: r.email, kind: 'team' })), unsubscribed: [], subject: mail.subject, html: mail.html })
+  }
   const ex = (await boothLeadRows(c, Number(c.req.param('id')) || 0))[0]
   if (!ex) return c.json({ error: 'Exhibitor not found' }, 404)
   const { to, unsubscribed } = await leadsGuideRecipients(c, ex.id)
@@ -16310,6 +16324,22 @@ app.get('/api/admin/booth-leads/:id/guide', async (c) => {
 app.post('/api/admin/booth-leads/:id/guide', async (c) => {
   const body = await c.req.json().catch(() => ({})) as any
   const id = Number(c.req.param('id')) || 0
+  if (id < 0) {
+    const sx = await summitLeadRow(c, id)
+    if (!sx) return c.json({ error: 'Exhibitor not found' }, 404)
+    if (sx.guide_sent_count && body.again !== true) return c.json({ error: 'Already sent on ' + sx.guide_sent_at + '. Choose "Send again" to send it once more.', already: true }, 409)
+    const to = await summitLeadsGuideTo(c, -id)
+    if (!to.length) return c.json({ error: 'Nobody on the team yet: the company adds its people on its team page (Admin, AI Agent Summit, Showcase teams).' }, 400)
+    const sent: string[] = [], failed: string[] = []
+    for (const r of to) {
+      const mail = summitLeadsGuideMail(sx.company, r.first)
+      const res = await sendAdminEmail(c, r.email, mail.subject, withoutPartners(mail.html), { unsubscribe: false })
+      if (res.ok) sent.push(r.email); else failed.push(r.email)
+    }
+    if (!sent.length) return c.json({ error: 'The email service did not accept the messages. Check the email settings, then try again.' }, 502)
+    await audit(c, LEADS_GUIDE_SENT, 'exhibitor', id, { company: sx.company, to: sent, failed, again: body.again === true, summit_application: -id })
+    return c.json({ success: true, sent: sent.length, failed: failed.length, unsubscribed: 0, exhibitor: (await summitLeadRow(c, id)) || sx })
+  }
   const ex = (await boothLeadRows(c, id))[0]
   if (!ex) return c.json({ error: 'Exhibitor not found' }, 404)
   if (ex.guide_sent_count && body.again !== true) return c.json({ error: 'Already sent on ' + ex.guide_sent_at + '. Choose "Send again" to send it once more.', already: true }, 409)
@@ -16335,6 +16365,14 @@ app.post('/api/admin/booth-leads/:id/guide/test', async (c) => {
   const body = await c.req.json().catch(() => ({})) as any
   const to = String(body.to || '').trim().toLowerCase()
   if (!validEmailSyntax(to)) return c.json({ error: 'Enter the email address to send the test to.' }, 400)
+  const tid = Number(c.req.param('id')) || 0
+  if (tid < 0) {
+    const sx = await summitLeadRow(c, tid)
+    if (!sx) return c.json({ error: 'Exhibitor not found' }, 404)
+    const mail = summitLeadsGuideMail(sx.company, '')
+    const res = await sendAdminEmail(c, to, '[Test] ' + mail.subject, withoutPartners(mail.html), { unsubscribe: false })
+    return res.ok ? c.json({ success: true }) : c.json({ error: res.error }, 502)
+  }
   const ex = (await boothLeadRows(c, Number(c.req.param('id')) || 0))[0]
   if (!ex) return c.json({ error: 'Exhibitor not found' }, 404)
   const mail = await leadsGuideMail(c, ex, { email: to, first: '', kind: body.kind === 'contact' ? 'contact' : 'team', accountId: 0 }, true)
@@ -44001,7 +44039,7 @@ function adminPageScript(): string {
     // Screens whose server side is still Mumbai 2026's (30 Nov 2026). On another event's tab they
     // say so instead of showing, or acting on, Mumbai's people. Overview on Delhi or the summit
     // opens that event's own desk.
-    var MUMBAI_ONLY_SECTIONS = ['boothleads', 'booth-requests', 'rooms', 'workshops', 'media', 'after'];
+    var MUMBAI_ONLY_SECTIONS = ['booth-requests', 'rooms', 'workshops', 'media', 'after'];
     function mumbaiOnlyNotice(what) {
       return '<div class="glass rounded-xl p-6 max-w-2xl"><p class="text-base font-semibold text-white mb-2"><i class="fas fa-circle-info text-amber-400 mr-2"></i>' + escH(what) + ' is for Bharat AI Innovation Mumbai 2026 only, for now.</p>'
         + '<p class="text-sm text-gray-400 mb-4">It does not follow the event tabs yet, so it is not shown here: on this tab it would show, or act on, Mumbai&rsquo;s people.</p>'
@@ -44011,6 +44049,10 @@ function adminPageScript(): string {
     // Media point to that event's own place instead of an empty list.
     function openInquiriesOf(type) { inquiryFilterType = type; switchSection('inquiries'); }
     var EVENT_POINTERS = {
+      'rooms': {
+        3: { text: 'The AI Agent Summit has no boardrooms to book (decided 30 Nov 2026). Pass holders with the networking app arrange meetings with each other in the summit app.',
+             go: [['AI Agent Summit', "switchSection('agentsummit')"]] },
+      },
       'booth-requests': {
         3: { text: 'Summit companies apply for a showcase on the summit site, so their applications are in Inquiries, under Showcase applications. Packages, payments and showcase slots are on AI Agent Summit.',
              go: [['Showcase applications', "openInquiriesOf('agent_showcase')"], ['AI Agent Summit', "switchSection('agentsummit')"]] },
