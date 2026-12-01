@@ -33,6 +33,7 @@
   var grp = null;
   var mcs = null;
   var trs = null;
+  var tms = null; // Showcase teams (1 Dec 2026)
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -415,6 +416,29 @@
     catch (e) { mcs = null; toast('Could not load the masterclasses: ' + (e && e.message), 'error'); }
     draw();
   }
+  // Showcase teams (1 Dec 2026): each paid package's team passes. The team page is the company's own
+  // (/summit-team?t=); the team opens it here to add or remove people for them, or emails the link.
+  function tmsTab() {
+    if (!tms) return '<p class="asd-empty">Loading showcase teams...</p>';
+    var list = tms.teams || [];
+    var out = '<div class="asd-bar"><span class="asd-count">' + num(list.length) + ' paid packages, ' + num(list.reduce(function (n, t) { return n + Number(t.used || 0); }, 0)) + ' of ' + num(list.reduce(function (n, t) { return n + Number((t.quota || {}).n || 0); }, 0)) + ' team passes given</span></div>'
+      + '<p class="asd-sub">Startup 2, Growth 4 (1 VIP), Enterprise and Custom 6 (2 VIP), each with lunch and the cocktail evening. The company adds its people on its team page (the link is in its payment email). Open it here to add or remove someone for them. A removed person keeps a Visitor Pass.</p>';
+    if (!list.length) return out + '<p class="asd-empty">No paid showcase packages yet.</p>';
+    return out + '<div class="asd-wrap"><table class="asd-table"><thead><tr><th>Company</th><th>Package</th><th>Team</th><th></th></tr></thead><tbody>'
+      + list.map(function (t) {
+        var q = t.quota || {};
+        return '<tr><td>' + esc(t.company) + (t.agent && t.agent !== t.company ? '<div class="asd-sub">' + esc(t.agent) + '</div>' : '') + '<div class="asd-sub">' + esc((t.contact || {}).name) + ', ' + esc((t.contact || {}).email) + '</div></td>'
+          + '<td class="asd-nowrap">' + esc(t.package) + '<div class="asd-sub">' + num(t.used) + ' of ' + num(q.n) + ' given' + (q.vip ? ', ' + num(t.vip_used) + ' of ' + num(q.vip) + ' VIP' : '') + '</div></td>'
+          + '<td>' + ((t.members || []).map(function (m) { return esc(m.name) + ' <span class="asd-sub">' + esc(m.vip ? 'VIP' : 'Exhibitor') + (m.contact ? ', contact' : '') + (m.checked_in ? ', checked in' : '') + '</span>'; }).join('<br>') || '<span class="asd-sub">Nobody yet</span>') + '</td>'
+          + '<td class="asd-nowrap"><a class="asd-btn" href="' + esc(t.link) + '" target="_blank" rel="noopener"><i class="fas fa-users" aria-hidden="true"></i> Open team page</a> '
+          + '<button type="button" class="asd-btn" data-act="tm-email" data-id="' + Number(t.id) + '"><i class="fas fa-envelope" aria-hidden="true"></i> Email the link</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  async function loadTms() {
+    try { tms = await opts.api.get('/api/admin/agent-summit/teams'); if (!tms || !tms.ok) throw new Error((tms && tms.error) || 'No answer'); }
+    catch (e) { tms = null; toast('Could not load showcase teams: ' + (e && e.message), 'error'); }
+    draw();
+  }
   async function loadGrp() {
     try { grp = await opts.api.get('/api/admin/agent-summit/groups'); if (!grp || !grp.ok) throw new Error((grp && grp.error) || 'No answer'); }
     catch (e) { grp = null; toast('Could not load group bookings: ' + (e && e.message), 'error'); }
@@ -461,7 +485,7 @@
     var d = data || {};
     var s = d.sales || {};
     var passes = d.passes || [];
-    var tabs = [['passes', 'Passes', num(passes.length)], ['apps', 'Showcase applications', num((d.applications || []).length)], ['partners', 'Partner enquiries', num((d.partners || []).length)],
+    var tabs = [['passes', 'Passes', num(passes.length)], ['apps', 'Showcase applications', num((d.applications || []).length)], ['tms', 'Showcase teams', tms ? num((tms.teams || []).reduce(function (n, t) { return n + Number(t.used || 0); }, 0)) : ''], ['partners', 'Partner enquiries', num((d.partners || []).length)],
       ['dir', 'Directory', dir ? num((dir.companies || []).filter(function (r) { return r.listed_at; }).length) : ''], ['upd', 'Updates list', upd ? num(upd.total) : ''],
       ['grp', 'Group passes', grp ? num((grp.groups || []).length) : ''], ['mcs', 'Masterclasses', mcs ? num((mcs.masterclasses || []).reduce(function (n, m) { return n + Number(m.paid || 0); }, 0)) : ''], ['trs', 'Tours', trs ? num((trs.tours || []).length) : ''],
       ['board', 'Problem board', day ? num((day.problems || []).length) : ''], ['day', 'On the day', ''], ['report', 'Report', '']];
@@ -475,7 +499,7 @@
       + '<div class="asd-card"><div class="asd-tabs" role="tablist">' + tabs.map(function (t) {
         return '<button type="button" role="tab" class="asd-tab' + (tab === t[0] ? ' on' : '') + '" aria-selected="' + (tab === t[0]) + '" data-tab="' + t[0] + '">' + esc(t[1]) + ' <span>' + t[2] + '</span></button>';
       }).join('') + '</div>'
-      + (tab === 'passes' ? passesTable(passes) : tab === 'apps' ? appsTable(d.applications || []) : tab === 'partners' ? partnersTable(d.partners || [])
+      + (tab === 'passes' ? passesTable(passes) : tab === 'apps' ? appsTable(d.applications || []) : tab === 'tms' ? tmsTab() : tab === 'partners' ? partnersTable(d.partners || [])
         : tab === 'dir' ? dirTab() : tab === 'upd' ? updTab() : tab === 'grp' ? grpTab() : tab === 'mcs' ? mcTab() : tab === 'trs' ? trsTab() : tab === 'board' ? boardTab() : tab === 'day' ? dayTab() : reportTab())
       + '</div></div>';
     var qi = host.querySelector('#asd-q');
@@ -516,10 +540,11 @@
       if (tab === 'grp' && !grp) loadGrp();
       if (tab === 'mcs' && !mcs) loadMcs();
       if (tab === 'trs' && !trs) loadTrs();
+      if (tab === 'tms' && !tms) loadTms();
       return;
     }
     var act = b.dataset.act;
-    if (act === 'reload') { load(); if (day) loadDay(); if (rep) loadReport(); if (dir) loadDir(); if (upd) loadUpd(); if (grp) loadGrp(); if (mcs) loadMcs(); if (trs) loadTrs(); return; }
+    if (act === 'reload') { load(); if (day) loadDay(); if (rep) loadReport(); if (dir) loadDir(); if (upd) loadUpd(); if (grp) loadGrp(); if (mcs) loadMcs(); if (trs) loadTrs(); if (tms) loadTms(); return; }
     var did = Number(b.dataset.id);
     if (act === 'dir-list' || act === 'dir-save' || act === 'dir-hide') {
       var dta = host.querySelector('[data-dir-text="' + did + '"]');
@@ -604,6 +629,15 @@
       return;
     }
     if (act === 'csv') { csv(); return; }
+    if (act === 'tm-email') {
+      var tmr = ((tms && tms.teams) || []).filter(function (x) { return Number(x.id) === did; })[0] || {};
+      if (!w.confirm('Email the team page link to ' + (tmr.contact ? tmr.contact.email : 'the contact') + '?')) return;
+      b.disabled = true;
+      try { var tr = await opts.api.post('/api/admin/agent-summit/teams/' + did + '/email', {}); toast(tr && tr.ok ? 'Sent to ' + tr.to + '.' : (tr && tr.error) || 'Could not send.', tr && tr.ok ? 'success' : 'error'); }
+      catch (e) { toast('Could not send: ' + (e && e.message), 'error'); }
+      b.disabled = false;
+      return;
+    }
     if (act === 'desk') { if (opts.openInquiries) opts.openInquiries(b.dataset.type); return; }
     // Entry passes (29 Nov 2026): a dry run says how many, then batches until none are left.
     if (act === 'compose') { compose = !compose; draw(); return; }

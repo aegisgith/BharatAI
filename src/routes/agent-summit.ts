@@ -1327,11 +1327,13 @@ export async function settleSummitPackageOrder(c: any, order: any, trackingId: s
       const esc = h.payEsc
       const amount = h.rupees(Number(order.amount_paise))
       const agent = String(m.agent_name || app_?.organization || a.company || '')
+      // Team passes (1 Dec 2026): the company adds its people on its own team page.
+      const teamLink = app_ ? await summitTeamLink(c, Number(app_.id)) : ''
       const next = [
         p.stage ? 'Your block and time on stage: we email them by early March, once the programme is set.' : 'Your pod position: we email the floor plan by early March.',
-        p.passes
-          ? `Your ${p.passes}, each with lunch and the cocktail evening: reply to this email with the names, and we send each person their entry pass in the week before the summit.`
-          : 'Reply to this email with the names of the people staffing your pod, and we send each of them an entry pass in the week before the summit.',
+        teamLink
+          ? `Your ${p.passes}, each with lunch and the cocktail evening: <a href="${esc(teamLink)}" style="color:#3a5a00;font-weight:bold;">add your team here</a>. Each person gets an email at once, and their entry pass in the week before the summit. Keep the link to yourself.`
+          : `Your ${p.passes}, each with lunch and the cocktail evening: reply to this email with the names, and we send each person their entry pass in the week before the summit.`,
         p.stage ? 'Early April: an online rehearsal with our A/V team. Please send us a backup screen recording of your demo by 10 April.' : '',
         'Your logo and a two-line description for the summit\'s agent directory: reply with them when you can.',
       ].filter(Boolean)
@@ -2690,6 +2692,211 @@ app.post('/api/admin/agent-summit/masterclasses/move', async (c) => {
     }
   }
   return c.json({ ok: true, emailed })
+})
+
+// ==================== SHOWCASE TEAM PASSES (1 Dec 2026) ====================
+//
+// The organiser: every feature Mumbai had ("Your Team"). A paid package includes team passes:
+// Startup 2, Growth 4 (1 VIP), Enterprise and Custom 6 (2 VIP), each with lunch and the cocktail
+// evening. The company adds its people on its own team page (/summit-team?t=<signed>), linked from
+// the payment email and from Admin -> AI Agent Summit -> Showcase teams, which can also email it.
+// A member is an event-3 row with registration_source agent-summit-team:<application id>: an
+// Exhibitor pass, or a VIP Pass for a VIP place, paid (free), role Exhibitor, so the app, the door
+// and the entry pass emails (PASS_ELIGIBLE_SQL) treat them as any confirmed pass. The contact who
+// paid counts as one of the passes when payment made them an Exhibitor. Someone holding a paid pass
+// already is in and needs no team pass; a free Visitor Pass is raised. Removing a member gives them a
+// Visitor Pass back, as Mumbai's team did; nobody is removed once checked in. No new table.
+const TEAM_PASSES: Record<string, { n: number; vip: number }> = { startup: { n: 2, vip: 0 }, growth: { n: 4, vip: 1 }, enterprise: { n: 6, vip: 2 }, custom: { n: 6, vip: 2 }, pod: { n: 1, vip: 0 } }
+const teamSrc = (appId: number) => 'agent-summit-team:' + appId
+const TEAM_REMOVED = (appId: number) => 'agent-summit-team-removed:' + appId
+
+async function teamToken(c: any, appId: number): Promise<string> {
+  return appId + '.' + PASS_LINK_UNTIL + '.' + (await h.sign(c, 'summit-team:' + appId + ':' + PASS_LINK_UNTIL)).slice(0, 32)
+}
+async function teamTokenId(c: any, token: unknown): Promise<number> {
+  const m = /^(\d{1,9})\.(\d{9,11})\.([0-9a-f]{32})$/.exec(String(token || ''))
+  if (!m || Number(m[2]) * 1000 < Date.now()) return 0
+  const want = (await h.sign(c, 'summit-team:' + m[1] + ':' + m[2])).slice(0, 32)
+  return want && sameText(want, m[3]) ? Number(m[1]) : 0
+}
+export async function summitTeamLink(c: any, appId: number): Promise<string> {
+  return SUMMIT_ORIGIN_FOR_PASS + '/summit-team?t=' + encodeURIComponent(await teamToken(c, appId))
+}
+
+// A paid application's team: the package, the allowance and who holds the passes. null when unpaid.
+async function teamOf(c: any, appId: number): Promise<any | null> {
+  const app_ = await applicationRow(c, appId)
+  if (!app_) return null
+  const m = parseMeta(app_.metadata)
+  if (!m.paid_order) return null
+  const order = await c.env.DB.prepare('SELECT order_id, attendee_id, pass_type, status FROM payment_orders WHERE order_id = ?').bind(String(m.paid_order)).first().catch(() => null) as any
+  if (!order || order.status !== 'paid') return null
+  const key = PACKAGE_BY_LABEL[String(order.pass_type)]
+  const quota = TEAM_PASSES[key]
+  if (!quota) return null
+  const rows = ((await c.env.DB.prepare(
+    "SELECT * FROM attendees WHERE event_id = ? AND (registration_source = ? OR (id = ? AND badge_type = 'Exhibitor')) ORDER BY id"
+  ).bind(SUMMIT_EVENT_ID, teamSrc(appId), order.attendee_id).all()) as any).results || []
+  const members = (rows as any[]).map((r) => ({ id: Number(r.id), name: String(r.name || ''), email: String(r.email || ''), mobile: String(r.mobile || ''), job_title: String(r.job_title || ''),
+    badge_type: String(r.badge_type || ''), vip: r.badge_type === 'VIP Pass', contact: Number(r.id) === Number(order.attendee_id), checked_in: !!r.checked_in_at }))
+  return { app: app_, meta: m, key, label: SUMMIT_PACKAGES[key].label, quota, contactId: Number(order.attendee_id), members,
+    company: String(app_.organization || m.agent_name || ''), agent: String(m.agent_name || ''), used: members.length, vipUsed: members.filter((x) => x.vip).length }
+}
+
+async function addTeamMember(c: any, team: any, x: any, actor: { actor: string; kind: string }): Promise<{ ok: true; name: string } | { error: string; status: number }> {
+  const bad = (error: string, status = 400) => ({ error, status })
+  const name = text(x.name, 100), email = text(x.email, 160).toLowerCase(), mobile = text(x.mobile, 20), job = text(x.job_title, 100)
+  if (name.length < 2) return bad('Add their full name.')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad('Add their email address. Their entry pass is sent there.')
+  const typo = h.emailTypo(email)
+  if (typo) return bad(typo.reason)
+  if (mobile.replace(/\D/g, '').length < 10) return bad('Add their mobile number, at least 10 digits.')
+  if (team.used >= team.quota.n) return bad('All ' + team.quota.n + ' team passes are given. Remove someone to add another.', 409)
+  const vip = (x.vip === true || x.vip === 'yes' || x.vip === 'on') && team.quota.vip > 0
+  if (vip && team.vipUsed >= team.quota.vip) return bad('The VIP ' + (team.quota.vip === 1 ? 'pass is' : 'passes are') + ' given. Add them with a team pass, or remove a VIP first.', 409)
+  const badge = vip ? 'VIP Pass' : 'Exhibitor'
+  const appId = Number(team.app.id)
+  const have = await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(SUMMIT_EVENT_ID, email).first() as any
+  const holder = await h.mobileHolder(c, SUMMIT_EVENT_ID, mobile, have ? have.id : null).catch(() => null) as any
+  if (holder && String(holder.email || '').toLowerCase() !== email) return bad('That mobile number is already registered for the summit with ' + h.maskEmail(holder.email) + '. Each person needs their own number.', 409)
+  if (have) {
+    const src = String(have.registration_source || ''), b = String(have.badge_type || ''), paid = String(have.payment_status || '').trim().toLowerCase() === 'paid'
+    if (src === teamSrc(appId) || team.members.some((m: any) => m.id === Number(have.id))) return bad(name + ' is already on your team.', 409)
+    if (src.startsWith('agent-summit-team:')) return bad(name + ' is already on another company’s team. Write to info@bharataiinnovation.com if that is a mistake.', 409)
+    if (['Delegate Pass', 'VIP Pass', 'Academic Pass'].includes(b) && paid) return bad(name + ' already holds a paid ' + b + ' for the summit, so they are in already and need no team pass.', 409)
+    if (b === 'Exhibitor' || b === 'Speaker' || ['Buyer Pass', 'Investor Pass', 'Media Pass', 'Influencer Pass'].includes(b)) return bad(name + ' already holds ' + (b === 'Exhibitor' ? 'an Exhibitor pass' : 'a ' + b) + ' for the summit. Write to info@bharataiinnovation.com to change it.', 409)
+    // A free Visitor Pass, or a pass never paid for: raised to the team pass.
+    await c.env.DB.prepare(
+      `UPDATE attendees SET badge_type = ?, payment_status = 'paid', lunch_inclusion = 'Yes', role = 'Exhibitor', registration_source = ?,
+         company = CASE WHEN COALESCE(company, '') = '' THEN ? ELSE company END, job_title = CASE WHEN COALESCE(job_title, '') = '' THEN ? ELSE job_title END,
+         mobile = CASE WHEN COALESCE(mobile, '') = '' THEN ? ELSE mobile END WHERE id = ?`
+    ).bind(badge, teamSrc(appId), team.company, job, mobile, have.id).run()
+    await h.audit(c, 'summit.team_add', 'attendee', have.id, { application: appId, badge: [b || null, badge] }, actor)
+  } else {
+    await ensureSummitEvent(c)
+    const made = await c.env.DB.prepare(
+      `INSERT INTO attendees (event_id, name, email, mobile, company, job_title, badge_type, payment_status, lunch_inclusion, role, registration_source, registration_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'paid', 'Yes', 'Exhibitor', ?, datetime('now'))`
+    ).bind(SUMMIT_EVENT_ID, name, email, mobile, team.company, job, badge, teamSrc(appId)).run()
+    await h.audit(c, 'summit.team_add', 'attendee', made.meta.last_row_id, { application: appId, badge }, actor)
+  }
+  const esc = h.payEsc
+  const html = summitMail('You are on the team',
+    `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(titledName(name) || 'there')}</strong>,</p>` +
+    P(`<strong>${esc(team.company)}</strong> has added you to its team for the ${esc(team.label)} at ${SUMMIT_EVENT_NAME}. Your <strong>${badge === 'VIP Pass' ? 'VIP Pass' : 'Exhibitor pass'}</strong> is confirmed, with lunch and the cocktail evening.`) +
+    h.payRows([['Pass', badge === 'VIP Pass' ? 'VIP Pass (team)' : 'Exhibitor'], ['Date', 'Friday 16 April 2027, doors 08:30 IST'], ['Venue', 'World Trade Center, Cuffe Parade, Mumbai']]) +
+    P('We email your entry pass in the week before the summit. Meanwhile you can sign in to the summit app at <a href="https://aiagentssummit.org/app" style="color:#3a5a00;font-weight:bold;">aiagentssummit.org/app</a> with this email address to add your photo and see who is coming.'))
+  const sent = h.sendEmail(c, email, `You are on ${team.company}'s team at ${SUMMIT_EVENT_NAME}`, h.noAppOnPhone(html), { unsubscribe: false }).catch(() => null)
+  try { c.executionCtx.waitUntil(sent) } catch { await sent }
+  return { ok: true, name }
+}
+
+async function removeTeamMember(c: any, team: any, attendeeId: number, actor: { actor: string; kind: string }): Promise<{ ok: true; name: string } | { error: string; status: number }> {
+  const mem = team.members.find((x: any) => x.id === Number(attendeeId))
+  if (!mem) return { error: 'That person is not on the team any more.', status: 404 }
+  if (mem.checked_in) return { error: mem.name + ' has already been checked in, so the pass stays.', status: 409 }
+  await c.env.DB.prepare("UPDATE attendees SET badge_type = 'Visitor Pass', lunch_inclusion = 'No', role = 'attendee', registration_source = ? WHERE id = ? AND event_id = ?")
+    .bind(TEAM_REMOVED(Number(team.app.id)), mem.id, SUMMIT_EVENT_ID).run()
+  await h.audit(c, 'summit.team_remove', 'attendee', mem.id, { application: team.app.id, badge: [mem.badge_type, 'Visitor Pass'], contact: mem.contact }, actor)
+  return { ok: true, name: mem.name }
+}
+
+// ---- the company's team page ----
+function teamPage(c: any, title: string, body: string, status = 200) {
+  c.header('Cache-Control', 'no-store')
+  c.header('X-Robots-Tag', 'noindex')
+  return c.html(h.payPage(title, body, 'summit'), status as any)
+}
+function teamPageBody(team: any, token: string, note = '', error = ''): string {
+  const esc = h.payEsc
+  const left = team.quota.n - team.used, vipLeft = team.quota.vip - team.vipUsed
+  const box = 'width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #cfd4dc;border-radius:8px;font-size:15px;margin:4px 0 10px;'
+  const lab = 'display:block;font-size:13px;font-weight:bold;color:#1E2140;'
+  const rows = team.members.map((m: any) =>
+    `<li style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eceef2;">` +
+    `<span style="min-width:0;"><strong style="color:#1E2140;">${esc(m.name)}</strong>${m.contact ? ' <span style="font-size:12px;color:#666;">(contact)</span>' : ''}<br>` +
+    `<span style="font-size:13px;color:#555;">${esc(m.vip ? 'VIP Pass' : 'Exhibitor')} &middot; ${esc(m.email)}</span></span>` +
+    (m.checked_in ? '<span style="font-size:12px;color:#3a5a00;white-space:nowrap;">Checked in</span>'
+      : `<form method="post" action="/summit-team" style="margin:0;"><input type="hidden" name="t" value="${esc(token)}"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="${m.id}">` +
+        `<button type="submit" style="padding:7px 12px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;color:#333;font-size:13px;cursor:pointer;">Remove</button></form>`) +
+    `</li>`).join('')
+  return h.payH1('Your team at the AI Agent Summit') +
+    h.payP(`<strong>${esc(team.company)}</strong>${team.agent && team.agent !== team.company ? ' (' + esc(team.agent) + ')' : ''}, ${esc(team.label)}. Each pass includes lunch and the cocktail evening. Everyone you add gets an email now, and their entry pass in the week before the summit.`) +
+    `<p style="margin:0 0 12px;font-size:14px;color:#1E2140;"><strong>${team.used} of ${team.quota.n}</strong> team passes given${team.quota.vip ? ` (${team.vipUsed} of ${team.quota.vip} VIP)` : ''}.</p>` +
+    (note ? `<p role="status" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#eef8dc;color:#2f4a00;font-size:14px;">${esc(note)}</p>` : '') +
+    (error ? `<p role="alert" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#fdecea;color:#8a1c12;font-size:14px;">${esc(error)}</p>` : '') +
+    (rows ? `<ul style="list-style:none;margin:0 0 18px;padding:0;">${rows}</ul>` : h.payP('Nobody yet.')) +
+    (left > 0
+      ? `<form method="post" action="/summit-team" style="margin:0;"><input type="hidden" name="t" value="${esc(token)}"><input type="hidden" name="act" value="add">` +
+        `<p style="margin:0 0 8px;font-size:16px;font-weight:bold;color:#1E2140;">Add someone</p>` +
+        `<label style="${lab}" for="tm-name">Full name</label><input id="tm-name" name="name" required maxlength="100" autocomplete="name" style="${box}">` +
+        `<label style="${lab}" for="tm-email">Email</label><input id="tm-email" name="email" type="email" required maxlength="160" autocomplete="email" style="${box}">` +
+        `<label style="${lab}" for="tm-mobile">Mobile</label><input id="tm-mobile" name="mobile" type="tel" required maxlength="20" autocomplete="tel" style="${box}">` +
+        `<label style="${lab}" for="tm-title">Designation <span style="font-weight:normal;color:#666;">(optional)</span></label><input id="tm-title" name="job_title" maxlength="100" style="${box}">` +
+        (vipLeft > 0 ? `<label style="display:flex;gap:8px;font-size:14px;color:#333;margin:2px 0 14px;"><input type="checkbox" name="vip" value="yes"> Give them ${vipLeft === 1 ? 'the' : 'a'} VIP pass (${vipLeft} left)</label>` : '') +
+        `<button type="submit" style="width:100%;padding:14px 24px;background:#c6ff3d;color:#07080a;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer;">Add to the team</button></form>`
+      : h.payP('All your team passes are given. To change someone, remove them first.')) +
+    `<p style="margin:16px 0 0;font-size:12.5px;color:#777;">Keep this page's link to yourself: anyone with it can change your team. Questions? Write to info@bharataiinnovation.com.</p>`
+}
+
+app.get('/summit-team', async (c) => {
+  const t = String(c.req.query('t') || '')
+  const id = await teamTokenId(c, t)
+  const team = id ? await teamOf(c, id) : null
+  if (!team) return teamPage(c, 'Link not valid', h.payH1('That team link is not valid.') + h.payP('Ask us for a new one at info@bharataiinnovation.com.'), 404)
+  const done = String(c.req.query('done') || '')
+  return teamPage(c, 'Your team', teamPageBody(team, t, done === 'added' ? 'Added. They have been emailed.' : done === 'removed' ? 'Removed. Their pass is now a Visitor Pass.' : ''))
+})
+
+app.post('/summit-team', async (c) => {
+  const f = await c.req.parseBody().catch(() => ({})) as Record<string, any>
+  const t = String(f.t || '')
+  const id = await teamTokenId(c, t)
+  const team = id ? await teamOf(c, id) : null
+  if (!team) return teamPage(c, 'Link not valid', h.payH1('That team link is not valid.'), 404)
+  if (await ipOver(c, 'summit.team', 120)) return teamPage(c, 'Your team', teamPageBody(team, t, '', 'Too many changes from this connection. Please try again in an hour.'), 429)
+  const actor = { actor: 'team page ' + id, kind: 'public' }
+  const act = String(f.act || '')
+  const r = act === 'remove' ? await removeTeamMember(c, team, Number(f.id), actor)
+    : act === 'add' ? await addTeamMember(c, team, f, actor) : { error: 'Choose what to do.', status: 400 }
+  if ('error' in r) return teamPage(c, 'Your team', teamPageBody((await teamOf(c, id)) || team, t, '', r.error), r.status)
+  return c.redirect('/summit-team?t=' + encodeURIComponent(t) + '&done=' + (act === 'remove' ? 'removed' : 'added'), 303)
+})
+
+// ---- Admin -> AI Agent Summit -> Showcase teams ----
+async function paidApplicationIds(c: any): Promise<number[]> {
+  const rows = ((await c.env.DB.prepare(
+    "SELECT id FROM inquiries WHERE inquiry_type = 'agent_showcase' AND json_valid(metadata) AND json_extract(metadata, '$.paid_order') IS NOT NULL ORDER BY id"
+  ).all().catch(() => null)) as any)?.results || []
+  return (rows as any[]).map((r) => Number(r.id))
+}
+app.get('/api/admin/agent-summit/teams', async (c) => {
+  const teams = []
+  for (const id of await paidApplicationIds(c)) {
+    const t = await teamOf(c, id)
+    if (!t) continue
+    teams.push({ id, company: t.company, agent: t.agent, package: t.label, quota: t.quota, used: t.used, vip_used: t.vipUsed,
+      contact: { name: String(t.app.name || ''), email: String(t.app.email || '') }, members: t.members, link: await summitTeamLink(c, id) })
+  }
+  return c.json({ ok: true, teams })
+})
+app.post('/api/admin/agent-summit/teams/:id/email', async (c) => {
+  const id = Number(c.req.param('id'))
+  const t = await teamOf(c, id)
+  if (!t) return c.json({ error: 'No paid showcase package with that id.' }, 404)
+  const to = String(t.app.email || '').trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return c.json({ error: 'The application has no email address to send to.' }, 400)
+  const link = await summitTeamLink(c, id)
+  const esc = h.payEsc
+  const html = summitMail('Add your team',
+    `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(titledName(t.app.name) || 'there')}</strong>,</p>` +
+    P(`Your ${esc(t.label)} at ${SUMMIT_EVENT_NAME} includes <strong>${t.quota.n} team passes${t.quota.vip ? ' (' + t.quota.vip + ' VIP)' : ''}</strong>, each with lunch and the cocktail evening. Add your people on your team page: they get an email at once, and their entry pass in the week before the summit. ${t.used} of ${t.quota.n} are given so far.`) +
+    `<div style="text-align:center;margin:0 0 20px;"><a href="${esc(link)}" style="display:inline-block;padding:13px 28px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:4px;font-weight:bold;font-size:15px;">Open my team page</a></div>` +
+    P('Keep the link to yourself: anyone with it can change your team.'))
+  const r = await h.sendEmail(c, to, `Add your team: ${t.label} at ${SUMMIT_EVENT_NAME}`, h.noAppOnPhone(html), { unsubscribe: false }).catch(() => null) as any
+  if (r && r.ok === false) return c.json({ error: 'The email could not be sent: ' + (r.error || 'unknown') }, 502)
+  await h.audit(c, 'summit.team_link', 'inquiry', id, { to })
+  return c.json({ ok: true, to })
 })
 
 // ==================== JOIN WITH ONE TAP (30 Nov 2026) ====================

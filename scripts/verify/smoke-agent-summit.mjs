@@ -221,6 +221,48 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('the package emails carry no partners block either', !!paidMail && !!acceptMail && !/data-partners-block|IDFC/i.test(bodyOf(paidMail) + bodyOf(acceptMail)), '');
   check('the team is told the showcase is paid', mail.some((m) => /^Showcase paid, AI Agent Summit: InvoiceBot, AgentCo, Startup Showcase, Rs /.test(m.Content.Subject)), mail.map((m) => m.Content.Subject).join(' | '));
   check('no pass payment email went out for a package', !mail.some((m) => /Paid online, AI Agent Summit/.test(m.Content.Subject)), mail.map((m) => m.Content.Subject).join(' | '));
+  // ---- showcase team passes (1 Dec 2026): the company adds its people on its own team page ----
+  {
+    const tl = (bodyOf(paidMail || { Content: { Body: [{ Content: '' }] } }).match(/https:\/\/aiagentssummit\.org\/summit-team\?t=[^"&<\s]+/) || [''])[0].replace(/&amp;/g, '&');
+    check('the payment email links to the team page instead of asking for names by reply', !!tl && !/reply to this email with the names/.test(bodyOf(paidMail || { Content: { Body: [{ Content: '' }] } })), tl);
+    const tu = new URL(tl || 'https://x/summit-team?t=');
+    const tt = tu.searchParams.get('t');
+    let tp = await hit(tu.pathname + tu.search);
+    check('the team page shows the package and its passes; her own paid Delegate Pass is not one of them', tp.status === 200 && /Startup Showcase/.test(tp.text) && /0 of 2/.test(tp.text) && /Add someone/.test(tp.text), tp.status + ' ' + tp.text.slice(0, 200));
+    const tform = (o) => hit('/summit-team', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'CF-Connecting-IP': '10.6.6.1' }, body: new URLSearchParams({ t: tt, ...o }).toString() });
+    mail = [];
+    tp = await tform({ act: 'add', name: 'Ravi Iyer', email: 'ravi@agentco.example.com', mobile: '98200 70001', job_title: 'Solutions Engineer' });
+    await settled();
+    const ravi = rows("SELECT * FROM attendees WHERE event_id = 3 AND email = 'ravi@agentco.example.com'")[0] || {};
+    check('adding someone makes a confirmed Exhibitor pass with lunch, on that company\'s team, and emails them', tp.status === 303 && ravi.badge_type === 'Exhibitor' && ravi.payment_status === 'paid' && ravi.lunch_inclusion === 'Yes' && ravi.registration_source === 'agent-summit-team:' + appRow.id && ravi.company === 'AgentCo'
+      && to('ravi@agentco.example.com').some((m) => /team at AI Agent Summit 2027/.test(m.Content.Subject) && !/IDFC|data-partners-block/.test(bodyOf(m))), tp.status + ' ' + JSON.stringify(ravi));
+    tp = await tform({ act: 'add', name: 'Neha Shah', email: 'neha@agentco.example.com', mobile: '98200 70002' });
+    check('someone holding a paid pass already is told they need no team pass', tp.status === 409 && /already holds a paid Delegate Pass/.test(tp.text), String(tp.status));
+    tp = await tform({ act: 'add', name: 'Sara Khan', email: 'sara@agentco.example.com', mobile: '98200 70003', vip: 'yes' });
+    const sara = rows("SELECT badge_type FROM attendees WHERE event_id = 3 AND email = 'sara@agentco.example.com'")[0] || {};
+    check('a Startup Showcase has no VIP place, so the second person is an Exhibitor', tp.status === 303 && sara.badge_type === 'Exhibitor', JSON.stringify(sara));
+    tp = await tform({ act: 'add', name: 'One Too Many', email: 'extra@agentco.example.com', mobile: '98200 70004' });
+    check('a third person is refused: the package has two', tp.status === 409 && /All 2 team passes are given/.test(tp.text) && !rows("SELECT id FROM attendees WHERE email = 'extra@agentco.example.com'").length, String(tp.status));
+    const passesDry = await hit('/api/admin/agent-summit/passes/email', { method: 'POST', headers: AUTH, body: JSON.stringify({ dry: true }) });
+    const tmAdmin = await hit('/api/admin/agent-summit/teams', { headers: AUTH });
+    const tmRow = (tmAdmin.json?.teams || []).find((x) => x.id === appRow.id) || {};
+    check('Admin, Showcase teams lists the package with both people and the team link', tmAdmin.status === 200 && tmRow.used === 2 && tmRow.quota?.n === 2 && (tmRow.members || []).length === 2 && /\/summit-team\?t=/.test(tmRow.link || '') && passesDry.status === 200, tmAdmin.text.slice(0, 200));
+    tp = await tform({ act: 'remove', id: String(ravi.id) });
+    const raviNow = rows('SELECT badge_type, lunch_inclusion, registration_source FROM attendees WHERE id = ?', [ravi.id])[0] || {};
+    check('removing someone gives them a Visitor Pass back and frees the place', tp.status === 303 && raviNow.badge_type === 'Visitor Pass' && raviNow.lunch_inclusion === 'No' && /^agent-summit-team-removed:/.test(raviNow.registration_source) && /1 of 2/.test((await hit(tu.pathname + tu.search)).text), JSON.stringify(raviNow));
+    db.run("UPDATE attendees SET checked_in_at = datetime('now') WHERE event_id = 3 AND email = 'sara@agentco.example.com'");
+    const saraId = rows("SELECT id FROM attendees WHERE event_id = 3 AND email = 'sara@agentco.example.com'")[0].id;
+    tp = await tform({ act: 'remove', id: String(saraId) });
+    check('nobody is removed once checked in', tp.status === 409 && /already been checked in/.test(tp.text), String(tp.status));
+    db.run('UPDATE attendees SET checked_in_at = NULL WHERE id = ?', [saraId]);
+    tp = await hit('/summit-team?t=' + encodeURIComponent(tt.slice(0, -1) + (tt.endsWith('a') ? 'b' : 'a')));
+    check('a changed team link does not open the team', tp.status === 404, String(tp.status));
+    mail = [];
+    const em = await hit('/api/admin/agent-summit/teams/' + appRow.id + '/email', { method: 'POST', headers: AUTH, body: '{}' });
+    check('Admin can email the team page link to the contact', em.status === 200 && to('neha@agentco.example.com').some((m) => /^Add your team: Startup Showcase/.test(m.Content.Subject) && /\/summit-team\?t=/.test(bodyOf(m))), em.text);
+    const teamsNoAuth = await hit('/api/admin/agent-summit/teams');
+    check('the teams list needs Admin', teamsNoAuth.status === 401 || teamsNoAuth.status === 403, String(teamsNoAuth.status));
+  }
   const pr = rows('SELECT item_desc FROM invoices WHERE order_ref = ?', [po.order_id])[0];
   check('the receipt names the package and the summit', !pr || /^Startup Showcase - AI Agent Summit 2027$/.test(pr.item_desc), JSON.stringify(pr));
   const loc = r.location || '';
