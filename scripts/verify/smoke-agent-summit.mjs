@@ -1341,5 +1341,40 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('a reissued summit pass carries its AAS number, and its page names the summit', r.status === 200 && r.json?.ref === aas && /Pass verification - AI Agent Summit 2027/.test(v.text) && !/Innovation 2026/.test(v.text), r.text.slice(0, 200));
 }
 
+// ---- Gaps found on 2 Dec 2026: complimentary passes, the help email, the open registration route ----
+{
+  const { createHmac } = await import('node:crypto');
+  const session = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; return 'bai_session=' + id + '.' + exp + '.' + createHmac('sha256', SECRET).update(id + '.' + exp).digest('hex'); };
+  // A Delegate Pass given free in Admin is 'waived': it is a confirmed pass.
+  db.run("INSERT INTO attendees (event_id, name, email, mobile, company, job_title, badge_type, payment_status, role) VALUES (3, 'Comp Delegate', 'comp.delegate@example.com', '9811100001', 'Guest Co', 'Director', 'Delegate Pass', 'waived', 'attendee')");
+  const cid = rows("SELECT id FROM attendees WHERE email = 'comp.delegate@example.com'")[0].id;
+  let r = await hit('/api/admin/agent-summit/passes/' + cid + '/link', { headers: AUTH });
+  check('a complimentary (waived) Delegate gets an entry pass link', r.status === 200 && /summit-pass\//.test(r.text), r.text.slice(0, 200));
+  r = await hit('/api/events/3/attendees', { headers: { Cookie: session(cid) } }, 'https://aiagentssummit.org');
+  check('and has the networking app, as a paid Delegate does', r.status === 200 && /Comp Delegate/.test(r.text), r.status + ' ' + r.text.slice(0, 160));
+  db.run("UPDATE attendees SET payment_status = 'pending' WHERE id = ?", [cid]);
+  r = await hit('/api/admin/agent-summit/passes/' + cid + '/link', { headers: AUTH });
+  check('an unpaid one still does not', r.status !== 200 || !/summit-pass\//.test(r.text), r.text.slice(0, 200));
+  db.run("UPDATE attendees SET payment_status = 'waived' WHERE id = ?", [cid]);
+
+  // The help email that goes by itself after a failed pass download: the summit's own.
+  db.run("INSERT INTO attendees (event_id, name, email, badge_type, payment_status, role) VALUES (2, 'Delhi Helpless', 'help.delhi@example.com', 'Delegate Pass', 'paid', 'attendee')");
+  const did = rows("SELECT id FROM attendees WHERE email = 'help.delhi@example.com'")[0].id;
+  for (const id of [cid, did]) db.run("INSERT INTO admin_audit (actor, actor_kind, action, entity, entity_id, detail, created_at) VALUES ('app', 'public', 'pass.fail', 'attendee', ?, '{}', datetime('now', '-30 minutes'))", [String(id)]);
+  mail = [];
+  r = await hit('/api/cron/tick', { method: 'POST', headers: AUTH });
+  const to = (m) => JSON.stringify(m.Recipients || {});
+  const hm = mail.find((m) => to(m).includes('comp.delegate@example.com') && /quick steps to get it/.test(m.Content.Subject));
+  const hb = hm ? bodyOf(hm) : '';
+  check('a summit person stuck on their pass gets the summit\'s steps: its app, its day, no Mumbai', !!hm && /Your Delegate Pass: quick steps/.test(hm.Content.Subject) && /aiagentssummit\.org\/app\?email=/.test(hb) && /Friday 16 April 2027/.test(hb) && !/Bharat AI Innovation 2026|20&ndash;21 Nov|bharataiinnovation\.com\/app/.test(hb) && !/IDFC|data-partners-block/.test(hb), r.status + ' ' + (hm ? hb.slice(0, 300) : 'no mail: ' + mail.map((m) => m.Content.Subject).join(' | ')));
+  check('and a Delhi person is not sent Mumbai\'s', !mail.some((m) => to(m).includes('help.delhi@example.com')), mail.map((m) => to(m) + ' ' + m.Content.Subject).join(' | ').slice(0, 300));
+
+  // Mumbai's open registration form makes no summit or Delhi rows (the gates on /api/events/2 and /3).
+  const before = rows('SELECT COUNT(*) AS n FROM attendees WHERE event_id IN (2, 3)')[0].n;
+  r = await hit('/api/events/3/attendees/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Side Door', email: 'side.door@example.com', mobile: '9811100002', company: 'X', job_title: 'Y', city: 'Mumbai' }) });
+  const r2 = await hit('/api/events/2/attendees/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Side Door', email: 'side.door2@example.com', mobile: '9811100003', company: 'X', job_title: 'Y', city: 'Delhi' }) });
+  check('the open registration route is shut for the summit and Delhi', r.status === 404 && r2.status === 404 && rows('SELECT COUNT(*) AS n FROM attendees WHERE event_id IN (2, 3)')[0].n === before, r.status + ' ' + r2.status);
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall AI Agent Summit checks passed');
 process.exit(fails ? 1 : 0);

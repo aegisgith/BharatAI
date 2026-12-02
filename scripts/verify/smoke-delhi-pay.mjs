@@ -280,11 +280,21 @@ for (const [pass, paise] of [['Premium Delegate Pass', 1179882], ['VIP Pass', 23
 
   // The badge desk's search, on the real SQL.
   db.run("INSERT INTO staff (id, name, username, password_hash, role) VALUES (1, 'Desk One', 'desk1', 'x', 'desk')");
-  const desk = { headers: { Cookie: staffCookie(SECRET, 1) } };
-  const deskDelhi = await hit('/api/staff/lookup?q=asha.rao', desk);
+  // On Mumbai's own day the desk is Mumbai's (2 Dec 2026: on any other day it searches every
+  // event and says which, so the summit's and Delhi's desks can be tried before their days).
+  const RealDate = Date, mumbaiDay = RealDate.parse('2026-11-20T10:00:00+05:30');
+  let deskDelhi, deskMumbai;
+  globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [mumbaiDay])); } static now() { return mumbaiDay; } };
+  try {
+    const onDay = { headers: { Cookie: staffCookie(SECRET, 1) } };
+    deskDelhi = await hit('/api/staff/lookup?q=asha.rao', onDay);
+    deskMumbai = await hit('/api/staff/lookup?q=mumbai.paid', onDay);
+  } finally { globalThis.Date = RealDate; }
   check('the Mumbai desk cannot find a Delhi buyer', deskDelhi.status === 200 && deskDelhi.json.results.length === 0, deskDelhi.text.slice(0, 160));
-  const deskMumbai = await hit('/api/staff/lookup?q=mumbai.paid', desk);
   check('and finds a Mumbai one, once, though they hold a Delhi pass too', deskMumbai.status === 200 && deskMumbai.json.results.length === 1 && deskMumbai.json.results[0].name === 'Mumbai Paid', deskMumbai.text.slice(0, 160));
+  const desk = { headers: { Cookie: staffCookie(SECRET, 1) } };
+  const deskAny = await hit('/api/staff/lookup?q=asha.rao', desk);
+  check('on any other day the desk finds the Delhi buyer, marked Delhi 2027 with a BHAI-2027 number', deskAny.status === 200 && deskAny.json.results.some((x) => x.event === 'Bharat AI Innovation Delhi 2027' && /^BHAI-2027-/.test(x.ref)), deskAny.text.slice(0, 200));
 
   // The minute clock, as the scheduler calls it, with everything due: not one email to a Delhi buyer.
   mail = [];

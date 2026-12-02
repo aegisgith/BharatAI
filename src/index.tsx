@@ -5502,6 +5502,7 @@ async function helpMailDue(c: any, limit: number): Promise<any[]> {
               GROUP BY entity_id, topic) x
        JOIN attendees a ON CAST(a.id AS TEXT) = x.entity_id
       WHERE x.failed_at <= datetime('now', ?2) AND COALESCE(a.email, '') != ''${unsub}
+        AND COALESCE(a.event_id, 1) IN (1, ${SUMMIT_EVENT_ID})
         AND NOT EXISTS (SELECT 1 FROM admin_audit h WHERE h.entity = 'attendee' AND h.entity_id = x.entity_id
                            AND h.action IN ('help.sent.' || x.topic, 'help.error.' || x.topic))
         AND CASE x.topic
@@ -5520,6 +5521,9 @@ async function helpMailDue(c: any, limit: number): Promise<any[]> {
 // getting the pass. The button signs them in (a fresh four-use link, which
 // replaces the one in their earlier emails); a preview carries no link.
 async function helpMail(c: any, r: any, preview: boolean): Promise<{ subject: string; html: string }> {
+  // A summit person's is the summit's (2 Dec 2026): until then it said Bharat AI Innovation
+  // 2026, "20-21 Nov at the World Trade Center" and sent them to bharataiinnovation.com/app.
+  if (Number(r.event_id) === SUMMIT_EVENT_ID) return summitHelpMail(c, r, preview)
   const appUrl = (await settingValue(c, 'app_url')) || 'https://bharataiinnovation.com/app'
   const topic = r.topic === 'card' || r.topic === 'pass' ? r.topic : 'app'
   let wanted = ''
@@ -5601,6 +5605,80 @@ async function helpMail(c: any, r: any, preview: boolean): Promise<{ subject: st
         <p style="margin:0;font-size:13px;line-height:1.6;color:#666;">Need a hand? Reply to this email, or write to info@bharataiinnovation.com, and we will help you.</p>
       </div>
     </div></body></html>`
+  return { subject: T.subject, html }
+}
+
+// The same three sets of steps for an AI Agent Summit person: the summit's app, day and design.
+async function summitHelpMail(c: any, r: any, preview: boolean): Promise<{ subject: string; html: string }> {
+  const topic = r.topic === 'card' || r.topic === 'pass' ? r.topic : 'app'
+  let wanted = ''
+  try { wanted = String(JSON.parse(r.detail || '{}')?.action || '') } catch { /* not JSON */ }
+  const action = topic === 'card' ? 'social-card' : topic === 'pass' ? 'download-pass'
+    : wanted === 'social-card' || wanted === 'download-pass' ? wanted : ''
+  const email = String(r.email || '').trim().toLowerCase()
+  let href = '#preview'
+  if (!preview) {
+    href = SUMMIT_APP_URL + '?email=' + encodeURIComponent(email) + (action ? '&action=' + action : '')
+    try {
+      if (await verifiedLoginEnabled(c)) href += '&token=' + (await createLoginToken(c, SUMMIT_EVENT_ID, email, PROFILE_LINK_TTL_MINUTES, 4)).token
+    } catch { /* the plain link opens the sign-in box on their address */ }
+  }
+  const first = payEsc(greetingName(r.name) || 'there')
+  const badge = String(r.badge_type || '').trim()
+  const passName = payEsc(badge ? (/pass$/i.test(badge) ? badge : badge + ' Pass') : 'summit pass')
+  const li = (t: string) => `<li style="margin:0 0 10px;">${t}</li>`
+  const openIn = li('Opened from inside Gmail, LinkedIn or WhatsApp? Tap the menu (&#8942; or the share icon) and choose <strong>Open in Chrome</strong> or <strong>Open in Safari</strong> first.')
+  const T = ({
+    app: {
+      subject: 'Your AI Agent Summit account: the quickest way in',
+      head: 'Your account is ready',
+      intro: `Here is the quickest way into your account for <strong>${SUMMIT_EVENT_NAME}</strong>, where your <strong>${passName}</strong> and your &ldquo;I&rsquo;m attending&rdquo; badge are waiting.`,
+      button: 'Open my account',
+      lead: 'If the page is slow to open on your device:',
+      steps: [
+        li('Give it a moment on a slow connection, then refresh: <strong>Ctrl + Shift + R</strong> on a computer (<strong>Cmd + Shift + R</strong> on a Mac), or pull the page down on a phone.'),
+        openIn,
+        li('Try a private (incognito) window, or another browser: Chrome, Safari or Edge.'),
+        li('On office Wi-Fi or a VPN? Switch to mobile data for a minute, or pause your ad blocker for aiagentssummit.org.'),
+        li(`Another way in: open <a href="${SUMMIT_APP_URL}" style="color:#3b6b00;">aiagentssummit.org/app</a>, tap <strong>Sign In</strong> and enter this email address. We send you a code.`),
+      ],
+    },
+    card: {
+      subject: 'Your “I’m attending” badge: quick steps',
+      head: 'Your badge is ready to make',
+      intro: 'Your &ldquo;I&rsquo;m attending&rdquo; badge is a ready-made picture with your photo, name and organisation, sized for LinkedIn, Instagram, WhatsApp and Stories, with a caption to copy.',
+      button: 'Make my badge',
+      lead: 'Quick steps:',
+      steps: [
+        li('Tap <strong>Make my badge</strong> above. It signs you in and opens your badge.'),
+        li('Add a clear photo of your face. A selfie in good light works best; any size, JPG or PNG.'),
+        li('If a photo does not go in, try another one, or tap <strong>Take a photo</strong> on your phone.'),
+        li('Tap <strong>Save picture</strong> on a phone or <strong>Download</strong> on a computer, then post it with the caption. Tag AI Agent Summit and add #AIAgentSummit.'),
+        openIn,
+      ],
+    },
+    pass: {
+      subject: 'Your ' + (badge ? (/pass$/i.test(badge) ? badge : badge + ' Pass') : 'summit pass') + ': quick steps to get it',
+      head: 'Your pass is in your account',
+      intro: `Your <strong>${passName}</strong> for Friday 16 April 2027 at the World Trade Center, Mumbai is in your account, with your photo and a QR code for the entry desk.`,
+      button: 'Get my pass',
+      lead: 'Quick steps:',
+      steps: [
+        li('Tap <strong>Get my pass</strong> above. It signs you in and opens your pass.'),
+        li('If asked, add a clear photo of your face. It goes on your pass, and the entry desk checks it against your photo ID.'),
+        li('Wait a few seconds for the QR code to appear, then save the pass to your phone or download it.'),
+        li('On a weak signal, try again on Wi-Fi or mobile data.'),
+        openIn,
+      ],
+    },
+  } as Record<string, { subject: string; head: string; intro: string; button: string; lead: string; steps: string[] }>)[topic]
+  const html = withoutPartners(noAppOnPhone(summitMail(T.head,
+    `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${first}</strong>,</p>` +
+    `<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#555;">${T.intro}</p>` +
+    summitNetButton(payEsc(href), T.button + ' &rarr;') +
+    `<p style="margin:0 0 22px;font-size:12px;color:#888;text-align:center;">The button signs you in. It works for seven days.</p>` +
+    `<p style="margin:0 0 10px;font-size:14px;font-weight:bold;color:#0d1013;">${T.lead}</p>` +
+    `<ul style="margin:0 0 4px;padding-left:20px;font-size:13.5px;line-height:1.65;color:#444;">${T.steps.join('')}</ul>`)))
   return { subject: T.subject, html }
 }
 
@@ -10850,7 +10928,8 @@ const unpaidSentence = (badge: any, what: string): string =>
 // as routes/agent-summit.ts does), an exhibitor and a speaker. Not Visitor, Academic or
 // Student. The one test decides who may sign in, who the directory lists and who may be
 // asked or messaged, so nobody is shown who cannot answer.
-const SUMMIT_APP_SQL = (t: string) => `((${t}.badge_type IN ('Delegate Pass', 'VIP Pass') AND lower(COALESCE(${t}.payment_status, '')) = 'paid')` +
+// Paid, or given free by the organisers ('waived', Complimentary in Admin; 2 Dec 2026).
+const SUMMIT_APP_SQL = (t: string) => `((${t}.badge_type IN ('Delegate Pass', 'VIP Pass') AND lower(trim(COALESCE(${t}.payment_status, ''))) IN ('paid', 'waived'))` +
   ` OR (${t}.badge_type IN ('Buyer Pass', 'Investor Pass') AND EXISTS (SELECT 1 FROM admin_audit au WHERE au.action = 'summit.confirm' AND CAST(au.entity_id AS TEXT) = CAST(${t}.id AS TEXT)))` +
   ` OR ${t}.badge_type IN ('Exhibitor', 'Speaker')` +
   ` OR lower(COALESCE(${t}.role, '')) LIKE '%speaker%' OR lower(COALESCE(${t}.role, '')) LIKE '%exhibitor%' OR lower(COALESCE(${t}.role, '')) LIKE '%organi%')`
@@ -34171,7 +34250,7 @@ function mainPageScript(): string {
     function summitNetworkOk(u) {
       if (!u) return false;
       var b = String(u.badge_type || ''), r = String(u.role || '').toLowerCase();
-      if (b === 'Delegate Pass' || b === 'VIP Pass') return String(u.payment_status || '').toLowerCase() === 'paid';
+      if (b === 'Delegate Pass' || b === 'VIP Pass') return ['paid', 'waived'].indexOf(String(u.payment_status || '').trim().toLowerCase()) >= 0;
       return b === 'Buyer Pass' || b === 'Investor Pass' || b === 'Exhibitor' || b === 'Speaker' ||
         r.indexOf('speaker') >= 0 || r.indexOf('exhibitor') >= 0 || r.indexOf('organi') >= 0;
     }
@@ -44641,7 +44720,7 @@ function adminPageScript(): string {
     // AI Agent Summit 2027 (event 3): its own dashboard in /js/admin-summit.js (one global,
     // SummitDesk) and /css/admin-summit.css, loaded the first time the section opens.
     // Bump SUMMIT_DESK_VERSION on any change to either.
-    var SUMMIT_DESK_VERSION = '20261201t';
+    var SUMMIT_DESK_VERSION = '20261202w';
     var summitDeskAssets = null;
     function summitDeskLoadAssets() {
       if (window.SummitDesk) return Promise.resolve();

@@ -739,9 +739,15 @@ export const AGENT_LANGUAGES: Record<string, string> = {
 const VOTE_PAGE = 'https://aiagentssummit.org/ai-agent-summit/vote'
 const noTable = (e: any) => /no such table/i.test(String(e?.message || e))
 const firstName = (n: unknown) => String(n || '').trim().split(/\s+/)[0] || 'there'
+// A pass that is settled (2 Dec 2026): paid for, or given free by the organisers ('waived',
+// what Complimentary in Admin, Add Attendee and Bulk Upload write). Only 'paid' counted, so a
+// complimentary Delegate or VIP got no entry pass, no app, no vote, no walk and was told
+// "not paid yet" for a masterclass.
+const SETTLED_PAY_SQL = "lower(trim(COALESCE(a.payment_status, ''))) IN ('paid', 'waived')"
+const settledPay = (a: any): boolean => ['paid', 'waived'].includes(String(a?.payment_status || '').trim().toLowerCase())
 const SETTLED_VOTER_SQL = `a.badge_type IN ('Delegate Pass', 'VIP Pass', 'Academic Pass', 'Buyer Pass', 'Investor Pass')
   AND ((a.badge_type IN ('Buyer Pass', 'Investor Pass') AND ${"EXISTS (SELECT 1 FROM admin_audit au WHERE au.action = 'summit.confirm' AND CAST(au.entity_id AS TEXT) = CAST(a.id AS TEXT))"})
-    OR (a.badge_type NOT IN ('Buyer Pass', 'Investor Pass') AND lower(COALESCE(a.payment_status, '')) = 'paid'))`
+    OR (a.badge_type NOT IN ('Buyer Pass', 'Investor Pass') AND ${SETTLED_PAY_SQL}))`
 
 async function voterById(c: any, id: number): Promise<any | null> {
   if (!(id > 0)) return null
@@ -1742,7 +1748,7 @@ app.get('/api/admin/agent-summit/updates', async (c) => {
 
 const PASS_LINK_UNTIL = Math.floor(Date.parse('2027-04-30T23:59:59+05:30') / 1000)
 const PASS_BATCH = 80
-const PASS_ELIGIBLE_SQL = `a.event_id = ${SUMMIT_EVENT_ID} AND lower(COALESCE(a.payment_status, '')) = 'paid' AND COALESCE(a.main_event, 1) <> 0
+const PASS_ELIGIBLE_SQL = `a.event_id = ${SUMMIT_EVENT_ID} AND ${SETTLED_PAY_SQL} AND COALESCE(a.main_event, 1) <> 0
   AND (a.badge_type NOT IN ('Buyer Pass', 'Investor Pass') OR ${CONFIRMED_SQL})`
 const PASS_SENT_SQL = "EXISTS (SELECT 1 FROM admin_audit au WHERE au.action = 'summit.pass_sent' AND CAST(au.entity_id AS TEXT) = CAST(a.id AS TEXT))"
 
@@ -1884,8 +1890,8 @@ app.get('/pay/summit-again', async (c) => {
   }
   const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ? AND event_id = ?').bind(order.attendee_id, SUMMIT_EVENT_ID).first() as any
   if (!a) return page('Link not valid', h.payH1('That payment link is not valid.') + h.payButton(SUMMIT_PAGE + 'attend', 'Get a pass'), 404)
-  if (String(a.payment_status || '').toLowerCase() === 'paid') {
-    return page('Already paid', h.payH1('Your pass is already paid. Thank you.') + h.payP(`Your <strong>${h.payEsc(a.badge_type)}</strong> for ${SUMMIT_EVENT_NAME} is confirmed. We email your entry pass in the week before the summit.`) + h.payButton(SUMMIT_PAGE, 'Back to the AI Agent Summit'))
+  if (settledPay(a)) {
+    return page('Already paid', h.payH1(String(a.payment_status || '').trim().toLowerCase() === 'waived' ? 'Your pass is already confirmed. There is nothing to pay.' : 'Your pass is already paid. Thank you.') + h.payP(`Your <strong>${h.payEsc(a.badge_type)}</strong> for ${SUMMIT_EVENT_NAME} is confirmed. We email your entry pass in the week before the summit.`) + h.payButton(SUMMIT_PAGE, 'Back to the AI Agent Summit'))
   }
   if (!(await h.onlinePaymentsOn(c))) return page('Try again later', h.payH1('Online payment is not available just now.') + h.payP('Nothing was charged. Please try the link again in a little while, or write to info@bharataiinnovation.com.'), 503)
   const r = await startSummitOrder(c, a, String(order.pass_type))
@@ -2026,7 +2032,7 @@ function holdsPass(a: any): boolean {
   const badge = String(a.badge_type || '').trim()
   const { PAID_TIERS, FREE_BADGE_RE } = h.consts()
   if (!badge || FREE_BADGE_RE.test(badge) || ['Visitor Pass', 'Buyer Pass', 'Investor Pass'].includes(badge)) return false
-  if (PAID_TIERS.includes(badge) || badge === 'Academic Pass') return String(a.payment_status || '').toLowerCase() === 'paid'
+  if (PAID_TIERS.includes(badge) || badge === 'Academic Pass') return settledPay(a)
   return true
 }
 
@@ -2278,7 +2284,7 @@ const MIGRATION_0070 = 'npx wrangler d1 execute bharatai-production --remote --f
 const TOUR_TOKEN_HOURS = 12
 const TOUR_PASSES_SQL = `a.badge_type IN ('Delegate Pass', 'VIP Pass', 'Buyer Pass', 'Investor Pass')
   AND ((a.badge_type IN ('Buyer Pass', 'Investor Pass') AND ${CONFIRMED_SQL})
-    OR (a.badge_type IN ('Delegate Pass', 'VIP Pass') AND lower(COALESCE(a.payment_status, '')) = 'paid'))`
+    OR (a.badge_type IN ('Delegate Pass', 'VIP Pass') AND ${SETTLED_PAY_SQL}))`
 const TOUR_TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/
 
 async function tourToken(c: any, id: number): Promise<string> {
@@ -2471,7 +2477,7 @@ function mcRefusal(a: any): string | null {
   const badge = String(a?.badge_type || '').trim()
   if (!badge) return 'We cannot find a summit pass for you. Get a pass first (the Visitor Pass is free), then book your seat.'
   const { PAID_TIERS } = h.consts()
-  if ((PAID_TIERS.includes(badge) || badge === 'Academic Pass') && String(a.payment_status || '').toLowerCase() !== 'paid') {
+  if ((PAID_TIERS.includes(badge) || badge === 'Academic Pass') && !settledPay(a)) {
     return 'Your ' + badge + ' is not paid yet. Finish paying for it first (the link is in the email we sent you), then book your seat.'
   }
   return null
@@ -2762,7 +2768,7 @@ async function addTeamMember(c: any, team: any, x: any, actor: { actor: string; 
   const holder = mobile ? await h.mobileHolder(c, SUMMIT_EVENT_ID, mobile, have ? have.id : null).catch(() => null) as any : null
   if (holder && String(holder.email || '').toLowerCase() !== email) return bad('That mobile number is already registered for the summit with ' + h.maskEmail(holder.email) + '. Each person needs their own number.', 409)
   if (have) {
-    const src = String(have.registration_source || ''), b = String(have.badge_type || ''), paid = String(have.payment_status || '').trim().toLowerCase() === 'paid'
+    const src = String(have.registration_source || ''), b = String(have.badge_type || ''), paid = settledPay(have)
     if (src === teamSrc(appId) || team.members.some((m: any) => m.id === Number(have.id))) return bad(name + ' is already on your team.', 409)
     if (src.startsWith('agent-summit-team:')) return bad(name + ' is already on another company’s team. Write to info@bharataiinnovation.com if that is a mistake.', 409)
     if (['Delegate Pass', 'VIP Pass', 'Academic Pass'].includes(b) && paid) return bad(name + ' already holds a paid ' + b + ' for the summit, so they are in already and need no team pass.', 409)

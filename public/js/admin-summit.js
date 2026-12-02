@@ -57,6 +57,7 @@
       return a.confirmed_at ? { key: 'confirmed', html: '<span class="asd-ok">Confirmed</span>' } : { key: 'check', html: '<span class="asd-warn">To confirm</span>' };
     }
     if (Number(a.paid_paise || 0) > 0) return { key: 'paid', html: '<span class="asd-ok">Paid ' + rs(a.paid_paise) + '</span>' };
+    if (String(a.payment_status || '').toLowerCase() === 'waived' && badge !== 'Visitor Pass') return { key: 'free', html: '<span class="asd-ok">Complimentary</span>' };
     if (String(a.payment_status || '').toLowerCase() === 'pending') return { key: 'unpaid', html: '<span class="asd-off">Not paid' + (a.last_order ? ' (' + esc(a.last_order) + ')' : '') + '</span>' };
     return { key: 'free', html: '<span class="asd-muted">Free</span>' };
   }
