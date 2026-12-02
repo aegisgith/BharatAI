@@ -77,14 +77,15 @@ const P = XLSX.utils.sheet_to_json(wb.Sheets.Programme, { header: 1, defval: '' 
 check('the title and the line under it', P[0][0] === 'Bharat AI Innovation 2026: programme' && /20-21 November 2026 · World Trade Center, Mumbai/.test(P[1][0]) && /times are India time/.test(P[1][0]), P.slice(0, 2));
 check('the heading row (no venue room column since 15 Nov 2026)', P[3].join('|') === 'Day|Date|Starts|Ends|Hall|Type|Session|Speakers|Designation and organisation|Track', P[3]);
 check('a band for each day', P[4][0] === 'Day 1  ·  Friday 20 November 2026' && P.some(r => r[0] === 'Day 2  ·  Saturday 21 November 2026'));
-const key = P.find(r => /AI for/.test(r[7]));
+// Ten columns since the venue room column went (15 Nov 2026): Session is 6, Speakers 7, their lines 8.
+const key = P.find(r => /AI for/.test(r[6]));
 check('a row: day, date, times, the hall, type, title, speaker, their line, track', key.join('|') === 'Day 1|Fri 20 Nov 2026|10:00 am|10:10 am|Homi J. Bhabha Hall|Keynote|AI for <Bharat> & "all"|Shri. K.K. Singh|Joint Secretary, MeitY|Government', key);
-const panel = P.find(r => r[7] === 'AI in Banking');
-check('a panel: one speaker a line, the moderator marked, the lines matching', panel[8] === 'Tarun Chugh\nShailesh Dhuri (Moderator)\nRatan Kesh' && panel[9] === 'MD & CEO, Bajaj Life\nCEO, Decimal Point\nBandhan Bank', panel.slice(8, 10));
-check('rows are in time order across halls, drafts left out', P.filter(r => r[0] === 'Day 1' ).map(r => r[2]).join() === '8:30 am,10:00 am,11:30 am,2:00 pm' && !P.some(r => /Secret draft/.test(r[7])));
+const panel = P.find(r => r[6] === 'AI in Banking');
+check('a panel: one speaker a line, the moderator marked, the lines matching', panel[7] === 'Tarun Chugh\nShailesh Dhuri (Moderator)\nRatan Kesh' && panel[8] === 'MD & CEO, Bajaj Life\nCEO, Decimal Point\nBandhan Bank', panel.slice(7, 9));
+check('rows are in time order across halls, drafts left out', P.filter(r => r[0] === 'Day 1' ).map(r => r[2]).join() === '8:30 am,10:00 am,11:30 am,2:00 pm' && !P.some(r => /Secret draft/.test(r[6])));
 const ws = wb.Sheets.Programme;
-check('the heading stays in place when scrolling, and can be filtered', /ySplit="4"/.test(ws['!ref'] ? Buffer.from(bytes).toString('latin1') : '') && ws['!autofilter'] && ws['!autofilter'].ref === 'A4:K' + P.length, ws['!autofilter']);
-check('the title and each day band run across the sheet', (ws['!merges'] || []).length === 4 && ws['!cols'].length === 11, [ws['!merges'], (ws['!cols'] || []).length]);
+check('the heading stays in place when scrolling, and can be filtered', /ySplit="4"/.test(ws['!ref'] ? Buffer.from(bytes).toString('latin1') : '') && ws['!autofilter'] && ws['!autofilter'].ref === 'A4:J' + P.length, ws['!autofilter']);
+check('the title and each day band run across the sheet', (ws['!merges'] || []).length === 4 && ws['!cols'].length === 10, [ws['!merges'], (ws['!cols'] || []).length]);
 const raw = Buffer.from(bytes).toString('latin1');
 check('the heading row is white on the brand colour; rows alternate a tint; text wraps', raw.includes('<fgColor rgb="FFC84F00"/>') && raw.includes('<color rgb="FFFFFFFF"/>') && raw.includes('<fgColor rgb="FFF7F8FC"/>') && raw.includes('wrapText="1"'));
 check('it prints landscape, fitted to the page width', raw.includes('orientation="landscape" fitToWidth="1"'));
@@ -93,7 +94,7 @@ check('Speakers: everyone on the programme once, by name, with where and when', 
 const kk = Sp.find(r => r[0] === 'Shri. K.K. Singh');
 check('a speaker row: designation, organisation, how many sessions, the slot', kk[1] === 'Joint Secretary' && kk[2] === 'MeitY' && kk[3] === '1' && /Fri 20 Nov, 10:00 am, Homi J\. Bhabha Hall: AI for/.test(kk[4]), kk);
 check("no email or mobile is in the workbook, and nobody from a draft", !/kk@private|9820011111/.test(raw) && !/Secret draft/.test(raw));
-check('a name with an ampersand survives the round trip', P.find(r => r[7] === 'AI in Banking')[9].includes('MD & CEO'));
+check('a name with an ampersand survives the round trip', P.find(r => r[6] === 'AI in Banking')[8].includes('MD & CEO'));
 const big = C._xlsxBytes([{ name: 'A very long sheet name that goes past thirty-one characters', cols: [10], rows: [[{ v: 'x\u0001y', s: 4 }]], freeze: 0 }]);
 const wb2 = XLSX.read(Buffer.from(big), { type: 'buffer' });
 check('a sheet name is cut to what Excel allows, and a control character is dropped', wb2.SheetNames[0].length === 31 && XLSX.utils.sheet_to_json(wb2.Sheets[wb2.SheetNames[0]], { header: 1 })[0][0] === 'xy', wb2.SheetNames);

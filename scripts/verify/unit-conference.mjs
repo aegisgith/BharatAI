@@ -92,7 +92,8 @@ const mail = C.slotEmailHTML({ name: 'Dr. Asha <b>Rao</b>', email: 'a@b.c' }, [
 check('the subject names the day, the time and the hall', mail.subject === 'Your session at Bharat AI Innovation 2026: Friday 20 November, 2:00 pm, Homi J. Bhabha Hall', mail.subject);
 check('the email names the hall by its event name only, and how to find it', mail.html.includes('Homi J. Bhabha Hall') && !mail.html.includes('Peacock Hall') && mail.html.includes('Ground Floor, Centre One'));
 check('the email says their part and both times', mail.html.includes('Moderator') && mail.html.includes('2:00 pm') && mail.html.includes('3:00 pm'));
-check('the email greets them by first name, without the title', mail.html.includes('Dear Asha'));
+// Every email greets with the title since cd5a421 ("Dear Dr. Rajkumar"): it was the first name alone.
+check('the email greets them with their title and first name', mail.html.includes('Dear Dr. Asha,'));
 check('nothing typed in Admin can run in the email', !mail.html.includes('<script>') && mail.html.includes('&lt;script&gt;') && !mail.html.includes('<b>Rao</b>'));
 check('the organiser’s line goes in, and the brand header', mail.html.includes('Please reach 30 minutes early.') && mail.html.includes('<div>HEADER</div>'));
 check('the email never blames anyone and asks for a reply if wrong', /reply to this email/i.test(mail.html) && !/(our side|the app had a problem|sorry for the)/i.test(mail.html));

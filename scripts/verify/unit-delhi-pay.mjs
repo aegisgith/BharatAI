@@ -12,7 +12,9 @@ const check = (n, ok, d = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (o
 const html = read('public/delhi-register.html');
 const src = read('src/index.tsx');
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-check('the page has one script of its own', script.length === 1, script.length);
+// Two since 30 Nov 2026: the "Registered with us before?" join box, then the paid form (the one tested here).
+const formScript = script.find((m) => m[1].includes('The paid form for Delhi')) || script[script.length - 1];
+check('the page has two scripts of its own: the join box and the paid form', script.length === 2 && !!formScript && script.some((m) => m[1].includes('/api/delhi/join')), script.length);
 
 const PASSES = [...html.matchAll(/<input type="radio" name="pass" value="([^"]+)" data-key="([^"]+)" data-total="([^"]+)"/g)].map((m) => ({ value: m[1], key: m[2], total: m[3] }));
 const IDS = ['dr-form', 'dr-error', 'dr-submit', 'dr-total', 'dr-org-label', 'dr-job-box', 'dr-name', 'dr-email', 'dr-phone', 'dr-org', 'dr-job', 'dr-city', 'dr-industry', 'dr-website', 'dr-gst', 'dr-gst-name', 'dr-gstin', 'dr-gst-address', 'dr-code', 'dr-code-msg', 'dr-code-apply'];
@@ -36,7 +38,7 @@ function openPage({ hash = '', search = '', fetch } = {}) {
   const windowListeners = {};
   const sandbox = { document: { getElementById: (id) => els[id] || null }, location, URLSearchParams, JSON, Error, Array, console, window: { addEventListener: (t, f) => { windowListeners[t] = f; } },
     fetch: (url, init) => { sent.push({ url, body: init && init.body ? JSON.parse(init.body) : null }); return (fetch || (async () => ({ ok: true, json: async () => ({ pay_url: '/pay/ccavenue/T' }) })))(url, init); } };
-  vm.runInNewContext(script[0][1], sandbox);
+  vm.runInNewContext(formScript[1], sandbox);
   const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
   return {
     els, sent, focused, location, settle,
@@ -182,7 +184,8 @@ check('the industry list is exactly the server\'s', JSON.stringify(industries) =
 // ---- the page's words ----
 const body = html.slice(html.indexOf('<body>')).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
 check('it says Delhi, the dates and the venue', body.includes('28–29 July 2027') && body.includes('Bharat Mandapam'));
-check('it never says Mumbai or WTC', !/Mumbai|WTC/.test(html));
+// Mumbai is named once since 30 Nov 2026, in the join box: "Registered for Bharat AI Innovation Mumbai 2026 or the AI Agent Summit?"
+check('it never says WTC, and names Mumbai only in the join box', !/WTC/.test(html) && (body.match(/Mumbai/g) || []).length === 1 && /Registered for Bharat AI Innovation Mumbai 2026 or the AI Agent Summit\?/.test(body));
 check('it points at the refund policy and terms before paying', html.includes('href="/refund"') && html.includes('href="/terms"'));
 check('it says the pass and the app come later', body.includes('closer to the event'));
 check('no long dash, no "RSVP"', !/—|RSVP/i.test(body));

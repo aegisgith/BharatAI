@@ -2,6 +2,8 @@
 // page script needs exactly once (the phone's Inbox, Alerts and Me moved), one button for each tab on each
 // size of screen, every link in the new footer answering, the same menu word on the other worker pages,
 // and the page no heavier than it was. Needs `npm run build`. 6 Nov 2026.
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';

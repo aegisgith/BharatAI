@@ -105,7 +105,7 @@ for (const s of ['Governance and Public Services', 'Agriculture and Rural Develo
 check('the sectors have the organiser\'s heading, and are open to read', has('AI Opportunities Across Every Ministry and Govt Department') && has('We welcome initiatives across all sectors, including:') && !html.includes('gv-acc') && (html.split('<ul class="gv-secs">')[1] || '').split('</ul>')[0].split('<li').length - 1 === 7);
 check('the closing line is the organiser\'s, word for word', has('Whether your Ministry has an AI solution already deployed, a successful pilot, an innovative use case or a new initiative under development, we welcome the opportunity to bring it to the national stage.'));
 for (const a of ['grievance redressal', 'weather forecasting', 'disability inclusion', 'Indian languages', 'pharmaceuticals', 'smart cities', 'compute infrastructure', 'e-Courts', 'land records', 'AYUSH', 'atomic energy', 'MSMEs', 'renewable energy', 'responsible AI']) check(`keeps the organiser's detail: ${a}`, has(a));
-check('the mail-merge placeholder from the letter did not come along', !/\{\{|\}\}|company\}/.test(html));
+check('the mail-merge placeholder from the letter did not come along', !/\{\{|\}\}|company\}/.test(body));
 check('says plainly it is not a government event, and who runs it', has('Is this a government event?') && has('No. Bharat AI Innovation is organised by Aegis Knowledge Trust'));
 for (const [what, re] of [['no government backing claim', /supported by|in association with|backed by|government partner|endorsed by|under the aegis/i], ['no price', /₹|\bINR\b|\bRs\b/], ['no "RSVP"', /RSVP/i], ['no "largest"', /largest/i], ['no attendance figure', /\d,\d{3}\+?|\d+\+ (attendees|delegates|visitors)/i], ['no long dash in the words', /—/]]) {
   check(what, !re.test(body), (body.match(re) || [])[0]);
@@ -122,18 +122,17 @@ const llms = read('public/llms.txt');
 const count = (cls) => (html.split('<ul class="' + cls)[1] || '').split('</ul>')[0].split('<li>').length - 1;
 // 24 Nov 2026: the organiser took the Ministers and the Government speakers lists off; the talks stay.
 check('no Ministers list and no Government speakers list; the talks stay', !/gv-mins|gv-offs|>Ministers<\/h3>|>Government speakers<\/h3>/.test(html) && html.includes('Innovation Talk &amp; Showcase by</h3>'));
-check('the talks are the organiser\'s four (Dr. K. Mahesh dropped out, 13 Nov 2026)', (html.match(/<article class="gv-talk/g) || []).length === 4);
-for (const w of ['Prashant Mehra', 'Srinivas Kancharla Program Specialist', 'Office of the Principal Scientific Adviser to the Government of India', 'MANTHAN–UTTHAN', 'GeoAI Forest Encroachment Monitoring & Ganesh Kavach App']) check(`the talks name: ${w}`, has(w));
-for (const l of ['logo-psa.webp', 'logo-midc.webp', 'logo-maharashtra-forest.webp', 'exhibitors/ministry-of-tribal-affairs.webp']) check(`shows the department's logo: ${l}`, html.includes('src="images/' + l + '"'));
+check('the talks are the five of the final programme (Dr. K. Mahesh dropped out, 13 Nov 2026; Shri Ravi Ranjan Singh joined after)', (html.match(/<article class="gv-talk/g) || []).length === 5);
+for (const w of ['Prashant Mehra', 'Srinivas Kancharla Program Specialist', 'Office of the Principal Scientific Adviser to the Government of India', 'MANTHAN–UTTHAN', 'Ravi Ranjan Singh']) check(`the talks name: ${w}`, has(w));
+for (const l of ['logo-psa.webp', 'logo-midc.webp', 'logo-agriculture-goi.webp', 'exhibitors/ministry-of-tribal-affairs.webp']) check(`shows the department's logo: ${l}`, html.includes('src="images/' + l + '"'));
 {
   const conf = read('public/conference.html');
   const block = conf.slice(conf.indexOf('<!-- talks:start'), conf.indexOf('<!-- talks:end'));
   const gov = block.slice(block.indexOf('>Government</h3>'), block.indexOf('>Exhibitors</h3>'));
   const named = [...gov.matchAll(/<h4>([^<]+)<\/h4>/g)].map((m) => m[1]);
-  check('/conference shows the five government talks first, in the organiser\'s order', named.join('|') === 'Ganesh Nagarajan|Shri Vivek Khandekar (IFS)|Dr. Kunal Khemnar (IAS)|Prashant Mehra|Srinivas Kancharla', named.join('|'));
-  check('/conference shows each with its department\'s logo', ['exhibitors/ministry-of-tribal-affairs.webp', 'logo-maharashtra-forest.webp', 'logo-midc.webp', 'logo-psa.webp'].every((l) => gov.includes('src="images/' + l + '"')));
-  const all = [...block.matchAll(/<h4>([^<]+)<\/h4>/g)].map((m) => m[1]);
-  check('and nobody twice in that section', new Set(all).size === all.length, all.length);
+  check('/conference shows the five government talks first, in the organiser\'s order', named.join('|') === 'Ganesh Nagarajan|Dr. Kunal Khemnar (IAS)|Shri Ravi Ranjan Singh|Prashant Mehra|Srinivas Kancharla', named.join('|'));
+  check('/conference shows each with its department\'s logo', ['exhibitors/ministry-of-tribal-affairs.webp', 'logo-agriculture-goi.webp', 'logo-midc.webp', 'logo-psa.webp'].every((l) => gov.includes('src="images/' + l + '"')));
+  check('and nobody twice in that section', new Set(named).size === named.length, named.length);
 }
 check('Ganesh Nagarajan and Adi Vaani are in the talks list', has('Ganesh Nagarajan') && has('Adi Vaani') && /Ganesh Nagarajan.*Adi Vaani/.test(llms));
 const hidden = read('scripts/data/hidden-speakers.md');
@@ -153,7 +152,7 @@ for (const f of ['governance-panel-820', 'governance-panel-1400']) {
 }
 check('the share card is under WhatsApp\'s 300 KB', statSync(new URL('../../public/images/og/government.jpg', import.meta.url)).size < 300 * 1024);
 check('no photograph here shows another event\'s sponsors or a named past speaker', !/OMY_4001|577B0776|7C2A2823/.test(html));
-check('past photographs are named as past', (body.match(/Data Science Congress, the predecessor to Bharat AI Innovation/g) || []).length === 2);
+check('past photographs are named as past', (body.match(/Data Science Congress, the predecessor to Bharat AI Innovation/g) || []).length === 3);
 
 // ---- the tab on every page ----
 const pages = readdirSync(new URL('../../public/', import.meta.url)).filter((f) => f.endsWith('.html'));

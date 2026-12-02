@@ -113,8 +113,8 @@ export function makePayDb() {
             return { results: Object.values(groups) };
           }
           // The minute clock's list of campaigns to move on (tickCampaigns).
-          if (/^SELECT id FROM campaigns WHERE status = 'running' ORDER BY id$/.test(sql)) {
-            return { results: state.campaigns.filter(k => k.status === 'running').map(k => ({ id: k.id })) };
+          if (/^SELECT id(, kind)? FROM campaigns WHERE status = 'running' ORDER BY id$/.test(sql)) {
+            return { results: state.campaigns.filter(k => k.status === 'running').map(k => ({ id: k.id, kind: k.kind })) };
           }
           if (/SELECT \* FROM campaign_recipients WHERE campaign_id = \? AND status = 'pending' ORDER BY id LIMIT \?/.test(sql)) {
             return { results: state.recipients.filter(x => x.campaign_id === Number(args[0]) && x.status === 'pending').slice(0, Number(args[1])).map(x => ({ ...x })) };

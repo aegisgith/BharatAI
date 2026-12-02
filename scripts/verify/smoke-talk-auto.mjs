@@ -52,7 +52,9 @@ check("a company's own Company Secretary is not, nor a CEO", flag('Saurabh Singh
 check('an IFS officer, an IAS officer and two from the Principal Scientific Adviser\'s office are held back too',
   flag('Shri Vivek Khandekar (IFS)') === true && flag('Dr. Kunal Khemnar (IAS)') === true && flag('Srinivas Kancharla') === true && flag('Prashant Mehra') === true,
   ['Shri Vivek Khandekar (IFS)', 'Dr. Kunal Khemnar (IAS)', 'Srinivas Kancharla', 'Prashant Mehra'].map(n => [n, flag(n)]));
-const OFFICIALS = ['Divyanshi Saxena', 'Ganesh Nagarajan', 'Hon’ble Shri Test Mantri', 'Shivendra Singh', 'Shri Vivek Khandekar (IFS)', 'Dr. Kunal Khemnar (IAS)', 'Srinivas Kancharla', 'Prashant Mehra'];
+const OFFICIALS = ['Divyanshi Saxena', 'Ganesh Nagarajan', 'Hon’ble Shri Test Mantri', 'Shivendra Singh', 'Shri Vivek Khandekar (IFS)', 'Dr. Kunal Khemnar (IAS)', 'Srinivas Kancharla', 'Prashant Mehra',
+  // Joined the list after 13 Nov 2026 (Department of Agriculture, Government of India): held back like the others.
+  'Shri Ravi Ranjan Singh'];
 
 // ---- off ----
 let r = await W.as('GET', '/api/admin/innovation-talks/auto?event_id=1');

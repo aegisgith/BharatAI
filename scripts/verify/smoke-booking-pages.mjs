@@ -3,6 +3,8 @@
 // worker on real SQLite with the production schema. The email service is played here. Whatever the design
 // changed, the same row must reach the same table.
 // Run after `npm run build`:  node scripts/verify/smoke-booking-pages.mjs
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import vm from 'node:vm';
 import { makeWorld, ADMIN, settle } from './login-world.mjs';
 

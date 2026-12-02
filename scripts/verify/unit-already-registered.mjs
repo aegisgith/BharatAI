@@ -6,6 +6,8 @@
 // The other levels: smoke-already-registered.mjs (integration), pay-test.cjs section
 // 7b (end to end), browser-already-registered.cjs (system).
 // Run after `npm run build`:  node scripts/verify/unit-already-registered.mjs
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';

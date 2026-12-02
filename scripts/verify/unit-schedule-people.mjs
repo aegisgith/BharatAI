@@ -57,18 +57,20 @@ const hall0 = block.slice(block.indexOf('id="hall-0"'), block.indexOf('id="hall-
 const item = (src, title) => { const i = src.indexOf(title); return i < 0 ? '' : src.slice(src.lastIndexOf('<div', src.lastIndexOf('class="schedule-item', i)), src.indexOf('<span class="schedule-badge', i)); };
 const gov = item(hall0, 'AI for Viksit Bharat');
 const govCards = gov.split('<li class="sch-person">').slice(1);
-check('the Governance panel lists its nine panellists and the moderator', govCards.length === 10, String(govCards.length));
-check('the moderator is marked, once, and comes last', (gov.match(/class="sch-tag">Moderator</g) || []).length === 1 && /sch-tag">Moderator/.test(govCards[9] || ''));
+check('the Governance panel lists its five panellists and the moderator (the final programme, after the 24 Nov corrections)', govCards.length === 6, String(govCards.length));
+check('the moderator is marked, once, and comes last', (gov.match(/class="sch-tag">Moderator</g) || []).length === 1 && /sch-tag">Moderator/.test(govCards[5] || ''));
 const card = (name) => cards.find((c) => c.includes('>' + name + '<') || c.includes('>' + name + ' <')) || '';
-const kk = card('Shri K.K. Singh') || card('Shri. K.K. Singh');
-check('a government speaker: photo, designation, department, and the Ministry logo', /images\/sched\/k-k-singh\.webp/.test(kk) && /sch-role">Joint Secretary/.test(kk) && /sch-org">Ministry of Electronics/.test(kk) && /images\/sched\/logo-meity\.webp/.test(kk), kk.slice(0, 300));
+// Shri K.K. Singh was the example until the 24 Nov corrections; Shri Ganesh Nagarajan is the same shape.
+const kk = card('Shri Ganesh Nagarajan') || card('Ganesh Nagarajan');
+check('a government speaker: photo, designation, department, and the Ministry logo', /images\/sched\/ganesh-nagarajan\.webp/.test(kk) && /sch-role">Deputy Secretary/.test(kk) && /sch-org">Ministry of Tribal Affairs/.test(kk) && /images\/sched\/logo-ministry-of-tribal-affairs\.webp/.test(kk), kk.slice(0, 300));
 const vr = card('Vishal Rally');
 check('no logo on file: the organisation is named in words, and no logo is drawn', /sch-org">Tata Tele Business Services</.test(vr) && !/sch-logo/.test(vr), vr.slice(0, 300));
 const ay = card('Shri Akshay Yadava') || card('Akshay Yadava');
 check('a government body with its own logo shows it (UIDAI)', /sch-org">Unique Identification Authority of India \(UIDAI\)</.test(ay) && /images\/sched\/logo-uidai\.webp/.test(ay), ay.slice(0, 300));
-const sa = card('Mayur Kapur');
-check('no photo on file: initials, with the designation and organisation', /sch-initials" aria-hidden="true">MK</.test(sa) && /sch-role">Asia Chief Strategy Officer</.test(sa) && /sch-org">TransUnion</.test(sa), sa.slice(0, 300));
-const kkAll = [...hall0.matchAll(/images\/sched\/k-k-singh\.webp\?v=([0-9a-f]{8})/g)].map((m) => m[1]);
+// Mayur Kapur has a photo now; Ms. Anita Ram is the one with none on file.
+const sa = card('Ms. Anita Ram') || card('Anita Ram');
+check('no photo on file: initials, with the designation', /sch-initials" aria-hidden="true">AR</.test(sa) && /sch-role">Head, Industry &amp; Innovation Ecosystem Partnership</.test(sa) && !/images\/sched\/anita-ram/.test(sa), sa.slice(0, 300));
+const kkAll = [...hall0.matchAll(/images\/sched\/arun-menon\.webp\?v=([0-9a-f]{8})/g)].map((m) => m[1]);
 check('the same person is the same picture in a keynote and in a panel', kkAll.length === 2 && kkAll[0] === kkAll[1], kkAll.join(','));
 // Patil's keynote was the example until he was taken off (19 Nov 2026); Tatkare's is the same shape.
 const minister = item(hall0, 'Aditi Tatkare');
@@ -79,7 +81,7 @@ const talk = item(expo, 'Innovation Talk: RedFerns Tech');
 check("an exhibitor's talk: the speaker's photo, title, company and the company's logo from the talks list", /images\/sched\/shashank-kp\.webp/.test(talk) && /sch-role">Chief Technology Officer</.test(talk) && /sch-org">RedFerns Tech</.test(talk) && /logo-redferns-tech\.webp/.test(talk), talk.slice(0, 300));
 check('a break has no people and keeps its plain line', /<h4>Networking Lunch<\/h4><p>[^<]*<\/p>/.test(hall0));
 const full = block.slice(block.indexOf('id="hall-4"'));
-check('the Full Schedule shows the same people, each row with its hall', /hall-label hl-bhabha">Homi J\. Bhabha Hall<\/span>Panel: Governance\./.test(full) && item(full, 'AI for Viksit Bharat').split('<li class="sch-person">').length === 11);
+check('the Full Schedule shows the same people, each row with its hall', /hall-label hl-bhabha">Homi J\. Bhabha Hall<\/span>Panel: Governance\./.test(full) && item(full, 'AI for Viksit Bharat').split('<li class="sch-person">').length === 7);
 check('the page carries the styles for people, and the phone rules', ['.sch-people {', '.sch-photo {', '.sch-logo {', '.sch-lead {', '--sch-logo: 0.85'].every((s) => page.includes(s)));
 
 // ---- Tracks: every real session by track (12 Nov 2026) ----

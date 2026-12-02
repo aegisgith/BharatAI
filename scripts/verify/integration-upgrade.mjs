@@ -8,6 +8,8 @@
 // counted for the team, and the pages that carry the sheet.
 // The gateway is played here, written the way CCAvenue's kits write it.
 // Run after `npm run build`:  node scripts/verify/integration-upgrade.mjs
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import { makeUpgradeWorld, checker, settle, ADMIN, STANDARD, LATE } from './upgrade-world.mjs';
 import { SESSION_SECRET } from './login-world.mjs';
 import { gatewayAnswer, orderSig } from './pay-db.mjs';

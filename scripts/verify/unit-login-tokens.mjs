@@ -101,8 +101,10 @@ const minted = () => q('SELECT COUNT(*) AS n FROM login_tokens WHERE email = ?',
 const inWindow = (where) => q(`SELECT COUNT(*) AS n FROM login_tokens WHERE email = ? AND created_at > datetime('now', '-15 minutes')${where}`, EMAIL)[0].n;
 let n0 = minted();
 const codesBefore = inWindow(' AND max_uses = 1'), rowsBefore = inWindow('');
+// Counted as the new code in the window, not as one more row in the table (2 Dec 2026): minting also clears
+// rows expired for a day, and the expired link of the first check went in the same second about one run in eight.
 r = await hit('POST', '/api/events/1/attendees/send-magic-link', { email: EMAIL }); await settle();
-check('the rate window counts codes, not emailed links: three codes among more than four rows in fifteen minutes still mint one', codesBefore === 3 && rowsBefore > 4 && r.status === 200 && minted() === n0 + 1, r.status + ' codes=' + codesBefore + ' rows=' + rowsBefore + ' minted=' + minted() + '/' + n0);
+check('the rate window counts codes, not emailed links: three codes among more than four rows in fifteen minutes still mint one', codesBefore === 3 && rowsBefore > 4 && r.status === 200 && inWindow(' AND max_uses = 1') === codesBefore + 1, r.status + ' codes=' + codesBefore + ' rows=' + rowsBefore + ' minted=' + minted() + '/' + n0);
 n0 = minted();
 r = await hit('POST', '/api/events/1/attendees/send-magic-link', { email: EMAIL }); await settle();
 check('the fifth code in fifteen minutes: the neutral answer, nothing minted', r.status === 200 && /on their way/.test(r.text) && minted() === n0, r.status + ' ' + r.text.slice(0, 120) + ' rows=' + minted() + '/' + n0);

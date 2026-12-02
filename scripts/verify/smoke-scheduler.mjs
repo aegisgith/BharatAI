@@ -194,7 +194,8 @@ const world = async () => {
   const sp = r.json.id;
   r = await W.call('PUT', '/api/admin/sessions/' + copied[0].id, { title: 'Opening keynote', session_type: 'keynote', room: BH, start_time: '2027-07-28 10:50', end_time: '2027-07-28 11:00', speakers: [{ speaker_id: sp, role: 'keynote' }], status: 'draft' });
   r = await W.call('POST', '/api/admin/speakers/' + sp + '/slot-email', { preview: true });
-  check("a Delhi speaker's email names Delhi, 28-29 July 2027 and Bharat Mandapam, and never Mumbai", r.status === 200 && /Bharat AI Innovation Delhi 2027/.test(r.json.subject) && /28-29 July 2027/.test(r.json.html) && /Bharat Mandapam/.test(r.json.html) && !/Mumbai|World Trade|November/.test(r.json.html), r.json?.subject);
+  // The partners block at the foot ("Bharat AI Innovation Mumbai 2026 was powered by", added after the event) names Mumbai as past, on purpose.
+  check("a Delhi speaker's email names Delhi, 28-29 July 2027 and Bharat Mandapam, and never Mumbai", r.status === 200 && /Bharat AI Innovation Delhi 2027/.test(r.json.subject) && /28-29 July 2027/.test(r.json.html) && /Bharat Mandapam/.test(r.json.html) && !/Mumbai|World Trade|November/.test(String(r.json.html).split('data-partners-block')[0]), r.json?.subject);
   r = await W.call('POST', '/api/admin/speakers/' + sp + '/pass', {});
   check('a pass for a Delhi speaker waits for its registration', r.status === 409 && /open when its registration does/.test(r.json.error) && W.rows("SELECT COUNT(*) AS n FROM attendees WHERE email = 'asha@delhi.test'")[0].n === 0, r.json);
   r = await W.call('POST', '/api/admin/speakers/1/slot-email', { preview: true });
