@@ -1008,6 +1008,9 @@ const ATTENDEE_ADMIN_LIST_COLS = [
   // Registered for the conference, or a campus-panel registrant who has not
   // said yes (0041).
   'main_event', 'main_event_answered_at',
+  // Each row's event (2 Dec 2026): the pass and the card Admin downloads are drawn in
+  // that event's design (pass-render.js and social-card.js read event_id).
+  'event_id',
 ]
 
 // A list endpoint with no ceiling is one growth spurt away from the same outage.
@@ -44972,6 +44975,8 @@ function adminPageScript(): string {
       } catch (e) { toast('Could not draw the certificate: ' + (e.message || e), 'error'); }
     }
     async function adminCertFor(id, first) {
+      // Mumbai's certificate design and signatories (2 Dec 2026): the summit's is not made yet.
+      if (EID !== 1) { alert('Certificates are Bharat AI Innovation Mumbai 2026 only, for now. The AI Agent Summit certificate needs its own design and signatories first.'); return; }
       if (!window.BhaiCert) { toast('The certificate drawing did not load. Reload the page and try again.', 'error'); return; }
       var pick = function (list) { return (list || []).find(function (x) { return String(x.id) === String(id); }); };
       var person = pick(_adminWs && _adminWs.seats) || pick(lastAttendees);
@@ -47268,8 +47273,8 @@ function adminPageScript(): string {
                   <td class="text-xs"><div class="flex gap-1.5 items-center" title="Login | Pass | Card | Post-Email Login"><span class="\${a.last_login_at ? 'text-blue-400' : 'text-gray-600'}" title="\${a.last_login_at ? 'Logged in: '+a.last_login_at : 'Not logged in'}"><i class="fas fa-sign-in-alt"></i></span><span class="\${a.pass_downloaded_at ? 'text-emerald-400' : 'text-gray-600'}" title="\${a.pass_downloaded_at ? 'Pass downloaded: '+a.pass_downloaded_at : 'Pass not downloaded'}"><i class="fas fa-id-badge"></i></span><span class="\${a.social_card_downloaded_at ? 'text-amber-400' : 'text-gray-600'}" title="\${a.social_card_downloaded_at ? 'Creative shared: '+a.social_card_downloaded_at : 'Creative not shared'}"><i class="fas fa-share-alt"></i></span>\${a.photo_flagged_at ? '<button type="button" onclick="clearPhotoFlag(' + Number(a.id) + ')" class="text-red-400 hover:text-red-300" title="Photo flagged at the badge desk by ' + escH(a.photo_flagged_by || 'desk') + ' on ' + escH(a.photo_flagged_at) + ' - did not match. Click to clear a wrong flag."><i class="fas fa-exclamation-triangle"></i></button>' : ''}<span class="\${a.notified_at && a.last_login_at && a.last_login_at >= a.notified_at ? 'text-violet-400' : 'text-gray-600'}" title="\${a.notified_at && a.last_login_at && a.last_login_at >= a.notified_at ? 'Opened after email' : 'Not opened after email'}"><i class="fas fa-envelope-open"></i></span></div></td>
                   <td class="flex gap-1">
                     <button onclick="openEditAttendeeById(\${a.id})" class="px-2 py-1 rounded text-xs bg-primary-500/20 text-primary-300 hover:bg-primary-500/30" title="Full Edit"><i class="fas fa-edit"></i></button>
-                    <button onclick='adminDownloadPass(\${JSON.stringify({id:a.id,name:a.name,email:a.email,company:a.company||"",job_title:a.job_title||"",badge_type:a.badge_type||"Delegate",payment_status:a.payment_status||"",avatar_url:a.avatar_url||"",role:a.role||"",website_url:a.website_url||""}).replace(/&/g,"&amp;").replace(/'/g,"&#39;")})' class="px-2 py-1 rounded text-xs bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30" title="Download Pass"><i class="fas fa-id-badge"></i></button>
-                    <button onclick='adminDownloadSocialCard(\${JSON.stringify({id:a.id,name:a.name,email:a.email,company:a.company||"",job_title:a.job_title||"",badge_type:a.badge_type||"Visitor Pass",payment_status:a.payment_status||"",avatar_url:a.avatar_url||"",role:a.role||"",website_url:a.website_url||""}).replace(/&/g,"&amp;").replace(/'/g,"&#39;")})' class="px-2 py-1 rounded text-xs bg-violet-500/20 text-violet-300 hover:bg-violet-500/30" title="Download their &quot;I&#39;m attending&quot; social card"><i class="fas fa-share-alt"></i></button>
+                    <button onclick='adminDownloadPass(\${JSON.stringify({id:a.id,event_id:a.event_id||EID,name:a.name,email:a.email,company:a.company||"",job_title:a.job_title||"",badge_type:a.badge_type||"Delegate",payment_status:a.payment_status||"",avatar_url:a.avatar_url||"",role:a.role||"",website_url:a.website_url||""}).replace(/&/g,"&amp;").replace(/'/g,"&#39;")})' class="px-2 py-1 rounded text-xs bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30" title="Download Pass"><i class="fas fa-id-badge"></i></button>
+                    <button onclick='adminDownloadSocialCard(\${JSON.stringify({id:a.id,event_id:a.event_id||EID,name:a.name,email:a.email,company:a.company||"",job_title:a.job_title||"",badge_type:a.badge_type||"Visitor Pass",payment_status:a.payment_status||"",avatar_url:a.avatar_url||"",role:a.role||"",website_url:a.website_url||""}).replace(/&/g,"&amp;").replace(/'/g,"&#39;")})' class="px-2 py-1 rounded text-xs bg-violet-500/20 text-violet-300 hover:bg-violet-500/30" title="Download their &quot;I&#39;m attending&quot; social card"><i class="fas fa-share-alt"></i></button>
                     <button onclick="adminCertFor(\${a.id})" class="px-2 py-1 rounded text-xs bg-orange-500/20 text-orange-300 hover:bg-orange-500/30" title="Their certificates: see, and whether the app gives them"><i class="fas fa-award"></i></button>
                     <button onclick="notifyAttendeeById(\${a.id})" class="px-2 py-1 rounded text-xs bg-amber-500/20 text-amber-300 hover:bg-amber-500/30" title="Send notification email"><i class="fas fa-envelope"></i></button>
                     \${a.mobile ? '<button onclick="waPhotosFor(' + Number(a.id) + ')" class="px-2 py-1 rounded text-xs bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30" title="Send their event photos on WhatsApp"><i class="fas fa-comment-dots"></i></button>' : ''}
@@ -49146,6 +49151,9 @@ function adminPageScript(): string {
     // into the onclick attribute, so an attendee called O'Brien produced a broken
     // JS string literal and a button that silently did nothing when clicked.
     function notifyAttendeeById(id) {
+      // Mumbai's email (bharataiinnovation.com/app, Bharat AI Innovation 2026): not for a
+      // summit or Delhi registrant (2 Dec 2026).
+      if (eventGuardsAction('This email')) return;
       var a = (lastAttendees || []).find(function (x) { return String(x.id) === String(id); });
       if (!a) { toast('Could not find that attendee - refresh and try again.', 'error'); return; }
       // The exact mail first; Send is in the same window.
@@ -49494,6 +49502,8 @@ function adminPageScript(): string {
     // would get. Nothing leaves until "Send" is pressed on the second.
 
     async function openProfileReminderCampaign() {
+      // Mumbai's profile reminder (2 Dec 2026): not for the summit's or Delhi's registrants.
+      if (eventGuardsAction('Chase Profiles')) return;
       let data;
       try { data = await api.get('/api/admin/attendees/incomplete?event_id=' + EID); }
       catch (e) { toast('Could not load the list', 'error'); return; }

@@ -1297,5 +1297,17 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('After the Event on the summit tab is the summit\'s screen, and its survey page is the summit\'s', /if \(EID === 3\) return loadSummitAfter\(\);/.test(js) && /name="again"/.test(page) && /site\.js\?v=20261201l/.test(page) && !page.includes('—') && !/Delhi/.test(page.slice(page.indexOf('<main'), page.indexOf('</main>'))), '');
 }
 
+// ---- Admin -> Attendees on the summit tab (2 Dec 2026): the pass Admin downloads is the summit's ----
+{
+  const r = await hit('/api/events/3/attendees', { headers: AUTH });
+  const list = Array.isArray(r.json) ? r.json : (r.json?.attendees || []);
+  check('the admin list carries each row\'s event', r.status === 200 && list.length > 0 && list.every((x) => Number(x.event_id) === 3), r.text.slice(0, 200));
+  const js = (await hit('/admin.js')).text;
+  check('Download Pass and the attending card are drawn in the row\'s event design', /adminDownloadPass\(\$\{JSON\.stringify\(\{id:a\.id,event_id:a\.event_id\|\|EID,/.test(js) && /adminDownloadSocialCard\(\$\{JSON\.stringify\(\{id:a\.id,event_id:a\.event_id\|\|EID,/.test(js), '');
+  check('the row email, Chase Profiles and certificates do not send Mumbai\'s to a summit person', /function notifyAttendeeById\(id\) \{[^}]*?eventGuardsAction\('This email'\)/.test(js) && /async function openProfileReminderCampaign\(\) \{[^}]*?eventGuardsAction\('Chase Profiles'\)/.test(js) && /async function adminCertFor\(id, first\) \{[^}]*?if \(EID !== 1\)/.test(js), '');
+  const pr = readFileSync(new URL('../../public/js/pass-render.js', import.meta.url), 'utf8');
+  check('and pass-render.js draws the summit pass for event 3', /var summit = Number\(user && user\.event_id\) === 3;/.test(pr) && /AAS-2027-/.test(pr), '');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall AI Agent Summit checks passed');
 process.exit(fails ? 1 : 0);
