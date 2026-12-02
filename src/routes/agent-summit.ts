@@ -195,8 +195,11 @@ async function startSummitOrder(c: any, a: any, passType: string): Promise<{ ord
 
 // ---- emails ----
 
+// SUMMIT_MAIL_MARK (2 Dec 2026): every summit email starts with one of the two headers below,
+// and sendAdminEmail in index.tsx reads the mark to send it as "AI Agent Summit 2027".
+export const SUMMIT_MAIL_MARK = '<!-- summit-mail -->'
 function summitHeader(title: string): string {
-  return `<div style="background:#0d1013;padding:26px 30px;border-bottom:3px solid #c6ff3d;">
+  return `${SUMMIT_MAIL_MARK}<div style="background:#0d1013;padding:26px 30px;border-bottom:3px solid #c6ff3d;">
     <img src="https://bharataiinnovation.com/ai-agent-summit/images/brand/logo-horizontal-dark.png" width="220" height="32" alt="AI Agent Summit" style="display:block;border:0;width:220px;height:auto;">
     <div style="font-family:Arial,sans-serif;font-size:22px;font-weight:bold;color:#ffffff;margin-top:16px;">${title}</div>
     <div style="font-family:Arial,sans-serif;font-size:13px;color:#a4aeb9;margin-top:4px;">${SUMMIT_WHEN}</div>
@@ -206,7 +209,7 @@ function summitHeader(title: string): string {
 // The top of a summit payment page (checkout, result, the package pay page): the summit's
 // own logo bar, not Bharat AI's, though the page is on bharataiinnovation.com (26 Nov 2026).
 export function summitPageHeader(): string {
-  return `<div style="background:#0d1013;padding:22px 24px;border-bottom:3px solid #c6ff3d;">
+  return `${SUMMIT_MAIL_MARK}<div style="background:#0d1013;padding:22px 24px;border-bottom:3px solid #c6ff3d;">
     <img src="https://bharataiinnovation.com/ai-agent-summit/images/brand/logo-horizontal-dark.png" width="200" height="29" alt="AI Agent Summit" style="display:block;border:0;width:200px;height:auto;">
     <div style="font-family:Arial,sans-serif;font-size:13px;color:#a4aeb9;margin-top:12px;">${SUMMIT_WHEN}</div>
   </div>`
@@ -2640,6 +2643,16 @@ app.get('/api/admin/agent-summit/masterclasses', async (c) => {
 // with room (no removing: that is a refund), names the lead (app_settings summit_masterclass_leads,
 // so the four leads still to be named need no code change), and downloads the list. The times are
 // the ones above. A move keeps the order, the receipt and the invoice as they were.
+// For the badge desk's screen (2 Dec 2026): the masterclass seats this person has paid for,
+// "Building agentic AI (13:30 to 15:00)". '' when none, or before migration 0071.
+export async function summitMasterclassSeats(c: any, attendeeId: any): Promise<string> {
+  try {
+    const r = await c.env.DB.prepare("SELECT masterclass FROM summit_masterclass_seats WHERE event_id = ? AND attendee_id = ? AND status = 'paid' ORDER BY id")
+      .bind(SUMMIT_EVENT_ID, attendeeId).all() as any
+    const keys = ((r?.results || []) as any[]).map((x) => String(x.masterclass))
+    return SUMMIT_MASTERCLASSES.filter((m) => keys.includes(m.key)).map((m) => m.title + (m.time ? ' (' + m.time + ')' : '')).join('; ')
+  } catch { return '' }
+}
 const MC_LEADS_KEY = 'summit_masterclass_leads'
 async function mcLeads(c: any): Promise<Record<string, string>> {
   try { const v = JSON.parse((await h.settingValue(c, MC_LEADS_KEY)) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} } catch { return {} }

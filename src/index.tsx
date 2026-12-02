@@ -26,7 +26,7 @@ import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-medi
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
-import agentSummit, { summitJoinOffer, summitJoinLink, summitExhibitorFor, summitOnOwnTeam, summitBoothLeadRows, summitLeadsGuideTo, summitLeadsGuideMail, summitSubmissionWorld, summitSubmissionLogo, summitSubmissionLogoUndo, summitSubmissionTeam, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
+import agentSummit, { SUMMIT_MAIL_MARK, summitMasterclassSeats, summitJoinOffer, summitJoinLink, summitExhibitorFor, summitOnOwnTeam, summitBoothLeadRows, summitLeadsGuideTo, summitLeadsGuideMail, summitSubmissionWorld, summitSubmissionLogo, summitSubmissionLogoUndo, summitSubmissionTeam, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
 import { SENDER_DOMAIN, sendAs, sendersFor, pickSender } from './lib/senders'
@@ -189,6 +189,9 @@ const UNSUB_FOOTER = (url: string) =>
 // @bharataiinnovation.com address is accepted; the event's own address gets a blind
 // copy, so everything sent in a team member's name is still on record in one place
 // (lib/senders.ts sendAs has the rules).
+// The name on the summit's emails. app_settings summit_sender_name overrides it.
+const SUMMIT_SENDER_NAME = 'AI Agent Summit 2027'
+const SUMMIT_SENDER_KEY = 'summit_sender_name'
 async function sendAdminEmail(c: any, to: string, subject: string, html: string,
     opts: { unsubscribe?: boolean; from?: { email: string; name: string } | null; cc?: string[] } = {}):
     Promise<{ ok: true } | { ok: false; error: string }> {
@@ -199,7 +202,11 @@ async function sendAdminEmail(c: any, to: string, subject: string, html: string,
   const key = await elasticKey(c)
   if (!key) return { ok: false, error: 'Email service is not configured (no API key in Settings).' }
   const ownEmail = senderEmailOrDefault(await g('sender_email'))
-  const ownName = (await g('sender_name')) || 'Bharat AI Innovation Conference & Exhibition 2026'
+  // A summit email is from the summit (2 Dec 2026): the same address, its own name. Until
+  // then the inbox showed "Bharat AI Innovation Conference & Exhibition 2026" on every one.
+  const ownName = String(html || '').includes(SUMMIT_MAIL_MARK)
+    ? ((await g(SUMMIT_SENDER_KEY)) || SUMMIT_SENDER_NAME)
+    : ((await g('sender_name')) || 'Bharat AI Innovation Conference & Exhibition 2026')
   const env = sendAs({ email: ownEmail, name: ownName }, opts.from, to)
   if (!env.ok) return env
   // Campaign-style mail (opts.unsubscribe !== false) carries the unsubscribe
@@ -6081,7 +6088,10 @@ async function sendInvoiceEmail(c: any, v: any, token: string, set: Record<strin
   const apiKey = await elasticKey(c)
   if (!apiKey || !v?.buyer_email) return
   const fromEmail = senderEmailOrDefault(await g('sender_email'))
-  const fromName = (await g('sender_name')) || 'Bharat AI Innovation'
+  // A summit order's invoice is from the summit (2 Dec 2026), as its other emails are.
+  const fromName = String(v.item_desc || '').includes(SUMMIT_EVENT_NAME)
+    ? ((await g(SUMMIT_SENDER_KEY)) || SUMMIT_SENDER_NAME)
+    : ((await g('sender_name')) || 'Bharat AI Innovation')
   const esc = (x: any) => String(x ?? '').replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch] as string))
   const url = 'https://bharataiinnovation.com/invoice/' + token
   // "VIP Pass - Bharat AI Innovation ..." reads as "VIP Pass fees" in the
@@ -6978,7 +6988,7 @@ function staffScanHTML(me: any): string {
      var also=(j.earlier&&j.earlier.length)?' Also came on '+j.earlier.join(', ')+'.':'';
      var idNote=j.photo_flagged?'The photo on this pass did not match the person. Check the NAME on a government photo ID.'
        :j.photo?'Check the photo and name against a government photo ID.':'No photo on file. Check the NAME on a government photo ID.';
-     var ws=j.workshop?' Workshop: '+j.workshop+'.':'';
+     var ws=j.workshop?' '+(j.workshop_label||'Workshop')+': '+j.workshop+'.':'';
      var late=!!j.slot&&j.slot_now===false;
      var slotNote=j.slot?(late?' NOT THEIR ENTRY TIME: free pass for '+j.slot+'. Ask the desk lead; if not, Undo and ask them to come back then.':' Free pass, entry time '+j.slot+'.'):'';
      if(j.state==='ok') count(1);
@@ -7358,6 +7368,11 @@ app.get('/verify/:token', async (c) => {
       if (ws) a.workshop_title = ws.title
     }
   } catch { /* the check-in screen matters more */ }
+  // A summit pass: the masterclass seats it has paid for (2 Dec 2026).
+  if (Number(a.event_id) === SUMMIT_EVENT_ID) {
+    const mc = await summitMasterclassSeats(c, id)
+    if (mc) { a.workshop_title = mc; a.workshop_label = 'Masterclass' }
+  }
   // "Checked in" on this screen means today (0051): someone admitted yesterday is
   // checked in again today, and the earlier day is said underneath.
   const st = await checkinState(c, a)
@@ -7465,6 +7480,10 @@ app.post('/api/staff/scan', async (c) => {
       if (ws) person.workshop = ws.title
     }
   } catch { /* the check-in matters more */ }
+  if (Number(a.event_id) === SUMMIT_EVENT_ID) {
+    const mc = await summitMasterclassSeats(c, id)
+    if (mc) { person.workshop = mc; person.workshop_label = 'Masterclass' }
+  }
   const ms = Number(body.at)
   const at = Number.isFinite(ms) && ms > Date.now() - 36 * 3600000 && ms < Date.now() + 300000 ? new Date(ms) : undefined
   const st = await checkinState(c, a, istDate(at ? at.toISOString() : undefined))
@@ -7888,7 +7907,7 @@ function verifyPageHTML(o: any): string {
          ${a.job_title ? `<p class="muted">${esc(a.job_title)}</p>` : ''}
          ${a.company ? `<p class="muted">${esc(a.company)}</p>` : ''}
          <div class="tier" style="background:${tier[0]};color:${tier[1]};">${esc(a.badge_type || 'Visitor Pass')}</div>
-         ${a.workshop_title ? `<p class="muted" style="margin-top:10px;"><strong>Workshop:</strong> ${esc(a.workshop_title)}</p>` : ''}
+         ${a.workshop_title ? `<p class="muted" style="margin-top:10px;"><strong>${esc(a.workshop_label || 'Workshop')}:</strong> ${esc(a.workshop_title)}</p>` : ''}
          ${(a.earlier_days || []).length ? `<p class="muted" style="margin-top:10px;">Also came on ${esc(a.earlier_days.join(', '))}.</p>` : ''}
          ${a.checked_in_at
             ? `<div class="warn">Already checked in ${esc(istStamp(a.checked_in_at))}${a.checked_in_by ? ' by ' + esc(a.checked_in_by) : ''}</div>
@@ -10577,7 +10596,8 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
   }
 
   const fromEmail = senderEmailOrDefault(senderRow?.value)
-  const fromName = senderNameRow?.value || 'Bharat AI Innovation Conference & Exhibition 2026'
+  const fromName = summit ? ((await settingValue(c, SUMMIT_SENDER_KEY)) || SUMMIT_SENDER_NAME)
+    : senderNameRow?.value || 'Bharat AI Innovation Conference & Exhibition 2026'
 
   try {
     const payload = {
@@ -26070,7 +26090,7 @@ async function delhiAnnounceRows(c: any, audience: string, key: string): Promise
   const out = new Map<string, { name: string; email: string }>()
   const add = (r: any) => { const e = String(r.email || '').trim().toLowerCase(); if (validEmailSyntax(e) && !isNoEmail(e) && !out.has(e)) out.set(e, { name: String(r.name || ''), email: e }) }
   if (audience !== 'waitlist') {
-    for (const r of await all(`SELECT a.name, a.email FROM attendees a WHERE a.event_id = ? AND lower(COALESCE(a.payment_status, '')) = 'paid'${await suppressionClause(c, 'a.')} ORDER BY a.id`, DELHI_EVENT_ID)) add(r)
+    for (const r of await all(`SELECT a.name, a.email FROM attendees a WHERE a.event_id = ? AND lower(trim(COALESCE(a.payment_status, ''))) IN ('paid', 'waived')${await suppressionClause(c, 'a.')} ORDER BY a.id`, DELHI_EVENT_ID)) add(r)
   }
   if (audience !== 'paid') {
     const cols = await attendeeColumns(c)
@@ -26105,6 +26125,158 @@ app.post('/api/admin/delhi/announce', async (c) => {
     await audit(c, 'delhi.announce', 'email', a.email, { key, subject, audience })
   }
   return c.json({ ok: true, sent, failed, left: Math.max(0, rows.length - DELHI_ANNOUNCE_BATCH) })
+})
+
+// ==================== DELHI: THE ENTRY PASS (2 Dec 2026) ====================
+// The organiser: "take best call and fix all". A Delhi buyer had no way to get a pass: Delhi
+// has no app yet, and only Admin -> Attendees could draw one. As the summit does, each
+// confirmed Delhi pass gets a signed link to /delhi-pass/<link>, which draws the pass with
+// public/js/pass-render.js (Mumbai's design with Delhi's dates and venue, for event 2).
+// Who: event 2, paid for or given free ('waived'), main_event not 0, not on a free waiting list.
+// Admin -> Delhi 2027 -> Entry passes: a count, a test to the team address, Email entry
+// passes (each person once, audit delhi.pass_sent; again: true sends to everyone again), and
+// one person's link for WhatsApp.
+const DELHI_PASS_LINK_UNTIL = Math.floor(Date.parse('2027-08-31T23:59:59+05:30') / 1000)
+const DELHI_PASS_BATCH = 80
+const DELHI_PASS_ORIGIN = 'https://bharataiinnovation.com'
+async function delhiPassSig(c: any, id: any, until: any): Promise<string> {
+  const k = passTokenSecret(c)
+  return k ? (await hmacHexA(k, 'delhi-pass:' + id + ':' + until)).slice(0, 32) : ''
+}
+async function delhiPassLink(c: any, id: number): Promise<string> {
+  return DELHI_PASS_ORIGIN + '/delhi-pass/' + id + '.' + DELHI_PASS_LINK_UNTIL + '.' + await delhiPassSig(c, id, DELHI_PASS_LINK_UNTIL)
+}
+async function delhiPassLinkId(c: any, token: unknown): Promise<number> {
+  const m = /^(\d{1,9})\.(\d{9,11})\.([0-9a-f]{32})$/.exec(String(token || ''))
+  if (!m || Number(m[2]) * 1000 < Date.now()) return 0
+  const want = await delhiPassSig(c, m[1], m[2])
+  return want && safeEqualA(want, m[3]) ? Number(m[1]) : 0
+}
+const delhiPassSettled = (a: any): boolean => !!a && Number(a.event_id) === DELHI_EVENT_ID
+  && ['paid', 'waived'].includes(String(a.payment_status || '').trim().toLowerCase())
+  && Number(a.main_event ?? 1) !== 0
+  && !(String(a.entry_status || '').trim().toLowerCase() === 'waitlisted' && FREE_BADGE_RE.test(String(a.badge_type || 'Visitor Pass')))
+async function delhiPassHolders(c: any): Promise<any[]> {
+  const r = await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? ORDER BY id').bind(DELHI_EVENT_ID).all().catch(() => ({ results: [] })) as any
+  return ((r?.results || []) as any[]).filter(delhiPassSettled)
+}
+async function delhiPassSentIds(c: any): Promise<Set<string>> {
+  const r = await c.env.DB.prepare("SELECT DISTINCT entity_id FROM admin_audit WHERE action = 'delhi.pass_sent'").all().catch(() => ({ results: [] })) as any
+  return new Set(((r?.results || []) as any[]).map((x) => String(x.entity_id)))
+}
+
+function delhiPassPageHTML(p: any | null, qrToken: string): string {
+  const first = p ? String(p.name || '').trim().split(/\s+/)[0] : ''
+  const data = p ? JSON.stringify({ pass: p, token: qrToken }).replace(/</g, '\\u003c') : ''
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1E2140">
+<title>${p ? 'Your entry pass' : 'Pass link'} - ${DELHI_EVENT_NAME}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/css/fonts-app.css?v=1">
+<link rel="stylesheet" href="/static/guest-pass.css?v=20261116">
+</head><body>
+<main class="gp">
+  <header class="gp-head"><img src="/images/Bharat%20AI%20Innovation%20Logo.png" alt="Bharat AI Innovation" class="gp-logo" width="132" height="40"></header>
+  ${p ? `
+  <h1 class="gp-title">Your pass, ${payEsc(first || p.name)}</h1>
+  <p class="gp-when">28 and 29 July 2027 &middot; Bharat Mandapam, New Delhi</p>
+  <div class="gp-card" id="gp-card" aria-live="polite">
+    <p class="gp-wait" id="gp-wait">Getting your pass ready&hellip;</p>
+    <img id="gp-img" class="gp-img" alt="Your ${payEsc(p.badge_type || 'Delhi')} for ${payEsc(p.name)}, with the QR code the entry desk scans" hidden>
+  </div>
+  <button type="button" id="gp-save" class="gp-btn" hidden>Save the picture</button>
+  <p class="gp-hint" id="gp-hint" hidden></p>
+  <ol class="gp-steps">
+    <li>Save the picture now, so it opens without the internet.</li>
+    <li>At the entry desk, show this pass and a government photo ID with this name.</li>
+    <li>The pass is for you only and works on 28 and 29 July 2027.</li>
+  </ol>
+  <p class="gp-foot">Questions? Write to info@bharataiinnovation.com.</p>
+  <script type="application/json" id="gp-data">${data}</script>
+  <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
+  <script src="/js/pass-render.js?v=20261202d"></script>
+  <script src="/static/guest-pass.js?v=20261116"></script>` : `
+  <h1 class="gp-title">This pass link does not open</h1>
+  <p class="gp-when">Check that the whole link was copied. If your pass is not paid for yet, it opens once it is. Write to info@bharataiinnovation.com for help.</p>`}
+</main>
+</body></html>`
+}
+
+app.get('/delhi-pass/:t', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  c.header('X-Robots-Tag', 'noindex, nofollow')
+  const id = await delhiPassLinkId(c, c.req.param('t'))
+  const a = id ? await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(id).first().catch(() => null) as any : null
+  if (!delhiPassSettled(a)) return c.html(delhiPassPageHTML(null, ''), 404)
+  const pass = { id: Number(a.id), event_id: DELHI_EVENT_ID, name: a.name, company: a.company || '', job_title: a.job_title || '',
+    badge_type: a.badge_type || 'Visitor Pass', role: a.role || 'attendee', avatar_url: a.avatar_url || '' }
+  return c.html(delhiPassPageHTML(pass, await signPassToken(c, a.id)))
+})
+
+function delhiPassMailHTML(a: any, link: string): string {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+    <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
+      ${emailBrandHeader('Your entry pass', DELHI_WHEN)}
+      <div style="padding:26px 24px;">
+        <p style="margin:0 0 10px;font-size:15px;color:#333;">Hi <strong>${payEsc(titledName(a.name) || 'there')}</strong>,</p>
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;">Here is your entry pass for ${DELHI_EVENT_NAME}. Open it, save the picture to your phone, and show it with a government photo ID at the entry desk.</p>
+        ${payRows([['Pass', payEsc(a.badge_type || 'Visitor Pass')], ['Dates', '28 and 29 July 2027'], ['Venue', 'Bharat Mandapam, New Delhi']])}
+        <div style="text-align:center;margin:0 0 20px;"><a href="${payEsc(link)}" style="display:inline-block;padding:13px 28px;background:linear-gradient(135deg,#FF6B00,#FF8C38);color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:14px;">Open my entry pass</a></div>
+        <p style="margin:0 0 16px;font-size:13px;line-height:1.7;color:#555;">The pass is for you only. If the button does not open, copy this link: ${payEsc(link)}</p>
+        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>.</p>
+      </div>
+    </div></body></html>`
+}
+
+// Admin: how many confirmed Delhi passes, how many sent their entry pass, how many to send.
+app.get('/api/admin/delhi/entry-passes', async (c) => {
+  if (!isAdminRequest(c)) return c.json({ error: 'Admin only' }, 401)
+  const holders = await delhiPassHolders(c), sent = await delhiPassSentIds(c)
+  const done = holders.filter((a) => sent.has(String(a.id))).length
+  return c.json({ ok: true, holders: holders.length, sent: done, to_send: holders.length - done })
+})
+
+// Admin: email the entry passes. { dry?: true, test?: true, again?: true }. A batch at a time;
+// the answer says how many are left, and the desk asks again until none are.
+app.post('/api/admin/delhi/passes/email', async (c) => {
+  if (!isAdminRequest(c)) return c.json({ error: 'Admin only' }, 401)
+  const b = await c.req.json().catch(() => ({})) as any
+  const subject = `Your entry pass: ${DELHI_EVENT_NAME}, 28 and 29 July 2027`
+  if (b.test) {
+    const to = (await settingValue(c, 'inquiry_notify_email')) || 'info@bharataiinnovation.com'
+    const r = await sendAdminEmail(c, to, '[Test] ' + subject, delhiPassMailHTML({ name: 'Asha Rao', badge_type: 'Delegate Pass' }, DELHI_PASS_ORIGIN + '/delhi-pass/preview'), { unsubscribe: false })
+    return r.ok ? c.json({ ok: true, test: true, to }) : c.json({ error: r.error }, 502)
+  }
+  const holders = await delhiPassHolders(c)
+  const sent = b.again ? new Set<string>() : await delhiPassSentIds(c)
+  const rows = holders.filter((a) => !sent.has(String(a.id)))
+  if (b.dry) return c.json({ ok: true, dry: true, to_send: rows.length })
+  let done = 0, failed = 0
+  for (const a of rows.slice(0, DELHI_PASS_BATCH)) {
+    const email = String(a.email || '').trim().toLowerCase()
+    if (!validEmailSyntax(email) || isNoEmail(email)) { failed++; continue }
+    const r = await sendAdminEmail(c, email, subject, delhiPassMailHTML(a, await delhiPassLink(c, Number(a.id))), { unsubscribe: false }).catch(() => null) as any
+    if (!r || r.ok === false) { failed++; continue }
+    done++
+    await audit(c, 'delhi.pass_sent', 'attendee', a.id, { badge: a.badge_type, again: !!b.again })
+  }
+  return c.json({ ok: true, sent: done, failed, left: Math.max(0, rows.length - DELHI_PASS_BATCH) })
+})
+
+// Admin: one person's pass link, to send on WhatsApp. ?email= or ?id=.
+app.get('/api/admin/delhi/passes/link', async (c) => {
+  if (!isAdminRequest(c)) return c.json({ error: 'Admin only' }, 401)
+  const id = Number(c.req.query('id') || 0), email = String(c.req.query('email') || '').trim().toLowerCase()
+  const a = id
+    ? await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ? AND event_id = ?').bind(id, DELHI_EVENT_ID).first().catch(() => null) as any
+    : email ? await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(DELHI_EVENT_ID, email).first().catch(() => null) as any : null
+  if (!a) return c.json({ error: 'Nobody with that email has a Delhi pass.' }, 404)
+  if (!delhiPassSettled(a)) return c.json({ error: 'This Delhi pass is not confirmed yet (not paid for, or refunded).' }, 409)
+  return c.json({ ok: true, link: await delhiPassLink(c, Number(a.id)), name: a.name })
 })
 
 // Admin: every enquiry, each told who its sender already is, with its score, plus
@@ -44682,7 +44854,7 @@ function adminPageScript(): string {
     // Delhi 2027: partner and discount codes, in /js/admin-delhi.js (one global, DelhiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump
     // DELHI_DESK_VERSION on any change to either.
-    var DELHI_DESK_VERSION = '20261113a';
+    var DELHI_DESK_VERSION = '20261202p';
     var delhiDeskAssets = null;
     function delhiDeskLoadAssets() {
       if (window.DelhiDesk) return Promise.resolve();

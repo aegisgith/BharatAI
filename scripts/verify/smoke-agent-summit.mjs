@@ -1369,6 +1369,23 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('a summit person stuck on their pass gets the summit\'s steps: its app, its day, no Mumbai', !!hm && /Your Delegate Pass: quick steps/.test(hm.Content.Subject) && /aiagentssummit\.org\/app\?email=/.test(hb) && /Friday 16 April 2027/.test(hb) && !/Bharat AI Innovation 2026|20&ndash;21 Nov|bharataiinnovation\.com\/app/.test(hb) && !/IDFC|data-partners-block/.test(hb), r.status + ' ' + (hm ? hb.slice(0, 300) : 'no mail: ' + mail.map((m) => m.Content.Subject).join(' | ')));
   check('and a Delhi person is not sent Mumbai\'s', !mail.some((m) => to(m).includes('help.delhi@example.com')), mail.map((m) => to(m) + ' ' + m.Content.Subject).join(' | ').slice(0, 300));
 
+  // The summit's emails are from the summit: the same address, its own name.
+  check('a summit email is from "AI Agent Summit 2027"', !!hm && /^AI Agent Summit 2027 </.test(hm.Content.From || ''), hm ? hm.Content.From : 'no mail');
+  mail = [];
+  await hit('/api/admin/agent-summit/feedback/test', { method: 'POST', headers: AUTH, body: JSON.stringify({ to: 'team@bharataiinnovation.com' }) });
+  check('so is one sent from Admin', mail.length === 1 && /^AI Agent Summit 2027 </.test(mail[0].Content.From || ''), mail.map((m) => m.Content.From).join(' | '));
+  db.run("INSERT INTO app_settings (key, value) VALUES ('summit_sender_name', 'The AI Agent Summit') ON CONFLICT(key) DO UPDATE SET value = excluded.value");
+  mail = [];
+  await hit('/api/admin/agent-summit/feedback/test', { method: 'POST', headers: AUTH, body: JSON.stringify({ to: 'team@bharataiinnovation.com' }) });
+  check('and the name can be changed in settings (summit_sender_name)', mail.length === 1 && /^The AI Agent Summit </.test(mail[0].Content.From || ''), mail.map((m) => m.Content.From).join(' | '));
+  db.run("DELETE FROM app_settings WHERE key = 'summit_sender_name'");
+
+  // The desk's screen says which masterclass a summit pass has a seat in.
+  db.run("INSERT INTO summit_masterclass_seats (event_id, masterclass, attendee_id, order_id, status, paid_at) VALUES (3, 'building', ?, 'MC-DESK-TEST-1', 'paid', datetime('now'))", [cid]);
+  const tk = await hit('/api/my-pass-token?id=' + cid, { headers: AUTH });
+  const vp = await hit('/verify/' + encodeURIComponent(tk.json?.token || 'x'), { headers: AUTH });
+  check('the desk screen for a summit pass names its masterclass seat', vp.status === 200 && /<strong>Masterclass:<\/strong> Building agentic AI \(13:30 to 15:00\)/.test(vp.text), vp.text.replace(/\s+/g, ' ').slice(0, 300));
+
   // Mumbai's open registration form makes no summit or Delhi rows (the gates on /api/events/2 and /3).
   const before = rows('SELECT COUNT(*) AS n FROM attendees WHERE event_id IN (2, 3)')[0].n;
   r = await hit('/api/events/3/attendees/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Side Door', email: 'side.door@example.com', mobile: '9811100002', company: 'X', job_title: 'Y', city: 'Mumbai' }) });

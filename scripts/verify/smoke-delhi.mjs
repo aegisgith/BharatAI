@@ -248,5 +248,41 @@ for (const f of ['index.html', 'mumbai.html', 'delhi-register.html', 'delhi-2027
   check('and the attending card too, with the Delhi page in its caption', /DELHI\.EVENT\.when = '28–29 July 2027'; DELHI\.EVENT\.where = 'Bharat Mandapam, New Delhi'; DELHI\.EVENT\.page = '\/delhi';/.test(sc) && /ev === 2 \? DELHI : BHAI/.test(sc), '');
 }
 
+// ======== the Delhi entry pass by email (2 Dec 2026): Delhi has no app, so this is how a buyer gets a pass ========
+{
+  const id = rows("SELECT id FROM attendees WHERE email = 'asha.delhi@example.com'")[0].id;
+  db.run("INSERT INTO attendees (event_id, name, email, badge_type, payment_status, role) VALUES (2, 'Not Paid', 'unpaid.delhi@example.com', 'Delegate Pass', 'pending', 'attendee')");
+  db.run("INSERT INTO attendees (event_id, name, email, badge_type, payment_status, role) VALUES (2, 'Given Free', 'comp.delhi@example.com', 'VIP Pass', 'waived', 'attendee')");
+  const post = (o) => ({ method: 'POST', headers: { ...ADMIN, 'Content-Type': 'application/json' }, body: JSON.stringify(o || {}) });
+  const body = (m) => m.Content.Body[0].Content;
+  let r = await api('/api/admin/delhi/passes/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  check('emailing Delhi entry passes needs the admin', r.status === 401, r.status + ' ' + r.text.slice(0, 80));
+  r = await api('/api/admin/delhi/entry-passes', { headers: ADMIN });
+  const paidDelhi = rows("SELECT COUNT(*) AS n FROM attendees WHERE event_id = 2 AND lower(payment_status) IN ('paid', 'waived')")[0].n;
+  check('the Delhi desk counts the confirmed passes, paid or given free, and not the unpaid one', r.status === 200 && r.json.holders === paidDelhi && r.json.to_send === paidDelhi && r.json.sent === 0, r.text);
+  mail = [];
+  r = await api('/api/admin/delhi/passes/email', post({ test: true }));
+  check('a test goes to the team address only', r.status === 200 && mail.length === 1 && /^\[Test\] Your entry pass: Bharat AI Innovation Delhi 2027/.test(mail[0].Content.Subject), r.text);
+  mail = [];
+  const dry = await api('/api/admin/delhi/passes/email', post({ dry: true }));
+  r = await api('/api/admin/delhi/passes/email', post({}));
+  const mine = mail.find((m) => JSON.stringify(m.Recipients).includes('asha.delhi@example.com'));
+  const link = mine ? (body(mine).match(/https:\/\/bharataiinnovation\.com\/delhi-pass\/[0-9a-f.]+/) || [''])[0] : '';
+  check('each confirmed Delhi pass gets its entry pass email: Delhi\'s dates and venue, never Mumbai\'s', dry.json.to_send === paidDelhi && r.json.sent === paidDelhi && !!mine && /28 and 29 July 2027/.test(body(mine)) && /Bharat Mandapam, New Delhi/.test(body(mine)) && !/20&ndash;21 Nov|WTC Mumbai|World Trade Cent/.test(body(mine)) && link.includes('/delhi-pass/' + id + '.'), r.text + ' ' + (mine ? mine.Content.Subject : 'no mail'));
+  check('one given free gets it too, and the unpaid one does not', mail.some((m) => JSON.stringify(m.Recipients).includes('comp.delhi@example.com')) && !mail.some((m) => JSON.stringify(m.Recipients).includes('unpaid.delhi@example.com')), mail.map((m) => JSON.stringify(m.Recipients)).join(' '));
+  const page = await api(link.replace('https://bharataiinnovation.com', ''));
+  check('the link opens the pass page, drawn as a Delhi pass', page.status === 200 && /"event_id":2/.test(page.text) && /pass-render\.js\?v=20261202d/.test(page.text) && /28 and 29 July 2027 &middot; Bharat Mandapam, New Delhi/.test(page.text) && !/Mumbai/.test(page.text), page.text.slice(0, 200));
+  const bad = await api('/delhi-pass/' + id + '.1999999999.' + '0'.repeat(32));
+  check('a made-up link opens nothing', bad.status === 404 && !/gp-data/.test(bad.text), bad.status);
+  mail = [];
+  r = await api('/api/admin/delhi/passes/email', post({}));
+  check('nobody gets it twice', r.json.sent === 0 && mail.length === 0, r.text);
+  r = await api('/api/admin/delhi/passes/link?email=ASHA.delhi@example.com', { headers: ADMIN });
+  const no = await api('/api/admin/delhi/passes/link?email=unpaid.delhi@example.com', { headers: ADMIN });
+  check('one person\'s link, for WhatsApp; none for an unpaid pass', r.status === 200 && r.json.link === link && no.status === 409, r.text + ' ' + no.text);
+  const js = readFileSync(new URL('../../public/js/admin-delhi.js', import.meta.url), 'utf8');
+  check('the Delhi desk has the Entry passes card', /data-act="pass-send"/.test(js) && /\/api\/admin\/delhi\/passes\/email/.test(js) && /var passes = null;/.test(js), '');
+}
+
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);

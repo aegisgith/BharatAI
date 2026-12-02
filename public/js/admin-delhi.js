@@ -18,6 +18,7 @@
   var busy = false;
   var open = '';
   var visa = null;
+  var passes = null;
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -74,7 +75,15 @@
       + '<p class="dld-lead">Visitors from outside India ask on /delhi-visa for a letter for their visa application. Each request is on the Inquiries desk, where you reply. An e-Conference visa also needs the organiser&rsquo;s clearances from the Ministry of External Affairs and the Ministry of Home Affairs (conference.mha.gov.in).</p>'
       + '<p class="dld-note">' + Number(v.total) + (Number(v.total) === 1 ? ' request, ' : ' requests, ') + Number(v.open) + ' open.</p>'
       + (opts && opts.openInquiries ? '<p style="margin:10px 0 0"><button type="button" class="dld-btn" data-act="visa">Open them in Inquiries</button></p>' : '') + '</div>';
-    host.innerHTML = '<div class="dld">' + head + table + visaCard + '</div>';
+    // Entry passes (2 Dec 2026): Delhi has no app yet, so the emailed link is how a buyer gets a pass.
+    var p = passes || { holders: 0, sent: 0, to_send: 0 };
+    var passCard = '<div class="dld-card"><h2><i class="fas fa-id-badge" aria-hidden="true"></i> Entry passes</h2>'
+      + '<p class="dld-lead">Each confirmed Delhi pass (paid, or given free) gets an email with a link to its entry pass: Mumbai&rsquo;s design with Delhi&rsquo;s dates and venue. Each person gets it once. Delhi has no app yet, so this is how a buyer gets a pass. A new pass can also be drawn from Attendees.</p>'
+      + (passes ? '<p class="dld-note">' + Number(p.holders) + ' confirmed, ' + Number(p.sent) + ' sent, ' + Number(p.to_send) + ' to send.</p>' : '<p class="dld-warn">The pass counts did not load.</p>')
+      + '<p style="margin:10px 0 0"><button type="button" class="dld-btn" data-act="pass-test">Send me a test</button> '
+      + '<button type="button" class="dld-btn" data-act="pass-send">Email entry passes</button> '
+      + '<button type="button" class="dld-btn" data-act="pass-link">One person&rsquo;s link</button></p></div>';
+    host.innerHTML = '<div class="dld">' + head + table + passCard + visaCard + '</div>';
     if (open) loadBuyers(open);
   }
 
@@ -96,6 +105,7 @@
     try { data = await opts.api.get('/api/admin/delhi/codes'); }
     catch (e) { data = { codes: [] }; toast('The codes did not load: ' + (e.message || ''), 'error'); }
     try { visa = await opts.api.get('/api/admin/delhi/visa-letters'); } catch (e) { visa = null; }
+    try { passes = await opts.api.get('/api/admin/delhi/entry-passes'); } catch (e) { passes = null; }
     draw();
   }
 
@@ -129,6 +139,37 @@
     var code = b.getAttribute('data-code');
     if (act === 'visa') {
       if (opts.openInquiries) opts.openInquiries('visa_letter');
+    } else if (act === 'pass-test') {
+      busy = true;
+      try { var t = await opts.api.post('/api/admin/delhi/passes/email', { test: true }); toast('Test sent to ' + t.to + '.'); }
+      catch (err) { toast((err && err.message) || 'The test did not send.', 'error'); }
+      busy = false;
+    } else if (act === 'pass-send') {
+      busy = true;
+      try {
+        var d = await opts.api.post('/api/admin/delhi/passes/email', { dry: true });
+        var again = false;
+        if (!d.to_send) {
+          if (!w.confirm('Everyone confirmed has been sent their entry pass. Send it to all of them again?')) { busy = false; return; }
+          again = true;
+          d = await opts.api.post('/api/admin/delhi/passes/email', { dry: true, again: true });
+          if (!d.to_send) { toast('No confirmed Delhi passes yet.'); busy = false; return; }
+        } else if (!w.confirm('Email the entry pass to ' + Number(d.to_send).toLocaleString('en-IN') + (d.to_send === 1 ? ' person' : ' people') + ' now?')) { busy = false; return; }
+        var s = 0, f = 0, r, rounds = 0;
+        // "Again" sends one batch a press: nothing marks who has had the second copy.
+        do { r = await opts.api.post('/api/admin/delhi/passes/email', again ? { again: true } : {}); s += r.sent; f += r.failed; rounds++; } while (!again && r.left > 0 && r.sent > 0 && rounds < 50);
+        toast('Entry passes sent to ' + s.toLocaleString('en-IN') + (f ? ', ' + f + ' could not be sent' : '') + '.', f ? 'error' : 'success');
+        await refresh();
+      } catch (err) { toast((err && err.message) || 'The passes did not send.', 'error'); }
+      busy = false;
+    } else if (act === 'pass-link') {
+      var em = (w.prompt('Whose pass link? Type their email address:', '') || '').trim();
+      if (!em) return;
+      try {
+        var one = await opts.api.get('/api/admin/delhi/passes/link?email=' + encodeURIComponent(em));
+        try { await navigator.clipboard.writeText(one.link); toast('Copied the pass link for ' + one.name + '.'); }
+        catch (err2) { w.prompt('Copy the pass link for ' + one.name + ':', one.link); }
+      } catch (err) { toast((err && err.message) || 'No pass link for that address.', 'error'); }
     } else if (act === 'copy') {
       var link = b.getAttribute('data-link');
       try { await navigator.clipboard.writeText(link); toast('Copied the link for ' + code + '.'); }
