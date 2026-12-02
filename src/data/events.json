@@ -1,0 +1,35 @@
+{
+  "1": {
+    "name": "Bharat AI Innovation 2026",
+    "tab": "Bharat AI Innovation Mumbai 2026",
+    "days": ["2026-11-20", "2026-11-21"],
+    "dates": "20–21 Nov 2026",
+    "venue": "WTC Mumbai, Cuffe Parade, Mumbai",
+    "venueShort": "WTC Mumbai",
+    "hours": "9:00 AM – 6:00 PM",
+    "passPrefix": "BHAI-2026-",
+    "site": "bharataiinnovation.com"
+  },
+  "2": {
+    "name": "Bharat AI Innovation Delhi 2027",
+    "tab": "Bharat AI Innovation Delhi 2027",
+    "days": ["2027-07-28", "2027-07-29"],
+    "dates": "28–29 July 2027",
+    "venue": "Bharat Mandapam, New Delhi",
+    "venueShort": "Bharat Mandapam, New Delhi",
+    "hours": "",
+    "passPrefix": "BHAI-2027-",
+    "site": "bharataiinnovation.com"
+  },
+  "3": {
+    "name": "AI Agent Summit 2027",
+    "tab": "AI Agent Summit 2027",
+    "days": ["2027-04-16"],
+    "dates": "Friday 16 April 2027",
+    "venue": "WTC Mumbai, Cuffe Parade, Mumbai",
+    "venueShort": "WTC Mumbai",
+    "hours": "Doors open 8:30 AM",
+    "passPrefix": "AAS-2027-",
+    "site": "aiagentssummit.org"
+  }
+}

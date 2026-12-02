@@ -12,6 +12,7 @@ import talkBrief, { configureTalkBrief, saturdayTalkReminders } from './routes/t
 import speakerPhotos, { configurePhotos } from './routes/photos'
 import photoTracking, { photoPageBeacon, withOpenPixel } from './routes/photo-tracking'
 import findPhotos, { configureFindPhotos, findPhotosWhereSql } from './routes/find-photos'
+import EVENT_DETAILS from './data/events.json'
 import certificates, { summitCertRows, configureCertificates, certAudienceRows, certDrawData, certDownloadPageHTML, certGroupOfRef, certVolunteerOf, certVolunteerCheckOf, CERT_GROUP_REF, CERT_KINDS, CERT_RENDER_V } from './routes/certificates'
 import exhibitorPhotos, { configureExhibitorPhotos, boothAlbum } from './routes/exhibitor-photos'
 import morePhotos, { configureMorePhotos } from './routes/more-photos'
@@ -305,8 +306,16 @@ app.get('/api/admin/verify', (c) => c.json({ ok: true }))
 // Admin event tabs (the organiser, 30 Nov 2026: one interface for every event, a tab each).
 // Every event in the events table, and any event_id passes exist for without a row (Delhi
 // sells as event 2 with none), named from EVENT_TAB_NAMES; in date order, undated last.
-const EVENT_TAB_NAMES: Record<number, string> = { 1: 'Bharat AI Innovation Mumbai 2026', 2: 'Bharat AI Innovation Delhi 2027', 3: 'AI Agent Summit 2027' }
-const EVENT_TAB_DATES: Record<number, string> = { 1: '2026-11-20', 2: '2027-07-28', 3: '2027-04-16' }
+// One place for each event's details (2 Dec 2026): src/data/events.json has every event's
+// name, days, venue, hours and pass number. The lists below are read from it, so a date or a
+// name is written once. The pass, card and certificate drawings (public/js/pass-render.js,
+// social-card.js, cert-render.js) are plain browser files and keep their own words;
+// scripts/verify/unit-event-details.mjs fails when one of them disagrees with events.json.
+const EVENT_INFO = EVENT_DETAILS as unknown as Record<string, { name: string; tab: string; days: string[]; dates: string; venue: string; venueShort: string; hours: string; passPrefix: string; site: string }>
+const eventList = <T,>(pick: (e: (typeof EVENT_INFO)[string]) => T): Record<number, T> =>
+  Object.fromEntries(Object.keys(EVENT_INFO).map((k) => [Number(k), pick(EVENT_INFO[k])])) as Record<number, T>
+const EVENT_TAB_NAMES: Record<number, string> = eventList((e) => e.tab)
+const EVENT_TAB_DATES: Record<number, string> = eventList((e) => e.days[0])
 // The event an admin request is for: ?event_id=, else the X-Admin-Event header the admin page
 // sends with every request (its event tab), else Mumbai 2026 as before the tabs.
 function adminEventOf(c: any): number {
@@ -7846,7 +7855,7 @@ app.post('/api/admin/attendees/:id/photo-flags/clear', async (c) => {
 function verifyPageHTML(o: any): string {
   const a = o.attendee || {}
   // The pass's own event (2 Dec 2026): it said Bharat AI Innovation 2026 for every pass.
-  const evName = Number(a.event_id) === SUMMIT_EVENT_ID ? SUMMIT_EVENT_NAME : Number(a.event_id) === DELHI_EVENT_ID ? DELHI_EVENT_NAME : 'Bharat AI Innovation 2026'
+  const evName = (EVENT_INFO[String(Number(a.event_id))] || EVENT_INFO['1']).name
   const esc = (v: any) => String(v ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch] as string))
   const TIER: any = {
     'VIP Pass': ['#E9C356', '#5a3f08'], 'Delegate Pass': ['#00996C', '#ffffff'],
@@ -11061,8 +11070,8 @@ async function requestTargetProblem(c: any, toId: any, eventId: any): Promise<{ 
 // only (otherEventPass): a Mumbai 2026 pass is refused at the summit, and the other way round.
 // On any other day (a rehearsal, the suites) a pass checks in as it always did.
 // Delhi's two days (2 Dec 2026): its meetings, and its door admits Delhi passes only.
-const EVENT_DAYS: Record<number, string[]> = { 1: ['2026-11-20', '2026-11-21'], 2: ['2027-07-28', '2027-07-29'], [SUMMIT_EVENT_ID]: ['2027-04-16'] }
-const EVENT_LABEL: Record<number, string> = { 1: 'Bharat AI Innovation 2026', 2: 'Bharat AI Innovation Delhi 2027', [SUMMIT_EVENT_ID]: 'AI Agent Summit 2027' }
+const EVENT_DAYS: Record<number, string[]> = eventList((e) => e.days)
+const EVENT_LABEL: Record<number, string> = eventList((e) => e.name)
 const meetingSlotOk = (s: any, eventId: any = 1): boolean => {
   const m = String(s || '').match(/^(\d{4}-\d{2}-\d{2})T(09|1[0-7]):[0-5]\d(:[0-5]\d)?$/)
   return !!m && (EVENT_DAYS[Number(eventId)] || EVENT_DAYS[1]).includes(m[1])
@@ -11074,7 +11083,7 @@ const meetingSlotSentence = (eventId: any): string => Number(eventId) === SUMMIT
 // The number printed for a pass at the desk (2 Dec 2026): each event's own, as its pass prints
 // it (pass-render.js). The desk reads any of them back as the id.
 const deskRef = (id: any, ev: any): string =>
-  (Number(ev) === SUMMIT_EVENT_ID ? 'AAS-2027-' : Number(ev) === 2 ? 'BHAI-2027-' : 'BHAI-2026-') + String(id).padStart(5, '0')
+  (EVENT_INFO[String(Number(ev))] || EVENT_INFO['1']).passPrefix + String(id).padStart(5, '0')
 const eventOfDay = (day: string): number | null => {
   for (const ev of Object.keys(EVENT_DAYS)) if (EVENT_DAYS[Number(ev)].includes(day)) return Number(ev)
   return null
@@ -44770,7 +44779,7 @@ function adminPageScript(): string {
         + '<button class="' + btn + '" onclick="summitCertSample()">See a sample</button>'
         + '<button class="' + btn + '" onclick="summitCertTest()">Send me a test</button>'
         + '<button class="' + pri + '" onclick="summitCertSend(this)">Email certificates</button></div></div>';
-      var later = '<div class="' + card + '"><h3 class="font-bold text-base mb-1">Photos</h3><p class="text-sm text-gray-400">The summit&rsquo;s photos come after the day, once they are taken.</p></div>';
+      var later = '<div class="' + card + '"><h3 class="font-bold text-base mb-1">Photos</h3><p class="text-sm text-gray-400">The summit&rsquo;s photos come after the day. As for Mumbai, the photographers&rsquo; pictures go into one Google Drive folder, faces are matched on the organiser&rsquo;s computer, and each person then gets a page of their own photos by email. It cannot be set up before the photos exist; the steps are in the handbook (Summit photos).</p></div>';
       el.innerHTML = survey + results + companies + certs + later;
     }
     function summitAfterShow(html) {
