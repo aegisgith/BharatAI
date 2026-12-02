@@ -343,7 +343,7 @@ check('delhi: the app has the card on Home, for signed-in people, hidden until f
 check('the app has the Our partners strip on Home, hidden until filled', /id="app-partners"/.test(r.text) && /Our partners/.test(r.text), '');
 r = await hit('GET', '/app.js');
 check('delhi: the app fills the card from the partners answer and counts a press', /showDelhiPromo\(d && d\.delhi\)/.test(r.text) && /function delhiPromoOpened\(\)/.test(r.text) && /\/api\/app-promo\/delhi-open/.test(r.text), '');
-check('the app has the workshop certificate button and loads the partners', /loadAppPartners\(\)/.test(r.text) && /id="ws-cert-btn"/.test(r.text) && /BHAI-WS-/.test(r.text), '');
+check('the app has the workshop certificate button and loads the partners', /loadAppPartners\(\)/.test(r.text) && /id="ws-cert-btn"/.test(r.text) && /BHAI-WS-/.test(readFileSync(new URL('../../public/js/cert-render.js', import.meta.url), 'utf8')), '');
 
 // ---- the pages ----
 r = await hit('GET', '/marketplace/dashboard');

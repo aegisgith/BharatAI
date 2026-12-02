@@ -9,6 +9,8 @@
 //    not one line per sign-up): every row of the event once, the main event and the
 //    campus panels together, nothing else in the answer, cached for a minute.
 // Run after `npm run build`:  node scripts/verify/smoke-register-choose.mjs
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import { readFileSync } from 'node:fs';
 import { waitlistWorld, settle } from './waitlist-world.mjs';
 import { checker } from './talks-world.mjs';

@@ -8,6 +8,8 @@
 //  - Admin may confirm a place before the close and is refused after it;
 //  - /register's words before and after the close.
 // Run after `npm run build`:  node scripts/verify/smoke-waitlist-close.mjs
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import { waitlistWorld, settle } from './waitlist-world.mjs';
 import { checker } from './talks-world.mjs';
 const { check, done } = checker();

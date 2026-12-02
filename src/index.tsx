@@ -14809,7 +14809,7 @@ app.get('/api/attendees/:id/dashboard', async (c) => {
     // ATTENDEE_PUBLIC_COLS allowlist that protects the directory.
     // The person's own row carries the pass they chose, not the one others see, so
     // an unpaid VIP is still offered Pay now for the VIP Pass.
-    c.env.DB.prepare(`SELECT ${isAdminRequest(c) ? '*' : ATTENDEE_PUBLIC_COLS.replace(PUBLIC_BADGE_COL, 'badge_type') + ', email, mobile, rsvp_status, pass_downloaded_at, social_card_downloaded_at, created_at'} FROM attendees WHERE id = ?`).bind(id),
+    c.env.DB.prepare(`SELECT ${isAdminRequest(c) ? '*' : ATTENDEE_PUBLIC_COLS.replace(PUBLIC_BADGE_COL, 'badge_type') + `, ${publicBadgeSql()} AS pass_shown, email, mobile, rsvp_status, pass_downloaded_at, social_card_downloaded_at, created_at`} FROM attendees WHERE id = ?`).bind(id),
     c.env.DB.prepare(statsSql).bind(...new Array(11).fill(id)),
     // Recent connections with names. other_online used to read the raw is_online
     // column, which is never cleared - every contact showed a green dot forever.

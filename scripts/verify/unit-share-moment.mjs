@@ -139,7 +139,7 @@ check('step: the old badge kinds did not gain the new steps', r.status === 400, 
 r = await hit('GET', '/api/attendees/1', undefined, as(1));
 check('the page reads its own record: name, designation, pass, event', r.status === 200 && r.json.name === 'Asha Rao' && r.json.job_title === 'Head of Data' && /delegate/i.test(r.json.badge_type) && Number(r.json.event_id) === 1, r.status + ' ' + r.text.slice(0, 200));
 r = await hit('GET', '/api/attendees/2', undefined, as(2));
-check('an unpaid Delegate reads as a Visitor, so the card says no Delegate', r.status === 200 && !/delegate/i.test(r.json.badge_type), r.json && r.json.badge_type);
+check('an unpaid Delegate reads as a Visitor, so the card says no Delegate', r.status === 200 && !/delegate/i.test(r.json.pass_shown) && /pass: MC\.passKey\(u\.pass_shown \|\| u\.badge_type, u\.role\)/.test(readFileSync(new URL('../../public/js/share-studio.js', import.meta.url), 'utf8')), r.json && r.json.pass_shown);
 
 const app = await hit('GET', '/app');
 const js = await hit('GET', '/app.js');

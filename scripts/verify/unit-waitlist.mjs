@@ -9,6 +9,8 @@
 //  8. (13 Nov 2026) the profile: the app asks a waitlisted Visitor for LinkedIn too, Confirm
 //     counts who finished (photo, LinkedIn, organisation, designation, city), the tag goes first.
 // Run after `npm run build`:  node scripts/verify/unit-waitlist.mjs
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import vm from 'node:vm';
 import { waitlistWorld, ADMIN, WAITLIST_TEXT, WAITLIST_UPSELL } from './waitlist-world.mjs';
 import { checker } from './talks-world.mjs';

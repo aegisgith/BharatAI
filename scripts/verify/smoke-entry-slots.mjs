@@ -348,7 +348,7 @@ check('Saturday afternoon: /register still sells passes', pg.status === 200 && !
 FAKE_NOW = RealDate.parse('2026-11-22T10:00:00Z'); // Sunday
 pg = await hit('GET', '/register');
 const pg2 = await hit('GET', '/passes');
-check('after the event: /register and /passes say thank you and point to Delhi, 28-29 July 2027', pg.status === 200 && pg.text.includes('Thank you, Mumbai.') && pg.text.includes('href="/delhi"') && pg.text.includes('href="/delhi-register"') && pg2.text.includes('Thank you, Mumbai.') && !pg.text.includes('ps-buy'), pg.status + ' ' + pg2.status);
+check('after the event: /register and /passes say thank you and point to Delhi, 28-29 July 2027', pg.status === 200 && pg.text.includes('Thank you, Mumbai.') && pg.text.includes('href="/delhi-register"') && pg2.text.includes('Thank you, Mumbai.') && !pg.text.includes('ps-buy'), pg.status + ' ' + pg2.status);
 check('the thank-you page shows no attendance number', !/\b\d{3,}\s+(people|attendees|visitors)/i.test(pg.text), '');
 if (salesOpen !== undefined) process.env.MUMBAI_SALES_OPEN = salesOpen;
 

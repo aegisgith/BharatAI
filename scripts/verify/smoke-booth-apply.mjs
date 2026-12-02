@@ -4,6 +4,8 @@
 //  integration: POST /api/booth-application on the built worker, real SQLite with the
 //        production schema: every answer kept, both emails, refusals, limits, the saved replies.
 // Run after `npm run build`:  node scripts/verify/smoke-booth-apply.mjs
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { makeWorld, ADMIN, settle } from './login-world.mjs';

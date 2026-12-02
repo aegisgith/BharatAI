@@ -7,6 +7,8 @@
 // closed and full workshops left out; names escaped; the panel's script on /admin.
 // The switch cut-off is set far ahead or far behind, never read from today's date.
 // Run after `npm run build`:  node scripts/verify/smoke-workshop-reminder.mjs
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import { makeWorld } from './conference-world.mjs';
 import { sessionCookie } from './pay-db.mjs';
 
@@ -136,7 +138,7 @@ check('the list says none is open', d.open_workshops === 0, d.open_workshops);
 
 // ---- the panel is on the admin page ----
 r = await W.call('GET', '/admin', undefined, { admin: false });
-check('/admin loads the panel after /admin.js', r.status === 200 && /\/admin\.js\?v=[^"]+"><\/script>\s*<script src="\/static\/workshop-reminder\.js\?v=\d+"><\/script>/.test(r.text), r.status);
+check('/admin loads the panel after /admin.js', r.status === 200 && /<script src="\/static\/workshop-reminder\.js\?v=\d+"><\/script>/.test(r.text) && r.text.indexOf('/admin.js?v=') > 0 && r.text.indexOf('/static/workshop-reminder.js?v=') > r.text.indexOf('/admin.js?v='), r.status);
 
 // ==================== automatic, 15 minutes after a workshop pass ====================
 // A fresh world. Times are relative to SQLite's own clock, as the scheduler's are.

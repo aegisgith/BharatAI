@@ -2,6 +2,8 @@
 // preview shows it, the email Elastic Email is sent carries it once, the photo album page
 // and the pages the worker draws show it, and the app gets the seven with Powered by.
 //   node scripts/verify/smoke-partners.mjs
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import { createHmac } from 'node:crypto';
 import { talksWorld, checker, ADMIN } from './talks-world.mjs';
 

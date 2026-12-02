@@ -603,7 +603,8 @@
     if (u) {
       state.user = u;
       state.me = { name: str(u.name), title: str(u.job_title), company: str(u.company), photo: /^(\/|https:\/\/)/.test(String(u.avatar_url || '')) || /^data:image\//.test(String(u.avatar_url || '')) ? u.avatar_url : '',
-        pass: MC.passKey(u.badge_type, u.role) };
+        // pass_shown: what the pass counts as (a paid tier not paid for is a Visitor Pass).
+        pass: MC.passKey(u.pass_shown || u.badge_type, u.role) };
       // Only a Mumbai 2026 record carries its pass onto a Mumbai card.
       state.showPassAllowed = Number(u.event_id || 1) === 1 && !!MC.PASSES[state.me.pass];
       state.showPass = state.showPassAllowed;

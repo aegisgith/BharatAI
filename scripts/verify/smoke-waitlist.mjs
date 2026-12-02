@@ -14,6 +14,8 @@
 //    confirmation email as a bulk run with the slot), back on the list, mark taken off;
 //  - someone registered before the switch is untouched; switch off again.
 // Run after `npm run build`:  node scripts/verify/smoke-waitlist.mjs
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import { waitlistWorld, settle, WAITLIST_TEXT, WAITLIST_UPSELL, WAITLIST_PROFILE_TEXT, DESK_TEXT } from './waitlist-world.mjs';
 import { checker } from './talks-world.mjs';
 const { check, done } = checker();

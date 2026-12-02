@@ -5,6 +5,8 @@
 // The database is a stand-in that keeps the seat limit the way the SQL does
 // (everyone but the chooser is counted). check-workshop-sql.py runs the worker's
 // actual statements on a real SQLite engine: DUMP_SQL=ws.json writes them down.
+// Before Mumbai 2026 (clock.mjs, 2 Dec 2026): these checks are about the weeks before the event.
+import './clock.mjs';
 import crypto from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { sessionCookie } from './pay-db.mjs';

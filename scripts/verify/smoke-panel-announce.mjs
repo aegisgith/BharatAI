@@ -53,7 +53,7 @@ const WORDS = { title: 'Panel discussion on Fri 20 Nov: AI Democratizing and Dri
   const appJs = js.status === 200 ? js.text : (await W.call('GET', '/app', undefined, { admin: false })).text;
   check('the app shows an announcement with its line breaks', /white-space:pre-line"?>\$\{linkify\(esc\(a\.content\)\)\}/.test(appJs) || /white-space:pre-line[^>]*>\$\{linkify\(esc\(a\.content\)\)\}/.test(appJs), js.status);
   const admin = await W.call('GET', '/admin', undefined, { admin: false });
-  check('the admin page loads the new Conference screen, before /admin.js', /conference-admin\.js\?v=20261113"/.test(admin.text) && admin.text.indexOf('conference-admin.js') < admin.text.indexOf('/admin.js?v='), '');
+  check('the admin page loads the new Conference screen, before /admin.js', /conference-admin\.js\?v=\d+"/.test(admin.text) && admin.text.indexOf('conference-admin.js') < admin.text.indexOf('/admin.js?v='), '');
 }
 
 {
