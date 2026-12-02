@@ -135,7 +135,11 @@
     // The AI Agent Summit 2027 (event 3, 27 Nov 2026) draws its own name, day, logo and
     // address on the same pass; the QR and the badge desk are the same.
     var summit = Number(user && user.event_id) === 3;
-    var passId = (summit ? 'AAS-2027-' : 'BHAI-2026-') + String(user.id == null ? '0' : user.id).padStart(4, '0');
+    // Bharat AI Innovation Delhi 2027 (event 2, 2 Dec 2026; the organiser: "delhi pass will
+    // remain similar to mumbai"): Mumbai's pass, with Delhi's dates, venue and number.
+    // BHAI-2027-0001: the badge desk's search reads any BHAI-<year>-<id>.
+    var delhi = Number(user && user.event_id) === 2;
+    var passId = (summit ? 'AAS-2027-' : delhi ? 'BHAI-2027-' : 'BHAI-2026-') + String(user.id == null ? '0' : user.id).padStart(4, '0');
     // Was networking.bharataiinnovation.com?email=<address> — a subdomain that 301s
     // to the homepage, and a code that handed the holder's email to anyone who
     // photographed the pass. It now points at the signed verification page.
@@ -291,7 +295,7 @@
     tricolour([{ t: 'भारत', c: '#FF7A00' }, { t: 'एआई', c: T.gold ? '#efe6c9' : '#e8edf5' }, { t: 'इनोवेशन', c: T.gold ? '#5fbf8f' : '#00b57f' }], y);
     y += px(20);
     f('400', 13, INTER);
-    centre('Conference & Exhibition 2026', y, T.gold ? '#9a8a5a' : '#8892b0');
+    centre(delhi ? 'Conference & Exhibition · Delhi 2027' : 'Conference & Exhibition 2026', y, T.gold ? '#9a8a5a' : '#8892b0');
     }
 
     y += px(24); divider(y, T.gold); y += px(24);
@@ -396,9 +400,11 @@
     y += ph + px(24); divider(y, T.gold); y += px(24);
 
     // ---- when and where ----
-    f('700', 17, MONT); centre(summit ? 'Friday 16 April 2027' : '20–21 Nov 2026', y + px(14), summit ? '#c6ff3d' : '#D4A21A'); y += px(24);
-    f('400', 13, INTER); centre('WTC Mumbai, Cuffe Parade, Mumbai', y + px(11), '#c3ccdd'); y += px(19);
-    f('400', 13, INTER); centre(summit ? 'Doors open 8:30 AM' : '9:00 AM – 6:00 PM', y + px(11), T.gold ? '#9a8a5a' : '#8892b0'); y += px(30);
+    f('700', 17, MONT); centre(summit ? 'Friday 16 April 2027' : delhi ? '28–29 July 2027' : '20–21 Nov 2026', y + px(14), summit ? '#c6ff3d' : '#D4A21A'); y += px(24);
+    f('400', 13, INTER); centre(delhi ? 'Bharat Mandapam, New Delhi' : 'WTC Mumbai, Cuffe Parade, Mumbai', y + px(11), '#c3ccdd'); y += px(19);
+    // Delhi's hours are not decided yet, so its pass prints none.
+    if (delhi) y += px(11);
+    else { f('400', 13, INTER); centre(summit ? 'Doors open 8:30 AM' : '9:00 AM – 6:00 PM', y + px(11), T.gold ? '#9a8a5a' : '#8892b0'); y += px(30); }
 
     // ---- ticket id + QR ----
     f('400', 13, '"Courier New", monospace');
@@ -468,7 +474,7 @@
 
     return {
       dataUrl: out.toDataURL('image/png'),
-      filename: (summit ? 'AAS-2027-' : 'BHAI-2026-') + T.label.replace(/ /g, '') + '-' + String(user.name || 'attendee').replace(/[^A-Za-z0-9]+/g, '-') + '.png',
+      filename: (summit ? 'AAS-2027-' : delhi ? 'BHAI-Delhi-2027-' : 'BHAI-2026-') + T.label.replace(/ /g, '') + '-' + String(user.name || 'attendee').replace(/[^A-Za-z0-9]+/g, '-') + '.png',
       tier: tierKey,
       label: T.label,
       width: W,

@@ -1800,7 +1800,7 @@ function passPageHTML(p: any | null, qrToken: string): string {
   <p class="gp-foot">Questions? Write to info@bharataiinnovation.com or call +91 89765 80367.</p>
   <script type="application/json" id="gp-data">${data}</script>
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
-  <script src="/js/pass-render.js?v=20261127a"></script>
+  <script src="/js/pass-render.js?v=20261202d"></script>
   <script src="/static/guest-pass.js?v=20261116"></script>` : `
   <h1 class="gp-title">This pass link does not open</h1>
   <p class="gp-when">Check that the whole link was copied. If your pass is not confirmed yet, it opens once it is. Write to info@bharataiinnovation.com for help.</p>`}

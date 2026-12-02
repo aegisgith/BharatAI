@@ -235,5 +235,18 @@ for (const f of ['index.html', 'mumbai.html', 'delhi-register.html', 'delhi-2027
   check(`the build carries ${f}`, existsSync(new URL('../../dist/' + f, import.meta.url)));
 }
 
+// ======== the Delhi pass (2 Dec 2026): Mumbai's design, Delhi's dates, venue and number ========
+{
+  db.run("INSERT INTO attendees (event_id, name, email, badge_type, payment_status, role) VALUES (2, 'Asha Verma', 'asha.delhi@example.com', 'Delegate Pass', 'paid', 'attendee')");
+  const id = rows("SELECT id FROM attendees WHERE email = 'asha.delhi@example.com'")[0].id;
+  const tk = await api('/api/my-pass-token?id=' + id, { headers: ADMIN });
+  const page = await api('/verify/' + encodeURIComponent(tk.json?.token || 'none'));
+  check('the page a Delhi pass opens names Delhi 2027, not Mumbai 2026', tk.status === 200 && page.status === 200 && /Pass verification - Bharat AI Innovation Delhi 2027/.test(page.text) && /Bharat AI Innovation Delhi 2027 &bull; badge desk/.test(page.text) && !/Innovation 2026/.test(page.text), tk.text + ' ' + page.text.slice(0, 200));
+  const pr = readFileSync(new URL('../../public/js/pass-render.js', import.meta.url), 'utf8');
+  check('pass-render.js draws a Delhi pass: 28-29 July 2027, Bharat Mandapam, BHAI-2027-', /var delhi = Number\(user && user\.event_id\) === 2;/.test(pr) && /delhi \? '28–29 July 2027'/.test(pr) && /delhi \? 'Bharat Mandapam, New Delhi'/.test(pr) && /delhi \? 'BHAI-2027-'/.test(pr), '');
+  const sc = readFileSync(new URL('../../public/js/social-card.js', import.meta.url), 'utf8');
+  check('and the attending card too, with the Delhi page in its caption', /DELHI\.EVENT\.when = '28–29 July 2027'; DELHI\.EVENT\.where = 'Bharat Mandapam, New Delhi'; DELHI\.EVENT\.page = '\/delhi';/.test(sc) && /ev === 2 \? DELHI : BHAI/.test(sc), '');
+}
+
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);

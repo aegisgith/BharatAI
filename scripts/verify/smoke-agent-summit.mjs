@@ -1309,5 +1309,37 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('and pass-render.js draws the summit pass for event 3', /var summit = Number\(user && user\.event_id\) === 3;/.test(pr) && /AAS-2027-/.test(pr), '');
 }
 
+// ---- The badge desk on 16 April 2027 (2 Dec 2026): it searched Mumbai's passes only ----
+{
+  const { createHmac } = await import('node:crypto');
+  const deskSecret = env.PASS_SECRET || SECRET;
+  db.run("INSERT INTO staff (id, name, username, password_hash, role) VALUES (901, 'Desk Test', 'desk-test-901', 'x', 'desk')");
+  const staff = () => { const exp = Math.floor(Date.now() / 1000) + 3600; return { Cookie: 'bhai_staff=901.' + exp + '.' + createHmac('sha256', deskSecret).update('staff:901.' + exp).digest('hex') }; };
+  db.run("INSERT INTO attendees (event_id, name, email, badge_type, payment_status, role) VALUES (3, 'Zubin Deskwala', 'zubin.summit@example.com', 'Visitor Pass', 'paid', 'attendee')");
+  db.run("INSERT INTO attendees (event_id, name, email, badge_type, payment_status, role) VALUES (1, 'Zubin Deskwala', 'zubin.mumbai@example.com', 'Visitor Pass', 'paid', 'attendee')");
+  const sid = rows("SELECT id FROM attendees WHERE email = 'zubin.summit@example.com'")[0].id;
+  const aas = 'AAS-2027-' + String(sid).padStart(5, '0');
+  // The worker's clock on the summit's morning, for these two calls only.
+  const RealDate = Date, at = RealDate.parse('2027-04-16T10:00:00+05:30');
+  let r, w;
+  globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [at])); } static now() { return at; } };
+  try {
+    r = await hit('/api/staff/lookup?q=Zubin', { headers: staff() });
+    w = await hit('/api/desk/walkin', { method: 'POST', headers: { ...staff(), 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Walk In Summit', email: 'walkin.summit@example.com' }) });
+  } finally { globalThis.Date = RealDate; }
+  const res = r.json?.results || [];
+  check('on 16 April the desk search finds the summit pass, not the Mumbai one, with its AAS number', r.status === 200 && res.length === 1 && res[0].ref === aas && !res[0].event, r.text.slice(0, 200));
+  const wr = rows("SELECT event_id, badge_type, payment_status FROM attendees WHERE email = 'walkin.summit@example.com'")[0] || {};
+  check('and a walk-in that day gets the summit\'s free Visitor Pass', w.status === 201 && /^AAS-2027-/.test(w.json?.ref || '') && wr.event_id === 3 && wr.badge_type === 'Visitor Pass' && wr.payment_status === 'paid', w.text + ' ' + JSON.stringify(wr));
+  r = await hit('/api/staff/lookup?q=Zubin', { headers: staff() });
+  const both = r.json?.results || [];
+  check('on any other day it searches every event and says which', both.length === 2 && both.some((x) => x.event === 'AI Agent Summit 2027') && both.some((x) => x.event === 'Bharat AI Innovation 2026'), r.text.slice(0, 300));
+  r = await hit('/api/staff/lookup?q=' + aas, { headers: staff() });
+  check('and the AAS number on a summit pass finds its holder', (r.json?.results || [])[0]?.ref === aas, r.text.slice(0, 200));
+  r = await hit('/api/desk/reissue', { method: 'POST', headers: { ...staff(), 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sid }) });
+  const v = await hit('/verify/' + encodeURIComponent(r.json?.token || 'x'), { headers: staff() });
+  check('a reissued summit pass carries its AAS number, and its page names the summit', r.status === 200 && r.json?.ref === aas && /Pass verification - AI Agent Summit 2027/.test(v.text) && !/Innovation 2026/.test(v.text), r.text.slice(0, 200));
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall AI Agent Summit checks passed');
 process.exit(fails ? 1 : 0);

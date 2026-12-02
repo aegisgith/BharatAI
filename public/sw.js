@@ -53,7 +53,9 @@
 // 24 Nov 2026 (bhai-v45): style.css?v=20261124b, Passes and Hotels left the menu, the menu button stays on one line.
 // 27 Nov 2026 (bhai-v46): pass-render.js?v=20261127a: the AI Agent Summit 2027 pass (its name, day,
 // logo and address) and the Buyer Pass printed as itself.
-const VERSION = 'bhai-v46';
+// 2 Dec 2026 (bhai-v47): pass-render.js?v=20261202d: the Delhi 2027 pass (28-29 July 2027,
+// Bharat Mandapam, BHAI-2027-) in Mumbai's design.
+const VERSION = 'bhai-v47';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${VERSION}`;
 // The badge desk's scanner page, kept so it opens with no internet (12 Nov 2026).
@@ -84,7 +86,7 @@ const PRECACHE = [
   '/images/logo-nav.webp',             // every page's header
   '/images/icon-192.png',
   '/manifest.webmanifest',
-  '/js/pass-render.js?v=20261127a',
+  '/js/pass-render.js?v=20261202d',
   '/js/vendor/qrcode-generator.js?v=20261029',   // the pass draws its QR with it
   '/css/style.css?v=20261124b',        // marketing shell: /, /conference, /exhibition, ...
   '/js/main.js?v=20261112b',

@@ -6419,15 +6419,18 @@ app.get('/api/staff/lookup', async (c) => {
   // id - otherwise the number printed on every pass and email would be unsearchable.
   // Only the last group counts: stripping every non-digit would fold the 2026 in and
   // look up attendee 202601065.
-  const ref = q.match(/BHAI[\s-]*\d{4}[\s-]*0*(\d{1,7})\b/i)
+  const ref = q.match(/(?:BHAI|AAS)[\s-]*\d{4}[\s-]*0*(\d{1,7})\b/i)
   const bare = /^\d{1,7}$/.test(q) ? q : ''
   const idMatch = ref ? parseInt(ref[1], 10) : bare ? parseInt(bare, 10) : -1
   const like = '%' + q.replace(/[\\%_]/g, m => '\\' + m).toLowerCase() + '%'
 
+  // On an event's own day, that event (2 Dec 2026: it was Mumbai's only, so on 16 April
+  // the desk found no summit pass); on any other day, every event, each result saying which.
+  const deskEv = eventOfDay(istDate())
   const { results } = await c.env.DB.prepare(
-    `SELECT id, name, company, job_title, badge_type, payment_status, checked_in_at, checked_in_by
+    `SELECT id, event_id, name, company, job_title, badge_type, payment_status, checked_in_at, checked_in_by
        FROM attendees
-      WHERE event_id = 1 AND (id = ?
+      WHERE ${deskEv ? 'event_id = ' + Number(deskEv) : 'event_id IN (1, 2, ' + SUMMIT_EVENT_ID + ')'} AND (id = ?
          OR lower(name) LIKE ? ESCAPE '\\'
          OR lower(email) LIKE ? ESCAPE '\\'
          OR lower(COALESCE(company, '')) LIKE ? ESCAPE '\\'
@@ -6443,7 +6446,8 @@ app.get('/api/staff/lookup', async (c) => {
       name: r.name, company: r.company, job_title: r.job_title, badge_type: r.badge_type,
       payment_status: r.payment_status, checked_in_at: r.checked_in_at, checked_in_by: r.checked_in_by,
       checked_in_ist: istStamp(r.checked_in_at),
-      ref: 'BHAI-2026-' + String(r.id).padStart(5, '0'),
+      ref: deskRef(r.id, r.event_id),
+      event: deskEv ? '' : (EVENT_LABEL[Number(r.event_id)] || ''),
       token: await signPassToken(c, r.id),
     })))
   })
@@ -7136,7 +7140,7 @@ function staffScanHTML(me: any): string {
        var unpaid=['Delegate Pass','Premium Delegate Pass','VIP Pass','Academic Pass','Student Pass','Expo Pass'].indexOf(String(a.badge_type||''))>=0 && ['pending','refunded'].indexOf(String(a.payment_status||'').toLowerCase())>=0;
        var state=a.checked_in_at? '<em>Already in &middot; '+esc(a.checked_in_ist)+'</em>' : esc(a.badge_type||'')+(unpaid?' &middot; <b style="color:#b3261e">not paid</b>':'');
        return '<a class="hit" href="/verify/'+encodeURIComponent(a.token)+'"><b>'+esc(a.name)+'</b>'+
-              '<span>'+(sub?sub+' &middot; ':'')+esc(a.ref)+'</span><span>'+state+'</span></a>';
+              '<span>'+(sub?sub+' &middot; ':'')+esc(a.ref)+(a.event?' &middot; '+esc(a.event):'')+'</span><span>'+state+'</span></a>';
      }).join('');
    }
 
@@ -7170,7 +7174,7 @@ function staffScanHTML(me: any): string {
      var last=q.split('-').pop();
      var body = q.indexOf('@')>=0 ? {email:q}
        : (/^[0-9]+$/.test(q) ? {id:parseInt(q,10)}
-       : (/^BHAI-[0-9]{4}-[0-9]+$/i.test(q) ? {id:parseInt(last,10)} : {name:q}));
+       : (/^(BHAI|AAS)-[0-9]{4}-[0-9]+$/i.test(q) ? {id:parseInt(last,10)} : {name:q}));
      var r=await fetch('/api/desk/reissue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
      if(r.status===401){ location.href='/staff'; return; }
      var j=await r.json().catch(function(){return{}});
@@ -7253,11 +7257,11 @@ app.get('/verify/:token', async (c) => {
   let a: any = null
   try {
     a = await c.env.DB.prepare(
-      'SELECT id, name, company, job_title, badge_type, payment_status, avatar_url, checked_in_at, checked_in_by, photo_flagged_at, photo_flagged_by, flagged_avatar_url FROM attendees WHERE id = ?'
+      'SELECT id, event_id, name, company, job_title, badge_type, payment_status, avatar_url, checked_in_at, checked_in_by, photo_flagged_at, photo_flagged_by, flagged_avatar_url FROM attendees WHERE id = ?'
     ).bind(id).first()
   } catch (_) {
     a = await c.env.DB.prepare(
-      'SELECT id, name, company, job_title, badge_type, payment_status, avatar_url, checked_in_at, checked_in_by FROM attendees WHERE id = ?'
+      'SELECT id, event_id, name, company, job_title, badge_type, payment_status, avatar_url, checked_in_at, checked_in_by FROM attendees WHERE id = ?'
     ).bind(id).first()
   }
   if (!a) return c.html(verifyPageHTML({ state: 'invalid', staff, token: '' }))
@@ -7522,21 +7526,24 @@ app.post('/api/desk/walkin', async (c) => {
   if (!name || !email) return c.json({ error: 'Name and email are required' }, 400)
   if (!validEmailSyntax(email)) return c.json({ error: 'That email address does not look right' }, 400)
   const actor = { actor: String(who.name || 'desk').slice(0, 80), kind: who.role === 'admin' ? 'account' : 'desk' }
-  const existing = await c.env.DB.prepare('SELECT id, name FROM attendees WHERE event_id = 1 AND lower(email) = ?').bind(email).first() as any
+  // The day's own event (2 Dec 2026): a walk-in on 16 April is the summit's free Visitor
+  // Pass, on 28 or 29 July Delhi's; Mumbai's on any other day, as before.
+  const ev = eventOfDay(istDate()) || 1
+  const existing = await c.env.DB.prepare('SELECT id, name FROM attendees WHERE event_id = ? AND lower(email) = ?').bind(ev, email).first() as any
   if (existing) {
     // Already on the list: hand back their pass rather than a duplicate row.
     return c.json({ error: 'Already registered as ' + existing.name + ' - their pass is below.', id: existing.id, name: existing.name,
-      ref: 'BHAI-2026-' + String(existing.id).padStart(5, '0'), token: await signPassToken(c, existing.id) }, 409)
+      ref: deskRef(existing.id, ev), token: await signPassToken(c, existing.id) }, 409)
   }
   // The same person registered under another email: theirs is the pass to print.
-  const byMobile = await mobileHolder(c, 1, b.mobile)
+  const byMobile = await mobileHolder(c, ev, b.mobile)
   if (byMobile) {
     return c.json({ error: 'That mobile is already registered as ' + byMobile.name + ' (' + byMobile.email + ') - their pass is below.', id: byMobile.id, name: byMobile.name,
-      ref: 'BHAI-2026-' + String(byMobile.id).padStart(5, '0'), token: await signPassToken(c, byMobile.id) }, 409)
+      ref: deskRef(byMobile.id, ev), token: await signPassToken(c, byMobile.id) }, 409)
   }
   const cols = await attendeeColumns(c)
   const row: Record<string, any> = {
-    event_id: 1, name, email,
+    event_id: ev, name, email,
     mobile: String(b.mobile || '').trim().slice(0, 40),
     company: String(b.company || '').trim().slice(0, 160),
     job_title: String(b.job_title || '').trim().slice(0, 160),
@@ -7560,7 +7567,7 @@ app.post('/api/desk/walkin', async (c) => {
     ).bind(...names.map(k => row[k])).run()
     const id = r.meta.last_row_id
     await audit(c, 'desk.walkin', 'attendee', id, { name, email, company: row.company }, actor)
-    return c.json({ success: true, id, name, ref: 'BHAI-2026-' + String(id).padStart(5, '0'), token: await signPassToken(c, id) }, 201)
+    return c.json({ success: true, id, name, ref: deskRef(id, ev), token: await signPassToken(c, id) }, 201)
   } catch (e: any) {
     if (String(e?.message || '').includes('UNIQUE')) return c.json({ error: 'Somebody with that email is already registered - look them up instead.' }, 409)
     return c.json({ error: 'Could not register them: ' + (e?.message || 'unknown error') }, 400)
@@ -7577,17 +7584,19 @@ app.post('/api/desk/reissue', async (c) => {
   const id = parseInt(String(b.id ?? ''), 10)
   const email = String(b.email || '').trim().toLowerCase()
   const name = String(b.name || '').trim().toLowerCase()
-  const pick = 'SELECT id, name, badge_type, main_event FROM attendees'
+  const pick = 'SELECT id, event_id, name, badge_type, main_event FROM attendees'
+  // By email or name, the day's own event (2 Dec 2026); Mumbai's on any other day, as before.
+  const ev = eventOfDay(istDate()) || 1
   let a: any = null
   let by = ''
   if (Number.isFinite(id) && id > 0) {
     a = await c.env.DB.prepare(pick + ' WHERE id = ?').bind(id).first()
     by = 'id'
   } else if (email) {
-    a = await c.env.DB.prepare(pick + ' WHERE event_id = 1 AND lower(email) = ?').bind(email).first()
+    a = await c.env.DB.prepare(pick + ' WHERE event_id = ? AND lower(email) = ?').bind(ev, email).first()
     by = 'email'
   } else if (name) {
-    const { results } = await c.env.DB.prepare(pick + ' WHERE event_id = 1 AND lower(name) = ? LIMIT 2').bind(name).all() as any
+    const { results } = await c.env.DB.prepare(pick + ' WHERE event_id = ? AND lower(name) = ? LIMIT 2').bind(ev, name).all() as any
     if ((results || []).length > 1) return c.json({ error: 'More than one attendee has that name - use their email or BHAI number.' }, 409)
     a = (results || [])[0] || null
     by = 'name'
@@ -7600,7 +7609,7 @@ app.post('/api/desk/reissue', async (c) => {
     { actor: String(who.name || 'desk').slice(0, 80), kind: who.role === 'admin' ? 'account' : 'desk' })
   const token = await signPassToken(c, a.id)
   return c.json({ success: true, id: a.id, name: a.name, badge_type: a.badge_type,
-    ref: 'BHAI-2026-' + String(a.id).padStart(5, '0'), token, verify_url: '/verify/' + token })
+    ref: deskRef(a.id, a.event_id), token, verify_url: '/verify/' + token })
 })
 
 /* The badge desk says the face on the pass is not the person holding it.
@@ -7739,6 +7748,8 @@ app.post('/api/admin/attendees/:id/photo-flags/clear', async (c) => {
 
 function verifyPageHTML(o: any): string {
   const a = o.attendee || {}
+  // The pass's own event (2 Dec 2026): it said Bharat AI Innovation 2026 for every pass.
+  const evName = Number(a.event_id) === SUMMIT_EVENT_ID ? SUMMIT_EVENT_NAME : Number(a.event_id) === DELHI_EVENT_ID ? DELHI_EVENT_NAME : 'Bharat AI Innovation 2026'
   const esc = (v: any) => String(v ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch] as string))
   const TIER: any = {
     'VIP Pass': ['#E9C356', '#5a3f08'], 'Delegate Pass': ['#00996C', '#ffffff'],
@@ -7814,7 +7825,7 @@ function verifyPageHTML(o: any): string {
        </div>`
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pass verification - Bharat AI Innovation 2026</title>
+<title>Pass verification - ${esc(evName)}</title>
 <style>
  body{margin:0;background:#0a0e1f;color:#e8edf5;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;}
  .wrap{max-width:460px;margin:0 auto;padding:18px;}
@@ -7837,7 +7848,7 @@ function verifyPageHTML(o: any): string {
 </style></head><body><div class="wrap">
  <div class="banner"><h1>${banner[1]}</h1><p>${banner[2]}</p></div>
  ${body}
- <p class="foot">Bharat AI Innovation 2026 &bull; badge desk verification</p>
+ <p class="foot">${esc(evName)} &bull; badge desk verification</p>
 </div>
 <script>
  var TOKEN = ${jsonForScript(o.token || '')};
@@ -10950,7 +10961,8 @@ async function requestTargetProblem(c: any, toId: any, eventId: any): Promise<{ 
 // (the form sends "2026-11-20T11:00"), and on them the badge desk admits that event's passes
 // only (otherEventPass): a Mumbai 2026 pass is refused at the summit, and the other way round.
 // On any other day (a rehearsal, the suites) a pass checks in as it always did.
-const EVENT_DAYS: Record<number, string[]> = { 1: ['2026-11-20', '2026-11-21'], [SUMMIT_EVENT_ID]: ['2027-04-16'] }
+// Delhi's two days (2 Dec 2026): its meetings, and its door admits Delhi passes only.
+const EVENT_DAYS: Record<number, string[]> = { 1: ['2026-11-20', '2026-11-21'], 2: ['2027-07-28', '2027-07-29'], [SUMMIT_EVENT_ID]: ['2027-04-16'] }
 const EVENT_LABEL: Record<number, string> = { 1: 'Bharat AI Innovation 2026', 2: 'Bharat AI Innovation Delhi 2027', [SUMMIT_EVENT_ID]: 'AI Agent Summit 2027' }
 const meetingSlotOk = (s: any, eventId: any = 1): boolean => {
   const m = String(s || '').match(/^(\d{4}-\d{2}-\d{2})T(09|1[0-7]):[0-5]\d(:[0-5]\d)?$/)
@@ -10958,7 +10970,12 @@ const meetingSlotOk = (s: any, eventId: any = 1): boolean => {
 }
 const meetingSlotSentence = (eventId: any): string => Number(eventId) === SUMMIT_EVENT_ID
   ? 'Pick a time on 16 April, between 9 AM and 6 PM.'
+  : Number(eventId) === 2 ? 'Pick a time on 28 or 29 July, between 9 AM and 6 PM.'
   : 'Pick a time on 20 or 21 November, between 9 AM and 6 PM.'
+// The number printed for a pass at the desk (2 Dec 2026): each event's own, as its pass prints
+// it (pass-render.js). The desk reads any of them back as the id.
+const deskRef = (id: any, ev: any): string =>
+  (Number(ev) === SUMMIT_EVENT_ID ? 'AAS-2027-' : Number(ev) === 2 ? 'BHAI-2027-' : 'BHAI-2026-') + String(id).padStart(5, '0')
 const eventOfDay = (day: string): number | null => {
   for (const ev of Object.keys(EVENT_DAYS)) if (EVENT_DAYS[Number(ev)].includes(day)) return Number(ev)
   return null
@@ -31291,11 +31308,11 @@ function mainPageHTML(ev: number = 1): string {
        document the holder downloaded. The pass draws its own QR with the
        encoder, so no third-party service is in the path. -->
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
-  <script src="/js/pass-render.js?v=20261127a"></script>
+  <script src="/js/pass-render.js?v=20261202d"></script>
   <script src="/js/cert-render.js?v=2026112408" defer></script>
   <!-- The "I'm attending" card delegates post. App only: the badge desk has no
        reason to issue one, and it carries none of the pass's verification data. -->
-  <script src="/js/social-card.js?v=20261130sc"></script>
+  <script src="/js/social-card.js?v=20261202d"></script>
   <script src="/js/photo-fingerprint.js?v=2"></script>
   <link rel="stylesheet" href="/css/fonts-app.css?v=1">
   <style>
@@ -43241,13 +43258,13 @@ function adminPageHTML(): string {
   <!-- Shared with the app, so a pass issued at the desk is the same document the
        holder downloaded. The pass draws its own QR with the encoder. -->
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
-  <script src="/js/pass-render.js?v=20261127a"></script>
+  <script src="/js/pass-render.js?v=20261202d"></script>
   <script src="/js/cert-render.js?v=2026112408" defer></script>
   <!-- The same photo fingerprint /app sends, for photos the team uploads. -->
   <script src="/js/photo-fingerprint.js?v=2"></script>
   <!-- Same renderer the delegate's own app uses, so a card the desk sends a speaker
        is the card that speaker would have made themselves. -->
-  <script src="/js/social-card.js?v=20261130sc"></script>
+  <script src="/js/social-card.js?v=20261202d"></script>
   <link rel="stylesheet" href="/css/fonts-app.css?v=1">
   <link rel="stylesheet" href="/static/conference-admin.css?v=20261116b">
   <style>
@@ -44160,7 +44177,8 @@ function adminPageScript(): string {
     }
     function eventGuardsAction(what) {
       if (EID === 1) return false;
-      alert(what + ' works for Bharat AI Innovation Mumbai 2026 only, for now. On the AI Agent Summit, use AI Agent Summit -> Email registrants. Switch to the Mumbai tab to use it there.');
+      var ec = EVENT_COMPOSE[EID];
+      alert(what + ' works for Bharat AI Innovation Mumbai 2026 only, for now.' + (ec ? ' For ' + ec.name + ', use Notify All: it writes in that event' + String.fromCharCode(8217) + 's own email.' : '') + ' Switch to the Mumbai tab to use it there.');
       return true;
     }
     function switchSection(sec) {

@@ -86,13 +86,22 @@
     pillShadow: 'rgba(198,255,61,0.22)', pillText: '#07080a', sub: '#a4aeb9', warm0: 'rgba(198,255,61,0.13)', warm1: 'rgba(198,255,61,0)',
     cool0: 'rgba(70,130,255,0.12)', cool1: 'rgba(70,130,255,0)', bar: ['#c6ff3d', '#a8e62a', '#c6ff3d'],
     tags: '#AIAgentSummit #AIAgents #AgenticAI #ArtificialIntelligence #Mumbai', prefix: 'AIAgentSummit2027-', logo: '/ai-agent-summit/images/brand/logo-horizontal-dark.png' };
+  // Bharat AI Innovation Delhi 2027 (event 2, 2 Dec 2026): Mumbai's card, with Delhi's
+  // dates and venue, its page in the caption and its own hashtags.
+  var DELHI = { EVENT: {}, INK: INK, TIRANGA_EN: TIRANGA_EN }, DELHI_ACC = {};
+  for (var dk in EVENT) DELHI.EVENT[dk] = EVENT[dk];
+  DELHI.EVENT.name = 'Bharat AI Innovation Delhi'; DELHI.EVENT.year = '2027';
+  DELHI.EVENT.sub = 'Conference & Exhibition · Delhi 2027';
+  DELHI.EVENT.when = '28–29 July 2027'; DELHI.EVENT.where = 'Bharat Mandapam, New Delhi'; DELHI.EVENT.page = '/delhi';
+  for (var da in BHAI_ACC) DELHI_ACC[da] = BHAI_ACC[da];
+  DELHI_ACC.tags = '#BharatAIInnovation #BharatAIDelhi #ArtificialIntelligence #AI #Delhi'; DELHI_ACC.prefix = 'BharatAIDelhi2027-';
   var SUM = false, ACC = BHAI_ACC;
   function theme(user, opts) {
     var ev = Number((opts && opts.event) || (user && user.event_id) || 0);
     if (!ev) { try { ev = Number(document.documentElement.getAttribute('data-event')) || 1; } catch (e) { ev = 1; } }
     SUM = ev === 3;
-    var t = SUM ? SUMMIT : BHAI;
-    EVENT = t.EVENT; INK = t.INK; TIRANGA_EN = t.TIRANGA_EN; ACC = SUM ? SUMMIT_ACC : BHAI_ACC;
+    var t = SUM ? SUMMIT : ev === 2 ? DELHI : BHAI;
+    EVENT = t.EVENT; INK = t.INK; TIRANGA_EN = t.TIRANGA_EN; ACC = SUM ? SUMMIT_ACC : ev === 2 ? DELHI_ACC : BHAI_ACC;
   }
   var MUKTA = '"Mukta", "Nirmala UI", "Noto Sans Devanagari", Arial, sans-serif';
   var MONT = '"Montserrat", Arial, sans-serif';
@@ -1077,7 +1086,7 @@
     var asTier = v === 'attending' && ['DELEGATE', 'PREMIUM DELEGATE', 'VIP', 'ACADEMIC DELEGATE'].indexOf(tier) >= 0;
     // Per tier in the tag, so the reach of a paid post can be told from a free one.
     var tag = v + (v === 'attending' && tier ? '-' + tierWords(tier).toLowerCase().replace(/[^a-z0-9]+/g, '-') : '');
-    var link = 'https://' + EVENT.site + '/?utm_source=social_card&utm_medium=attendee&utm_campaign=' + tag;
+    var link = 'https://' + EVENT.site + (EVENT.page || '/') + '?utm_source=social_card&utm_medium=attendee&utm_campaign=' + tag;
     var lead;
     if (v === 'speaker') lead = "I'm speaking at " + EVENT.name + ' ' + EVENT.year + '.';
     else if (v === 'exhibitor') lead = "We're exhibiting at " + EVENT.name + ' ' + EVENT.year + '.';
