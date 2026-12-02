@@ -42,7 +42,10 @@
   var MR = 'Manrope, Arial, sans-serif';
   var MK = 'Mukta, "Nirmala UI", "Noto Sans Devanagari", sans-serif';
   // Made by scripts/cert/prep-logos.mjs. Same origin, so no proxy.
-  var IMG = { bharat: '/images/cert/bharat-on-dark.png', mark: '/images/cert/mark-on-dark.png', aegis: '/images/cert/aegis.png' };
+  var IMG = { bharat: '/images/cert/bharat-on-dark.png', mark: '/images/cert/mark-on-dark.png', aegis: '/images/cert/aegis.png',
+    // The AI Agent Summit 2027 certificate (2 Dec 2026): its wordmark and mark, made for a dark ground.
+    summitLogo: '/ai-agent-summit/images/brand/logo-horizontal-dark.png', summitMark: '/ai-agent-summit/images/brand/mark-dark-512.png' };
+  var LIME = '#c6ff3d';
   var HINDI = [['भारत', SAFFRON], ['एआई', '#FFFFFF'], ['इनोवेशन', GREEN_DARK]];
 
   // Every certificate is signed by two people (organiser, 24 Nov 2026): on the
@@ -50,6 +53,7 @@
   // certificate has none), on the right the Dean. Spelling as on the site.
   var DEAN = { name: 'Dr. Abhijit Gangopadhyay', role: 'Dean', org: 'Aegis School of Data Science and AI' };
   var COMMITTEE = { name: 'Organizing Committee', role: 'Bharat AI Innovation 2026', org: 'Aegis Knowledge Trust' };
+  var SUMMIT_COMMITTEE = { name: 'Organizing Committee', role: 'AI Agent Summit 2027', org: 'Aegis Knowledge Trust' };
 
   // "Dr. Ashish Tendulkar, PhD, IIT Bombay; Google AI" -> the name before the
   // first comma signs; the rest is the line under the role.
@@ -185,13 +189,16 @@
   // person's photo in a ring striped like the flag, a small seal on its edge, and what
   // they were at the event in a pill under it. Square-cropped, a little above centre,
   // where a face usually is.
-  function portrait(ctx, cx, cy, r, img) {
+  function portrait(ctx, cx, cy, r, img, ring) {
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, r + 11, 0, Math.PI * 2); ctx.clip();
     var top = cy - r - 11, band = (2 * r + 22) / 3;
+    if (ring) { ctx.fillStyle = ring; ctx.fillRect(cx - r - 11, top, 2 * r + 22, 2 * r + 22); }
+    else {
     ctx.fillStyle = SAFFRON; ctx.fillRect(cx - r - 11, top, 2 * r + 22, band);
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(cx - r - 11, top + band, 2 * r + 22, band);
     ctx.fillStyle = GREEN; ctx.fillRect(cx - r - 11, top + 2 * band, 2 * r + 22, band + 1);
+    }
     ctx.restore();
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.fillStyle = INK; ctx.fill();
@@ -289,6 +296,22 @@
   }
   function contentBody(o) {
     var ws = o.workshop || null, pn = o.panel || null, sp = o.speaker || null, st = o.stage || null, vo = o.volunteer || null;
+    if (o.summit) {
+      // The AI Agent Summit 2027 (2 Dec 2026): the event style in the summit's own colours,
+      // its wordmark with no Hindi line, and no partners' band. No signatures, as Mumbai's
+      // certificate of participation has none.
+      var sPass = String(o.pass || '').trim();
+      var sLines = [['Live demos of AI agents that do real work'], ['Friday 16 April 2027 · World Trade Center, Mumbai']];
+      return {
+        kind: 'summit', summit: true, lead: 'has participated in', headline: 'AI Agent Summit 2027', second: '',
+        subs: sLines.map(function (l) { return [l[0], SLATE, '500', 21]; }),
+        seal: 'AI AGENT SUMMIT · MUMBAI 2027 · PARTICIPANT · ',
+        when: 'FRIDAY 16 APRIL 2027', where: 'World Trade Center, Mumbai',
+        left: SUMMIT_COMMITTEE, certId: 'AAS-CERT-' + pad(o.id, 4), foot: '', pill: sPass || 'Participant',
+        accent: '#3b6b00', ring: LIME, pillText: '#07080a', glow: LIME, tint: LIME, bg: ['#1a2029', '#07080a'],
+        eventSubs: sLines,
+      };
+    }
     if (vo) {
       // A volunteer at the venue, ticked by the organisers (Admin -> After the Event ->
       // Certificates); under the name, their college ("Student, Pillai University").
@@ -401,6 +424,7 @@
   // (organiser, 24 Nov 2026: "create new style of certificate, this style we are using for
   // workshop"). o.style 'C' or 'event' forces one, for previews.
   function styleOf(o) {
+    if (o.summit) return 'event';
     if (o.style === 'C' || o.style === 'event') return o.style;
     return o.workshop || o.panel ? 'C' : 'event';
   }
@@ -411,8 +435,8 @@
     var k = content(o);
     var pn = o.panel || null;
     var ev = styleOf(o) === 'event';
-    var loaded = await Promise.all([tryImage(IMG.bharat), tryImage(IMG.mark), ev ? null : tryImage(IMG.aegis), tryImage(pn && pn.hostLogo), tryImage(photoSrc(o.photo)),
-      ev ? Promise.all([tryImage(POWERED_BY.logo)].concat(PARTNERS.map(function (p) { return tryImage(p.logo); }))) : null,
+    var loaded = await Promise.all([tryImage(k.summit ? IMG.summitLogo : IMG.bharat), tryImage(k.summit ? IMG.summitMark : IMG.mark), ev ? null : tryImage(IMG.aegis), tryImage(pn && pn.hostLogo), tryImage(photoSrc(o.photo)),
+      ev && !k.summit ? Promise.all([tryImage(POWERED_BY.logo)].concat(PARTNERS.map(function (p) { return tryImage(p.logo); }))) : null,
       fontsReady([name, k.headline, k.second, k.left.name, k.left.org, DEAN.name, DEAN.org, k.where].concat(k.subs.concat(k.eventSubs).map(function (s) { return s[0]; }), PARTNERS.map(function (p) { return p.label; })).join(' '))]);
     // A photo that will not load leaves the certificate without one: the seal design.
     var bharat = loaded[0], mark = loaded[1], aegis = loaded[2], hostLogo = loaded[3], photo = loaded[4];
@@ -421,7 +445,7 @@
     var ctx = canvas.getContext('2d');
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
     ctx.textBaseline = 'alphabetic';
-    if (ev) { paintEvent(ctx, o, k, name, { bharat: bharat, mark: mark, photo: photo, sponsor: loaded[5][0], partners: loaded[5].slice(1) }); return canvas; }
+    if (ev) { paintEvent(ctx, o, k, name, { bharat: bharat, mark: mark, photo: photo, sponsor: loaded[5] ? loaded[5][0] : null, partners: loaded[5] ? loaded[5].slice(1) : [] }); return canvas; }
 
     // ---- the ink panel ----
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
@@ -504,18 +528,20 @@
    * signatures, and a white band along the foot with "Powered by IDFC FIRST Bank" and the
    * seven partners, who asked to be seen after the event. */
   function paintEvent(ctx, o, k, name, im) {
-    var CX = W / 2, BAND = 878, maxW = 1240;
+    // The summit's has no partners' band, so its page sits a little lower and its foot says who organises it.
+    var SUM = !!k.summit, DY = SUM ? 64 : 0;
+    var CX = W / 2, BAND = SUM ? 968 : 878, maxW = 1240, TINT = k.tint || '#FFB15C';
     var bg = ctx.createRadialGradient(CX, 470, 60, CX, 520, 1000);
     bg.addColorStop(0, k.bg[0]); bg.addColorStop(1, k.bg[1]);
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    guilloche(ctx, 52, 22, 24, '#FFB15C', 0.06, 0, W);
-    rosette(ctx, CX, 470, 340, '#FFB15C', 0.05);
+    guilloche(ctx, 52, 22, 24, TINT, 0.06, 0, W);
+    rosette(ctx, CX, 470 + DY, 340, TINT, 0.05);
 
     // Top row: logo and the Hindi line under it, the kind of certificate, the QR.
     var lw = 300, lh = 79;
-    if (im.bharat) { lh = im.bharat.height * (lw / im.bharat.width); ctx.drawImage(im.bharat, 78, 64, lw, lh); }
-    else { ctx.textAlign = 'left'; ctx.fillStyle = '#F2EDE3'; ctx.font = '700 28px ' + MS; ctx.fillText('BHARAT AI INNOVATION', 78, 120); }
-    hindi(ctx, 78 + lw / 2, 64 + lh + 40, 28);
+    if (im.bharat) { lh = im.bharat.height * (lw / im.bharat.width); ctx.drawImage(im.bharat, 78, SUM ? 84 : 64, lw, lh); }
+    else { ctx.textAlign = 'left'; ctx.fillStyle = '#F2EDE3'; ctx.font = '700 28px ' + MS; ctx.fillText(SUM ? 'AI AGENT SUMMIT' : 'BHARAT AI INNOVATION', 78, 120); }
+    if (!SUM) hindi(ctx, 78 + lw / 2, 64 + lh + 40, 28);
     ctx.textAlign = 'center';
     ctx.fillStyle = k.glow; ctx.font = '600 20px ' + MS;
     var tw = spaced(ctx, k.eyebrow, CX, 132, 7, 'center');
@@ -531,15 +557,15 @@
     }
 
     // The photo in a ring striped like the flag, or the seal; what they were, in a pill.
-    var my = 290;
-    if (im.photo) { portrait(ctx, CX, my, 86, im.photo); smallSeal(ctx, CX + 66, my + 66, 28, im.mark, k.ring); }
+    var my = 290 + DY;
+    if (im.photo) { portrait(ctx, CX, my, 86, im.photo, SUM ? k.ring : null); smallSeal(ctx, CX + 66, my + 66, 28, im.mark, k.ring); }
     else seal(ctx, CX, my, 96, im.mark, k.seal, k.ring);
-    pill(ctx, CX, 430, k.pill, k.ring, k.pillText);
+    pill(ctx, CX, 430 + DY, k.pill, k.ring, k.pillText);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#C8CBDA'; ctx.font = '500 22px ' + MR; ctx.fillText(k.lead1, CX, 490);
+    ctx.fillStyle = '#C8CBDA'; ctx.font = '500 22px ' + MR; ctx.fillText(k.lead1, CX, 490 + DY);
     var nm = setLines(ctx, name, '700', 78, 50, PF, maxW, 52, 36);
-    var y = nm.lines.length > 1 ? 550 : 568, lineH = Math.round(nm.size * 1.1);
+    var y = (nm.lines.length > 1 ? 550 : 568) + DY, lineH = Math.round(nm.size * 1.1);
     // A two-line name and a two-line title together leave less room above the partners'
     // band: the last lines go first (the logo already says Bharat AI Innovation 2026).
     var hdPre = setLines(ctx, k.headline, '700', 38, 30, MS, maxW, 34, 24);
@@ -555,7 +581,8 @@
     y += (nm.lines.length - 1) * lineH;
     if (k.designation) { ctx.fillStyle = '#E3E6F0'; fit(ctx, k.designation, '600', 22, 15, MR, maxW); y += 44; ctx.fillText(k.designation, CX, y); }
     y += 26;
-    ctx.fillStyle = SAFFRON; ctx.fillRect(CX - 60, y, 40, 3); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(CX - 20, y, 40, 3); ctx.fillStyle = GREEN_DARK; ctx.fillRect(CX + 20, y, 40, 3);
+    if (SUM) { ctx.fillStyle = k.ring; ctx.fillRect(CX - 60, y, 120, 3); }
+    else { ctx.fillStyle = SAFFRON; ctx.fillRect(CX - 60, y, 40, 3); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(CX - 20, y, 40, 3); ctx.fillStyle = GREEN_DARK; ctx.fillRect(CX + 20, y, 40, 3); }
     y += 50; ctx.fillStyle = '#C8CBDA'; ctx.font = '500 22px ' + MR; ctx.fillText(k.lead, CX, y);
     var hd = setLines(ctx, k.headline, '700', 38, 30, MS, maxW, 34, 24);
     ctx.fillStyle = '#FFFFFF'; ctx.font = '700 ' + hd.size + 'px ' + MS;
@@ -567,6 +594,20 @@
       y += i ? 30 : 38; ctx.fillText(s[0], CX, y);
     });
 
+    if (SUM) {
+      // The summit's foot: who organises it, and where it lives. No partners' band.
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(198,255,61,0.35)'; ctx.fillRect(CX - 300, BAND + 18, 600, 1);
+      ctx.fillStyle = '#A4AEB9'; ctx.font = '500 18px ' + MR;
+      ctx.fillText('Organised by Aegis Knowledge Trust, the team behind Bharat AI Innovation', CX, BAND + 58);
+      ctx.fillStyle = k.ring; ctx.font = '700 14px ' + MS; spaced(ctx, 'AIAGENTSSUMMIT.ORG', CX, BAND + 92, 3, 'center');
+      ctx.strokeStyle = 'rgba(198,255,61,0.55)'; ctx.lineWidth = 1.5; ctx.strokeRect(28, 28, W - 56, H - 56);
+      ctx.strokeStyle = k.ring; ctx.lineWidth = 3;
+      [[28, 28, 1, 1], [W - 28, 28, -1, 1], [28, H - 28, 1, -1], [W - 28, H - 28, -1, -1]].forEach(function (c) {
+        ctx.beginPath(); ctx.moveTo(c[0], c[1] + 60 * c[3]); ctx.lineTo(c[0], c[1]); ctx.lineTo(c[0] + 60 * c[2], c[1]); ctx.stroke();
+      });
+      return;
+    }
     // The partners' band.
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(28, BAND, W - 56, H - 28 - BAND);
     ctx.fillStyle = SAFFRON; ctx.fillRect(28, BAND, (W - 56) / 3, 3); ctx.fillStyle = '#E8E2D4'; ctx.fillRect(28 + (W - 56) / 3, BAND, (W - 56) / 3, 3); ctx.fillStyle = GREEN; ctx.fillRect(28 + 2 * (W - 56) / 3, BAND, (W - 56) / 3 + 1, 3);
@@ -602,7 +643,8 @@
     });
   }
 
-  function filename(isWorkshop, isVolunteer) {
+  function filename(isWorkshop, isVolunteer, isSummit) {
+    if (isSummit) return 'AIAgentSummit-2027-Certificate.png';
     return isWorkshop ? 'BharatAI-2026-Workshop-Certificate.png' : isVolunteer ? 'BharatAI-2026-Volunteer-Certificate.png' : 'BharatAI-2026-Certificate.png';
   }
 

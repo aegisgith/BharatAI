@@ -49,7 +49,7 @@ export function configureCertificates(h: Hooks) { hooks = { ...hooks, ...h } }
 const cr = new Hono<{ Bindings: any }>()
 const SITE = 'https://bharataiinnovation.com'
 // Bump with the ?v= on /app and /admin (index.tsx) whenever cert-render.js changes.
-export const CERT_RENDER_V = '2026112408'
+export const CERT_RENDER_V = '2026120201'
 const escH = (v: any) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 const clean = (v: any) => String(v ?? '').replace(/\s+/g, ' ').trim()
 const emailOk = (e: any) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || '').trim()) && !/@no-email\.invalid$/i.test(String(e || ''))
@@ -175,6 +175,19 @@ async function participantRows(c: any, where = '', binds: any[] = []): Promise<a
   }))
 }
 
+// The AI Agent Summit 2027 (event 3, 2 Dec 2026): everyone checked in at the summit. A photo is
+// not asked for: without one the certificate carries the summit's seal. Drawn by
+// cert-render.js with summit: true, on the same C<attendee> code as Mumbai's.
+export async function summitCertRows(c: any, where = '', binds: any[] = []): Promise<any[]> {
+  const { results } = await c.env.DB.prepare(
+    `SELECT ${ATT_COLS} FROM attendees WHERE event_id = 3 AND checked_in_at IS NOT NULL${where} ORDER BY id`
+  ).bind(...binds).all()
+  return ((results as any[]) || []).map(a => ({
+    ...a, pass: hooks.passLabel ? hooks.passLabel(a.badge_type, a.payment_status) : clean(a.badge_type) || 'Visitor Pass',
+    photo: clean(a.avatar_url), designation: [clean(a.job_title), clean(a.company)].filter(Boolean).join(', '),
+  }))
+}
+
 // Every speaker on a published session of the live programme, one row per session.
 async function speakerRows(c: any, where = '', binds: any[] = []): Promise<any[]> {
   const { results } = await c.env.DB.prepare(
@@ -280,7 +293,16 @@ export async function certDrawData(c: any, kind: string, id: number, ref: string
       }
     }
     const a = (await participantRows(c, ' AND id = ?', [id]))[0]
-    if (!a) return null
+    if (!a) {
+      // A summit attendee's C code is the summit's certificate.
+      const s = (await summitCertRows(c, ' AND id = ?', [id]))[0]
+      if (!s) return null
+      return {
+        group: 'summit', name: s.name, photo: s.photo, certId: 'AAS-CERT-' + String(id).padStart(4, '0'), pass: s.pass,
+        certName: 'Certificate of Participation: AI Agent Summit 2027', file: 'AIAgentSummit-2027-Certificate.png',
+        draw: { id, name: s.name, pass: s.pass, designation: s.designation, photo: s.photo, verifyUrl: verify, summit: true },
+      }
+    }
     return {
       group: 'participants', name: a.name, photo: a.photo, certId: 'BHAI-CERT-' + String(id).padStart(4, '0'),
       certName: 'Certificate of Participation: Bharat AI Innovation 2026', file: 'BharatAI-2026-Certificate.png',
@@ -575,6 +597,7 @@ cr.post('/api/admin/certificates/volunteers', async (c) => {
 
 export function certDownloadPageHTML(o: { data: any | null; state: 'ok' | 'no-photo' | 'bad'; code: string }): string {
   const d = o.data
+  if (d && d.group === 'summit' && o.state === 'ok') return summitCertDownloadPageHTML(d, o.code)
   const top = `<div class="top"><img src="/images/cert/bharat-on-dark.png" alt="Bharat AI Innovation"><div class="hi"><span class="s">भारत</span> <span class="w">एआई</span> <span class="g">इनोवेशन</span></div></div><div class="tri"></div>`
   const MAIL = '<a href="mailto:register@bharataiinnovation.com">register@bharataiinnovation.com</a>'
   let body = ''
@@ -625,6 +648,58 @@ p,li{font-size:16px;line-height:1.55}ol{padding-left:22px}.c{text-align:center}
   if (!d) return;
   var wait = document.getElementById('wait'), img = document.getElementById('img'), dl = document.getElementById('dl');
   var fail = function () { if (wait) wait.textContent = 'Your certificate could not be drawn on this device. Please try on a computer, or write to register@bharataiinnovation.com and we will send it to you.'; };
+  if (!window.BhaiCert) { fail(); return; }
+  window.BhaiCert.draw(d.draw).then(function (cv) {
+    cv.toBlob(function (b) {
+      if (!b) { fail(); return; }
+      var u = URL.createObjectURL(b);
+      img.src = u; img.hidden = false; if (wait) wait.remove();
+      dl.href = u; dl.classList.remove('off');
+      dl.addEventListener('click', function () { try { navigator.sendBeacon('/api/certificates/' + encodeURIComponent(d.code) + '/saved'); } catch (e) {} });
+    }, 'image/png');
+  }).catch(fail);
+})();
+</script></body></html>`
+}
+
+// The same page for a summit certificate (2 Dec 2026): the summit's bar and colours.
+function summitCertDownloadPageHTML(d: any, code: string): string {
+  const li = 'https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=' + encodeURIComponent(d.certName)
+    + '&organizationName=' + encodeURIComponent('AI Agent Summit') + '&issueYear=2027&issueMonth=4'
+    + '&certUrl=' + encodeURIComponent(String(d.draw.verifyUrl || '')) + '&certId=' + encodeURIComponent(d.certId)
+  const json = JSON.stringify({ draw: d.draw, file: d.file, code }).replace(/</g, '\\u003c')
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Your certificate · AI Agent Summit 2027</title>
+<link rel="icon" href="/ai-agent-summit/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/fonts-app.css?v=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f3f5;color:#0d1013;font-family:Manrope,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.top{background:#0d1013;padding:22px 20px;text-align:center;border-bottom:3px solid #c6ff3d}.top img{width:220px;max-width:64%;height:auto;display:block;margin:0 auto}
+main{max-width:980px;margin:0 auto;padding:22px 16px 40px}.card{background:#fff;border-radius:14px;padding:22px 18px;box-shadow:0 10px 30px rgba(13,16,19,.06)}
+h1{font-family:'Playfair Display',Georgia,serif;font-size:28px;line-height:1.2;margin:0 0 14px;overflow-wrap:anywhere}
+p{font-size:16px;line-height:1.55}
+.box{background:#08090c;border-radius:12px;min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.box p{color:#a4aeb9;margin:0;padding:30px}.box img{display:block;width:100%;height:auto}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0 6px}
+.btn,.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:8px;font-weight:700;font-size:16px;text-decoration:none}
+.btn{background:#c6ff3d;color:#07080a}.btn.off{opacity:.45;pointer-events:none}.btn2{background:#0A66C2;color:#fff}
+.tip{color:#5b6275;font-size:14px;margin:8px 0 0}
+@media (max-width:520px){.acts a{flex:1 1 100%}}
+</style></head><body><div class="top"><img src="/ai-agent-summit/images/brand/logo-horizontal-dark.png" alt="AI Agent Summit"></div><main><div class="card">
+      <h1>Your certificate, ${escH(d.name)}</h1>
+      <div class="box"><p id="wait">Drawing your certificate&hellip;</p><img id="img" alt="Your certificate" hidden></div>
+      <div class="acts"><a id="dl" class="btn off" href="#" download="${escH(d.file)}">Download certificate</a>
+        <a class="btn2" href="${escH(li)}" target="_blank" rel="noopener">Add to LinkedIn</a></div>
+      <p class="tip">On a phone: if the download does not start, press and hold the picture, then tap Save image.</p>
+      <p class="tip">The QR code on it opens a page on our website that confirms it is genuine.</p>
+</div></main>
+<script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
+<script src="/js/cert-render.js?v=${CERT_RENDER_V}"></script>
+<script>
+(function () {
+  var d = ${json};
+  var wait = document.getElementById('wait'), img = document.getElementById('img'), dl = document.getElementById('dl');
+  var fail = function () { if (wait) wait.textContent = 'Your certificate could not be drawn on this device. Please try on a computer, or write to info@bharataiinnovation.com and we will send it to you.'; }
   if (!window.BhaiCert) { fail(); return; }
   window.BhaiCert.draw(d.draw).then(function (cv) {
     cv.toBlob(function (b) {

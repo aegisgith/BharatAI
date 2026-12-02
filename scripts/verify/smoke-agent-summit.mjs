@@ -1304,7 +1304,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('the admin list carries each row\'s event', r.status === 200 && list.length > 0 && list.every((x) => Number(x.event_id) === 3), r.text.slice(0, 200));
   const js = (await hit('/admin.js')).text;
   check('Download Pass and the attending card are drawn in the row\'s event design', /adminDownloadPass\(\$\{JSON\.stringify\(\{id:a\.id,event_id:a\.event_id\|\|EID,/.test(js) && /adminDownloadSocialCard\(\$\{JSON\.stringify\(\{id:a\.id,event_id:a\.event_id\|\|EID,/.test(js), '');
-  check('the row email, Chase Profiles and certificates do not send Mumbai\'s to a summit person', /function notifyAttendeeById\(id\) \{[^}]*?eventGuardsAction\('This email'\)/.test(js) && /async function openProfileReminderCampaign\(\) \{[^}]*?eventGuardsAction\('Chase Profiles'\)/.test(js) && /async function adminCertFor\(id, first\) \{[^}]*?if \(EID !== 1\)/.test(js), '');
+  check('the row email, Chase Profiles and certificates do not send Mumbai\'s to a summit person', /function notifyAttendeeById\(id\) \{[^}]*?eventGuardsAction\('This email'\)/.test(js) && /async function openProfileReminderCampaign\(\) \{[^}]*?eventGuardsAction\('Chase Profiles'\)/.test(js) && /async function adminCertFor\(id, first\) \{[^}]*?if \(EID === 2\)/.test(js) && /summit: !!g\.summit/.test(js), '');
   const pr = readFileSync(new URL('../../public/js/pass-render.js', import.meta.url), 'utf8');
   check('and pass-render.js draws the summit pass for event 3', /var summit = Number\(user && user\.event_id\) === 3;/.test(pr) && /AAS-2027-/.test(pr), '');
 }
@@ -1391,6 +1391,45 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   r = await hit('/api/events/3/attendees/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Side Door', email: 'side.door@example.com', mobile: '9811100002', company: 'X', job_title: 'Y', city: 'Mumbai' }) });
   const r2 = await hit('/api/events/2/attendees/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Side Door', email: 'side.door2@example.com', mobile: '9811100003', company: 'X', job_title: 'Y', city: 'Delhi' }) });
   check('the open registration route is shut for the summit and Delhi', r.status === 404 && r2.status === 404 && rows('SELECT COUNT(*) AS n FROM attendees WHERE event_id IN (2, 3)')[0].n === before, r.status + ' ' + r2.status);
+}
+
+// ---- The summit's certificate of participation (2 Dec 2026) ----
+{
+  db.run("INSERT INTO attendees (event_id, name, email, company, job_title, badge_type, payment_status, role, checked_in_at) VALUES (3, 'Cert Holder', 'cert.holder@example.com', 'Agent Co', 'CTO', 'Delegate Pass', 'paid', 'attendee', '2027-04-16 05:00:00')");
+  db.run("INSERT INTO attendees (event_id, name, email, badge_type, payment_status, role) VALUES (3, 'Never Came', 'never.came@example.com', 'Delegate Pass', 'paid', 'attendee')");
+  const hid = rows("SELECT id FROM attendees WHERE email = 'cert.holder@example.com'")[0].id;
+  const nid = rows("SELECT id FROM attendees WHERE email = 'never.came@example.com'")[0].id;
+  let r = await hit('/api/attendees/' + hid + '/certificate-eligibility', { headers: AUTH });
+  const verify = r.json?.verify || '';
+  check('a summit attendee\'s certificate is the summit\'s, and the day it opens is 16 April 2027', r.status === 200 && r.json?.summit === true && r.json?.attended === true && r.json?.starts === '2027-04-16' && r.json?.pass === 'Delegate Pass' && /\/certificate\/C\d+\.[0-9a-f]{16}$/.test(verify), r.text.slice(0, 300));
+  const path = verify.replace('https://bharataiinnovation.com', '');
+  const dl = await hit(path + '?download=1');
+  check('its download page is in the summit\'s design and draws the summit certificate, no photo needed', dl.status === 200 && /Your certificate · AI Agent Summit 2027/.test(dl.text) && /"summit":true/.test(dl.text) && /AIAgentSummit-2027-Certificate\.png/.test(dl.text) && /cert-render\.js\?v=2026120201/.test(dl.text) && /organizationName=AI%20Agent%20Summit&amp;issueYear=2027&amp;issueMonth=4/.test(dl.text) && !/Bharat AI Innovation 2026|Add your photo first/.test(dl.text), dl.text.slice(0, 300));
+  const chk = await hit(path);
+  check('the page its QR opens names the summit, its day and its number', chk.status === 200 && /The AI Agent Summit issued this certificate of participation to/.test(chk.text) && /Cert Holder/.test(chk.text) && /Friday 16 April 2027 · World Trade Center, Mumbai/.test(chk.text) && /AAS-CERT-/.test(chk.text) && /<b>AI Agent Summit 2027<\/b>/.test(chk.text) && !/Bharat AI Innovation 2026|20 to 21 November/.test(chk.text), chk.text.replace(/\s+/g, ' ').slice(0, 300));
+  r = await hit('/api/attendees/' + nid + '/certificate-eligibility', { headers: AUTH });
+  const gone = await hit((r.json?.verify || '/certificate/x').replace('https://bharataiinnovation.com', ''));
+  check('someone who never checked in has no certificate to show', r.json?.attended === false && r.json?.eligible === false && gone.status === 404, r.text.slice(0, 200) + ' ' + gone.status);
+  r = await hit('/api/admin/agent-summit/certificates', { headers: AUTH });
+  const came = rows("SELECT COUNT(*) AS n FROM attendees WHERE event_id = 3 AND checked_in_at IS NOT NULL AND email LIKE '%@%' AND email NOT LIKE '%no-email.invalid'")[0].n;
+  check('After the Event counts who gets one', r.status === 200 && r.json?.came === came && r.json?.sent === 0 && r.json?.to_send === came, r.text);
+  const sa = (p2, o) => hit(p2, { method: 'POST', headers: AUTH, body: JSON.stringify(o || {}) });
+  mail = [];
+  r = await sa('/api/admin/agent-summit/certificates/test', { to: 'team@bharataiinnovation.com' });
+  check('a test of the certificate email goes to one address, from the summit', r.status === 200 && mail.length === 1 && /^\[Test\] Your certificate: AI Agent Summit 2027/.test(mail[0].Content.Subject) && /^AI Agent Summit 2027 </.test(mail[0].Content.From), r.text);
+  r = await sa('/api/admin/agent-summit/certificates/send', {});
+  check('certificates are not emailed before the evening of the day', r.status === 409 && /16 April 2027/.test(r.json?.error || ''), r.text);
+  env.SUMMIT_FEEDBACK_FROM_MS = '0';
+  mail = [];
+  r = await sa('/api/admin/agent-summit/certificates/send', {});
+  const cm = mail.find((m) => JSON.stringify(m.Recipients).includes('cert.holder@example.com'));
+  check('after the day each person who came gets their own link, once', r.status === 200 && r.json?.sent === came && !!cm && bodyOf(cm).includes(path + '?download=1') && !/IDFC|data-partners-block/.test(bodyOf(cm)) && !mail.some((m) => JSON.stringify(m.Recipients).includes('never.came@example.com')), r.text);
+  r = await sa('/api/admin/agent-summit/certificates/send', { dry: true });
+  check('and nobody twice', r.json?.to_send === 0, r.text);
+  delete env.SUMMIT_FEEDBACK_FROM_MS;
+  const js = (await hit('/admin.js')).text;
+  const cr = readFileSync(new URL('../../public/js/cert-render.js', import.meta.url), 'utf8');
+  check('Admin has the Certificates card and draws the summit\'s design', /function summitCertSend\(b\)/.test(js) && /summit: !!g\.summit/.test(js) && /kind: 'summit', summit: true/.test(cr) && /AAS-CERT-/.test(cr) && !/IDFC/.test(cr.slice(cr.indexOf("if (o.summit) {"), cr.indexOf("if (vo) {"))), '');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall AI Agent Summit checks passed');

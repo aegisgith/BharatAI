@@ -12,7 +12,7 @@ import talkBrief, { configureTalkBrief, saturdayTalkReminders } from './routes/t
 import speakerPhotos, { configurePhotos } from './routes/photos'
 import photoTracking, { photoPageBeacon, withOpenPixel } from './routes/photo-tracking'
 import findPhotos, { configureFindPhotos, findPhotosWhereSql } from './routes/find-photos'
-import certificates, { configureCertificates, certAudienceRows, certDrawData, certDownloadPageHTML, certGroupOfRef, certVolunteerOf, certVolunteerCheckOf, CERT_GROUP_REF, CERT_KINDS, CERT_RENDER_V } from './routes/certificates'
+import certificates, { summitCertRows, configureCertificates, certAudienceRows, certDrawData, certDownloadPageHTML, certGroupOfRef, certVolunteerOf, certVolunteerCheckOf, CERT_GROUP_REF, CERT_KINDS, CERT_RENDER_V } from './routes/certificates'
 import exhibitorPhotos, { configureExhibitorPhotos, boothAlbum } from './routes/exhibitor-photos'
 import morePhotos, { configureMorePhotos } from './routes/more-photos'
 import myPhotos, { configureMyPhotos } from './routes/my-photos'
@@ -14881,8 +14881,8 @@ app.get('/api/attendees/:id/certificate-eligibility', async (c) => {
   let row: any = null
   try {
     row = await c.env.DB.prepare(
-      `SELECT a.checked_in_at, a.badge_type, a.payment_status, a.avatar_url, a.job_title, a.company, e.start_date, e.end_date
-         FROM attendees a JOIN events e ON e.id = a.event_id
+      `SELECT a.event_id, a.checked_in_at, a.badge_type, a.payment_status, a.avatar_url, a.job_title, a.company, e.start_date, e.end_date
+         FROM attendees a LEFT JOIN events e ON e.id = a.event_id
         WHERE a.id = ?`
     ).bind(id).first()
   } catch (_) {
@@ -14894,7 +14894,8 @@ app.get('/api/attendees/:id/certificate-eligibility', async (c) => {
   // The venue runs on IST and the worker on UTC, so a check against the raw
   // UTC date would still call it 'before the event' until 5.30am on the day.
   const todayIst = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10)
-  const start = String(row.start_date || '')
+  // An event with no row of its own (2 Dec 2026): its first day from EVENT_TAB_DATES.
+  const start = String(row.start_date || EVENT_TAB_DATES[Number(row.event_id)] || '')
   const started = !!start && todayIst >= start
   const attended = !!row.checked_in_at
   // A volunteer, ticked by the organisers (routes/certificates.ts, 24 Nov 2026), gets the
@@ -14948,6 +14949,9 @@ app.get('/api/attendees/:id/certificate-eligibility', async (c) => {
   return c.json({
     eligible,
     attended, started,
+    // The AI Agent Summit's certificate (2 Dec 2026): cert-render.js draws it with summit: true,
+    // and it needs no photo.
+    summit: Number(row.event_id) === SUMMIT_EVENT_ID,
     volunteer,
     checked_in_at: row.checked_in_at || null,
     starts: start || null,
@@ -15041,9 +15045,17 @@ app.get('/certificate/:code', async (c) => {
     try { d = await certDrawData(c, v.kind, v.id, v.ref) } catch { return c.html(certCheckPageHTML({ state: 'down' }), 503) }
     if (download) {
       if (d) await audit(c, 'certificate.opened', 'certificate', raw).catch(() => {})
-      return c.html(certDownloadPageHTML({ data: d, state: !d ? 'bad' : d.photo || d.group === 'speakers' ? 'ok' : 'no-photo', code: raw }), d ? 200 : 404)
+      return c.html(certDownloadPageHTML({ data: d, state: !d ? 'bad' : d.photo || d.group === 'speakers' || d.group === 'summit' ? 'ok' : 'no-photo', code: raw }), d ? 200 : 404)
     }
     if (!d) return c.html(certCheckPageHTML({ state: 'gone' }), 404)
+    // The AI Agent Summit's certificate of participation (2 Dec 2026).
+    if (v.kind === 'C' && d.group === 'summit') {
+      return c.html(certCheckPageHTML({
+        state: 'ok', summit: true, name: d.name, what: 'Certificate of participation', lead: 'took part in', title: SUMMIT_EVENT_NAME,
+        lines: ['Live demos of AI agents that do real work', 'Friday 16 April 2027 · World Trade Center, Mumbai', 'Pass: ' + d.pass],
+        signers: [], certId: d.certId,
+      }))
+    }
     if (v.kind === 'S') {
       return c.html(certCheckPageHTML({
         state: 'ok', name: d.name, what: 'Certificate of appreciation', lead: 'spoke as ' + d.role + ' in the session', title: d.session,
@@ -15125,20 +15137,20 @@ function certCheckPageHTML(o: any): string {
   }
   const s = states[o.state] || states.bad
   const okBody = o.state !== 'ok' ? '' : `
-    <p class="lead">Bharat AI Innovation issued this ${esc(String(o.what || 'certificate').toLowerCase())} to</p>
+    <p class="lead">${o.summit ? 'The AI Agent Summit' : 'Bharat AI Innovation'} issued this ${esc(String(o.what || 'certificate').toLowerCase())} to</p>
     <h1>${esc(o.name)}</h1>
     <div class="bar"><i></i><i></i></div>
     <p class="lead">who ${esc(o.lead)}</p>
     <h2>${esc(o.title)}</h2>
     ${(o.lines || []).map((l: string) => `<p class="line">${esc(l)}</p>`).join('')}
     <div class="meta">
-      ${(o.signers || []).length ? `<div><span>Signed by</span>${(o.signers || []).map((x: string) => `<b>${esc(x)}</b>`).join('')}</div>` : '<div><span>Issued by</span><b>Bharat AI Innovation 2026</b></div>'}
+      ${(o.signers || []).length ? `<div><span>Signed by</span>${(o.signers || []).map((x: string) => `<b>${esc(x)}</b>`).join('')}</div>` : `<div><span>Issued by</span><b>${o.summit ? SUMMIT_EVENT_NAME : 'Bharat AI Innovation 2026'}</b></div>`}
       <div><span>Certificate ID</span><b>${esc(o.certId)}</b></div>
     </div>
     <div class="note"><b>Check it against the certificate in front of you.</b> The name and details there must match this page exactly. If anything differs, the certificate was changed after we issued it.</div>
     <p class="help">Questions: ${MAIL}</p>`
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>${esc(s.head)} · Bharat AI Innovation</title>
+<meta name="robots" content="noindex,nofollow"><title>${esc(s.head)} · ${o.summit ? 'AI Agent Summit' : 'Bharat AI Innovation'}</title>
 <link rel="stylesheet" href="/css/fonts-app.css?v=1">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#F4F1EA;color:#0E1430;font-family:Manrope,Arial,sans-serif;-webkit-text-size-adjust:100%}
@@ -15165,10 +15177,14 @@ h2{font-family:Montserrat,Arial,sans-serif;font-size:20px;line-height:1.3;margin
 .help{color:#5B6275;font-size:14px;margin:16px 0 0}a{color:#B4520A;font-weight:600}
 .foot{text-align:center;margin-top:22px;color:#8A8F9C;font-size:13px}.foot img{width:150px;height:auto;display:block;margin:0 auto 8px}
 </style></head><body>
-<div class="top"><img src="/images/cert/bharat-on-dark.png" alt="Bharat AI Innovation"><div class="hi"><span class="s">भारत</span> <span class="w">एआई</span> <span class="g">इनोवेशन</span></div></div>
-<div class="tri"></div>
+${o.summit
+  // The summit's own bar (2 Dec 2026): its wordmark, no Hindi line, a lime rule for the tricolour.
+  ? `<div class="top" style="background:#0d1013;"><img src="/ai-agent-summit/images/brand/logo-horizontal-dark.png" alt="AI Agent Summit"></div>
+<div style="height:4px;background:#c6ff3d;"></div>`
+  : `<div class="top"><img src="/images/cert/bharat-on-dark.png" alt="Bharat AI Innovation"><div class="hi"><span class="s">भारत</span> <span class="w">एआई</span> <span class="g">इनोवेशन</span></div></div>
+<div class="tri"></div>`}
 <main><div class="card"><div class="st ${s.tone}"><span class="m">${s.mark}</span>${esc(s.head)}</div>${s.body}${okBody}</div>
-<div class="foot"><img src="/images/cert/aegis.png" alt="Aegis School of Data Science and AI">Certificates are issued by Bharat AI Innovation with Aegis School of Data Science and AI.</div></main>
+<div class="foot">${o.summit ? 'Certificates are issued by AI Agent Summit 2027, organised by Aegis Knowledge Trust, the team behind Bharat AI Innovation.' : '<img src="/images/cert/aegis.png" alt="Aegis School of Data Science and AI">Certificates are issued by Bharat AI Innovation with Aegis School of Data Science and AI.'}</div></main>
 </body></html>`
 }
 
@@ -25487,6 +25503,65 @@ app.post('/api/admin/agent-summit/feedback/send', async (c) => {
   return c.json({ ok: true, sent, failed, left: Math.max(0, rows.length - SUMMIT_FEEDBACK_BATCH) })
 })
 
+// ---- The summit's certificate of participation (2 Dec 2026) ----
+// The organiser: "take best call and fix all". Everyone checked in at the summit gets one,
+// drawn by cert-render.js in the summit's design (summit: true), on the same signed
+// C<attendee> code as Mumbai's, so its QR opens /certificate/<code>. No signatures, as
+// Mumbai's certificate of participation has none, and no photo is asked for (without one it
+// carries the summit's seal). Admin -> After the Event on the summit tab: a sample, a test,
+// and Email certificates (a count first, each person once, audit summit.cert_sent; not
+// before 6 pm IST on Friday 16 April 2027). The app and Admin -> Attendees draw the same one.
+const SUMMIT_CERT_BATCH = 80
+async function summitCertMail(c: any, a: any, preview = false): Promise<{ subject: string; html: string }> {
+  const link = preview ? SUMMIT_APP_URL : (await certVerifyUrl(c, 'C', a.id)) + '?download=1'
+  const html = summitMail('Your certificate',
+    `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${netFirstName(a.name)}</strong>,</p>` +
+    `<p style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#555;">Thank you for coming to ${SUMMIT_EVENT_NAME}. Your certificate of participation is ready.</p>` +
+    `<div style="text-align:center;margin:18px 0 6px;"><a href="${payEsc(link)}" style="display:inline-block;padding:12px 30px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:4px;font-weight:bold;font-size:14px;">Get my certificate</a></div>` +
+    `<p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#555;">The page draws your certificate and lets you download it or add it to LinkedIn. The QR code on it opens a page on our website that confirms it is genuine.</p>`)
+  return { subject: `Your certificate: ${SUMMIT_EVENT_NAME}`, html: withoutPartners(html) }
+}
+// Everyone checked in at the summit with an address, who has not unsubscribed.
+async function summitCertPeople(c: any): Promise<any[]> {
+  const rows = await summitCertRows(c).catch(() => [] as any[])
+  return rows.filter((a: any) => validEmailSyntax(String(a.email || '').trim()) && !isNoEmail(a.email) && !a.unsubscribed_at)
+}
+async function summitCertSentIds(c: any): Promise<Set<string>> {
+  const r = await c.env.DB.prepare("SELECT DISTINCT entity_id FROM admin_audit WHERE action = 'summit.cert_sent'").all().catch(() => ({ results: [] })) as any
+  return new Set(((r?.results || []) as any[]).map((x) => String(x.entity_id)))
+}
+app.get('/api/admin/agent-summit/certificates', async (c) => {
+  const people = await summitCertPeople(c), sent = await summitCertSentIds(c)
+  const done = people.filter((a) => sent.has(String(a.id))).length
+  return c.json({ ok: true, came: people.length, sent: done, to_send: people.length - done, sample_verify: CERT_SITE + '/certificate/sample' })
+})
+app.post('/api/admin/agent-summit/certificates/test', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const to = String(b.to || '').trim()
+  if (!validEmailSyntax(to)) return c.json({ error: 'Type the email address to send the test to.' }, 400)
+  const mail = await summitCertMail(c, { id: 0, name: 'Asha Rao' }, true)
+  const sent = await sendAdminEmail(c, to, '[Test] ' + mail.subject, noAppOnPhone(mail.html), { unsubscribe: false })
+  if (!sent.ok) return c.json({ error: sent.error }, 502)
+  return c.json({ ok: true, to })
+})
+app.post('/api/admin/agent-summit/certificates/send', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const sent = await summitCertSentIds(c)
+  const rows = (await summitCertPeople(c)).filter((a) => !sent.has(String(a.id)))
+  if (b.dry) return c.json({ ok: true, dry: true, to_send: rows.length })
+  const from = c.env?.SUMMIT_FEEDBACK_FROM_MS !== undefined ? Number(c.env.SUMMIT_FEEDBACK_FROM_MS) : SUMMIT_FEEDBACK_FROM
+  if (Date.now() < from) return c.json({ error: 'Certificates go after the summit: from 6 pm IST on Friday 16 April 2027. Send yourself a test meanwhile.' }, 409)
+  let done = 0, failed = 0
+  for (const a of rows.slice(0, SUMMIT_CERT_BATCH)) {
+    const mail = await summitCertMail(c, a)
+    const r = await sendAdminEmail(c, String(a.email).trim(), mail.subject, noAppOnPhone(mail.html), { unsubscribe: false }).catch(() => null) as any
+    if (!r || r.ok === false) { failed++; continue }
+    done++
+    await audit(c, 'summit.cert_sent', 'attendee', a.id, { pass: a.pass })
+  }
+  return c.json({ ok: true, sent: done, failed, left: Math.max(0, rows.length - SUMMIT_CERT_BATCH) })
+})
+
 // ==================== SESSION QUESTIONS ====================
 //
 // 12 Nov 2026, from the gap review: questions from the room. Anyone signed in to the
@@ -31560,7 +31635,7 @@ function mainPageHTML(ev: number = 1): string {
        encoder, so no third-party service is in the path. -->
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
   <script src="/js/pass-render.js?v=20261202d"></script>
-  <script src="/js/cert-render.js?v=2026112408" defer></script>
+  <script src="/js/cert-render.js?v=2026120201" defer></script>
   <!-- The "I'm attending" card delegates post. App only: the badge desk has no
        reason to issue one, and it carries none of the pass's verification data. -->
   <script src="/js/social-card.js?v=20261202d"></script>
@@ -40794,7 +40869,8 @@ function mainPageScript(): string {
       // certificate"), as the one emailed does. So does the workshop certificate since 25 Nov 2026
       // ("put photograph of person attended workshop"), with the same ask when there is none.
       const myPhoto = String((gate && gate.photo) || user.avatar_url || '').trim();
-      if (!myPhoto) {
+      const isSummitCert = !!(gate && gate.summit);
+      if (!myPhoto && !isSummitCert) {
         showToast('Your certificate carries your photo. Add a clear photo of yourself to your profile, then tap ' + (ws ? 'Workshop certificate' : 'Certificate') + ' again.', 'info');
         if (typeof openEditProfile === 'function') openEditProfile();
         return;
@@ -40810,13 +40886,14 @@ function mainPageScript(): string {
         id: user.id, name: user.name || '',
         workshop: ws ? { title: ws.title, speaker: ws.speaker, day: ws.day } : null,
         volunteer: vol,
+        summit: isSummitCert,
         pass: gate && gate.pass,
         photo: myPhoto,
         designation: ws ? '' : ((gate && gate.designation) || [user.job_title, user.company].map(function (s) { return String(s || '').trim(); }).filter(Boolean).join(', ')),
         verifyUrl: (ws ? ws.verify : gate && gate.verify) || '',
       });
       // Download
-      const how = await deliverImage(canvas.toDataURL('image/png'), BhaiCert.filename(!!ws, !!vol), { title: ws ? 'Your workshop certificate' : vol ? 'Your volunteer certificate' : 'Your certificate' });
+      const how = await deliverImage(canvas.toDataURL('image/png'), BhaiCert.filename(!!ws, !!vol, isSummitCert), { title: ws ? 'Your workshop certificate' : vol ? 'Your volunteer certificate' : 'Your certificate' });
       if (how === 'downloaded') showToast('Certificate downloaded', 'success');
     }
 
@@ -43510,7 +43587,7 @@ function adminPageHTML(): string {
        holder downloaded. The pass draws its own QR with the encoder. -->
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
   <script src="/js/pass-render.js?v=20261202d"></script>
-  <script src="/js/cert-render.js?v=2026112408" defer></script>
+  <script src="/js/cert-render.js?v=2026120201" defer></script>
   <!-- The same photo fingerprint /app sends, for photos the team uploads. -->
   <script src="/js/photo-fingerprint.js?v=2"></script>
   <!-- Same renderer the delegate's own app uses, so a card the desk sends a speaker
@@ -44636,13 +44713,13 @@ function adminPageScript(): string {
     }
     // After the Event on the summit tab (1 Dec 2026): the survey (send and results) and each
     // showcase company's results. Certificates and photos come after the day.
-    var _sAfter = { sum: null, res: null };
+    var _sAfter = { sum: null, res: null, cert: null };
     async function loadSummitAfter() {
       var el = document.getElementById('section-after');
       el.innerHTML = '<div class="text-center py-12 text-gray-500">Loading...</div>';
       try {
-        var both = await Promise.all([api.get('/api/admin/feedback/summary'), api.get('/api/admin/agent-summit/results')]);
-        _sAfter.sum = both[0] || {}; _sAfter.res = both[1] || {};
+        var both = await Promise.all([api.get('/api/admin/feedback/summary'), api.get('/api/admin/agent-summit/results'), api.get('/api/admin/agent-summit/certificates')]);
+        _sAfter.sum = both[0] || {}; _sAfter.res = both[1] || {}; _sAfter.cert = both[2] || {};
       } catch (e) { sectionError(el, 'after the event', e, 'loadSummitAfter()'); return; }
       var s = _sAfter.sum, list = (_sAfter.res && _sAfter.res.results) || [];
       var card = 'glass rounded-2xl p-5 mb-5';
@@ -44685,8 +44762,16 @@ function adminPageScript(): string {
       var companies = '<div class="' + card + '"><h3 class="font-bold text-base mb-1">Showcase companies: their results</h3>'
         + '<p class="text-xs text-gray-400 mb-3">What each team did on the day: passes scanned (by rating) and meetings through the app. Emailed to the contact, with the way to their leads.</p>'
         + '<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-gray-500 border-b border-white/10"><th class="py-2 pr-3 font-medium">Company</th><th class="py-2 pr-3 font-medium">Scanned</th><th class="py-2 pr-3 font-medium">Meetings</th><th class="py-2 pr-3 font-medium">Results email</th><th class="py-2 font-medium"></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
-      var later = '<div class="' + card + '"><h3 class="font-bold text-base mb-1">Certificates and photos</h3><p class="text-sm text-gray-400">These come after the day: certificates for everyone checked in, and the photos once they are taken.</p></div>';
-      el.innerHTML = survey + results + companies + later;
+      var cs = _sAfter.cert || {};
+      var certs = '<div class="' + card + '"><h3 class="font-bold text-base mb-1">Certificates</h3>'
+        + '<p class="text-xs text-gray-400 mb-3">Everyone checked in at the summit gets a certificate of participation in the summit&rsquo;s design, with their photo, or the summit&rsquo;s seal when they have none. The email opens a page that draws it, to download or add to LinkedIn. Each person once. It can go from 6 pm IST on Friday 16 April 2027. One person&rsquo;s is on their row in Attendees.</p>'
+        + '<p class="text-sm text-gray-300 mb-3">Checked in: <strong class="text-white">' + Number(cs.came || 0) + '</strong> &middot; sent: <strong class="text-white">' + Number(cs.sent || 0) + '</strong> &middot; to send: <strong class="text-white">' + Number(cs.to_send || 0) + '</strong></p>'
+        + '<div class="flex flex-wrap items-center gap-2">'
+        + '<button class="' + btn + '" onclick="summitCertSample()">See a sample</button>'
+        + '<button class="' + btn + '" onclick="summitCertTest()">Send me a test</button>'
+        + '<button class="' + pri + '" onclick="summitCertSend(this)">Email certificates</button></div></div>';
+      var later = '<div class="' + card + '"><h3 class="font-bold text-base mb-1">Photos</h3><p class="text-sm text-gray-400">The summit&rsquo;s photos come after the day, once they are taken.</p></div>';
+      el.innerHTML = survey + results + companies + certs + later;
     }
     function summitAfterShow(html) {
       var w2 = window.open('', '_blank');
@@ -44709,6 +44794,31 @@ function adminPageScript(): string {
         if (!confirm('Send the survey to ' + Number(d.to_send).toLocaleString('en-IN') + ' people now?')) { b.disabled = false; return; }
         var s = 0, f = 0, r;
         do { r = await api.post('/api/admin/agent-summit/feedback/send', { audience: aud }); s += r.sent; f += r.failed; } while (r.left > 0 && r.sent > 0);
+        toast('Sent to ' + s.toLocaleString('en-IN') + (f ? ', ' + f + ' could not be sent' : '') + '.', f ? 'error' : 'success');
+      } catch (e) { toast((e && e.message) || 'Could not send.', 'error'); }
+      b.disabled = false;
+      loadSummitAfter();
+    }
+    async function summitCertSample() {
+      if (!window.BhaiCert) { toast('The certificate drawing did not load. Reload the page and try again.', 'error'); return; }
+      try {
+        var cv = await BhaiCert.draw({ id: 0, name: 'Asha Rao', pass: 'Delegate Pass', designation: 'Head of AI, Example Labs', summit: true, verifyUrl: (_sAfter.cert && _sAfter.cert.sample_verify) || '' });
+        adminCertOpen('Certificate: AI Agent Summit 2027', 'A sample. Each person gets their own name, pass, photo and QR code.', [{ who: 'Sample', label: 'Certificate of participation', ok: true, reason: '', url: cv.toDataURL('image/png'), file: 'AIAgentSummit-2027-Certificate-Sample.png' }]);
+      } catch (e) { toast('Could not draw the certificate: ' + ((e && e.message) || e), 'error'); }
+    }
+    async function summitCertTest() {
+      var to = prompt('Send a test of the certificate email to:');
+      if (!to) return;
+      try { var r = await api.post('/api/admin/agent-summit/certificates/test', { to: to.trim() }); toast('Test sent to ' + r.to + '.'); } catch (e) { toast((e && e.message) || 'Could not send the test.', 'error'); }
+    }
+    async function summitCertSend(b) {
+      b.disabled = true;
+      try {
+        var d = await api.post('/api/admin/agent-summit/certificates/send', { dry: true });
+        if (!d.to_send) { toast('Nobody left to send a certificate to.'); b.disabled = false; return; }
+        if (!confirm('Email the certificate to ' + Number(d.to_send).toLocaleString('en-IN') + (d.to_send === 1 ? ' person' : ' people') + ' now?')) { b.disabled = false; return; }
+        var s = 0, f = 0, r;
+        do { r = await api.post('/api/admin/agent-summit/certificates/send', {}); s += r.sent; f += r.failed; } while (r.left > 0 && r.sent > 0);
         toast('Sent to ' + s.toLocaleString('en-IN') + (f ? ', ' + f + ' could not be sent' : '') + '.', f ? 'error' : 'success');
       } catch (e) { toast((e && e.message) || 'Could not send.', 'error'); }
       b.disabled = false;
@@ -45244,8 +45354,8 @@ function adminPageScript(): string {
       } catch (e) { toast('Could not draw the certificate: ' + (e.message || e), 'error'); }
     }
     async function adminCertFor(id, first) {
-      // Mumbai's certificate design and signatories (2 Dec 2026): the summit's is not made yet.
-      if (EID !== 1) { alert('Certificates are Bharat AI Innovation Mumbai 2026 only, for now. The AI Agent Summit certificate needs its own design and signatories first.'); return; }
+      // Delhi has no certificate yet; the summit's is its own design (2 Dec 2026, summit: true).
+      if (EID === 2) { alert('Bharat AI Innovation Delhi 2027 has no certificate yet. It comes after the event, in July 2027.'); return; }
       if (!window.BhaiCert) { toast('The certificate drawing did not load. Reload the page and try again.', 'error'); return; }
       var pick = function (list) { return (list || []).find(function (x) { return String(x.id) === String(id); }); };
       var person = pick(_adminWs && _adminWs.seats) || pick(lastAttendees);
@@ -45259,9 +45369,9 @@ function adminPageScript(): string {
         // Event style with their photo (24 Nov 2026). Without one, Admin still shows it (with the
         // seal), and says the app asks them for a photo first.
         var conf = await BhaiCert.draw({ id: id, name: name, pass: g.pass, verifyUrl: g.verify || '',
-          photo: g.photo || '', designation: g.designation || '', volunteer: g.volunteer || null });
-        items.push({ who: name, label: (g.volunteer ? 'Volunteer certificate' : 'Certificate of participation') + (g.photo ? '' : ' (no photo yet: the app asks them to add one first)'), ok: !!g.eligible, reason: g.reason || '',
-          url: conf.toDataURL('image/png'), file: adminCertFile(name, false) });
+          photo: g.photo || '', designation: g.designation || '', volunteer: g.volunteer || null, summit: !!g.summit });
+        items.push({ who: name, label: (g.volunteer ? 'Volunteer certificate' : 'Certificate of participation') + (g.photo || g.summit ? '' : ' (no photo yet: the app asks them to add one first)'), ok: !!g.eligible, reason: g.reason || '',
+          url: conf.toDataURL('image/png'), file: g.summit ? adminCertFile(name, false).replace('BharatAI-2026-', 'AIAgentSummit-2027-') : adminCertFile(name, false) });
         if (g.workshop) {
           // With their photo, as in the app (25 Nov 2026).
           var wc = await BhaiCert.draw({ id: id, name: name, workshop: { title: g.workshop.title, speaker: g.workshop.speaker, day: g.workshop.day },

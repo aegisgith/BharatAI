@@ -199,8 +199,8 @@ const kSt = BC.content({ id: 26, stage: { id: 26, topic: 'Reimagining Marketplac
 check('a speaker: appreciation, gold, MODERATOR; a stage talk: appreciation, green, their title and company under the name',
   kSp.eyebrow === 'CERTIFICATE OF APPRECIATION' && kSp.pill === 'MODERATOR' && kSp.certId === 'BHAI-SPK-0009' && kSp.when === '20 NOVEMBER 2026'
   && kSt.eyebrow === 'CERTIFICATE OF APPRECIATION' && kSt.pill === 'INNOVATION STAGE' && kSt.certId === 'BHAI-IT-0026' && kSt.designation === 'Founder, NoBroker', JSON.stringify([kSp.pill, kSt.designation]));
-check('the app asks for a photo before every certificate, the workshop one too (25 Nov 2026), and draws each with the photo',
-  /Your certificate carries your photo/.test(appJs) && /if \(!myPhoto\) \{/.test(appJs) && /photo: myPhoto,/.test(appJs) && !/photo: ws \? '' : myPhoto/.test(appJs)
+check('the app asks for a photo before every certificate, the workshop one too (25 Nov 2026; not the summit\'s, 2 Dec 2026), and draws each with the photo',
+  /Your certificate carries your photo/.test(appJs) && /if \(!myPhoto && !isSummitCert\) \{/.test(appJs) && /photo: myPhoto,/.test(appJs) && !/photo: ws \? '' : myPhoto/.test(appJs)
   && /verifyUrl: g\.workshop\.verify \|\| '', photo: g\.photo \|\| ''/.test(adminJs), '');
 
 // The people: 3 participants checked in (2 with a photo), 1 not checked in; 2 speakers on a
@@ -305,7 +305,7 @@ check('the volunteer certificate: appreciation, VOLUNTEER, blue, its own number,
 check('the background: charcoal for the volunteer only, midnight blue for participation, speakers and the stage', kVol.bg?.[0] === '#2B2D33' && kConf.bg?.[0] === '#18235A' && kSp.bg?.[0] === '#18235A' && kSt.bg?.[0] === '#18235A', JSON.stringify([kVol.bg, kConf.bg]));
 const e50 = await mine(50);
 check("the volunteer's own answer: eligible, the volunteer certificate, the college", e50.eligible === true && e50.volunteer?.designation === 'Student, Pillai University' && e50.designation === 'Student, Pillai University' && /\/certificate\/C50\./.test(e50.verify || ''), e50);
-check('the app and Admin draw the volunteer certificate for a volunteer', /volunteer: vol,/.test(appJs) && /BhaiCert\.filename\(!!ws, !!vol\)/.test(appJs) && /volunteer: g\.volunteer \|\| null/.test(adminJs), '');
+check('the app and Admin draw the volunteer certificate for a volunteer', /volunteer: vol,/.test(appJs) && /BhaiCert\.filename\(!!ws, !!vol, isSummitCert\)/.test(appJs) && /volunteer: g\.volunteer \|\| null/.test(adminJs), '');
 sent.length = 0;
 const vr = await runCert('cert_ready', 4), vp = await runCert('cert_photo', 4), pr2 = await runCert('cert_ready', 1);
 const v50 = byTo('v50@student.pillai.edu.in')[0], v51 = byTo('v51@student.pillai.edu.in')[0];
