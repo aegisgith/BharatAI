@@ -194,7 +194,7 @@ swap('Exhibit in <span class="accent">New Delhi</span>', '<span class="accent">�
 swap('Show your AI to the people who come to buy it. We will publish the floor plan later.', 'अपना एआई उन लोगों को दिखाएँ जो उसे ख़रीदने आते हैं। फ़्लोर प्लान बाद में प्रकाशित होगा।');
 swap('Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.',
   'बताइए आप क्या दिखाएँगे। हम हर आवेदन की समीक्षा करते हैं, ताकि प्रदर्शनी उन लोगों के काम की रहे जो ख़रीदने आते हैं। हम 2 कार्यदिवसों में जवाब देते हैं। स्वीकृति मिलने पर हमारी टीम आपकी जगह और बूथ बुकिंग का अगला कदम बताएगी।');
-swap('A booth at Bharat AI Innovation in Mumbai, November 2026.', 'भारत एआई इनोवेशन मुंबई (नवंबर 2026) का एक बूथ।');
+swap('A full hall at Bharat AI Innovation in Mumbai, November 2026.', 'भारत एआई इनोवेशन मुंबई (नवंबर 2026) का खचाखच भरा हॉल।');
 for (const [a, b] of [
   ['<li>Startup Pod</li>', '<li>स्टार्टअप पॉड</li>'],
   ['<li>Explorer Booth</li>', '<li>एक्सप्लोरर बूथ</li>'],
