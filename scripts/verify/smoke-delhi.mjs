@@ -227,7 +227,9 @@ const postPass = (o, headers = {}) => api('/api/delhi/register', { method: 'POST
 
 // ---- the build: Pages serves the page, the worker never sees it ----
 const routes = JSON.parse(readFileSync(new URL('../../dist/_routes.json', import.meta.url), 'utf8'));
-for (const p of ['/', '/index.html', '/delhi', '/delhi.html', '/delhi-register', '/delhi-register.html', '/delhi-exhibit', '/delhi-exhibit.html', '/delhi-2027.ics', '/images/*']) check(`${p} is served by Cloudflare Pages, not the worker`, routes.exclude.includes(p), JSON.stringify(routes.exclude.slice(0, 5)));
+for (const p of ['/', '/index.html', '/delhi-register', '/delhi-register.html', '/delhi-exhibit', '/delhi-exhibit.html', '/delhi-2027.ics', '/images/*']) check(`${p} is served by Cloudflare Pages, not the worker`, routes.exclude.includes(p), JSON.stringify(routes.exclude.slice(0, 5)));
+// Since 24 Nov 2026 Delhi is the home page and /delhi has no file: the worker sends it home (site-live.ts).
+check('/delhi reaches the worker, which sends it home', !routes.exclude.includes('/delhi') && !routes.exclude.includes('/delhi.html'), JSON.stringify(routes.exclude.filter((x) => x.startsWith('/delhi'))));
 for (const p of ['/mumbai']) check(`${p} reaches the worker (it is drawn live)`, !routes.exclude.includes(p));
 check('still inside Cloudflare\'s 100-rule limit', routes.exclude.length + routes.include.length <= 100, routes.exclude.length);
 check('/api/* still reaches the worker, so the form can post', !routes.exclude.some((x) => x.startsWith('/api')) && routes.include.includes('/*'));

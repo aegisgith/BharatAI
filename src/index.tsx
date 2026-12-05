@@ -18029,6 +18029,8 @@ app.post('/api/cron/tick', async (c) => {
   // Reminders to people who stopped paying part-way go first: they take a moment,
   // and the mail jobs below may hold this call for up to 50 s.
   const payReminders = await autoRemindToPay(c).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
+  // Delhi 2027's own (autoRemindDelhiToPay): Mumbai's reads event 1 only.
+  const delhiPayReminders = await autoRemindDelhiToPay(c).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   // The steps to anyone stuck on the way in, or to their badge or pass (autoSendHelpMail).
   const helpMail = await autoSendHelpMail(c).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   // The account-ready email, 5 minutes after someone registers (autoSendNotifyMail),
@@ -18057,7 +18059,7 @@ app.post('/api/cron/tick', async (c) => {
   // WhatsApp messages waiting to go (routes/whatsapp.ts): a few a minute, 9 am to 9 pm in India.
   const whatsappSends = await whatsappTick(c, { budgetMs: 12000 }).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   const out = await tickMailJobs(c, Number(body.max_seconds) || 0, true)
-  return c.json({ ...out, whatsapp: whatsappSends, campaigns: await tickCampaigns(c), meeting_reminders: meetingReminders, meeting_nudges: meetingNudges, pay_reminders: payReminders, help_mail: helpMail, notify_mail: notifyMail, networking_mail: netMail, inquiry_digest: inquiryDigestRun, talk_requests: talkRequests, talk_sessions: talkSessions, workshop_mail: workshopMail, sat_reminders: satReminders })
+  return c.json({ ...out, whatsapp: whatsappSends, campaigns: await tickCampaigns(c), meeting_reminders: meetingReminders, meeting_nudges: meetingNudges, pay_reminders: payReminders, delhi_pay_reminders: delhiPayReminders, help_mail: helpMail, notify_mail: notifyMail, networking_mail: netMail, inquiry_digest: inquiryDigestRun, talk_requests: talkRequests, talk_sessions: talkSessions, workshop_mail: workshopMail, sat_reminders: satReminders })
 })
 
 // The admin page's view and its own ticking while it is open.
@@ -24937,14 +24939,7 @@ async function delhiPayResult(c: any, order: any) {
   const page = (title: string, body: string) => c.html(payPage(title, body, true))
   const home = payButton('/delhi', 'Back to the Delhi page')
   const token = await payLinkToken(c, order.order_id)
-  const retry = `<button id="again" type="button" style="padding:13px 24px;background:#FF6B00;color:#fff;border:0;border-radius:9px;font-size:15px;font-weight:bold;cursor:pointer;">Try again</button>` +
-    `<a href="/delhi" style="margin-left:14px;font-size:13px;color:#555;">Back to the Delhi page</a>` +
-    `<p id="again-msg" style="font-size:13px;color:#B3261E;margin:12px 0 0;min-height:16px;"></p>` +
-    `<script>document.getElementById("again").onclick=function(){var b=this,m=document.getElementById("again-msg");b.disabled=true;m.textContent="";` +
-    `fetch("/api/delhi/pay-again",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({o:${JSON.stringify(token)}})})` +
-    `.then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})` +
-    `.then(function(x){if(x.ok&&x.j.pay_url){location.href=x.j.pay_url;return;}b.disabled=false;m.textContent=x.j.error||"We could not start a new payment. Please try again from the Delhi page.";})` +
-    `.catch(function(){b.disabled=false;m.textContent="Network error. Nothing was charged. Please try again.";});};</script>`
+  const retry = delhiAgainButton(token, 'Try again')
 
   if (order.status === 'paid') {
     return page('Payment received', payH1('Payment received. Thank you.') +
@@ -24982,7 +24977,182 @@ async function delhiPayResult(c: any, order: any) {
     (why && why.toLowerCase() !== 'null' ? payP('The payment gateway said: ' + payEsc(why)) : '') + retry)
 }
 
-// Admin: who holds or has started a Delhi pass. Overview links here.
+// The button that opens a new checkout for a Delhi order's pass (POST /api/delhi/pay-again,
+// which checks the code again and refuses a pass already paid). Pressed, never opened by a
+// link alone, so a mail scanner that follows links starts no order.
+function delhiAgainButton(token: string, label: string): string {
+  return `<button id="again" type="button" style="padding:13px 24px;background:#FF6B00;color:#fff;border:0;border-radius:9px;font-size:15px;font-weight:bold;cursor:pointer;">${label}</button>` +
+    `<a href="/delhi" style="margin-left:14px;font-size:13px;color:#555;">Back to the Delhi page</a>` +
+    `<p id="again-msg" style="font-size:13px;color:#B3261E;margin:12px 0 0;min-height:16px;"></p>` +
+    `<script>document.getElementById("again").onclick=function(){var b=this,m=document.getElementById("again-msg");b.disabled=true;m.textContent="";` +
+    `fetch("/api/delhi/pay-again",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({o:${JSON.stringify(token)}})})` +
+    `.then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})` +
+    `.then(function(x){if(x.ok&&x.j.pay_url){location.href=x.j.pay_url;return;}b.disabled=false;m.textContent=x.j.error||"We could not start a new payment. Please try again from the Delhi page.";})` +
+    `.catch(function(){b.disabled=false;m.textContent="Network error. Nothing was charged. Please try again.";});};</script>`
+}
+
+// ---- Delhi 2027: the "finish paying" reminder (5 Dec 2026) ----
+//
+// Mumbai's reminder (autoRemindToPay) reads event 1 only, and its switch has been off
+// since Mumbai ended, so a Delhi buyer who stopped at CCAvenue was sent nothing. This is
+// Delhi's own, on the same minute clock. A Delhi pass still 'pending' whose last order did
+// not go through is sent one email in Delhi's words; its button opens /pay/delhi-again,
+// which shows the pass and the price and starts a new checkout when pressed (the code they
+// used, if it still works). The waits are Mumbai's: AUTO_REMIND_QUIET_MINUTES after Cancel
+// or a failure, PAY_PAGE_LEFT_MINUTES after an order CCAvenue never answered. Never while
+// the bank is deciding or an amount is being checked, never to anyone who unsubscribed,
+// and only to people who stopped in the last DELHI_REMIND_WITHIN_DAYS. One reminder a
+// person: claimed in checkout_leads (event 2, page 'reminder') before it goes, so two
+// clocks cannot send two. A send that fails is shown on Overview -> Delhi 2027 passes and
+// not tried again by the clock. Audited as delhi.pay_reminder, so Mumbai's Payments
+// counts stay Mumbai's. The switch is app_settings delhi_pay_remind_auto, on unless
+// 'off', on the same Delhi list.
+const DELHI_REMIND_AUTO_KEY = 'delhi_pay_remind_auto'
+const DELHI_REMIND_WITHIN_DAYS = 30
+const DELHI_REMIND_STAGES = ['abandoned', 'aborted', 'failed']
+
+// Every Delhi pass not paid for, with what the reminder will do for each, in words.
+async function delhiUnpaidRows(c: any): Promise<any[]> {
+  const leadsOn = await checkoutLeadsReady(c)
+  const cols = await attendeeColumns(c)
+  const consent = (cols.has('unsubscribed_at') ? ', a.unsubscribed_at' : '') + (cols.has('marketing_consent') ? ', a.marketing_consent' : '')
+  const tiers = Object.keys(DELHI_PASS_PRICES_INR)
+  const people = ((await c.env.DB.prepare(
+    `SELECT a.id, a.name, a.email, a.badge_type${consent},
+            (SELECT o.order_id || '|' || o.status || '|' || o.created_at || '|' || COALESCE(o.responded_at, '') || '|' || o.amount_paise || '|' || o.pass_type
+               FROM payment_orders o WHERE o.attendee_id = a.id AND o.event_id = ? ORDER BY o.id DESC LIMIT 1) AS last_order
+            ${leadsOn ? ', l.reminded_at, l.reminder_error' : ''}
+       FROM attendees a${leadsOn ? ' LEFT JOIN checkout_leads l ON l.event_id = a.event_id AND l.email = a.email' : ''}
+      WHERE a.event_id = ? AND a.badge_type IN (${tiers.map(() => '?').join(', ')})
+        AND lower(COALESCE(a.payment_status, 'pending')) = 'pending'
+      ORDER BY a.id DESC
+      LIMIT 500`
+  ).bind(DELHI_EVENT_ID, DELHI_EVENT_ID, ...tiers).all()).results || []) as any[]
+  const now = Date.now()
+  return people.map((a: any) => {
+    const [order_id, st, at, answered, paise, pass] = String(a.last_order || '').split('|')
+    const stage = order_id ? payStage(st, at).status : 'none'
+    const last_seen = lastSign(at, answered)
+    const suppressed = !!a.unsubscribed_at || String(a.marketing_consent ?? '') === '0'
+    const old = now - sqlUtcMs(last_seen) > DELHI_REMIND_WITHIN_DAYS * 86400000
+    let due_at: number | null = null
+    if (order_id && DELHI_REMIND_STAGES.includes(stage) && !a.reminded_at && !a.reminder_error && !suppressed && !old) {
+      due_at = sqlUtcMs(last_seen) + (stage === 'abandoned' ? PAY_PAGE_LEFT_MINUTES : AUTO_REMIND_QUIET_MINUTES) * 60000
+      if (!Number.isFinite(due_at)) due_at = null
+    }
+    const remind_label = a.reminded_at && !a.reminder_error ? 'reminded ' + istStamp(a.reminded_at)
+      : a.reminder_error === 'sending' ? 'reminder being sent'
+      : a.reminder_error ? 'reminder not sent: ' + a.reminder_error
+      : !order_id ? 'never reached the payment page: no reminder'
+      : suppressed ? 'unsubscribed: no reminder'
+      : stage === 'at_checkout' ? 'on the CCAvenue page now'
+      : stage === 'awaited' ? 'the bank has not confirmed yet: no reminder'
+      : stage === 'mismatch' ? 'amount mismatch: check it in CCAvenue'
+      : old ? 'stopped more than ' + DELHI_REMIND_WITHIN_DAYS + ' days ago: no reminder'
+      : due_at == null ? ''
+      : due_at <= now ? 'reminder going out within a minute'
+      : 'reminder about ' + istStamp(new Date(due_at).toISOString())
+    return {
+      id: a.id, name: a.name || '', email: a.email, pass_type: pass || a.badge_type, order_id: order_id || null,
+      amount_paise: Number(paise) || 0, stage, last_seen, suppressed,
+      reminded_at: a.reminded_at || null, reminder_error: a.reminder_error || null,
+      due: due_at != null && due_at <= now, remind_label,
+    }
+  })
+}
+
+async function delhiPayReminderMail(c: any, r: any): Promise<{ subject: string; html: string }> {
+  const base = ((await settingValue(c, 'app_url')) || 'https://bharataiinnovation.com/app').replace(/\/app\/?$/, '')
+  const href = base + '/pay/delhi-again?o=' + encodeURIComponent(await payLinkToken(c, r.order_id))
+  const first = payEsc(titledName(r.name) || 'there')
+  const pass = payEsc(r.pass_type || 'pass')
+  const amount = r.amount_paise ? rupees(r.amount_paise) : ''
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+    <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
+      ${emailBrandHeader('Your pass is waiting', DELHI_WHEN)}
+      <div style="padding:28px;">
+        <p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${first}</strong>,</p>
+        <p style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#555;">You started buying a <strong>${pass}</strong> for ${DELHI_EVENT_NAME}, but the payment did not go through, so the pass is not confirmed yet. Your details are saved: the button takes you straight back to the secure payment page.</p>
+        <div style="text-align:center;margin:22px 0 8px;">
+          <a href="${payEsc(href)}" style="display:inline-block;padding:14px 34px;background:linear-gradient(135deg,#FF6B00,#FF8C38);color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:15px;">Finish paying</a>
+        </div>
+        ${amount ? `<p style="margin:0 0 18px;font-size:12.5px;color:#888;text-align:center;">${pass}: &#8377;${amount} including ${PASS_GST_RATE}% GST &middot; paid securely through CCAvenue</p>` : ''}
+        <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#1E2140;"><strong>When and where:</strong> Wednesday 28 and Thursday 29 July 2027, Bharat Mandapam, New Delhi.</p>
+        <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Already paid, or changed your mind? No need to do anything. Questions: reply to this email or write to info@bharataiinnovation.com.</p>
+      </div>
+    </div></body></html>`
+  return { subject: 'Your ' + r.pass_type + ' for Delhi 2027 is waiting: finish in one tap', html: noAppOnPhone(html) }
+}
+
+// One reminder, claimed before it goes (as sendPayReminder does for Mumbai). A send that
+// fails hands the claim back with the reason, and the clock leaves it for a person.
+async function sendDelhiPayReminder(c: any, r: any): Promise<{ sent: boolean; skipped?: string; error?: string | null }> {
+  const claim = await c.env.DB.prepare(
+    `INSERT INTO checkout_leads (event_id, email, name, pass_type, page, reminded_at, reminder_error)
+     VALUES (?, ?, ?, ?, 'reminder', datetime('now'), 'sending')
+     ON CONFLICT(event_id, email) DO UPDATE SET reminded_at = excluded.reminded_at, reminder_error = excluded.reminder_error
+      WHERE checkout_leads.reminded_at IS NULL AND checkout_leads.reminder_error IS NULL`
+  ).bind(DELHI_EVENT_ID, r.email, r.name || '', r.pass_type || '').run()
+  if (!Number(claim?.meta?.changes)) return { sent: false, skipped: 'reminded already' }
+  let res: any
+  try {
+    const mail = await delhiPayReminderMail(c, r)
+    res = await sendAdminEmail(c, r.email, mail.subject, mail.html)
+  } catch (e: any) { res = { ok: false, error: String(e?.message || e) } }
+  const error = res?.ok ? null : String(res?.error || 'not sent').slice(0, 300)
+  await c.env.DB.prepare(res?.ok
+    ? 'UPDATE checkout_leads SET reminder_count = reminder_count + 1, reminder_error = NULL WHERE event_id = ? AND email = ?'
+    : 'UPDATE checkout_leads SET reminded_at = NULL, reminder_error = ? WHERE event_id = ? AND email = ?'
+  ).bind(...(res?.ok ? [DELHI_EVENT_ID, r.email] : [error, DELHI_EVENT_ID, r.email])).run()
+  await audit(c, 'delhi.pay_reminder', 'attendee', r.id,
+    { email: r.email, pass_type: r.pass_type, stage: r.stage, order_id: r.order_id, sent: !!res?.ok, error, auto: true },
+    { actor: 'scheduler', kind: 'system' })
+  return res?.ok ? { sent: true } : { sent: false, error }
+}
+
+// The minute clock's part (POST /api/cron/tick), after Mumbai's.
+async function autoRemindDelhiToPay(c: any): Promise<any> {
+  if ((await settingValue(c, DELHI_REMIND_AUTO_KEY)) === 'off') return { on: false }
+  if (!(await checkoutLeadsReady(c))) return { on: true, ready: false }
+  const due = (await delhiUnpaidRows(c)).filter((r: any) => r.due)
+  let sent = 0, failed = 0
+  for (const r of due.slice(0, AUTO_REMIND_PER_TICK)) {
+    const out = await sendDelhiPayReminder(c, r)
+    if (out.sent) sent++
+    else if (out.error) failed++
+  }
+  return { on: true, due: due.length, sent, failed }
+}
+
+// The reminder's button lands here: the pass, the price, and Pay. Opening the link starts
+// nothing; pressing Pay starts a new order through /api/delhi/pay-again.
+app.get('/pay/delhi-again', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const page = (title: string, body: string, status = 200) => c.html(payPage(title, body, true), status as any)
+  const token = String(c.req.query('o') || '')
+  const order = await orderFromLinkToken(c, token)
+  const invalid = () => page('Link not valid', payH1('That payment link is not valid.') +
+    payP('Nothing has been charged. You can start again from the Delhi page.') + payButton('/delhi-register', 'Get a Delhi pass'), 404)
+  if (!order || !isDelhiOrder(order) || !DELHI_PASS_PRICES_INR[String(order.pass_type)]) return invalid()
+  const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ? AND event_id = ?').bind(order.attendee_id, DELHI_EVENT_ID).first() as any
+  if (!a) return invalid()
+  if (String(a.payment_status || '').trim().toLowerCase() === 'paid') {
+    return page('Already paid', payH1('Your pass is already paid. Thank you.') +
+      payP(`Your <strong>${payEsc(a.badge_type)}</strong> for ${DELHI_EVENT_NAME} is confirmed. There is nothing more to do now: closer to the event we will email you your entry pass.`) +
+      payButton('/delhi-2027.ics', 'Save the date'))
+  }
+  return page('Finish paying', payH1('Finish paying for your pass') +
+    payP(`Hi ${payEsc(titledName(a.name) || 'there')}. Your details are saved. Press the button to go to the secure CCAvenue payment page.`) +
+    payRows([
+      ['Pass', payEsc(order.pass_type)],
+      ['To pay', `&#8377;${rupees(Number(order.amount_paise))} <span style="font-weight:normal;color:#666;">(includes ${PASS_GST_RATE}% GST)</span>`],
+      ['Dates', 'Wednesday 28 and Thursday 29 July 2027'],
+      ['Venue', 'Bharat Mandapam, Pragati Maidan, New Delhi'],
+    ]) + delhiAgainButton(token, 'Pay now'))
+})
+
+// Admin: who holds or has started a Delhi pass. Overview links here. An unpaid row says
+// what the "finish paying" reminder did or will do.
 app.get('/api/admin/delhi/passes', async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT a.id, a.name, a.email, a.mobile, a.company, a.job_title, a.city, a.industry, a.badge_type, a.payment_status, a.registration_source, a.registration_date,
@@ -24990,7 +25160,23 @@ app.get('/api/admin/delhi/passes', async (c) => {
             (SELECT COALESCE(SUM(o.amount_paise), 0) FROM payment_orders o WHERE o.attendee_id = a.id AND o.status = 'paid') AS paid_paise
        FROM attendees a WHERE a.event_id = ? ORDER BY a.id DESC`
   ).bind(DELHI_EVENT_ID).all() as any
-  return c.json({ results: results || [] })
+  const unpaid = new Map((await delhiUnpaidRows(c).catch(() => [])).map((r: any) => [Number(r.id), r]))
+  const sent = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'delhi.pay_reminder' AND json_extract(detail, '$.sent') = 1"
+  ).first().catch(() => null) as any
+  return c.json({
+    results: ((results || []) as any[]).map((a) => ({ ...a, remind_label: unpaid.get(Number(a.id))?.remind_label || '' })),
+    remind: { on: (await settingValue(c, DELHI_REMIND_AUTO_KEY)) !== 'off', sent: Number(sent?.n || 0), within_days: DELHI_REMIND_WITHIN_DAYS },
+  })
+})
+
+// The switch for it. On unless somebody turned it off.
+app.post('/api/admin/delhi/remind-auto', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const on = b.on !== false
+  await settingWrite(c, DELHI_REMIND_AUTO_KEY, on ? 'on' : 'off')
+  await audit(c, 'delhi.pay_reminder.auto', 'setting', DELHI_REMIND_AUTO_KEY, { on })
+  return c.json({ ok: true, on })
 })
 
 // ---- Delhi 2027: a letter for a visa application (13 Nov 2026) ----
@@ -46592,9 +46778,16 @@ function adminPageScript(): string {
           '<td class="py-2 pr-3"><div class="text-gray-200">' + deskEsc(a.name) + '</div><div class="text-[11px] text-gray-500">' + deskEsc(a.email) + ' &middot; ' + deskEsc(a.mobile) + '</div></td>' +
           '<td class="py-2 pr-3 text-gray-400">' + deskEsc(a.company) + (a.job_title ? '<div class="text-[11px] text-gray-500">' + deskEsc(a.job_title) + '</div>' : '') + '</td>' +
           '<td class="py-2 pr-3 text-gray-300">' + deskEsc(a.badge_type) + '</td>' +
-          '<td class="py-2 text-right ' + (paid ? 'text-green-300' : 'text-amber-300') + '">' + (paid ? '&#8377;' + (Number(a.paid_paise || 0) / 100).toLocaleString('en-IN') : 'not paid') + '</td>' +
+          '<td class="py-2 text-right ' + (paid ? 'text-green-300' : 'text-amber-300') + '">' + (paid ? '&#8377;' + (Number(a.paid_paise || 0) / 100).toLocaleString('en-IN') : 'not paid' + (a.remind_label ? '<div class="text-[11px] text-gray-500">' + deskEsc(a.remind_label) + '</div>' : '')) + '</td>' +
         '</tr>';
       }).join('');
+      // The "finish paying" reminder for Delhi (autoRemindDelhiToPay) and its switch.
+      var rm = d.remind || {};
+      var remindLine = '<div id="dp-remind" class="mt-4 p-3 rounded-lg bg-white/5 text-xs text-gray-300 flex items-center gap-3"><span class="flex-1">' +
+        (rm.on ? '<b class="text-green-300">Automatic reminder is on.</b> Anyone who stops at the payment page is emailed once, 5 minutes after they stop (10 minutes after opening the CCAvenue page), with a button back to pay. '
+          : '<b class="text-amber-300">Automatic reminder is off.</b> Nobody who stops at the payment page is reminded. ') +
+        Number(rm.sent || 0).toLocaleString('en-IN') + ' sent so far.</span>' +
+        '<button onclick="setDelhiRemind(' + (rm.on ? 'false' : 'true') + ')" class="px-3 py-1.5 rounded-lg text-xs glass hover:bg-white/10">' + (rm.on ? 'Turn off' : 'Turn on') + '</button></div>';
       var wrap = document.createElement('div');
       wrap.id = 'dp-modal';
       wrap.className = 'fixed inset-0 z-50 flex items-center justify-center p-4';
@@ -46605,9 +46798,16 @@ function adminPageScript(): string {
           '<button onclick="document.getElementById(&quot;dp-modal&quot;).remove()" class="px-3 py-1.5 rounded-lg text-xs glass hover:bg-white/10">Close</button>' +
         '</div></div>' +
         (rows ? '<table class="w-full text-sm">' + rows + '</table>' : '<p class="text-gray-500 text-sm py-4">Nobody has bought a Delhi pass yet.</p>') +
+        remindLine +
         '<p class="text-[11px] text-gray-500 mt-4">Their GST invoices are raised from Payments, under Paid online, where a Delhi order is marked. The free waitlist is under Enquiries, Delhi Free Pass.</p>' +
       '</div>';
       document.body.appendChild(wrap);
+    }
+    async function setDelhiRemind(on) {
+      try { await api.post('/api/admin/delhi/remind-auto', { on: !!on }); } catch (e) { alert('Could not change it. Please try again.'); return; }
+      var m = document.getElementById('dp-modal');
+      if (m) m.remove();
+      openDelhiPasses();
     }
     function downloadDelhiPasses() {
       var cols = ['name', 'email', 'mobile', 'company', 'job_title', 'city', 'industry', 'badge_type', 'payment_status', 'paid_paise', 'registration_source', 'registration_date'];

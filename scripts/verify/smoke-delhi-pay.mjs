@@ -306,5 +306,101 @@ for (const [pass, paise] of [['Premium Delegate Pass', 1179882], ['VIP Pass', 23
   check('the minute clock sends a Delhi buyer nothing', tick.status === 200 && reached.length === 0, tick.status + ' ' + reached.join(', '));
 }
 
+// ======== the "finish paying" reminder, Delhi's own (5 Dec 2026) ========
+{
+  const ageOrders = (email, minutes) => db.run(`UPDATE payment_orders SET created_at = datetime('now', '-${minutes} minutes'),
+    responded_at = CASE WHEN responded_at IS NULL THEN NULL ELSE datetime('now', '-${minutes} minutes') END WHERE attendee_id = ?`, [person(email).id]);
+  const tick = async () => { const t = await hit('/api/cron/tick', { method: 'POST', headers: ADMIN }); await settled(); return t; };
+  // Mumbai's switch is off in production since Mumbai ended: Delhi's must not depend on it.
+  db.run("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('pay_remind_auto', 'off')");
+  // pending.change left the CCAvenue page 15 minutes ago with no answer.
+  ageOrders('pending.change@example.com', 15);
+  // academic@ pressed Cancel two minutes ago: not yet.
+  const ac = person('academic@example.com');
+  await back(orders(ac.id)[0], { order_status: 'Aborted' });
+  ageOrders('academic@example.com', 2);
+  // Someone who unsubscribed, and someone who stopped 40 days ago: never.
+  await pay({ ...GOOD, email: 'unsub.delhi@example.com', mobile: '9810000001' });
+  db.run("UPDATE attendees SET unsubscribed_at = datetime('now') WHERE email = 'unsub.delhi@example.com'");
+  ageOrders('unsub.delhi@example.com', 30);
+  await pay({ ...GOOD, email: 'long.ago@example.com', mobile: '9810000002' });
+  ageOrders('long.ago@example.com', 40 * 24 * 60);
+  const ordersBefore = rows('SELECT COUNT(*) AS n FROM payment_orders')[0].n;
+
+  mail = [];
+  const t1 = await tick();
+  const got = to('pending.change@example.com');
+  check('the clock sends a Delhi buyer who left CCAvenue one reminder, though Mumbai\'s switch is off', t1.status === 200 && t1.json.delhi_pay_reminders?.sent === 1 && got.length === 1 && t1.json.pay_reminders?.on === false, JSON.stringify(t1.json?.delhi_pay_reminders));
+  check('nobody else: not a Cancel two minutes old, not the unsubscribed, not one 40 days old, not a bank mismatch, not Mumbai', mail.length === 1, mail.map((m) => m.Recipients.To.join()).join(' | '));
+  const m = got[0], b = m ? bodyOf(m) : '';
+  check('in Delhi\'s words: subject, dates, venue, the pass and its price', m && m.Content.Subject === 'Your Delegate Pass for Delhi 2027 is waiting: finish in one tap' && b.includes('Bharat Mandapam') && b.includes('28 and Thursday 29 July 2027') && b.includes('Delegate Pass') && b.includes('5,898.82') && b.includes('Finish paying'), m?.Content?.Subject);
+  check('nothing of Mumbai, no sign-in link, from the official address', m && !b.includes('WTC') && !b.includes('World Trade') && !/20(&ndash;|-|–| and )21 Nov/.test(b) && !b.includes('token=') && m.Content.From.includes('register@bharataiinnovation.com'), (b.match(/WTC|World Trade|token=/) || [])[0]);
+  check('it carries the unsubscribe line, as Mumbai\'s reminder does', m && /unsubscribe/i.test(b), '');
+  check('no order was started by sending it', rows('SELECT COUNT(*) AS n FROM payment_orders')[0].n === ordersBefore);
+
+  const href = ((b.match(/href="([^"]*\/pay\/delhi-again\?o=[^"]+)"/) || [])[1] || '').replace(/&amp;/g, '&');
+  const path = href.replace(/^https?:\/\/[^/]+/, '');
+  const land = await hit(path);
+  check('its button opens a Delhi page with the pass, the price and Pay now', path.startsWith('/pay/delhi-again?o=') && land.status === 200 && land.text.includes('Finish paying for your pass') && land.text.includes('5,898.82') && land.text.includes('Bharat Mandapam') && land.text.includes('/api/delhi/pay-again') && !land.text.includes('WTC Mumbai'), land.status + ' ' + path);
+  check('opening the link starts no order (a mail scanner may open it)', rows('SELECT COUNT(*) AS n FROM payment_orders')[0].n === ordersBefore);
+  const tok = decodeURIComponent(path.split('o=')[1]);
+  const go = await hit('/api/delhi/pay-again', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ o: tok }) });
+  check('Pay now starts a new checkout for the same pass and price', go.status === 201 && String(go.json?.pay_url).startsWith('/pay/ccavenue/') && go.json.amount === 5898.82, go.text);
+  for (const bad of ['', 'nonsense', 'BAI1-MUMBAI00.0123456789abcdef01234567']) {
+    const r = await hit('/pay/delhi-again?o=' + encodeURIComponent(bad));
+    check(`a link that is not one (${bad || 'empty'}): refused, nothing started`, r.status === 404 && r.text.includes('not valid'), r.status);
+  }
+
+  // The second knock: one reminder a person, even when they stop again.
+  ageOrders('pending.change@example.com', 15);
+  mail = [];
+  await tick();
+  check('never a second reminder to the same person', to('pending.change@example.com').length === 0, mail.length);
+
+  // The Cancel, once 6 minutes old.
+  ageOrders('academic@example.com', 6);
+  mail = [];
+  await tick();
+  const am = to('academic@example.com')[0];
+  check('a Cancel is reminded 5 minutes after it, for its own pass and price', am && am.Content.Subject.startsWith('Your Academic Pass for Delhi 2027') && bodyOf(am).includes('1,178.82'), am?.Content?.Subject);
+
+  // The switch, on the Delhi list.
+  const list = (await hit('/api/admin/delhi/passes', { headers: ADMIN })).json;
+  const label = (e) => list.results.find((x) => x.email === e)?.remind_label || '';
+  check('Admin: the list says the reminder is on and how many went', list.remind?.on === true && list.remind.sent === 2, JSON.stringify(list.remind));
+  check('Admin: each unpaid row says what the reminder did', label('pending.change@example.com').startsWith('reminded ') && label('unsub.delhi@example.com').startsWith('unsubscribed') && label('long.ago@example.com').includes('more than 30 days') && label('bank.no@example.com').includes('mismatch') && label('premium@example.com').includes('CCAvenue page now') && label('asha.rao@example.com') === '',
+    ['pending.change', 'unsub.delhi', 'long.ago', 'bank.no', 'premium'].map((e) => e + ': ' + label(e + '@example.com')).join(' | '));
+  const off = await hit('/api/admin/delhi/remind-auto', { method: 'POST', headers: { ...ADMIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ on: false }) });
+  ageOrders('vip@example.com', 15);
+  mail = [];
+  const t3 = await tick();
+  check('Turn off: the clock sends nothing', off.status === 200 && t3.json.delhi_pay_reminders?.on === false && mail.length === 0, JSON.stringify(t3.json.delhi_pay_reminders));
+  check('a stranger cannot turn it on', [401, 403].includes((await hit('/api/admin/delhi/remind-auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"on":true}' })).status));
+  await hit('/api/admin/delhi/remind-auto', { method: 'POST', headers: { ...ADMIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ on: true }) });
+
+  // A send that fails is recorded, shown, and not tried again every minute.
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => (String(url).includes('elasticemail.com') && String(init?.body || '').includes('vip@example.com') ? new Response('{"Error":"mailbox full"}', { status: 500 }) : realFetch(url, init));
+  const t4 = await tick();
+  globalThis.fetch = realFetch;
+  mail = [];
+  await tick();
+  const after = (await hit('/api/admin/delhi/passes', { headers: ADMIN })).json;
+  check('a failed send: counted, shown on the list, not retried', t4.json.delhi_pay_reminders?.failed === 1 && to('vip@example.com').length === 0 && (after.results.find((x) => x.email === 'vip@example.com')?.remind_label || '').startsWith('reminder not sent'), JSON.stringify(t4.json.delhi_pay_reminders));
+
+  // Paid since: the link says so, and starts nothing.
+  const pc = person('pending.change@example.com');
+  await back(orders(pc.id).at(-1));
+  await settled();
+  const paidLand = await hit(path);
+  check('after paying, the old link says it is already paid', person('pending.change@example.com').payment_status === 'paid' && paidLand.status === 200 && paidLand.text.includes('already paid') && !paidLand.text.includes('/api/delhi/pay-again'), paidLand.text.slice(0, 120));
+
+  // Mumbai's list and counts are as they were.
+  const ab = (await hit('/api/admin/payments/abandoned', { headers: ADMIN })).json;
+  check('Mumbai\'s "Didn\'t finish paying" list has no Delhi buyer, and its sent count no Delhi reminder', !(ab.results || []).some((r) => delhiEmailsNow().has(r.email) && r.email !== 'mumbai.paid@example.com') && ab.auto?.sent_7d === 0, JSON.stringify((ab.results || []).map((r) => r.email)));
+  check('no Mumbai row was changed by the reminders', JSON.stringify(rows('SELECT * FROM attendees WHERE event_id = 1 ORDER BY id')) === mumbaiBefore);
+}
+function delhiEmailsNow() { return new Set(rows('SELECT email FROM attendees WHERE event_id = 2').map((r) => r.email)); }
+
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);
