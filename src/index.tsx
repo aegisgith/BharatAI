@@ -870,6 +870,7 @@ configureAgentSummit({
   sign: async (c: any, m: string) => { const k = passTokenSecret(c); return k ? hmacHexA(k, m) : '' },
   passToken: (c: any, id: number) => signPassToken(c, id),
   receiptForOrder: (c: any, o: any, a: any, t: string) => autoReceiptForOrder(c, o, a, t, ''),
+  saveGoals: (c: any, id: any, raw: unknown) => saveGoalsIfEmpty(c, id, raw),
 })
 app.route('/', agentSummit)
 
@@ -2469,7 +2470,8 @@ async function networkingAppUrl(c: any, hash: string, ev: any = 1): Promise<stri
 // app block.
 const SUMMIT_ORIGIN = 'https://aiagentssummit.org'
 const SUMMIT_APP_URL = SUMMIT_ORIGIN + '/app'
-const netEventName = (ev: any): string => Number(ev) === SUMMIT_EVENT_ID ? 'AI Agent Summit 2027' : 'Bharat AI Innovation 2026'
+const netEventName = (ev: any): string => Number(ev) === SUMMIT_EVENT_ID ? 'AI Agent Summit 2027'
+  : Number(ev) === 2 ? 'Bharat AI Innovation Delhi 2027' : 'Bharat AI Innovation 2026'
 function summitNetMail(title: string, body: string): string {
   return withoutPartners(noAppOnPhone(`<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f2f3f5;font-family:Arial,sans-serif;">
   <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:10px;overflow:hidden;">
@@ -2533,7 +2535,7 @@ function networkingEmailHTML(o: { title: string; greeting: string; lead: string;
   }
   return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
     <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
-      ${emailBrandHeader(o.title, '20&ndash;21 Nov 2026 &bull; WTC Mumbai')}
+      ${emailBrandHeader(o.title, Number(o.ev) === 2 ? DELHI_WHEN : '20&ndash;21 Nov 2026 &bull; WTC Mumbai')}
       <div style="padding:28px;">
         <p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${o.greeting}</strong>,</p>
         <p style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#555;">${o.lead}</p>
@@ -2541,7 +2543,7 @@ function networkingEmailHTML(o: { title: string; greeting: string; lead: string;
         <div style="text-align:center;margin:24px 0 6px;">
           <a href="${o.ctaUrl}" style="display:inline-block;padding:12px 30px;background:linear-gradient(135deg,#FF6B00,#FF8C38);color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:14px;">${o.cta}</a>
         </div>
-        <p style="margin:16px 0 0;font-size:11.5px;line-height:1.6;color:#999;text-align:center;">You are getting this because you are registered for Bharat AI Innovation 2026. Replies to this address reach the event team, not the other attendee &mdash; answer them in the app.</p>
+        <p style="margin:16px 0 0;font-size:11.5px;line-height:1.6;color:#999;text-align:center;">You are getting this because you are registered for ${netEventName(o.ev)}. Replies to this address reach the event team, not the other attendee &mdash; answer them in the app.</p>
       </div>
     </div></body></html>`
 }
@@ -2704,7 +2706,7 @@ async function notifyMeetingRequested(c: any, meetingId: any, proposed: boolean 
       greeting: netFirstName(row.to_name),
       lead: proposed
         ? `<strong>${escEmail(row.from_name)}</strong>${at ? ' &mdash; ' + at : ''} cannot make the time you asked for and has proposed another. Accept or decline it in the app.`
-        : `<strong>${escEmail(row.from_name)}</strong>${at ? ' &mdash; ' + at : ''} has asked to meet you at the conference. Accept or decline in the app, so you both arrive knowing where you stand.`,
+        : `<strong>${escEmail(row.from_name)}</strong>${at ? ' &mdash; ' + at : ''} has asked to meet you at the conference. Accept or decline with one tap, so you both arrive knowing where you stand.`,
       detail: netDetailBox([
         ['What', escEmail(row.title || 'Meeting')],
         ['When', escEmail(when)],
@@ -2713,7 +2715,8 @@ async function notifyMeetingRequested(c: any, meetingId: any, proposed: boolean 
         ['Note', escEmail(String(row.notes || '').replace(/\s+/g, ' ').trim().slice(0, 300))],
       ]),
       cta: 'Accept or decline',
-      ctaUrl: await networkingAppUrl(c, '#inbox', row.ev),
+      // One tap, no sign-in (6 Dec 2026): /meet/:token, as connection requests have /c/:token.
+      ctaUrl: await meetingDecideUrl(c, meetingId, row.to_id, row.ev),
       ev: row.ev,
     })
     await notifyNetworking(c, row.to_email, (proposed ? 'New time proposed by ' : 'Meeting request from ') + `${netPlain(row.from_name, 60)} - ${when}`, html)
@@ -8474,6 +8477,18 @@ async function boothRevenueTarget(c: any): Promise<number> {
 // anything outside it is dropped on write, because a goal the scorer cannot match
 // is a value that looks meaningful and never does anything.
 const NETWORKING_GOALS = ['selling', 'buying', 'raising', 'investing', 'hiring', 'jobseeking', 'partner', 'networking', 'learning']
+// Goals ticked on a registration form (6 Dec 2026: in Mumbai 1 in 10 said what they wanted,
+// and the app's suggestions run on it). The known words only. A form has no sign-in, so it
+// fills goals only where none are saved, and never overwrites what someone chose in the app.
+const cleanGoals = (v: unknown): string => Array.from(new Set(String(v ?? '').split(',')
+  .map((g) => g.trim().toLowerCase()).filter((g) => NETWORKING_GOALS.includes(g)))).join(',')
+async function saveGoalsIfEmpty(c: any, id: any, raw: unknown): Promise<void> {
+  const goals = cleanGoals(raw)
+  if (!goals || !id) return
+  try {
+    await c.env.DB.prepare("UPDATE attendees SET networking_goals = ? WHERE id = ? AND COALESCE(networking_goals, '') = ''").bind(goals, id).run()
+  } catch { /* a database without the column: nothing to save */ }
+}
 // Mirrors GOAL_COMPLEMENT in the app. The server needs it too, because candidate
 // SELECTION has to ask the same question the client-side ranking answers - ranking
 // can only order what selection handed it.
@@ -11207,7 +11222,7 @@ async function autoMeetingNudges(c: any): Promise<any> {
   const { results } = await c.env.DB.prepare(
     `SELECT m.id, m.title, m.meeting_time, m.duration_minutes, m.location, m.created_at,
             a.name AS from_name, a.company AS from_company, a.job_title AS from_job_title,
-            b.name AS to_name, b.email AS to_email, b.event_id AS ev
+            m.requestee_id AS to_id, b.name AS to_name, b.email AS to_email, b.event_id AS ev
        FROM meetings m JOIN attendees a ON a.id = m.requester_id JOIN attendees b ON b.id = m.requestee_id
       WHERE m.status = 'pending' AND m.created_at <= datetime('now', ?)
         AND NOT EXISTS (SELECT 1 FROM app_settings s WHERE s.key = 'meeting_nudge:' || m.id)
@@ -11234,7 +11249,7 @@ async function autoMeetingNudges(c: any): Promise<any> {
         ['Where', escEmail(m.location || 'To be agreed')],
       ]),
       cta: 'Accept or decline',
-      ctaUrl: await networkingAppUrl(c, '#inbox', m.ev),
+      ctaUrl: await meetingDecideUrl(c, m.id, m.to_id, m.ev),
       ev: m.ev,
     })
     await notifyNetworking(c, m.to_email, 'Still waiting: ' + netPlain(m.from_name, 60) + ' asked to meet you - ' + when, html)
@@ -11347,6 +11362,7 @@ app.post('/api/connections/respond', async (c) => {
   if (upd?.meta?.changes === 1 && action === 'accepted') {
     await scheduleNotification(c, notifyConnectionAccepted(c, connId))
   }
+  if (upd?.meta?.changes === 1) await recordNetAnswer(c, 'connection', connId, action, 'email')
   return c.json({ success: true, status: action })
 })
 
@@ -11384,6 +11400,7 @@ app.put('/api/connections/:id', async (c) => {
   if (upd?.meta?.changes === 1 && status === 'accepted') {
     await scheduleNotification(c, notifyConnectionAccepted(c, id))
   }
+  if (upd?.meta?.changes === 1) await recordNetAnswer(c, 'connection', id, status, 'app')
   return c.json({ success: true })
 })
 
@@ -11518,8 +11535,15 @@ app.get('/api/attendees/:id/unread', async (c) => {
   const denied = await requireSelf(c, id); if (denied) return denied
   const result = await c.env.DB.prepare(
     'SELECT COUNT(*) as count FROM messages WHERE receiver_id = ? AND is_read = 0'
-  ).bind(id).first()
-  return c.json(result)
+  ).bind(id).first() as any
+  // The red dot counts what is waiting for this person's answer too (6 Dec 2026): until
+  // then a connection or meeting request showed nowhere until the Inbox was opened.
+  const req = await c.env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM connections WHERE to_attendee_id = ? AND status = 'pending')
+          + (SELECT COUNT(*) FROM meetings WHERE requestee_id = ? AND status = 'pending' AND replace(meeting_time, ' ', 'T') >= ?) AS n`
+  ).bind(id, id, istNowWall()).first().catch(() => null) as any
+  const messages = Number(result?.count || 0), requests = Number(req?.n || 0)
+  return c.json({ count: messages + requests, messages, requests })
 })
 
 // The Inbox had no list of conversations: the unread badge counted messages the
@@ -11834,6 +11858,7 @@ app.put('/api/meetings/:id', async (c) => {
   // their own meeting -- mailing them their own click is noise.
   if (upd?.meta?.changes === 1 && (status === 'accepted' || status === 'declined')) {
     await scheduleNotification(c, notifyMeetingResponse(c, id, status))
+    await recordNetAnswer(c, 'meeting', id, status, 'app')
   }
   return c.json({ success: true })
 })
@@ -11865,8 +11890,346 @@ app.post('/api/meetings/:id/propose', async (c) => {
   const upd = await c.env.DB.prepare(
     `UPDATE meetings SET requester_id = ?, requestee_id = ?, meeting_time = ?, status = 'pending', notes = ? WHERE id = ? AND requestee_id = ?`
   ).bind(row.requestee_id, row.requester_id, when, note, id, row.requestee_id).run()
-  if (upd?.meta?.changes === 1) await scheduleNotification(c, notifyMeetingRequested(c, id, true))
+  if (upd?.meta?.changes === 1) {
+    await scheduleNotification(c, notifyMeetingRequested(c, id, true))
+    await recordNetAnswer(c, 'meeting', id, 'proposed', 'app')
+  }
   return c.json({ success: true })
+})
+
+// ==================== ANSWERING REQUESTS (6 Dec 2026) ====================
+//
+// Mumbai 2026, counted on 5 Dec: 1,039 connection requests, 881 never answered; 68 meeting
+// requests, 5 accepted, 63 never answered (48 even after the two-day nudge); 633 chats
+// started, 62 answered. The app had what people needed. What it did not do was put a request
+// in front of the person asked. Four things here, all for every event:
+//  1. A meeting request email answers in one tap (/meet/:token), as a connection request
+//     email has since 11 Sep (/c/:token).
+//  2. GET /api/attendees/:id/waiting: what is waiting for this person's answer, for the
+//     card at the top of the app's Home. The unread count (the red dot) counts these too.
+//  3. One "still waiting" email (autoWaitingSummary), for events still to come.
+//  4. Every answer is recorded (admin_audit 'networking.answered'), so Admin, Analytics can
+//     say how many requests are answered and how fast.
+
+// Every answer, with when the request was made, so the answer time can be worked out.
+// Never fails the answer it records.
+async function recordNetAnswer(c: any, kind: 'connection' | 'meeting', id: any, status: string, via: 'app' | 'email'): Promise<void> {
+  try {
+    const r = await c.env.DB.prepare(`SELECT event_id, created_at FROM ${kind === 'connection' ? 'connections' : 'meetings'} WHERE id = ?`).bind(id).first() as any
+    await audit(c, 'networking.answered', kind, id, { status, via, ev: Number(r?.event_id) || null, asked_at: r?.created_at || null },
+      { actor: via === 'email' ? 'email link' : 'app', kind: 'public' })
+  } catch { /* the answer is saved already */ }
+}
+
+// The wall clock at the venue, as meeting_time is written ('2026-11-20T14:30').
+const istNowWall = (): string => new Date(Date.now() + IST_OFFSET_MINUTES * 60000).toISOString().slice(0, 16)
+const meetingTimePassed = (v: any): boolean => {
+  const t = String(v || '').replace(' ', 'T').slice(0, 16)
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t) && t < istNowWall()
+}
+// An event whose last day (India) is today or later. A request for an event that is over
+// is never chased (Mumbai 2026 has 881 of them).
+function eventStillAhead(ev: any): boolean {
+  const info = EVENT_INFO[String(Number(ev))]
+  const days = (info && info.days) || []
+  return days.length > 0 && days[days.length - 1] >= istDate()
+}
+
+// The one-tap answer to a meeting request. The link names the meeting AND the person
+// asked: proposing another time turns a meeting round (the asker becomes the one asked),
+// and the old email must not let its reader answer their own proposal. It grants Accept and
+// Decline on that one row, issues no session, and lives 60 days, like /c/.
+const MEET_TOKEN_DAYS = 60
+async function meetingActionToken(c: any, meetingId: any, personId: any): Promise<string> {
+  const secret = connectTokenSecret(c)
+  if (!secret) return ''
+  const exp = Math.floor(Date.now() / 1000) + MEET_TOKEN_DAYS * 86400
+  const body = String(meetingId) + '.' + String(personId) + '.' + exp
+  return body + '.' + (await hmacHexA(secret, 'meet:' + body)).slice(0, 32)
+}
+async function verifyMeetingActionToken(c: any, token: unknown): Promise<{ id: number; person: number } | null> {
+  const secret = connectTokenSecret(c)
+  if (!secret) return null
+  const parts = String(token ?? '').split('.')
+  if (parts.length !== 4) return null
+  const [id, person, exp, sig] = parts
+  if (!/^\d+$/.test(id) || !/^\d+$/.test(person) || !/^\d+$/.test(exp)) return null
+  if (parseInt(exp, 10) * 1000 < Date.now()) return null
+  const expected = (await hmacHexA(secret, 'meet:' + id + '.' + person + '.' + exp)).slice(0, 32)
+  return safeEqualA(sig, expected) ? { id: parseInt(id, 10), person: parseInt(person, 10) } : null
+}
+async function meetingDecideUrl(c: any, meetingId: any, personId: any, ev: any): Promise<string> {
+  const token = await meetingActionToken(c, meetingId, personId)
+  if (!token) return networkingAppUrl(c, '#inbox', ev)
+  return (Number(ev) === SUMMIT_EVENT_ID ? SUMMIT_ORIGIN : await netSiteOrigin(c)) + '/meet/' + token
+}
+async function connectionDecideUrl(c: any, connId: any, ev: any): Promise<string> {
+  const token = await connectionActionToken(c, connId)
+  if (!token) return networkingAppUrl(c, '#inbox', ev)
+  return (Number(ev) === SUMMIT_EVENT_ID ? SUMMIT_ORIGIN : await netSiteOrigin(c)) + '/c/' + token
+}
+
+// The page the meeting email opens. GET only shows it: mail scanners open every link, and a
+// GET that accepted would answer people's meetings for them. The buttons POST.
+app.get('/meet/:token', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  c.header('X-Robots-Tag', 'noindex')
+  const token = c.req.param('token')
+  const t = await verifyMeetingActionToken(c, token)
+  const m = t ? await c.env.DB.prepare(
+    `SELECT m.id, m.requester_id, m.requestee_id, m.title, m.meeting_time, m.duration_minutes, m.location, m.notes, m.status, m.event_id,
+            a.name AS from_name, a.company AS from_company, a.job_title AS from_job_title
+       FROM meetings m JOIN attendees a ON a.id = m.requester_id WHERE m.id = ?`
+  ).bind(t.id).first() as any : null
+  const ev = Number(m?.event_id) || 1
+  const edition: boolean | 'summit' = ev === SUMMIT_EVENT_ID ? 'summit' : ev === DELHI_EVENT_ID
+  const appUrl = await networkingAppUrl(c, '#inbox', ev)
+  const page = (title: string, body: string, status: number = 200) =>
+    c.html(payPage(title, body + payButton(appUrl, 'Open my meetings in the app'), edition), status as any)
+  if (!t) return page('Link not active', payH1('This link is no longer active.') + payP('Meeting links work for 60 days. Everything waiting for you is in the app.'), 410)
+  if (!m) return page('Meeting not found', payH1('That meeting request is no longer here.') + payP('It may have been withdrawn. Everything waiting for you is in the app.'), 404)
+  const who = payEsc(m.from_name) + ([m.from_job_title, m.from_company].filter(Boolean).length ? ' (' + [m.from_job_title, m.from_company].filter(Boolean).map(payEsc).join(', ') + ')' : '')
+  const when = formatMeetingTime(m.meeting_time)
+  const rows = payRows([
+    ['What', payEsc(m.title || 'Meeting')],
+    ['When', payEsc(when)],
+    ['How long', Math.max(1, parseInt(m.duration_minutes, 10) || 15) + ' minutes'],
+    ['Where', payEsc(m.location || 'To be agreed')],
+    ...(String(m.notes || '').trim() ? [['Note', payEsc(String(m.notes).replace(/\s+/g, ' ').trim().slice(0, 300))] as [string, string]] : []),
+  ])
+  if (Number(m.requestee_id) !== t.person) {
+    return page('Meeting changed', payH1('This meeting has changed.') + payP('A new time was proposed after this email was sent. See where it stands in the app.'))
+  }
+  if (m.status === 'accepted') return page('Meeting confirmed', payH1('Your meeting is confirmed.') + payP('With ' + who + '.') + rows)
+  if (m.status === 'declined') return page('Meeting declined', payH1('You said no to this meeting.') + payP(who + ' was told, so they can suggest another time.'))
+  if (m.status === 'cancelled') return page('Meeting cancelled', payH1('This meeting was cancelled.') + payP('Nothing is booked.'))
+  if (meetingTimePassed(m.meeting_time)) return page('Time passed', payH1('That time has passed.') + payP(who + ' asked to meet you at ' + payEsc(when) + '.'))
+  return c.html(payPage('Meeting request',
+    `<div id="mt-ask">` + payH1('A meeting request') +
+    payP('<b>' + who + '</b> asked to meet you. Please answer, so you both know where you stand.') + rows +
+    `<button type="button" id="mt-yes" onclick="mtAnswer('accepted')" style="display:block;width:100%;min-height:48px;margin:0 0 10px;border:0;border-radius:10px;background:#FF6B00;color:#fff;font-size:15px;font-weight:bold;cursor:pointer;">Accept</button>` +
+    `<button type="button" id="mt-no" onclick="mtAnswer('declined')" style="display:block;width:100%;min-height:48px;margin:0 0 14px;border:1px solid #D5D9EE;border-radius:10px;background:#fff;color:#1E2140;font-size:15px;font-weight:bold;cursor:pointer;">I can't make it</button>` +
+    `<p style="margin:0;font-size:13px;line-height:1.6;color:#555;">Another time suits you better? <a href="${payEsc(appUrl)}" style="color:#B54800;font-weight:bold;">Suggest one in the app</a>.</p>` +
+    `</div><div id="mt-done" style="display:none;"></div>` +
+    `<p id="mt-err" role="alert" style="display:none;margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#FDECEA;color:#A0281D;font-size:14px;line-height:1.5;"></p>` +
+    `<script>
+var MT = ${jsonForScript(token)}, MT_WHO = ${jsonForScript(String(m.from_name || 'They'))}, MT_WHEN = ${jsonForScript(when)}, MT_APP = ${jsonForScript(appUrl)};
+function mtAnswer(action) {
+  var yes = document.getElementById('mt-yes'), no = document.getElementById('mt-no'), err = document.getElementById('mt-err');
+  yes.disabled = true; no.disabled = true; err.style.display = 'none';
+  (action === 'accepted' ? yes : no).textContent = 'Saving...';
+  fetch('/api/meetings/respond', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: MT, action: action }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+    .then(function (x) {
+      if (!x.ok || x.d.error) throw new Error(x.d.error || 'That did not go through. Please try again.');
+      var done = document.getElementById('mt-done'), st = x.d.status;
+      document.getElementById('mt-ask').style.display = 'none';
+      var h = document.createElement('h1'); h.style.cssText = 'margin:0 0 12px;font-size:21px;line-height:1.3;color:#1E2140;';
+      var p = document.createElement('p'); p.style.cssText = 'margin:0 0 16px;font-size:15px;line-height:1.6;color:#444;';
+      if (st === 'accepted') { h.textContent = 'Done. Your meeting is confirmed.'; p.textContent = 'With ' + MT_WHO + ', ' + MT_WHEN + '. We have told them, and it is in the app too.'; }
+      else if (st === 'declined') { h.textContent = 'Done. You said no to this meeting.'; p.textContent = MT_WHO + ' will be told, so they can suggest another time.'; }
+      else { h.textContent = 'This meeting has already been answered.'; p.textContent = 'See where it stands in the app.'; }
+      var a = document.createElement('a'); a.href = MT_APP; a.textContent = 'Open my meetings in the app';
+      a.style.cssText = 'display:inline-block;padding:12px 22px;border-radius:10px;background:#1E2140;color:#fff;text-decoration:none;font-weight:bold;font-size:14px;';
+      done.appendChild(h); done.appendChild(p); done.appendChild(a); done.style.display = 'block';
+    })
+    .catch(function (e) {
+      err.textContent = (e && e.message) || 'That did not go through. Please try again.'; err.style.display = 'block';
+      yes.disabled = false; no.disabled = false; yes.textContent = 'Accept'; no.textContent = 'I can' + String.fromCharCode(39) + 't make it';
+    });
+}
+</script>`, edition))
+})
+
+// The buttons on /meet/:token. Only the person the link names, only while that person is
+// still the one asked, and only a pending meeting; accepting obeys the same clash rule as
+// the app. A second tap reports the settled state and mails nobody again.
+app.post('/api/meetings/respond', async (c) => {
+  const { token, action } = await c.req.json().catch(() => ({} as any))
+  if (action !== 'accepted' && action !== 'declined') return c.json({ error: 'Unknown action.' }, 400)
+  const t = await verifyMeetingActionToken(c, token)
+  if (!t) return c.json({ error: 'This link has expired. Please open the app to answer.' }, 403)
+  const m = await c.env.DB.prepare('SELECT requester_id, requestee_id, status, meeting_time, duration_minutes FROM meetings WHERE id = ?').bind(t.id).first() as any
+  if (!m) return c.json({ error: 'That meeting request no longer exists.' }, 404)
+  if (Number(m.requestee_id) !== t.person) return c.json({ error: 'This meeting has changed since that email. Please open the app to see where it stands.', code: 'moved' }, 409)
+  if (m.status !== 'pending') return c.json({ success: true, status: m.status, repeated: true })
+  if (action === 'accepted') {
+    if (meetingTimePassed(m.meeting_time)) return c.json({ error: 'That time has passed, so the meeting cannot be accepted.', code: 'passed' }, 409)
+    const clash = await meetingClash(c, [m.requestee_id, m.requester_id], m.meeting_time, parseInt(m.duration_minutes, 10) || 15, t.id)
+    if (clash) return c.json({ error: meetingClashSentence(clash, m.requestee_id).replace('Pick another time.', 'Open the app to suggest another time.'), code: 'meeting_clash' }, 409)
+  }
+  const upd = await c.env.DB.prepare(
+    "UPDATE meetings SET status = ? WHERE id = ? AND status = 'pending' AND requestee_id = ?"
+  ).bind(action, t.id, t.person).run()
+  if (upd?.meta?.changes === 1) {
+    await scheduleNotification(c, notifyMeetingResponse(c, t.id, action))
+    await recordNetAnswer(c, 'meeting', t.id, action, 'email')
+    return c.json({ success: true, status: action })
+  }
+  const now = await c.env.DB.prepare('SELECT status FROM meetings WHERE id = ?').bind(t.id).first() as any
+  return c.json({ success: true, status: String(now?.status || action), repeated: true })
+})
+
+// What is waiting for this person's answer: connection requests and meeting requests made
+// to them, newest first. A meeting whose time has passed is not waiting for anyone. Names,
+// titles and companies only, and the pass as others see it (publicBadgeSql).
+const WAITING_LIST_LIMIT = 20
+async function waitingFor(c: any, id: any): Promise<{ connections: any[]; meetings: any[] }> {
+  const conns = ((await c.env.DB.prepare(
+    `SELECT cn.id, cn.message, cn.created_at, a.id AS other_id, a.name, a.job_title, a.company, a.avatar_url, ${publicBadgeSql('a.')} AS badge
+       FROM connections cn JOIN attendees a ON a.id = cn.from_attendee_id
+      WHERE cn.to_attendee_id = ? AND cn.status = 'pending'
+      ORDER BY cn.created_at DESC LIMIT ${WAITING_LIST_LIMIT}`
+  ).bind(id).all()).results || []) as any[]
+  const meets = ((await c.env.DB.prepare(
+    `SELECT m.id, m.title, m.meeting_time, m.duration_minutes, m.location, m.notes, m.created_at, a.id AS other_id, a.name, a.job_title, a.company, a.avatar_url, ${publicBadgeSql('a.')} AS badge
+       FROM meetings m JOIN attendees a ON a.id = m.requester_id
+      WHERE m.requestee_id = ? AND m.status = 'pending' AND replace(m.meeting_time, ' ', 'T') >= ?
+      ORDER BY m.created_at DESC LIMIT ${WAITING_LIST_LIMIT}`
+  ).bind(id, istNowWall()).all()).results || []) as any[]
+  return { connections: conns, meetings: meets }
+}
+app.get('/api/attendees/:id/waiting', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const id = c.req.param('id')
+  const denied = await requireSelf(c, id); if (denied) return denied
+  const w = await waitingFor(c, id)
+  return c.json({ ...w, total: w.connections.length + w.meetings.length })
+})
+
+// "Still waiting for your answer", from the minute clock. A person with a request waiting
+// WAITING_AFTER_HOURS or more gets ONE email listing everything waiting for them, each with
+// its one-tap answer. A request brings on at most one such email (the claim is an
+// app_settings row per person and newest request), nobody gets more than one in a day, and
+// only for an event still to come. Meetings it lists are marked as nudged, so the two-day
+// meeting nudge (autoMeetingNudges) does not send a third email about them.
+const WAITING_AFTER_HOURS = 20
+const WAITING_WITHIN_DAYS = 14
+const WAITING_PER_TICK = 30
+const WAITING_SHOWN = 8
+async function autoWaitingSummary(c: any): Promise<any> {
+  const ahead = Object.keys(EVENT_INFO).map(Number).filter(eventStillAhead)
+  if (!ahead.length) return { sent: 0, events: [] }
+  const cols = await attendeeColumns(c)
+  const after = '-' + WAITING_AFTER_HOURS + ' hours', within = '-' + WAITING_WITHIN_DAYS + ' days'
+  const { results } = await c.env.DB.prepare(
+    `SELECT p.id AS pid, p.name, p.email, p.event_id AS ev, MAX(x.created_at) AS newest
+       FROM (SELECT to_attendee_id AS pid, created_at FROM connections
+              WHERE status = 'pending' AND created_at <= datetime('now', ?) AND created_at > datetime('now', ?)
+             UNION ALL
+             SELECT requestee_id AS pid, created_at FROM meetings
+              WHERE status = 'pending' AND created_at <= datetime('now', ?) AND created_at > datetime('now', ?)) x
+       JOIN attendees p ON p.id = x.pid
+      WHERE p.event_id IN (${ahead.map(() => '?').join(', ')})${cols.has('unsubscribed_at') ? ' AND p.unsubscribed_at IS NULL' : ''}
+      GROUP BY p.id, p.name, p.email, p.event_id
+      ORDER BY newest LIMIT ${WAITING_PER_TICK * 3}`
+  ).bind(after, within, after, within, ...ahead).all() as any
+  let sent = 0, skipped = 0
+  for (const p of (results || []) as any[]) {
+    if (sent >= WAITING_PER_TICK) break
+    if (!EMAIL_SYNTAX.test(String(p.email || '').trim())) { skipped++; continue }
+    const recent = await c.env.DB.prepare(
+      "SELECT 1 AS x FROM app_settings WHERE key LIKE ? AND updated_at > datetime('now', ?) LIMIT 1"
+    ).bind('waiting_summary:' + p.pid + ':%', after).first() as any
+    if (recent) { skipped++; continue }
+    const claim = await c.env.DB.prepare(
+      "INSERT OR IGNORE INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))"
+    ).bind('waiting_summary:' + p.pid + ':' + p.newest, new Date().toISOString()).run()
+    if (Number(claim?.meta?.changes || 0) !== 1) { skipped++; continue }
+    const w = await waitingFor(c, p.pid)
+    const items = [
+      ...w.connections.map((r: any) => ({ kind: 'c', r })),
+      ...w.meetings.map((r: any) => ({ kind: 'm', r })),
+    ].sort((a, b) => String(b.r.created_at).localeCompare(String(a.r.created_at)))
+    if (!items.length) { skipped++; continue }
+    const ev = Number(p.ev)
+    const lines: string[] = []
+    for (const it of items.slice(0, WAITING_SHOWN)) {
+      const r = it.r
+      const at = [r.job_title, r.company].filter(Boolean).map(escEmail).join(', ')
+      const url = it.kind === 'c' ? await connectionDecideUrl(c, r.id, ev) : await meetingDecideUrl(c, r.id, p.pid, ev)
+      const what = it.kind === 'c'
+        ? 'Asked to connect' + (String(r.message || '').trim() ? ': &ldquo;' + escEmail(String(r.message).replace(/\s+/g, ' ').trim().slice(0, 140)) + '&rdquo;' : '')
+        : 'Asked to meet you on ' + escEmail(formatMeetingTime(r.meeting_time))
+      lines.push(
+        `<tr><td style="padding:12px 14px;border-top:1px solid #ECEEF4;">` +
+        `<div style="font-size:14px;font-weight:bold;color:#1E2140;">${escEmail(r.name)}</div>` +
+        (at ? `<div style="font-size:12.5px;color:#666;margin-top:2px;">${at}</div>` : '') +
+        `<div style="font-size:13px;color:#444;margin-top:6px;line-height:1.5;">${what}</div>` +
+        `<div style="margin-top:8px;"><a href="${url}" style="display:inline-block;padding:8px 16px;border-radius:8px;background:${ev === SUMMIT_EVENT_ID ? '#c6ff3d;color:#07080a' : '#C84F00;color:#fff'};text-decoration:none;font-size:13px;font-weight:bold;">Answer</a></div>` +
+        `</td></tr>`)
+    }
+    const more = items.length - Math.min(items.length, WAITING_SHOWN)
+    const first = items[0].r
+    const one = items.length === 1
+    const html = networkingEmailHTML({
+      title: 'Waiting for your answer',
+      greeting: netFirstName(p.name),
+      lead: one
+        ? `<strong>${escEmail(first.name)}</strong> is still waiting for your answer. It takes one tap, and saying no is fine too.`
+        : `${items.length} people are still waiting for your answer. Each answer takes one tap, and saying no is fine too.`,
+      detail: `<table style="width:100%;border-collapse:collapse;background:#F8F9FB;border-radius:10px;">${lines.join('')}</table>` +
+        (more > 0 ? `<p style="margin:10px 0 0;font-size:13px;color:#666;">And ${more} more in the app.</p>` : ''),
+      cta: 'Open my inbox',
+      ctaUrl: await networkingAppUrl(c, '#inbox', ev),
+      ev,
+    })
+    const subject = one
+      ? netPlain(first.name, 60) + ' is waiting for your answer - ' + netEventName(ev)
+      : items.length + ' people are waiting for your answer - ' + netEventName(ev)
+    await notifyNetworking(c, p.email, subject, html)
+    for (const it of items) {
+      if (it.kind === 'm') await c.env.DB.prepare(
+        "INSERT OR IGNORE INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))"
+      ).bind('meeting_nudge:' + it.r.id, 'waiting_summary').run()
+    }
+    await audit(c, 'networking.waiting_summary', 'attendee', p.pid,
+      { ev, items: items.length, connections: w.connections.length, meetings: w.meetings.length },
+      { actor: 'automatic', kind: 'system' })
+    sent++
+  }
+  return { sent, skipped, events: ahead }
+}
+
+// Admin, Analytics: how networking is going for one event. Counts only.
+app.get('/api/admin/events/:id/networking', async (c) => {
+  const ev = Number(c.req.param('id')) || 1
+  const one = async (sql: string, ...b: any[]) => Number(((await c.env.DB.prepare(sql).bind(...b).first().catch(() => null)) as any)?.n || 0)
+  const conn = (s: string) => one(`SELECT COUNT(*) AS n FROM connections WHERE event_id = ?${s}`, ev)
+  const meet = (s: string) => one(`SELECT COUNT(*) AS n FROM meetings WHERE event_id = ?${s}`, ev)
+  const connections = {
+    asked: await conn(''), accepted: await conn(" AND status = 'accepted'"), declined: await conn(" AND status = 'declined'"),
+    waiting: await conn(" AND status = 'pending'"),
+    senders: await one('SELECT COUNT(DISTINCT from_attendee_id) AS n FROM connections WHERE event_id = ?', ev),
+    asked_people: await one('SELECT COUNT(DISTINCT to_attendee_id) AS n FROM connections WHERE event_id = ?', ev),
+    top10: await one('SELECT COALESCE(SUM(k), 0) AS n FROM (SELECT COUNT(*) AS k FROM connections WHERE event_id = ? GROUP BY from_attendee_id ORDER BY k DESC LIMIT 10)', ev),
+  }
+  const meetings = {
+    asked: await meet(''), accepted: await meet(" AND status = 'accepted'"), declined: await meet(" AND status = 'declined'"),
+    waiting: await meet(" AND status = 'pending'"), cancelled: await meet(" AND status = 'cancelled'"),
+  }
+  const chats = {
+    started: await one('SELECT COUNT(*) AS n FROM (SELECT DISTINCT min(sender_id, receiver_id) a, max(sender_id, receiver_id) b FROM messages WHERE event_id = ?)', ev),
+    answered: await one('SELECT COUNT(*) AS n FROM (SELECT min(sender_id, receiver_id) a, max(sender_id, receiver_id) b FROM messages WHERE event_id = ? GROUP BY a, b HAVING COUNT(DISTINCT sender_id) = 2)', ev),
+  }
+  // Answer times, from 'networking.answered' (recorded since 6 Dec 2026), median in hours.
+  const ans = ((await c.env.DB.prepare(
+    `SELECT created_at, detail FROM admin_audit WHERE action = 'networking.answered' AND json_valid(detail) AND json_extract(detail, '$.ev') = ? ORDER BY id DESC LIMIT 5000`
+  ).bind(ev).all().catch(() => ({ results: [] }))) as any).results || []
+  const hours: number[] = []
+  let byEmail = 0
+  for (const r of ans as any[]) {
+    try {
+      const d = JSON.parse(r.detail)
+      if (d.via === 'email') byEmail++
+      const a = Date.parse(String(d.asked_at || '').replace(' ', 'T') + 'Z'), b = Date.parse(String(r.created_at || '').replace(' ', 'T') + 'Z')
+      if (Number.isFinite(a) && Number.isFinite(b) && b >= a) hours.push((b - a) / 3600000)
+    } catch { /* skip */ }
+  }
+  hours.sort((x, y) => x - y)
+  const median = hours.length ? Math.round(hours[Math.floor(hours.length / 2)] * 10) / 10 : null
+  const summaries = await one("SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'networking.waiting_summary' AND json_valid(detail) AND json_extract(detail, '$.ev') = ?", ev)
+  return c.json({ event_id: ev, connections, meetings, chats, answers: { recorded: ans.length, by_email: byEmail, median_hours: median }, summaries, ahead: eventStillAhead(ev) })
 })
 
 // ==================== EXHIBITOR APIs ====================
@@ -18025,6 +18388,9 @@ app.post('/api/cron/tick', async (c) => {
   const body = await c.req.json().catch(() => ({})) as any
   // Meetings starting in the next quarter hour, first of all: they cannot wait.
   const meetingReminders = await autoMeetingReminders(c).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
+  // Everything still waiting for someone's answer, one email a person (6 Dec 2026). Before the
+  // two-day meeting nudge, which skips the meetings this email has listed.
+  const waitingSummary = await autoWaitingSummary(c).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   const meetingNudges = await autoMeetingNudges(c).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   // Reminders to people who stopped paying part-way go first: they take a moment,
   // and the mail jobs below may hold this call for up to 50 s.
@@ -18059,7 +18425,7 @@ app.post('/api/cron/tick', async (c) => {
   // WhatsApp messages waiting to go (routes/whatsapp.ts): a few a minute, 9 am to 9 pm in India.
   const whatsappSends = await whatsappTick(c, { budgetMs: 12000 }).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   const out = await tickMailJobs(c, Number(body.max_seconds) || 0, true)
-  return c.json({ ...out, whatsapp: whatsappSends, campaigns: await tickCampaigns(c), meeting_reminders: meetingReminders, meeting_nudges: meetingNudges, pay_reminders: payReminders, delhi_pay_reminders: delhiPayReminders, help_mail: helpMail, notify_mail: notifyMail, networking_mail: netMail, inquiry_digest: inquiryDigestRun, talk_requests: talkRequests, talk_sessions: talkSessions, workshop_mail: workshopMail, sat_reminders: satReminders })
+  return c.json({ ...out, whatsapp: whatsappSends, campaigns: await tickCampaigns(c), meeting_reminders: meetingReminders, meeting_nudges: meetingNudges, waiting_summary: waitingSummary, pay_reminders: payReminders, delhi_pay_reminders: delhiPayReminders, help_mail: helpMail, notify_mail: notifyMail, networking_mail: netMail, inquiry_digest: inquiryDigestRun, talk_requests: talkRequests, talk_sessions: talkSessions, workshop_mail: workshopMail, sat_reminders: satReminders })
 })
 
 // The admin page's view and its own ticking while it is open.
@@ -24850,6 +25216,7 @@ app.post('/api/delhi/pay', async (c) => {
       a = await pick()
     }
   }
+  await saveGoalsIfEmpty(c, a.id, b.networking_goals)
   if (billing) await saveBilling(c, a.id, billing.billing)
   const r = await startDelhiOrder(c, a, passType, codeCheck ? codeCheck.row : null)
   if ('error' in r) return c.json({ error: r.error }, r.status as any)
@@ -32445,6 +32812,11 @@ ${after ? `              <div class="ap-hero-img" role="img" aria-label="Bharat 
           </div>
         </div>
 
+        <!-- Waiting for your answer: connection and meeting requests made to this person, first on
+             Home, each with its answer buttons. Drawn by renderWaitingCard(). Not in orderDashboard(),
+             so it stays above everything it moves. -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 hidden" id="waiting-card"></div>
+
         <!-- My photos (23 Nov 2026): a few of their event photos and the button to their own
              photos page, or the ask for a clear photo when the face match has not found them
              yet. Drawn by renderMyPhotosCard(); GET /api/my-photos (routes/my-photos.ts). -->
@@ -36392,6 +36764,7 @@ function mainPageScript(): string {
         if (registerVisitorBtn) registerVisitorBtn.classList.add('hidden');
         if (roleHome) { roleHome.classList.remove('hidden'); renderRoleHome(); }
         renderPassAndCardCta();
+        renderWaitingCard();
         renderGoalCard();
         renderDashMatchRail();
         updateProfileCompletionCard();
@@ -36405,6 +36778,7 @@ function mainPageScript(): string {
         if (registerVisitorBtn) registerVisitorBtn.classList.remove('hidden');
         if (roleHome) roleHome.classList.add('hidden');
         if (profileCard) profileCard.classList.add('hidden');
+        renderWaitingCard();
         var passCta = document.getElementById('pass-card-cta');
         if (passCta) passCta.classList.add('hidden');
         var myPhotosCard = document.getElementById('my-photos-card');
@@ -40331,6 +40705,12 @@ function mainPageScript(): string {
     // Where the unread badge lands. Until the Messages tab existed it led to a
     // list of connections and the person had to find the sender again.
     function openInboxMessages() {
+      // Only requests waiting, no unread message: their answer buttons are on Home.
+      if (currentUser && _unreadSplit.messages === 0 && _unreadSplit.requests > 0) {
+        switchTab('dashboard');
+        renderWaitingCard().then(function () { const el = document.getElementById('waiting-card'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+        return;
+      }
       switchTab('inbox');
       if (currentUser) switchInboxTab('messages');
     }
@@ -40408,6 +40788,7 @@ function mainPageScript(): string {
         const why = apiFailed(r);
         if (why) { showToast(why, 'error'); return; }
         loadConnections();
+        checkUnread();
         if (status !== 'accepted') { showToast('Request declined. They are not told.', 'success'); return; }
         showToast('Connected! They can message you now.', 'success');
         // The moment a connection is agreed is the one moment both people are
@@ -40491,6 +40872,7 @@ function mainPageScript(): string {
         if (why) { showToast(why, 'error'); return; }
         showToast(\`Meeting \${status}!\`, 'success');
         loadMeetings();
+        checkUnread();
       } catch(e) { showToast('Failed to update meeting', 'error'); }
     }
 
@@ -40505,6 +40887,8 @@ function mainPageScript(): string {
         const data = await api.get(\`/api/attendees/\${currentUser.id}/unread\`);
         const badge = document.getElementById('unread-badge');
         const badgeMobile = document.getElementById('unread-badge-mobile');
+        // The count is unread messages plus requests waiting for an answer.
+        _unreadSplit = { messages: Number(data.messages != null ? data.messages : data.count) || 0, requests: Number(data.requests) || 0 };
         if (data.count > 0) {
           if(badge){badge.textContent = data.count; badge.classList.remove('hidden');}
           if(badgeMobile){badgeMobile.textContent = data.count; badgeMobile.classList.remove('hidden');}
@@ -40512,8 +40896,99 @@ function mainPageScript(): string {
           if(badge) badge.classList.add('hidden');
           if(badgeMobile) badgeMobile.classList.add('hidden');
         }
+        // A new request, or one answered elsewhere: the Home card follows.
+        if (_waitingTotal !== -1 && _unreadSplit.requests !== _waitingSeen) { _waitingSeen = _unreadSplit.requests; renderWaitingCard(); }
       } catch(e) {}
-      if (currentUser) unreadTimer = setTimeout(checkUnread, document.hidden ? 60000 : 15000);
+      if (currentUser) { if (unreadTimer) clearTimeout(unreadTimer); unreadTimer = setTimeout(checkUnread, document.hidden ? 60000 : 15000); }
+    }
+    let _unreadSplit = { messages: 0, requests: 0 };
+    let _waitingSeen = -1;
+
+    // ==================== WAITING FOR YOUR ANSWER ====================
+    // Connection and meeting requests made to this person, first on Home, each with its
+    // answer buttons. Before this card a request showed nowhere until the Inbox was opened.
+    let _waitingTotal = -1;
+    const WAIT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    // meeting_time is the venue's wall clock ('2027-04-16T10:30'): read as text, never as a Date.
+    function waitWhen(v) {
+      const s = String(v || '').replace(' ', 'T');
+      const d = s.slice(0, 10).split('-'), t = s.slice(11, 16).split(':');
+      const day = parseInt(d[2], 10), mon = parseInt(d[1], 10), h = parseInt(t[0], 10), mi = t[1] || '00';
+      if (isNaN(day) || isNaN(mon) || isNaN(h) || mon < 1 || mon > 12) return s;
+      return day + ' ' + WAIT_MONTHS[mon - 1] + ', ' + (((h + 11) % 12) + 1) + ':' + mi + ' ' + (h < 12 ? 'am' : 'pm');
+    }
+    async function renderWaitingCard() {
+      const el = document.getElementById('waiting-card');
+      if (!el) return;
+      if (!currentUser) { el.classList.add('hidden'); el.innerHTML = ''; _waitingTotal = -1; return; }
+      let w = null;
+      try { w = await api.get('/api/attendees/' + currentUser.id + '/waiting'); } catch (e) { return; }
+      if (!w || !Array.isArray(w.connections) || !Array.isArray(w.meetings)) return;
+      const items = w.connections.map(function (r) { return { kind: 'c', r: r }; })
+        .concat(w.meetings.map(function (r) { return { kind: 'm', r: r }; }))
+        .sort(function (a, b) { return String(b.r.created_at || '').localeCompare(String(a.r.created_at || '')); });
+      _waitingTotal = items.length;
+      if (!items.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+      const btn = function (kind, id, status, label, main) {
+        return '<button type="button" data-wait="' + kind + id + '" onclick="waitAnswer(&quot;' + kind + '&quot;,' + id + ',&quot;' + status + '&quot;)" '
+          + 'class="inline-flex items-center justify-center px-4 rounded-xl text-xs font-semibold transition' + (main ? '' : ' glass hover:bg-white/10') + '" '
+          + 'style="min-height:44px;' + (main ? 'background:#C84F00;color:#fff;border:0;' : '') + '">' + label + '</button>';
+      };
+      const rows = items.slice(0, 3).map(function (it) {
+        const r = it.r, id = Number(r.id) || 0;
+        const who = [r.job_title, r.company].filter(Boolean).map(esc).join(' &middot; ');
+        const what = it.kind === 'c'
+          ? (r.message ? '<p class="text-xs text-gray-300 mt-1.5 leading-relaxed border-l-2 border-primary-500/40 pl-2">' + esc(String(r.message).slice(0, 220)) + '</p>' : '<p class="text-xs text-gray-400 mt-1">Wants to connect with you</p>')
+          : '<p class="text-xs text-gray-300 mt-1.5"><i class="fas fa-calendar-check text-primary-400 mr-1"></i>Asked to meet you on ' + esc(waitWhen(r.meeting_time)) + (r.location ? ' &middot; ' + esc(r.location) : '') + '</p>';
+        const actions = it.kind === 'c'
+          ? btn('c', id, 'accepted', 'Accept', true) + btn('c', id, 'declined', 'Not now', false)
+          : btn('m', id, 'accepted', 'Accept', true)
+            + '<button type="button" data-wait="m' + id + '" onclick="openProposeTime(' + id + ')" class="inline-flex items-center justify-center px-4 rounded-xl text-xs font-semibold glass hover:bg-white/10 transition" style="min-height:44px;">Another time</button>'
+            + btn('m', id, 'declined', 'Decline', false);
+        return '<div class="py-3 mt-3 border-t border-white/10" style="grid-column:1 / -1;">'
+          + '<div class="flex items-start gap-3">'
+          + '<img src="' + esc(getAvatarUrl('', r.name, 96, r.avatar_url)) + '" alt="" class="w-11 h-11 rounded-full object-cover shrink-0">'
+          + '<div class="flex-1 min-w-0">'
+          + '<button type="button" onclick="viewProfile(' + (Number(r.other_id) || 0) + ')" class="text-left font-semibold text-sm hover:underline" style="background:none;border:0;padding:0;min-height:0;border-radius:0;">' + esc(r.name) + '</button>'
+          + (who ? '<p class="text-xs text-gray-400">' + who + '</p>' : '')
+          + what
+          + '<div class="flex flex-wrap gap-2 mt-2.5">' + actions + '</div>'
+          + '</div></div></div>';
+      }).join('');
+      // The list stops at 20 of each kind; the red dot's count does not.
+      const n = Math.max(items.length, _unreadSplit.requests || 0);
+      // The same build as every home card (app-design.css .ap-card): on a phone the icon and the
+      // heading share a row, and the requests below them take the whole width.
+      el.innerHTML = '<div class="glass ap-card rounded-2xl p-5 border border-primary-500/40 flex items-start gap-4">'
+        + '<div class="w-12 h-12 rounded-xl bg-primary-500/15 flex items-center justify-center shrink-0"><i class="fas fa-hourglass-half text-xl text-primary-400"></i></div>'
+        + '<div class="ap-card-body flex-1 min-w-0">'
+        + '<h3 class="font-bold text-sm mb-0.5">' + (n === 1 ? '1 person is waiting for your answer' : n + ' people are waiting for your answer') + '</h3>'
+        + '<p class="text-xs text-gray-400">Each answer takes one tap.</p>'
+        + rows
+        + (n > 3 ? '<button type="button" onclick="switchTab(&quot;inbox&quot;)" class="mt-2 text-xs font-semibold text-primary-400" style="min-height:44px;background:none;border:0;padding:0;grid-column:1 / -1;">See all ' + n + ' in your Inbox <i class="fas fa-arrow-right ml-1"></i></button>' : '')
+        + '</div></div>';
+      el.classList.remove('hidden');
+    }
+    // One request fewer at once, so the heading never counts the one just answered; then the true count.
+    function afterWaitAnswer() {
+      _unreadSplit.requests = Math.max(0, (_unreadSplit.requests || 0) - 1);
+      _waitingSeen = _unreadSplit.requests;
+      renderWaitingCard();
+      checkUnread();
+    }
+    async function waitAnswer(kind, id, status) {
+      const btns = Array.prototype.slice.call(document.querySelectorAll('[data-wait="' + kind + id + '"]'));
+      const free = function () { btns.forEach(function (b) { b.disabled = false; }); };
+      btns.forEach(function (b) { b.disabled = true; });
+      try {
+        const r = await api.put((kind === 'c' ? '/api/connections/' : '/api/meetings/') + id, { status: status });
+        const why = apiFailed(r);
+        if (why) { showToast(why, 'error'); free(); return; }
+      } catch (e) { showToast('That did not go through. Please try again.', 'error'); free(); return; }
+      if (kind === 'c') showToast(status === 'accepted' ? 'Connected! They can message you now.' : 'Request declined. They are not told.', 'success');
+      else showToast(status === 'accepted' ? 'Meeting confirmed. We have told them.' : 'Done. We have told them, so they can suggest another time.', 'success');
+      afterWaitAnswer();
+      if (kind === 'c') loadConnections(); else loadMeetings();
     }
 
     // ==================== NOTIFICATION CENTER ====================
@@ -42677,7 +43152,7 @@ function mainPageScript(): string {
           if (why) { err.textContent = why; err.classList.remove('hidden'); return; }
           mc.classList.add('hidden');
           showToast('New time sent. They can accept or decline it.', 'success');
-          if (currentTab === 'inbox') loadMeetings(); else loadMyProfile();
+          if (currentTab === 'inbox') loadMeetings(); else if (currentTab === 'dashboard') afterWaitAnswer(); else loadMyProfile();
         } catch (x) { err.textContent = 'That did not send. Please try again.'; err.classList.remove('hidden'); }
         finally { btn.disabled = false; }
       };
@@ -56075,6 +56550,33 @@ function adminPageScript(): string {
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       toast('Analytics exported.');
     }
+    // How networking is going (6 Dec 2026): requests made, answered and not, replies, and how
+    // long people take to answer. GET /api/admin/events/:id/networking.
+    async function loadNetworkingHealth() {
+      var el = document.getElementById('an-networking');
+      if (!el) return;
+      var d = null;
+      try { d = await api.get('/api/admin/events/' + EID + '/networking'); } catch (e) { d = null; }
+      if (!d || bodyError(d) || !d.connections) { el.innerHTML = ''; return; }
+      var pct = function (a, b) { return b ? Math.round(a * 100 / b) + '%' : '-'; };
+      var tile = function (big, label, note) {
+        return '<div class="glass rounded-xl p-4"><div class="text-2xl font-bold">' + big + '</div><div class="text-xs text-gray-400">' + label + '</div>'
+          + (note ? '<div class="text-[11px] text-gray-500 mt-1 leading-snug">' + note + '</div>' : '') + '</div>';
+      };
+      var cn = d.connections, mt = d.meetings, ch = d.chats, an = d.answers || {};
+      el.innerHTML = '<h3 class="font-semibold text-sm mb-3"><i class="fas fa-handshake text-primary-400 mr-2"></i>How networking is going</h3>'
+        + '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-2">'
+        + tile(cn.asked, 'Connection requests', cn.accepted + ' accepted (' + pct(cn.accepted, cn.asked) + '), ' + cn.waiting + ' not answered')
+        + tile(mt.asked, 'Meeting requests', mt.accepted + ' accepted (' + pct(mt.accepted, mt.asked) + '), ' + mt.waiting + ' not answered')
+        + tile(ch.started, 'Conversations started', ch.answered + ' got a reply (' + pct(ch.answered, ch.started) + ')')
+        + tile(an.median_hours == null ? '-' : an.median_hours + ' h', 'Time to answer',
+            an.recorded ? 'Half of ' + an.recorded + ' answers came within this. ' + an.by_email + ' answered from the email.' : 'Counted from 6 Dec 2026.')
+        + '</div>'
+        + '<p class="text-xs text-gray-500 mb-6">' + cn.senders + ' people sent connection requests'
+        + (cn.asked ? '; the 10 who sent most sent ' + cn.top10 + ' of the ' + cn.asked : '') + '. '
+        + '"Still waiting" emails sent: ' + d.summaries + (d.ahead ? '.' : ' (this event is over, so none go now).') + '</p>';
+    }
+
     async function loadAnalytics() {
       var _el = document.getElementById('section-analytics');
       if (_el && !_el.innerHTML.trim()) sectionLoading(_el);
@@ -56105,6 +56607,8 @@ function adminPageScript(): string {
       } catch (_) { growth = null; }
       lastGrowth = growth;
 
+      // Drawn into #an-networking once the HTML below is in the page.
+      setTimeout(loadNetworkingHealth, 0);
       document.getElementById('section-analytics').innerHTML = \`
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <div class="glass rounded-xl p-4 text-center"><div class="text-2xl font-bold text-primary-400">\${stats.attendees}</div><div class="text-xs text-gray-500">Total Attendees</div></div>
@@ -56112,6 +56616,7 @@ function adminPageScript(): string {
           <div class="glass rounded-xl p-4 text-center"><div class="text-2xl font-bold text-accent-400">\${analytics.boothVisitCount}</div><div class="text-xs text-gray-500">Booth Visits</div></div>
           <div class="glass rounded-xl p-4 text-center"><div class="text-2xl font-bold text-purple-400">\${stats.categories}</div><div class="text-xs text-gray-500">Award Categories</div></div>
         </div>
+        <div id="an-networking"></div>
         \${growth ? \`
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-semibold text-sm"><i class="fas fa-arrow-trend-up text-primary-400 mr-2"></i>How registration is going</h3>

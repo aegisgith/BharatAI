@@ -44,7 +44,7 @@ const fill = async (p, v) => {
       await page.waitForURL('**/delhi-register?source=home-academia#academic');
       await page.waitForLoadState('load');
       check('the Academia card opens the form on the Academic Pass, with what it costs', await page.locator('input[value="Academic Pass"]').isChecked() && (await page.textContent('#dr-total')).includes('₹1,178.82'), await page.textContent('#dr-total'));
-      const geo = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, tap: [...document.querySelectorAll('.dr-field input:not(#dr-website), .dr-field select, .dr-submit, .dr-pass > span')].filter((e) => { const h = e.getBoundingClientRect().height; return h > 0 && h < 44; }).map((e) => e.id || e.textContent.slice(0, 20)) }));
+      const geo = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, tap: [...document.querySelectorAll('.dr-field input:not(#dr-website):not([type=checkbox]), .dr-field label.wa-yes, .dr-field select, .dr-submit, .dr-pass > span, .dr-goal > span')].filter((e) => { const h = e.getBoundingClientRect().height; return h > 0 && h < 44; }).map((e) => e.id || e.textContent.slice(0, 20)) }));
       check('390px: no sideways scroll, and every box is big enough to tap', geo.over <= 0 && geo.tap.length === 0, JSON.stringify(geo));
       await page.click('#dr-submit');
       check('empty: asks for the name, on screen, and goes nowhere', (await page.textContent('#dr-error')).includes('name') && await page.locator('#dr-error').isVisible() && page.url().includes('/delhi-register'));
@@ -52,6 +52,8 @@ const fill = async (p, v) => {
       check('tapping Academic asks for the college and puts away designation', (await page.textContent('#dr-org-label')) === 'College name' && !(await page.locator('#dr-job').isVisible()));
       await page.locator('label.dr-pass', { hasText: 'Premium Delegate Pass' }).click();
       await fill(page, { name: 'Priya Sharma', email: 'priya.buyer@example.com', phone: '98765 43210', org: 'Example Ltd', job: 'CTO', city: 'New Delhi', industry: 'Insurance' });
+      await page.locator('label.dr-goal:has(input[value="buying"])').click();
+      await page.locator('label.dr-goal:has(input[value="partner"])').click();
       await page.locator('#dr-gst summary').click();
       await page.fill('#dr-gst-name', 'Example Ltd');
       await page.fill('#dr-gstin', '07AAACA1234B1Z5');
@@ -66,6 +68,7 @@ const fill = async (p, v) => {
       check('no way from there into Mumbai\'s app', await page.locator('a[href*="/app"]').count() === 0);
       const rows = await (await ctx.request.get(BASE + '/__rows')).json();
       const a = rows.attendees.find((x) => x.email === 'priya.buyer@example.com');
+      check('the two goals she tapped were saved with her pass', a && a.networking_goals === 'buying,partner', a && a.networking_goals);
       check('really saved: event 2, paid, and the order and the receipt are Delhi\'s', a && a.event_id === 2 && a.badge_type === 'Premium Delegate Pass' && a.payment_status === 'paid' && rows.orders[rows.orders.length - 1].event_id === 2 && rows.invoices[rows.invoices.length - 1].item_desc.includes('Delhi 2027') && rows.invoices[rows.invoices.length - 1].buyer_gstin === '07AAACA1234B1Z5', JSON.stringify(a));
       const mail = await (await ctx.request.get(BASE + '/__mail')).json();
       check('the buyer and the team were emailed', mail.filter((m) => (m.Recipients.To || []).includes('priya.buyer@example.com')).length === 2 && mail.some((m) => m.Content.Subject.startsWith('Paid online, Delhi 2027')), mail.map((m) => m.Content.Subject).join(' | '));
@@ -128,7 +131,7 @@ const fill = async (p, v) => {
       await page.fill('#da-email', 'kavya.booth@example.com');
       await page.fill('#da-phone', '98450 12345');
       await page.fill('#da-city', 'Bengaluru');
-      check('booth: 390px, no sideways scroll, every box big enough to tap', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.da-field input:not(#da-website2), .da-field select, .da-submit')].every((e) => e.getBoundingClientRect().height >= 44)));
+      check('booth: 390px, no sideways scroll, every box big enough to tap', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.da-field input:not(#da-website2):not([type=checkbox]), .da-field label.wa-yes, .da-field select, .da-submit')].every((e) => e.getBoundingClientRect().height >= 44)));
       await page.click('#da-submit');
       await page.waitForSelector('#da-done:not([hidden])', { timeout: 10000 });
       check('booth: the thank-you, with 2 working days and a reference', (await page.textContent('#da-done-text')).includes('2 working days') && /^BHAI-INQ-\d{5}$/.test(await page.textContent('#da-ref')));

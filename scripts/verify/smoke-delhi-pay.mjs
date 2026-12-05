@@ -87,7 +87,7 @@ for (const [what, o, word] of [
 check('event 2 does not exist until someone buys', rows('SELECT id FROM events WHERE id = 2').length === 0);
 
 // ======== one buyer, start to finish ========
-const first = await pay(GOOD);
+const first = await pay({ ...GOOD, networking_goals: 'Buying, selling,hacking,buying' });
 const asha = person('asha.rao@example.com');
 const ashaOrder = orders(asha?.id)[0];
 check('the form starts checkout', first.status === 201 && String(first.json?.pay_url).startsWith('/pay/ccavenue/'), first.text);
@@ -95,6 +95,7 @@ check('with the foreign key on: the first buyer brings event 2 into being', rows
 check('they are an attendee of event 2, unpaid, email lowercased', asha.event_id === 2 && asha.badge_type === 'Delegate Pass' && asha.payment_status === 'pending' && asha.company === 'Example Ltd' && asha.job_title === 'CIO' && asha.city === 'New Delhi' && asha.industry === 'Insurance' && asha.registration_source === 'delhi-page', JSON.stringify(asha));
 check('the order is event 2 at the earlier price: Rs 4,999 + GST = 5,898.82', ashaOrder.event_id === 2 && ashaOrder.base_paise === 499900 && ashaOrder.gst_paise === 89982 && ashaOrder.amount_paise === 589882 && ashaOrder.status === 'created' && first.json.amount === 5898.82, JSON.stringify(ashaOrder));
 check('no sign-in session is handed out', !first.h['set-cookie'], first.h['set-cookie']);
+check('"What do you want from Delhi 2027?": known answers saved once each, an unknown word dropped', asha.networking_goals === 'buying,selling', asha.networking_goals);
 check('no account-ready or networking email is set off (no register.self row)', rows("SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'register.self'")[0].n === 0);
 await settled();
 check('nothing is emailed before the money lands', mail.length === 0, mail.length);
@@ -141,11 +142,12 @@ check('the team is told it is Delhi', teamMail.length === 1 && teamMail[0].Conte
   check('a cheaper pass: refused', lower.status === 409 && orders(paid.id).length === 1, lower.text);
   const other = await pay({ ...GOOD, mobile: '9111122222', pass_type: 'VIP Pass' });
   check('same email, another mobile: refused, and it does not say which mobile', other.status === 409 && other.json.code === 'email_registered' && !other.text.includes('77777') && orders(paid.id).length === 1, other.text);
-  const up = await pay({ ...GOOD, pass_type: 'VIP Pass' });
+  const up = await pay({ ...GOOD, pass_type: 'VIP Pass', networking_goals: 'hiring' });
   const upOrder = orders(paid.id)[1];
   check('up to VIP: charged the difference at Delhi\'s prices (15,000 + GST = 17,700)', up.status === 201 && upOrder.amount_paise === 1770000 && upOrder.base_paise === 1500000 && upOrder.previous_badge === 'Delegate Pass', JSON.stringify(upOrder));
   const page = await hit(up.json.pay_url);
   check('its checkout page says Upgrade', page.text.includes('Upgrade to VIP Pass for Delhi 2027'));
+  check('buying again does not overwrite what they chose before', person('asha.rao@example.com').networking_goals === 'buying,selling', person('asha.rao@example.com').networking_goals);
   mail = [];
   await back(upOrder);
   await settled();

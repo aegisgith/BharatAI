@@ -3,7 +3,7 @@
 // Behavioural regression test of the merged /app against the local harness.
 const { chromium } = require('./playwright.cjs');
 
-const BASE = 'http://localhost:8770';
+const BASE = 'http://localhost:' + (process.env.HARNESS_PORT || 8770);
 const USER = { id: 5, event_id: 1, name: 'Asha Rao', email: 'asha@example.com', company: 'Acme AI', job_title: 'CTO', badge_type: 'Delegate Pass', payment_status: 'paid', industry: 'Software & SaaS', interests: 'ml,fintech', networking_goals: 'hire' };
 let fails = 0;
 const check = (name, ok, detail) => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  <- ' + detail)); if (!ok) fails++; };
@@ -102,6 +102,18 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   await sleep(1500);
   const home = await page.evaluate(() => document.body.innerText);
   check('no "Invalid Date" anywhere on Home', !home.includes('Invalid Date'), 'found Invalid Date');
+  // --- Home: people waiting for your answer (6 Dec 2026) ---
+  // The Visitor step above leaves its upgrade window open; close it the way its own button does.
+  await page.evaluate(() => { const v = document.getElementById('visitor-upgrade-modal'); if (v) { v.classList.add('hidden'); v.classList.remove('flex'); } });
+  const waitText = () => page.evaluate(() => { const el = document.getElementById('waiting-card'); return el && !el.classList.contains('hidden') ? el.innerText : ''; });
+  const w1 = await waitText();
+  check('Home: "2 people are waiting for your answer", names, notes and places drawn as text', w1.includes('2 people are waiting for your answer') && w1.includes('Ravi <img src=x onerror="window.__xss39=1">') && w1.includes('Hello <img') && w1.includes('Hall <img'), w1.slice(0, 300));
+  check('Home: the meeting time is read as the venue clock', w1.includes('20 Nov, 11:00 am'), w1);
+  check('the red dot counts the two requests with the two messages', (await page.textContent('#unread-badge')).trim() === '4', await page.textContent('#unread-badge'));
+  await page.locator('[data-wait="c41"]', { hasText: 'Accept' }).click();
+  await sleep(1500);
+  const w2 = await waitText();
+  check('Accept on the card: that request goes, one is left, and the dot says 3', w2.includes('1 person is waiting for your answer') && !w2.includes('Hello <img') && w2.includes('Hall <img') && (await page.textContent('#unread-badge')).trim() === '3', w2.slice(0, 200) + ' / ' + await page.textContent('#unread-badge'));
 
   // --- meetings, connections, timeline and booths: drawn as text (2 Nov 2026) ---
   await page.evaluate(() => switchTab('inbox'));
@@ -135,6 +147,12 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   check('mobile notification sheet exists', sheetOk, 'no #notif-sheet');
   const mobileBell = page.locator('#notif-badge-mobile').first();
   check('mobile bell badge present', (await mobileBell.count()) > 0, 'no #notif-badge-mobile');
+  await page.evaluate(() => switchTab('dashboard'));
+  await sleep(1500);
+  const phoneCard = await page.evaluate(() => { const el = document.getElementById('waiting-card'); const bs = el ? [...el.querySelectorAll('button[data-wait]')] : []; const card = el && el.firstElementChild, h = el && el.querySelector('h3'), row = bs[0] && bs[0].closest('[style*="grid-column"]'); const cw = card ? card.getBoundingClientRect().width : 0; return { shown: !!el && !el.classList.contains('hidden'), over: document.documentElement.scrollWidth - innerWidth, labels: bs.map((b) => b.textContent.trim()), small: bs.filter((b) => b.getBoundingClientRect().height < 44).length, below: !!(h && row) && row.getBoundingClientRect().top >= h.getBoundingClientRect().bottom, wide: !!row && row.getBoundingClientRect().width >= cw * 0.8, headingWide: !!h && h.getBoundingClientRect().width >= cw * 0.5 }; });
+  check('390px: the waiting card fits, the heading across the top, each request the full width below it, Accept / Another time / Decline big enough to tap', phoneCard.shown && phoneCard.over <= 0 && phoneCard.labels.join('|') === 'Accept|Another time|Decline' && phoneCard.small === 0 && phoneCard.below && phoneCard.wide && phoneCard.headingWide, JSON.stringify(phoneCard));
+  require('fs').mkdirSync(require('path').join(__dirname, '.out'), { recursive: true });
+  await page.locator('#waiting-card').screenshot({ path: require('path').join(__dirname, '.out', 'waiting-card-390.png') });
 
   check('no JavaScript errors during the run', errors.length === 0, errors.slice(0, 5).join(' | '));
   await browser.close();

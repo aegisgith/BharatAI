@@ -73,6 +73,8 @@ type Hooks = {
   sign: (c: any, message: string) => Promise<string>
   passToken: (c: any, attendeeId: number) => Promise<string>
   receiptForOrder: (c: any, order: any, a: any, trackingId: string) => Promise<{ invoice_no: string; url: string } | null>
+  // What they want from the summit, ticked on the form; saved only where none is saved yet.
+  saveGoals?: (c: any, attendeeId: any, raw: unknown) => Promise<void>
 }
 let h: Hooks = {} as Hooks
 export function configureAgentSummit(hooks: Partial<Hooks>) { h = { ...h, ...hooks } as Hooks }
@@ -473,6 +475,7 @@ app.post('/api/agent-summit/pass', async (c) => {
       a = await pick()
     }
   }
+  if (h.saveGoals) await h.saveGoals(c, a.id, b.networking_goals)
 
   if (free) {
     await h.audit(c, 'summit.register', 'attendee', a.id, { pass: free.label, review: free.review }, { actor: 'public registration', kind: 'public' })
