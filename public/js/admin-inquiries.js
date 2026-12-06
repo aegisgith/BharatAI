@@ -24,6 +24,7 @@
     exhibition:         { label: 'Exhibition', icon: 'fa-store', group: 'revenue' },
     group_registration: { label: 'Group registration', icon: 'fa-users', group: 'revenue' },
     government:         { label: 'Government', icon: 'fa-building-columns', group: 'revenue' },
+    hosted_buyer:       { label: 'Hosted Buyer', icon: 'fa-handshake', group: 'revenue' },
     pass_upgrade:       { label: 'Pass upgrade', icon: 'fa-arrow-up-right-from-square', group: 'revenue' },
     workshop_partner:   { label: 'Workshop partner', icon: 'fa-graduation-cap', group: 'programme' },
     speaking:           { label: 'Speaking', icon: 'fa-microphone-alt', group: 'programme' },
@@ -34,7 +35,7 @@
     delhi_pass:         { label: 'Delhi free pass', icon: 'fa-ticket', group: 'other' },
     visa_letter:        { label: 'Visa letter (Delhi)', icon: 'fa-file-signature', group: 'other' }
   };
-  var TYPE_ORDER = ['sponsorship', 'agent_showcase', 'agent_problem', 'booth_inquiry', 'exhibition', 'group_registration', 'government', 'pass_upgrade',
+  var TYPE_ORDER = ['sponsorship', 'agent_showcase', 'agent_problem', 'booth_inquiry', 'exhibition', 'group_registration', 'government', 'hosted_buyer', 'pass_upgrade',
     'workshop_partner', 'agent_challenge', 'speaking', 'media', 'meeting_room', 'general', 'other', 'visa_letter'];
   var STATUS = {
     'new': 'New', responded: 'Replied', in_progress: 'In talks', won: 'Won', lost: 'Lost', closed: 'Closed', waitlisted: 'Waitlisted'

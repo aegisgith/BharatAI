@@ -108,6 +108,16 @@
         </image:image>
     </url>
 
+    <!-- Hosted Buyer Programme, Delhi 2027: senior buyers apply (public/hosted-buyers.html, 6 Dec 2026) -->
+    <url>
+        <loc>https://bharataiinnovation.com/hosted-buyers</loc>
+        <lastmod>2026-12-06</lastmod>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/og/delhi.jpg</image:loc>
+            <image:title>Hosted Buyer Programme at Bharat AI Innovation Delhi 2027, Bharat Mandapam, New Delhi</image:title>
+        </image:image>
+    </url>
+
     <!-- The photo gallery: Mumbai 2026 and Data Science Congress 2017 (scripts/gen-gallery.mjs) -->
     <url>
         <loc>https://bharataiinnovation.com/gallery</loc>

@@ -9,6 +9,8 @@ module.exports = {
     './src/routes/**/*.ts',
     './public/static/*.js',
     './public/js/pass-render.js',
+    './public/js/net-plus.js',
+    './public/js/admin-net-plus.js',
   ],
   // Class names these files build by concatenation, so the scanner never sees
   // them whole: statCard()'s 'text-'+color+'-400', the contact/admin inquiry

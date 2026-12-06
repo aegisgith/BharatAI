@@ -27,6 +27,7 @@ import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-medi
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
+import networkingPlus, { configureNetworkingPlus, netBlocked, netBlockClause, netBlockedSet, NET_BLOCKED_SENTENCE, pendingCapProblem, assignZoneTable, hereTodayClause, hostedClause, autoNetFollowups } from './routes/networking-plus'
 import agentSummit, { SUMMIT_MAIL_MARK, summitMasterclassSeats, summitJoinOffer, summitJoinLink, summitExhibitorFor, summitOnOwnTeam, summitBoothLeadRows, summitLeadsGuideTo, summitLeadsGuideMail, summitSubmissionWorld, summitSubmissionLogo, summitSubmissionLogoUndo, summitSubmissionTeam, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
@@ -1597,6 +1598,31 @@ async function notifyTeamOfInquiry(c: any, row: { id: any; inquiry_type: string;
       }),
     })
   } catch { /* the enquiry is already saved; a failed notification must not surface */ }
+}
+
+// A short note to the team's inbox (inquiry_notify_email), for what needs a person to look:
+// a networking report (6 Dec 2026, routes/networking-plus.ts). Never fails its caller.
+async function teamNetAlert(c: any, subject: string, rows: [string, string][], link: string): Promise<void> {
+  try {
+    const apiKey = await elasticKey(c)
+    if (!apiKey) return
+    const g = async (k: string) => ((await c.env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(k).first()) as any)?.value
+    const to = (await g('inquiry_notify_email')) || 'info@bharataiinnovation.com'
+    const fromEmail = senderEmailOrDefault(await g('sender_email'))
+    const fromName = (await g('sender_name')) || 'Bharat AI Innovation'
+    const esc = (v: any) => String(v ?? '').replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch] as string))
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+    <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
+      ${emailBrandHeader(esc(subject), 'Please look today')}
+      <div style="padding:24px;"><table style="width:100%;border-collapse:collapse;">${rows.map(([k, v]) => `<tr><td style="padding:6px 12px;color:#666;font-size:13px;vertical-align:top;">${esc(k)}</td><td style="padding:6px 12px;font-size:13px;">${esc(v)}</td></tr>`).join('')}</table>
+        <p style="margin:18px 0 0;"><a href="${esc(link)}" style="display:inline-block;padding:10px 20px;background:#C84F00;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;font-size:13px;">Open in Admin</a></p>
+      </div></div></body></html>`
+    await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-ElasticEmail-ApiKey': apiKey },
+      body: JSON.stringify({ Recipients: { To: [to] }, Content: { Body: [{ ContentType: 'HTML', Charset: 'utf-8', Content: html }], From: `${fromName} <${fromEmail}>`, Subject: subject }, Options: { TrackClicks: false, TrackOpens: false } }),
+    })
+  } catch { /* the report is saved; Admin shows it */ }
 }
 
 // Registration sent nothing at all: a person signed up and heard silence — no
@@ -9245,11 +9271,17 @@ app.get('/api/events/:id/attendees', async (c) => {
     where += ' AND networking_goals LIKE ?'
     params.push(`%${goal}%`)
   }
+  // Here today (checked in at the desk today) and Hosted Buyers (6 Dec 2026,
+  // routes/networking-plus.ts); and never anyone this person blocked, or who blocked them.
+  const hereOnly = c.req.query('here') === '1', hostedOnly = c.req.query('hosted') === '1'
+  if (hereOnly) { const h = hereTodayClause(eventId); where += h.sql; params.push(...h.binds) }
+  if (hostedOnly) where += await hostedClause(c, eventId)
+  if (!isAdminRequest(c)) { const bc = await netBlockClause(c, await verifyAttendeeSession(c)); where += bc.sql; params.push(...bc.binds) }
 
   // A viewer who cannot start networking gets the teaser (see directoryViewer).
   const viewer = await directoryViewer(c)
   if (!viewer.full) {
-    const filtered = !!(search || role || interest || industry || city || goal)
+    const filtered = !!(search || role || interest || industry || city || goal || hereOnly || hostedOnly)
     const visible = filtered ? TEASER_SEARCH_VISIBLE : TEASER_VISIBLE
     let tw = where
     const tp: any[] = [...params]
@@ -9487,6 +9519,10 @@ app.get('/api/events/:id/suggested-attendees', async (c) => {
       if (!seen.has(r.id)) { seen.add(r.id); out.push(r) }
     }
   }
+
+  // Nobody this person blocked, or who blocked them (6 Dec 2026).
+  const blockedOnes = await netBlockedSet(c, me)
+  if (blockedOnes.size) for (let i = out.length - 1; i >= 0; i--) if (blockedOnes.has(Number(out[i].id))) out.splice(i, 1)
 
   // A free viewer gets the eight most relevant (selection already put goal and
   // interest matches first), stripped like the teaser, each openable.
@@ -10927,13 +10963,14 @@ app.get('/api/attendees/:id/connections', async (c) => {
     FROM connections c
     JOIN attendees a1 ON c.from_attendee_id = a1.id
     JOIN attendees a2 ON c.to_attendee_id = a2.id
-    WHERE c.from_attendee_id = ? OR c.to_attendee_id = ?
+    WHERE (c.from_attendee_id = ? OR c.to_attendee_id = ?) AND c.status IS NOT 'withdrawn'
     ORDER BY c.created_at DESC
   `).bind(attendeeId, attendeeId, attendeeId, attendeeId, attendeeId, attendeeId, attendeeId, attendeeId, attendeeId).all()
   // No other_email (2 Nov 2026): it went out for pending and declined requests
   // too, so sending requests collected addresses. The app only used it to colour
   // an avatar.
-  return c.json(results)
+  const blockedOnes = await netBlockedSet(c, attendeeId)
+  return c.json(blockedOnes.size ? (results || []).filter((r: any) => !blockedOnes.has(Number(r.other_id))) : results)
 })
 
 // ==================== NETWORKING ENTITLEMENT & ETIQUETTE ====================
@@ -11305,6 +11342,7 @@ app.post('/api/connections', async (c) => {
 
   const target = await requestTargetProblem(c, to_attendee_id, ev)
   if (target) return c.json({ error: target.message, message: target.message }, target.status)
+  if (await netBlocked(c, from_attendee_id, to_attendee_id)) return c.json({ error: NET_BLOCKED_SENTENCE, message: NET_BLOCKED_SENTENCE }, 403)
   if (!isAdminRequest(c)) {
     const sent = await c.env.DB.prepare(
       `SELECT COUNT(*) AS n FROM connections WHERE from_attendee_id = ? AND created_at > datetime('now', '-1 day')`
@@ -11313,6 +11351,9 @@ app.post('/api/connections', async (c) => {
       const msg = 'You have sent ' + DAILY_REQUEST_LIMIT + ' connection requests in the last 24 hours. You can send more tomorrow.'
       return c.json({ error: 'daily_limit', message: msg }, 429)
     }
+    // At most PENDING_CONNECTION_LIMIT waiting for an answer at once (6 Dec 2026).
+    const waitingWords = await pendingCapProblem(c, from_attendee_id, 'connection')
+    if (waitingWords) return c.json({ error: 'pending_limit', message: waitingWords }, 429)
   }
 
   const note = String(message).replace(/\s+/g, ' ').trim()
@@ -11460,6 +11501,7 @@ app.post('/api/messages', async (c) => {
   const ev = Number(senderRow.event_id) || 1
   const receiverRow = await c.env.DB.prepare('SELECT event_id FROM attendees WHERE id = ?').bind(receiver_id).first() as any
   if (!receiverRow || (Number(receiverRow.event_id) || 1) !== ev) return c.json({ error: 'That person is not registered for this event.' }, 404)
+  if (!isAdminRequest(c) && await netBlocked(c, sender_id, receiver_id)) return c.json({ error: NET_BLOCKED_SENTENCE }, 403)
   if (ev === SUMMIT_EVENT_ID && !isAdminRequest(c)) {
     if (!(await summitAppOk(c, sender_id))) return c.json({ error: SUMMIT_NO_APP, code: 'no_app' }, 403)
     if (!(await summitAppOk(c, receiver_id))) return c.json({ error: 'That person is not on the summit app.' }, 404)
@@ -11566,7 +11608,8 @@ app.get('/api/attendees/:id/threads', async (c) => {
       JOIN attendees a ON a.id = t.other_id
      ORDER BY t.last_at DESC
   `).bind(id, id, id, id, id, id).all()
-  return c.json(results || [])
+  const blockedOnes = await netBlockedSet(c, id)
+  return c.json(blockedOnes.size ? (results || []).filter((r: any) => !blockedOnes.has(Number(r.id))) : (results || []))
 })
 
 // Sign-out has to reach the server: the session cookie is HttpOnly, so the page
@@ -11794,6 +11837,7 @@ app.post('/api/meetings', async (c) => {
   if (String(requestee_id) === String(requester_id)) return c.json({ error: 'You cannot ask yourself for a meeting.' }, 400)
   const target = await requestTargetProblem(c, requestee_id, ev)
   if (target) return c.json({ error: target.message }, target.status)
+  if (await netBlocked(c, requester_id, requestee_id)) return c.json({ error: NET_BLOCKED_SENTENCE }, 403)
   if (!meetingSlotOk(meeting_time, ev)) return c.json({ error: meetingSlotSentence(ev) }, 400)
   if (!isAdminRequest(c)) {
     const asked = await c.env.DB.prepare(
@@ -11802,6 +11846,8 @@ app.post('/api/meetings', async (c) => {
     if (Number(asked?.n) >= DAILY_REQUEST_LIMIT) {
       return c.json({ error: 'You have asked for ' + DAILY_REQUEST_LIMIT + ' meetings in the last 24 hours. You can ask for more tomorrow.' }, 429)
     }
+    const waitingWords = await pendingCapProblem(c, requester_id, 'meeting')
+    if (waitingWords) return c.json({ error: waitingWords, code: 'pending_limit' }, 429)
   }
   const clip = (v: any, n: number) => String(v ?? '').slice(0, n)
   const minutes = Math.min(240, Math.max(5, parseInt(String(duration_minutes || 15), 10) || 15))
@@ -11857,6 +11903,7 @@ app.put('/api/meetings/:id', async (c) => {
   // other side. 'cancelled' is excluded because that is the requester acting on
   // their own meeting -- mailing them their own click is noise.
   if (upd?.meta?.changes === 1 && (status === 'accepted' || status === 'declined')) {
+    if (status === 'accepted') await assignZoneTable(c, id)
     await scheduleNotification(c, notifyMeetingResponse(c, id, status))
     await recordNetAnswer(c, 'meeting', id, status, 'app')
   }
@@ -12062,6 +12109,7 @@ app.post('/api/meetings/respond', async (c) => {
     "UPDATE meetings SET status = ? WHERE id = ? AND status = 'pending' AND requestee_id = ?"
   ).bind(action, t.id, t.person).run()
   if (upd?.meta?.changes === 1) {
+    if (action === 'accepted') await assignZoneTable(c, t.id)
     await scheduleNotification(c, notifyMeetingResponse(c, t.id, action))
     await recordNetAnswer(c, 'meeting', t.id, action, 'email')
     return c.json({ success: true, status: action })
@@ -12230,6 +12278,50 @@ app.get('/api/admin/events/:id/networking', async (c) => {
   const median = hours.length ? Math.round(hours[Math.floor(hours.length / 2)] * 10) / 10 : null
   const summaries = await one("SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'networking.waiting_summary' AND json_valid(detail) AND json_extract(detail, '$.ev') = ?", ev)
   return c.json({ event_id: ev, connections, meetings, chats, answers: { recorded: ans.length, by_email: byEmail, median_hours: median }, summaries, ahead: eventStillAhead(ev) })
+})
+
+// ==================== NETWORKING, GROUPS 2 TO 4 (6 Dec 2026) ====================
+// Interested, badge scan, block and report, withdraw, the Meeting Zone, hosted buyers,
+// "Find people for me", "Usually replies within a day", Here today, your contacts and the
+// email after an event: routes/networking-plus.ts. Configured here, below the constants it
+// is handed, so none is read before it is set. The app's side is public/js/net-plus.js.
+const NET_PLUS_VERSION = '20261206a'
+configureNetworkingPlus({
+  audit,
+  me: (c: any) => verifyAttendeeSession(c),
+  viewer: (c: any) => directoryViewer(c),
+  canOpen: async (c: any, v: number, t: number, token: unknown) => (await validProfileViewToken(c, v, t, token)) || (await directoryAlwaysVisible(c, v, t)),
+  targetProblem: (c: any, to: any, ev: any) => requestTargetProblem(c, to, ev),
+  summitAppOk: (c: any, id: any) => summitAppOk(c, id),
+  summitNoApp: SUMMIT_NO_APP,
+  summitEventId: SUMMIT_EVENT_ID,
+  passId: (c: any, t: string) => verifyPassToken(c, t),
+  publicCols: ATTENDEE_PUBLIC_COLS,
+  publicBadge: (p?: string) => publicBadgeSql(p),
+  mainEventClause: (c: any) => mainEventClause(c),
+  summitAppSql: (t: string) => SUMMIT_APP_SQL(t),
+  teaser: (r: any) => teaserProfile(r),
+  viewToken: (c: any, v: any, t: any) => profileViewToken(c, v, t),
+  hasColumn: async (c: any, n: string) => (await attendeeColumns(c)).has(n),
+  mail: (c: any, to: string, s: string, h: string) => notifyNetworking(c, to, s, h),
+  mailHTML: (o: any) => networkingEmailHTML(o),
+  appUrl: (c: any, h: string, ev: any) => networkingAppUrl(c, h, ev),
+  firstName: (v: any) => netFirstName(v),
+  esc: (v: any) => escEmail(v),
+  plain: (v: any, m?: number) => netPlain(v, m),
+  eventName: (ev: any) => netEventName(ev),
+  eventDays: () => EVENT_DAYS,
+  istDate: () => istDate(),
+  teamAlert: (c: any, s: string, rows: [string, string][], link: string) => teamNetAlert(c, s, rows, link),
+  later: (c: any, w: Promise<void>) => scheduleNotification(c, w),
+  goals: NETWORKING_GOALS,
+})
+app.route('/', networkingPlus)
+// Networking request alerts on WhatsApp (6 Dec 2026): Admin -> WhatsApp -> Automatic, "Someone
+// asked to connect or meet", off until Meta approves the message and the team switches it on.
+configureWhatsapp({
+  eventsAhead: () => Object.keys(EVENT_INFO).map(Number).filter(eventStillAhead),
+  netAnswerUrl: (c: any, kind: 'c' | 'm', id: number, personId: number, ev: number) => kind === 'c' ? connectionDecideUrl(c, id, ev) : meetingDecideUrl(c, id, personId, ev),
 })
 
 // ==================== EXHIBITOR APIs ====================
@@ -18392,6 +18484,8 @@ app.post('/api/cron/tick', async (c) => {
   // two-day meeting nudge, which skips the meetings this email has listed.
   const waitingSummary = await autoWaitingSummary(c).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   const meetingNudges = await autoMeetingNudges(c).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
+  // "The people you met", the day after an event and for a week (routes/networking-plus.ts).
+  const netFollowups = await autoNetFollowups(c).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   // Reminders to people who stopped paying part-way go first: they take a moment,
   // and the mail jobs below may hold this call for up to 50 s.
   const payReminders = await autoRemindToPay(c).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
@@ -18425,7 +18519,7 @@ app.post('/api/cron/tick', async (c) => {
   // WhatsApp messages waiting to go (routes/whatsapp.ts): a few a minute, 9 am to 9 pm in India.
   const whatsappSends = await whatsappTick(c, { budgetMs: 12000 }).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   const out = await tickMailJobs(c, Number(body.max_seconds) || 0, true)
-  return c.json({ ...out, whatsapp: whatsappSends, campaigns: await tickCampaigns(c), meeting_reminders: meetingReminders, meeting_nudges: meetingNudges, waiting_summary: waitingSummary, pay_reminders: payReminders, delhi_pay_reminders: delhiPayReminders, help_mail: helpMail, notify_mail: notifyMail, networking_mail: netMail, inquiry_digest: inquiryDigestRun, talk_requests: talkRequests, talk_sessions: talkSessions, workshop_mail: workshopMail, sat_reminders: satReminders })
+  return c.json({ ...out, whatsapp: whatsappSends, campaigns: await tickCampaigns(c), meeting_reminders: meetingReminders, meeting_nudges: meetingNudges, waiting_summary: waitingSummary, net_followups: netFollowups, pay_reminders: payReminders, delhi_pay_reminders: delhiPayReminders, help_mail: helpMail, notify_mail: notifyMail, networking_mail: netMail, inquiry_digest: inquiryDigestRun, talk_requests: talkRequests, talk_sessions: talkSessions, workshop_mail: workshopMail, sat_reminders: satReminders })
 })
 
 // The admin page's view and its own ticking while it is open.
@@ -24118,7 +24212,7 @@ app.post('/api/admin/inbox-submissions/:id/reread', async (c) => {
 // - deal value, follow-up day and lost reason in inquiry_pipeline (0053). Until that
 //   table exists those three are hidden and the rest works.
 // The screen itself is public/js/admin-inquiries.js (one global, InqDesk).
-const INQUIRY_TYPES = ['general', 'exhibition', 'booth_inquiry', 'sponsorship', 'speaking', 'government', 'workshop_partner', 'media', 'group_registration', 'pass_upgrade', 'meeting_room', 'agent_showcase', 'agent_problem', 'agent_challenge', 'other']
+const INQUIRY_TYPES = ['general', 'exhibition', 'booth_inquiry', 'sponsorship', 'speaking', 'government', 'workshop_partner', 'hosted_buyer', 'media', 'group_registration', 'pass_upgrade', 'meeting_room', 'agent_showcase', 'agent_problem', 'agent_challenge', 'other']
 const INQUIRY_STATUSES = ['new', 'responded', 'in_progress', 'won', 'lost', 'closed', 'waitlisted']
 const INQUIRY_OPEN = ['new', 'responded', 'in_progress']
 const INQUIRY_TYPE_LABEL: Record<string, string> = {
@@ -24126,13 +24220,14 @@ const INQUIRY_TYPE_LABEL: Record<string, string> = {
   government: 'Government', workshop_partner: 'Workshop partner', media: 'Media', group_registration: 'Group registration',
   pass_upgrade: 'Pass upgrade', meeting_room: 'Boardroom', other: 'Other', delhi_pass: 'Delhi free pass',
   agent_showcase: 'AI Agent Summit showcase', agent_problem: 'AI Agent Summit problem', agent_challenge: 'AI Agent Challenge team',
+  hosted_buyer: 'Hosted Buyer',
 }
 // How much a type is worth chasing before anything else is known. Money first: booths
 // and sponsorship are sold in lakhs, a group is many passes, a speaking request or a
 // question is answered rather than sold.
 const INQUIRY_TYPE_WEIGHT: Record<string, number> = {
   sponsorship: 50, booth_inquiry: 48, agent_showcase: 46, exhibition: 42, group_registration: 34, government: 32, pass_upgrade: 30,
-  agent_problem: 28, workshop_partner: 24, meeting_room: 22, media: 14, agent_challenge: 12, speaking: 10, general: 10, other: 6,
+  agent_problem: 28, hosted_buyer: 26, workshop_partner: 24, meeting_room: 22, media: 14, agent_challenge: 12, speaking: 10, general: 10, other: 6,
 }
 const INQUIRY_FREE_MAIL_RE = /@(gmail|googlemail|yahoo|ymail|rocketmail|hotmail|outlook|live|msn|rediffmail|icloud|me|aol|protonmail|proton|gmx)\.[a-z.]+$/i
 const INQUIRY_LOST_REASONS = ['Price', 'Dates or timing', 'Chose another event', 'No reply from them', 'Not a fit', 'Duplicate or spam', 'Other']
@@ -24573,6 +24668,7 @@ function inquiryAckHtml(row: any, owner: string): string {
     general: ['See the passes', 'https://bharataiinnovation.com/delhi-register'],
     government: ['Bharat AI Innovation for government', 'https://bharataiinnovation.com/government'],
     workshop_partner: ['See the workshops', 'https://bharataiinnovation.com/training-workshop'],
+    hosted_buyer: ['The Hosted Buyer Programme', 'https://bharataiinnovation.com/hosted-buyers'],
   }
   const link = next[String(row.inquiry_type)]
   const about = (INQUIRY_TYPE_LABEL[String(row.inquiry_type)] || 'your').toLowerCase()
@@ -34763,6 +34859,7 @@ ${after ? `                <a href="/delhi-exhibit?from=app" class="px-4 py-2 ro
   </div>
 
   <script src="/app.js?v=${appScriptVersion()}"></script>
+  <script src="/js/net-plus.js?v=${NET_PLUS_VERSION}" defer></script>
   <script>
     // Register the service worker for install + offline resilience at the venue.
     if ('serviceWorker' in navigator) {
@@ -34989,7 +35086,7 @@ function summitAppHTML(html: string): string {
     '&copy; 2027 AI Agent Summit. Organised by Aegis Knowledge Trust, the team behind Bharat AI Innovation.')
   swap('</head>', `<style>
     /* AI Agent Summit 2027 (event 3): see summitAppHTML(). */
-    html[data-event="3"] #tab-dashboard > :not(#summit-home):not(#pass-card-cta):not(#dash-match-rail):not(#goal-card):not(#profile-complete-card),
+    html[data-event="3"] #tab-dashboard > :not(#summit-home):not(#pass-card-cta):not(#dash-match-rail):not(#goal-card):not(#profile-complete-card):not(#waiting-card):not(#net-plus-home),
     html[data-event="3"] [data-tab="schedule"], html[data-event="3"] [data-tab="workshops"],
     html[data-event="3"] #auth-tab-register, html[data-event="3"] #register-form,
     html[data-event="3"] #pcc-upgrade, html[data-event="3"] #pcc-upgrade-btn,
@@ -36765,6 +36862,7 @@ function mainPageScript(): string {
         if (roleHome) { roleHome.classList.remove('hidden'); renderRoleHome(); }
         renderPassAndCardCta();
         renderWaitingCard();
+        if (window.NetPlus) NetPlus.home();
         renderGoalCard();
         renderDashMatchRail();
         updateProfileCompletionCard();
@@ -38415,6 +38513,7 @@ function mainPageScript(): string {
           + chipQs
           // A student browsing should still see students where they expect them.
           + (viewerIsStudent() ? '' : '&demote_students=1')
+          + (window.NetPlus ? NetPlus.qs() : '')
           + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
         const resp = await fetch(qs);
         if (!resp.ok) {
@@ -38497,6 +38596,7 @@ function mainPageScript(): string {
 
         // Apply visitor lock AFTER grid is populated
         applyVisitorNetworkLock();
+        if (window.NetPlus) NetPlus.grid();
 
       } catch(e) {
         console.error('Attendees error:', e);
@@ -38797,6 +38897,7 @@ function mainPageScript(): string {
           </div>
         \`;
         document.getElementById('profile-modal').classList.remove('hidden');
+        if (window.NetPlus) NetPlus.profile(a);
       } catch(e) { console.error('Profile error:', e); }
     }
 
@@ -39361,6 +39462,7 @@ function mainPageScript(): string {
       resetRoomSelection(true);
       applyMeetingModalMode();
       loadMeetingBusy(requesteeId);
+      if (window.NetPlus) NetPlus.meetingForm();
       // Lazily, and never blocking: a catalogue that fails to load leaves the modal
       // exactly as it was before rooms existed.
       loadRoomCatalog();
@@ -40774,11 +40876,13 @@ function mainPageScript(): string {
                   <button onclick="updateConnection(\${conn.id}, 'accepted')" class="px-2 py-1 rounded text-xs bg-green-500/20 text-green-400 hover:bg-green-500/30"><i class="fas fa-check"></i></button>
                   <button onclick="updateConnection(\${conn.id}, 'declined')" class="px-2 py-1 rounded text-xs bg-red-500/20 text-red-400 hover:bg-red-500/30"><i class="fas fa-times"></i></button>
                 \` : ''}
+                \${conn.status === 'pending' && conn.from_attendee_id == currentUser.id ? \`<button onclick="withdrawConnection(\${conn.id})" class="px-2 py-1 rounded text-xs text-gray-400 hover:text-white" title="Withdraw this request">Withdraw</button>\` : ''}
                 \${conn.status === 'accepted' ? \`<button data-act="chat" data-id="\${conn.other_id}" data-name="\${esc(conn.other_name || '')}" data-company="\${esc(conn.other_company || '')}" class="px-2 py-1 rounded text-xs bg-primary-500/20 text-primary-300 hover:bg-primary-500/30"><i class="fas fa-comment"></i></button>\` : ''}
               </div>
             </div>
           </div>
         \`).join('') : inboxEmpty('connections');
+        if (window.NetPlus) NetPlus.inbox();
       } catch(e) { console.error('Connections error:', e); }
     }
 
@@ -56374,7 +56478,7 @@ function adminPageScript(): string {
     // own stylesheet, both loaded the first time Inquiries opens. The Overview
     // board's links name a type first (openEnquiriesOfType).
     let inquiryFilterType = '';
-    var INQ_DESK_VERSION = '20261126a';
+    var INQ_DESK_VERSION = '20261206a';
     var inqDeskAssets = null;
     function openEnquiriesOfType(type) {
       inquiryFilterType = type;
@@ -56575,6 +56679,23 @@ function adminPageScript(): string {
         + '<p class="text-xs text-gray-500 mb-6">' + cn.senders + ' people sent connection requests'
         + (cn.asked ? '; the 10 who sent most sent ' + cn.top10 + ' of the ' + cn.asked : '') + '. '
         + '"Still waiting" emails sent: ' + d.summaries + (d.ahead ? '.' : ' (this event is over, so none go now).') + '</p>';
+      el.insertAdjacentHTML('beforeend', '<div id="an-net-plus" class="mb-6"></div>');
+      loadNetPlusAdmin();
+    }
+    // Matches, badge scans, reports, the Meeting Zone and Hosted Buyers (6 Dec 2026):
+    // public/js/admin-net-plus.js, loaded the first time Analytics opens. It opens on the
+    // AI Agent Summit while this admin is on Mumbai, since that is the next event.
+    var NET_ADMIN_VERSION = '20261206a';
+    function loadNetPlusAdmin() {
+      var host = document.getElementById('an-net-plus');
+      if (!host) return;
+      var go = function () { if (window.AdminNetPlus) window.AdminNetPlus.render(host, api, EID === 1 ? 3 : EID); };
+      if (window.AdminNetPlus) { go(); return; }
+      var s = document.createElement('script');
+      s.src = '/js/admin-net-plus.js?v=' + NET_ADMIN_VERSION;
+      s.onload = go;
+      s.onerror = function () { host.innerHTML = '<p class="text-xs text-gray-500">The networking extras could not be downloaded. Refresh to try again.</p>'; };
+      document.head.appendChild(s);
     }
 
     async function loadAnalytics() {

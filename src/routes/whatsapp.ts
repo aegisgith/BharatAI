@@ -76,6 +76,10 @@ type Hooks = {
   // admin's event tab; a summit pass is not in the Bharat AI app).
   summitPass?: (c: any, id: number) => Promise<string>
   eventName?: (id: number) => string
+  // Networking alerts (6 Dec 2026): the events still to come, and the one-tap answer link
+  // for a connection ('c') or meeting ('m') request (index.tsx, routes/networking-plus.ts).
+  eventsAhead?: () => number[]
+  netAnswerUrl?: (c: any, kind: 'c' | 'm', id: number, personId: number, ev: number) => Promise<string>
 }
 const SUMMIT_EVENT = 3
 let hooks: Hooks = {}
@@ -144,6 +148,11 @@ export const BUILT_IN: Record<string, Tpl> = {
     image: false, imageUrl: '', button: 'Read the question', buttonUrl: SITE + '/marketplace/dashboard#leads', samples: ['Asha', 'AI Copilot'],
     what: 'Sent by itself to the seller when a buyer asks about their listing. The buyer is not named in it.',
     lang: 'en', header: { type: 'none' }, buttons: [{ type: 'url', text: 'Read the question', url: SITE + '/marketplace/dashboard#leads' }], fields: [], greet: true, body: '' },
+  bhai_auto_net_request_v1: { name: 'bhai_auto_net_request_v1', builtin: true, kind: 'auto', title: 'Someone asked to connect or meet', category: 'UTILITY',
+    text: 'Hello {{1}}, {{2}} asked to {{3}} at {{4}}. Tap the button to answer. It takes one tap, and saying no is fine too.',
+    image: false, imageUrl: '', button: 'Answer', buttonUrl: SITE + '/app#inbox', samples: ['Asha', 'Rahul Mehta, CIO at Example Bank', 'meet you', 'Bharat AI Innovation Delhi 2027'],
+    what: 'Sent by itself to someone who said yes to WhatsApp, when another attendee asks to connect with them or meet them. At most one in 12 hours to a person.',
+    lang: 'en', header: { type: 'none' }, buttons: [{ type: 'url', text: 'Answer', url: SITE + '/app#inbox' }], fields: [], greet: true, body: '' },
 }
 export const TEMPLATE_FOR: Record<string, string> = { photos: 'bhai_event_photos_v1', pass: 'bhai_event_pass_v1' }
 
@@ -772,6 +781,7 @@ export const ENQUIRY_WORDS: Record<string, string> = {
   sponsorship: 'sponsorship', sponsor: 'sponsorship', partnership: 'a partnership', booth: 'a booth', exhibit: 'a booth', exhibitor: 'a booth', booth_application: 'a booth',
   speaking: 'speaking at the event', speaker: 'speaking at the event', delhi_pass: 'the Delhi 2027 Visitor Pass', visa_letter: 'a visa letter',
   workshop_partner: 'a workshop partnership', government: 'government participation', media: 'media coverage', general: 'your question',
+  hosted_buyer: 'the Hosted Buyer Programme',
 }
 type AutoRule = { key: string; title: string; when: string; template: string }
 export const AUTO_RULES: AutoRule[] = [
@@ -779,6 +789,7 @@ export const AUTO_RULES: AutoRule[] = [
   { key: 'delhi_paid', title: 'Delhi 2027 pass confirmed', when: 'Someone pays for a Delhi 2027 pass.', template: 'bhai_auto_delhi_paid_v1' },
   { key: 'listing_live', title: 'Marketplace listing is live', when: 'The team approves a listing on the AI Marketplace (to the seller).', template: 'bhai_auto_listing_live_v1' },
   { key: 'listing_lead', title: 'A buyer asked about a product', when: 'A buyer asks about a listing on the AI Marketplace (to the seller; the buyer is not named).', template: 'bhai_auto_listing_lead_v1' },
+  { key: 'net_request', title: 'Someone asked to connect or meet', when: 'An attendee of Delhi 2027 or the AI Agent Summit asks to connect with, or meet, someone who ticked yes to WhatsApp. At most one in 12 hours to a person; the button answers in one tap.', template: 'bhai_auto_net_request_v1' },
 ]
 function autoSettings(cfg: Cfg): Record<string, { on?: boolean; since?: string }> {
   try { const v = JSON.parse(cfg.set[AUTO_KEY] || '{}'); return v && typeof v === 'object' ? v : {} } catch { return {} }
@@ -817,6 +828,45 @@ async function autoCandidates(c: any, key: string, since: string): Promise<AutoH
        WHERE q.created_at > ? AND COALESCE(NULLIF(l.sales_contact_phone, ''), NULLIF(l.company_phone, '')) IS NOT NULL ORDER BY q.id LIMIT ?`, since, lim).catch(() => [] as any[])
     return rows.map(r => ({ ref: 'mpq:' + r.id, name: String(r.sales_contact_name || r.contact_name || r.company_name || ''), mobile: String(r.sales_contact_phone || r.company_phone || ''), event_id: 1, attendee_id: null,
       params: [greet(r.sales_contact_name || r.contact_name || ''), blank(r.product_name, 60)], target: SITE + '/marketplace/dashboard#leads' }))
+  }
+  if (key === 'net_request') {
+    // Requests from the last six hours (an older one is past the moment), for events still to
+    // come, to people who ticked yes to WhatsApp: a business message needs their yes. One a
+    // person a minute, and none to someone who had one in the last 12 hours.
+    const ahead = (hooks.eventsAhead ? hooks.eventsAhead() : []).filter((n) => Number.isFinite(n))
+    if (!ahead.length) return []
+    const marks = ahead.map(() => '?').join(', ')
+    const pick = (k: string, sql: string) => all(c, sql, since, ...ahead).then((rows) => rows.map((r: any) => ({ ...r, k }))).catch(() => [] as any[])
+    const rows = [
+      ...(await pick('c', `SELECT cn.id, cn.created_at, b.id AS pid, b.name, b.mobile, b.event_id, a.name AS from_name, a.job_title AS from_title, a.company AS from_company
+         FROM connections cn JOIN attendees a ON a.id = cn.from_attendee_id JOIN attendees b ON b.id = cn.to_attendee_id
+        WHERE cn.status = 'pending' AND cn.created_at > ? AND cn.created_at > datetime('now', '-6 hours') AND b.event_id IN (${marks}) AND COALESCE(b.mobile, '') <> ''
+        ORDER BY cn.id DESC LIMIT 200`)),
+      ...(await pick('m', `SELECT m.id, m.created_at, b.id AS pid, b.name, b.mobile, b.event_id, a.name AS from_name, a.job_title AS from_title, a.company AS from_company
+         FROM meetings m JOIN attendees a ON a.id = m.requester_id JOIN attendees b ON b.id = m.requestee_id
+        WHERE m.status = 'pending' AND m.created_at > ? AND m.created_at > datetime('now', '-6 hours') AND b.event_id IN (${marks}) AND COALESCE(b.mobile, '') <> ''
+        ORDER BY m.id DESC LIMIT 200`)),
+    ].sort((x: any, y: any) => String(x.created_at).localeCompare(String(y.created_at)))
+    if (!rows.length) return []
+    const yes = await yesNumbers(c)
+    const out: AutoHit[] = []
+    const once = new Set<number>()
+    for (const r of rows) {
+      const pid = Number(r.pid)
+      if (once.has(pid) || out.length >= lim) continue
+      const n = ampNumber(r.mobile)
+      if (!n || !yes.has(n)) continue
+      const recent = await one(c, "SELECT 1 AS x FROM wa_messages WHERE template = 'bhai_auto_net_request_v1' AND attendee_id = ? AND created_at > datetime('now', '-12 hours') LIMIT 1", pid).catch(() => null)
+      if (recent) continue
+      once.add(pid)
+      const at = [r.from_title, r.from_company].filter(Boolean).join(' at ')
+      const ev = Number(r.event_id) || 1
+      const target = hooks.netAnswerUrl ? await hooks.netAnswerUrl(c, r.k, Number(r.id), pid, ev).catch(() => SITE + '/app#inbox') : SITE + '/app#inbox'
+      out.push({ ref: (r.k === 'c' ? 'conn:' : 'mtg:') + r.id, name: String(r.name || ''), mobile: String(r.mobile || ''), event_id: ev, attendee_id: pid,
+        params: [greet(r.name), blank([r.from_name, at].filter(Boolean).join(', '), 90), r.k === 'c' ? 'connect with you' : 'meet you', blank((hooks.eventName && hooks.eventName(ev)) || 'Bharat AI Innovation', 60)],
+        target })
+    }
+    return out
   }
   return []
 }

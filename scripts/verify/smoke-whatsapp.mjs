@@ -164,8 +164,8 @@ check('check the connection: our number, its health, people a day from Meta, and
 
 // ---------- messages for approval ----------
 r = await as('GET', '/api/admin/whatsapp/templates');
-check('six built-in messages (photos, pass and the four automatic ones), not yet with WhatsApp', r.json?.templates?.length === 6 && r.json.templates.every(t => t.builtin && t.status === 'draft')
-  && r.json.templates.filter(t => t.kind === 'auto').length === 4 && r.json.templates.filter(t => t.kind === 'auto').every(t => t.category === 'UTILITY'), JSON.stringify(r.json?.templates?.map(t => [t.name, t.kind])));
+check('seven built-in messages (photos, pass and the five automatic ones), not yet with WhatsApp', r.json?.templates?.length === 7 && r.json.templates.every(t => t.builtin && t.status === 'draft')
+  && r.json.templates.filter(t => t.kind === 'auto').length === 5 && r.json.templates.filter(t => t.kind === 'auto').every(t => t.category === 'UTILITY'), JSON.stringify(r.json?.templates?.map(t => [t.name, t.kind])));
 r = await as('POST', '/api/admin/whatsapp/templates/bhai_event_pass_v1/submit', {});
 let made = calls.filter(c => c.path === `${WABA}/message_templates` && c.method === 'POST').pop()?.body;
 const comp = (m, type) => (m?.components || []).find(x => x.type === type);
@@ -184,7 +184,7 @@ templatesAtMeta = [{ name: 'bhai_event_pass_v1', status: 'APPROVED', category: '
   { name: 'someone_elses', status: 'APPROVED', category: 'MARKETING', language: 'en', id: '3' }];
 r = await as('GET', '/api/admin/whatsapp/templates?refresh=1');
 const photosTpl = r.json?.templates.find(t => t.name === 'bhai_event_photos_v1');
-check('ask WhatsApp: both approved, and the kind Meta chose is shown (it made photos a marketing message)', r.json?.templates.length === 6 && r.json.templates.filter(t => t.status === 'APPROVED').map(t => t.name).sort().join() === 'bhai_event_pass_v1,bhai_event_photos_v1'
+check('ask WhatsApp: both approved, and the kind Meta chose is shown (it made photos a marketing message)', r.json?.templates.length === 7 && r.json.templates.filter(t => t.status === 'APPROVED').map(t => t.name).sort().join() === 'bhai_event_pass_v1,bhai_event_photos_v1'
   && photosTpl.meta_category === 'MARKETING', JSON.stringify(r.json?.templates.map(t => [t.name, t.status, t.meta_category])));
 
 // A picture or announcement the team writes.
@@ -538,10 +538,10 @@ check('with sending switched off the queue holds', t?.off === true && msgs("batc
 await as('POST', '/api/admin/whatsapp/settings', { sending: 'on' });
 
 // ---------- automatic messages (Admin -> WhatsApp -> Automatic) ----------
-const AUTO_TPLS = ['bhai_auto_enquiry_v1', 'bhai_auto_delhi_paid_v1', 'bhai_auto_listing_live_v1', 'bhai_auto_listing_lead_v1'];
+const AUTO_TPLS = ['bhai_auto_enquiry_v1', 'bhai_auto_delhi_paid_v1', 'bhai_auto_listing_live_v1', 'bhai_auto_listing_lead_v1', 'bhai_auto_net_request_v1'];
 const autoOf = (o, key) => (o?.auto || []).find(a => a.key === key);
 let ovA = (await as('GET', '/api/admin/whatsapp')).json;
-check('automatic: four rules, every one off until the team switches it on', ovA?.auto?.length === 4 && ovA.auto.every(a => a.on === false && a.status === 'draft' && a.title && a.when), JSON.stringify(ovA?.auto));
+check('automatic: five rules, every one off until the team switches it on', ovA?.auto?.length === 5 && ovA.auto.every(a => a.on === false && a.status === 'draft' && a.title && a.when), JSON.stringify(ovA?.auto));
 r = await as('POST', '/api/admin/whatsapp/auto', { key: 'enquiry', on: true });
 check('automatic: it cannot be switched on before Meta approves its message', r.status === 409 && /approved/i.test(r.json?.error || '') && !autoOf((await as('GET', '/api/admin/whatsapp')).json, 'enquiry').on, r.json?.error);
 check('automatic: a rule that does not exist is refused', (await as('POST', '/api/admin/whatsapp/auto', { key: 'everyone', on: true })).status === 400, '');
@@ -563,7 +563,7 @@ const listing = (id, product, slug, seller, phone, created, updated) => db.run(`
   VALUES (?, 1, 'Acme AI', ?, ?, ?, 'An AI product.', ?, ?, 'approved', ${created}, ${updated})`, [id, slug ? 'acme-ai' : null, product, slug, seller, phone]);
 listing(7701, 'Acme Copilot', 'acme-copilot', 'Rohit Sen', '98200 77777', `'${AGO}'`, `'${AGO}'`);
 listing(7702, 'Old Product', null, 'Old Seller', '98200 88888', `'${AGO}'`, "datetime('now', '+1 minute')"); // live since January, only edited now
-for (const k of ['enquiry', 'delhi_paid', 'listing_live', 'listing_lead']) r = await as('POST', '/api/admin/whatsapp/auto', { key: k, on: true });
+for (const k of ['enquiry', 'delhi_paid', 'listing_live', 'listing_lead', 'net_request']) r = await as('POST', '/api/admin/whatsapp/auto', { key: k, on: true });
 check('automatic: once approved each one switches on, and notes the time it was switched on', r.status === 200 && r.json?.auto?.every(a => a.on && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(a.since) && a.status === 'APPROVED'), JSON.stringify(r.json?.auto));
 // What happens after.
 enquiry('sponsorship', 'Dr. Meera Iyer', '+91 98200 22222');
@@ -616,6 +616,29 @@ check('automatic: a message Meta has paused waits (nothing written, so it goes o
 db.run("UPDATE wa_templates SET status = 'APPROVED' WHERE name = 'bhai_auto_delhi_paid_v1'");
 t = await tick();
 check('automatic: …and goes once Meta approves it again', msgs("name = 'Paused Payer' AND kind = 'auto'").length === 1 && t?.auto?.delhi_paid === 1, JSON.stringify(t?.auto));
+
+// ---------- automatic: someone asked to connect or meet (6 Dec 2026) ----------
+person(990601, 'Asker One', '98200 30001', { event_id: 2, badge_type: 'Delegate Pass', job_title: 'CTO', company: 'Acme' });
+person(990602, 'Said Yes', '98200 30002', { event_id: 2, badge_type: 'Delegate Pass' });
+person(990603, 'Never Said', '98200 30003', { event_id: 2, badge_type: 'Delegate Pass' });
+person(990604, 'Mumbai Yes', '98200 30004', { event_id: 1 });
+person(990605, 'Old Ask', '98200 30005', { event_id: 2, badge_type: 'Delegate Pass' });
+for (const n of ['919820030002', '919820030004', '919820030005']) db.run("INSERT INTO admin_audit (actor, actor_kind, action, entity, entity_id, detail) VALUES ('public', 'public', 'whatsapp.yes', 'wa_number', ?, '{}')", [n]);
+const ask = (table, to, ev, at = "datetime('now', '+3 minutes')") => table === 'c'
+  ? db.run(`INSERT INTO connections (event_id, from_attendee_id, to_attendee_id, status, message, created_at) VALUES (?, 990601, ?, 'pending', 'Can we talk about AI?', ${at})`, [ev, to])
+  : db.run(`INSERT INTO meetings (event_id, requester_id, requestee_id, title, meeting_time, duration_minutes, status, created_at) VALUES (?, 990601, ?, 'Intro', '2027-07-28T11:00', 15, 'pending', ${at})`, [ev, to]);
+ask('c', 990602, 2); ask('m', 990602, 2); ask('c', 990603, 2); ask('c', 990604, 1); ask('c', 990605, 2, "datetime('now', '-7 hours')");
+sb = sends().length;
+t = await tick();
+const nr = sends().slice(sb).map(x => x.body).filter(b => b?.template?.name === 'bhai_auto_net_request_v1');
+g = nr[0] ? await get('/w/' + codeOf(nr[0]), { 'User-Agent': 'Mozilla/5.0 (iPhone)' }) : null;
+check('automatic: a request to someone who ticked yes sends one WhatsApp, naming who asked and the event', t?.auto?.net_request === 1 && nr.length === 1 && nr[0].to === '919820030002'
+  && bodyOf(nr[0])[1] === 'Asker One, CTO at Acme' && bodyOf(nr[0])[2] === 'connect with you' && /Delhi 2027/.test(bodyOf(nr[0])[3]), JSON.stringify(t?.auto) + ' ' + JSON.stringify(nr.map(b => [b.to, bodyOf(b)])));
+check('automatic: its button opens the one-tap answer page', g?.status === 302 && /\/c\/\d+\.\d+\./.test(g.headers.get('location') || ''), g?.status + ' ' + g?.headers.get('location'));
+check('automatic: nobody who did not tick yes, nobody at an event that is over, nothing older than six hours', !sends().slice(sb).some(x => ['919820030003', '919820030004', '919820030005'].includes(x.body?.to)), JSON.stringify(sends().slice(sb).map(x => x.body?.to)));
+sb = sends().length;
+t = await tick();
+check('automatic: the meeting request in the same minute does not send a second one within 12 hours', !t?.auto?.net_request && !sends().slice(sb).some(x => x.body?.to === '919820030002'), JSON.stringify(t?.auto));
 
 // ---------- weaker matches and held albums (24 Nov 2026) ----------
 const HELD = CHECKS.hold[0], OKD = CHECKS.ok.find(k => ATT.albums[k]), UNSEEN = Object.keys(ATT.albums).find(k => ATT.albums[k].check && !CHECKS.ok.includes(k) && !CHECKS.hold.includes(k));
