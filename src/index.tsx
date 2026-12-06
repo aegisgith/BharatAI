@@ -27098,7 +27098,9 @@ app.get('/api/admin/delhi/app', async (c) => {
        FROM attendees a WHERE a.event_id = ?`
   ).bind(DELHI_EVENT_ID).first().catch(() => null) as any
   const everyone = Number(n?.everyone || 0), networking = Number(n?.networking || 0)
-  return c.json({ ok: true, open: await delhiAppOpen(c), url: await delhiAppUrl(c), everyone, networking, to_pay: everyone - networking, team: Number(n?.team || 0) })
+  const told = await delhiAppMailSentIds(c)
+  return c.json({ ok: true, open: await delhiAppOpen(c), url: await delhiAppUrl(c), everyone, networking, to_pay: everyone - networking, team: Number(n?.team || 0),
+    told: told.size, to_tell: (await delhiAppMailRows(c, told)).length })
 })
 app.post('/api/admin/delhi/app', async (c) => {
   if (!isAdminRequest(c)) return c.json({ error: 'Admin only' }, 401)
@@ -27108,6 +27110,104 @@ app.post('/api/admin/delhi/app', async (c) => {
   await settingWrite(c, DELHI_APP_KEY, b.open ? 'on' : 'off')
   if (was !== b.open) await audit(c, 'delhi.app', 'setting', null, { open: [was, b.open] })
   return c.json({ ok: true, open: b.open })
+})
+
+// Admin -> Delhi 2027 -> The Delhi app -> "Email everyone" (6 Dec 2026): the email that tells Delhi
+// pass holders their app is open. Who: everyone the app lists (DELHI_APP_SQL: never a paid pass that
+// was never paid; the pay reminder is for them), not a free pass on a waiting list, not anyone who
+// unsubscribed or said no to email. Each person once (audit delhi.app_email); press again later and
+// it goes only to people who joined since. It goes only while the app is open: closed, its sign-in
+// turns them away. Its button signs them in to /app/delhi, a link of its own that works for 7 days
+// (as the other emails' links). A paid pass is told it can ask to connect and meet; a free pass that
+// it sees who is coming and can answer anyone who asks (Mumbai's line, CLAUDE.md), and is sold
+// nothing. { preview: true } draws it for one real person of each kind, with no sign-in link;
+// { test: true } sends both kinds to the team address; { dry: true } counts.
+const DELHI_APP_MAIL_BATCH = 40
+const DELHI_APP_MAIL_SUBJECT = 'The Delhi 2027 app is open: see who is coming'
+function delhiAppMailHTML(a: any, link: string, canAsk: boolean): string {
+  const li = (t: string) => `<li style="margin:0 0 8px;">${t}</li>`
+  const can = canAsk
+    ? li('See who is coming, and find people by industry and role.')
+      + li('Ask to connect, send a message, and agree a time to meet at Bharat Mandapam on 28 or 29 July.')
+      + li('Answer anyone who asks to meet you.')
+      + li('Open your entry pass.')
+    : li('See some of the people who are coming.')
+      + li('Answer anyone who asks to connect or meet you. Answering is free.')
+      + li('Open your entry pass.')
+  const p = (t: string, x = '') => `<p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;${x}">${t}</p>`
+  return noAppOnPhone(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+    <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
+      ${emailBrandHeader('The Delhi 2027 app is open', DELHI_WHEN)}
+      <div style="padding:26px 24px;">
+        <p style="margin:0 0 10px;font-size:15px;color:#333;">Hi <strong>${payEsc(titledName(a.name) || 'there')}</strong>,</p>
+        ${p(`The app for ${DELHI_EVENT_NAME} is open. With your ${payEsc(a.badge_type || 'Visitor Pass')} you can:`, 'margin-bottom:8px;')}
+        <ul style="margin:0 0 18px;padding-left:20px;font-size:14px;line-height:1.6;color:#444;">${can}</ul>
+        ${p('Add a photo, your job title and what you are looking for. People can then see who is asking, and the right people find you.')}
+        <div style="text-align:center;margin:0 0 18px;"><a href="${payEsc(link)}" style="display:inline-block;padding:13px 30px;background:#C84F00;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold;font-size:15px;">Open the Delhi app</a></div>
+        ${p('The button signs you in, with no password, for the next 7 days. After that, open bharataiinnovation.com/app/delhi and sign in with this email address.', 'font-size:13px;color:#555;')}
+        ${p('Keep it on your phone: in Chrome, tap the menu and then Add to Home screen. On an iPhone, in Safari, tap Share and then Add to Home Screen.', 'font-size:13px;color:#555;')}
+        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>.</p>
+      </div>
+    </div></body></html>`)
+}
+async function delhiAppMailSentIds(c: any): Promise<Set<string>> {
+  const r = await c.env.DB.prepare("SELECT DISTINCT entity_id FROM admin_audit WHERE action = 'delhi.app_email'").all().catch(() => ({ results: [] })) as any
+  return new Set(((r?.results || []) as any[]).map((x) => String(x.entity_id)))
+}
+// Everyone still to tell, one row per address, oldest pass first.
+async function delhiAppMailRows(c: any, sent?: Set<string>): Promise<any[]> {
+  const done = sent || await delhiAppMailSentIds(c)
+  const sup = await suppressionClause(c, 'a.')
+  const r = await c.env.DB.prepare(
+    `SELECT a.* FROM attendees a WHERE a.event_id = ? AND ${DELHI_APP_SQL('a')}${sup} ORDER BY a.id`
+  ).bind(DELHI_EVENT_ID).all().catch(() => ({ results: [] })) as any
+  const seen = new Set<string>(), out: any[] = []
+  for (const a of ((r?.results || []) as any[])) {
+    const email = String(a.email || '').trim().toLowerCase()
+    if (done.has(String(a.id)) || !validEmailSyntax(email) || isNoEmail(email) || seen.has(email)) continue
+    if (String(a.entry_status || '').trim().toLowerCase() === 'waitlisted' && FREE_BADGE_RE.test(String(a.badge_type || 'Visitor Pass'))) continue
+    seen.add(email)
+    out.push(a)
+  }
+  return out
+}
+app.post('/api/admin/delhi/app/email', async (c) => {
+  if (!isAdminRequest(c)) return c.json({ error: 'Admin only' }, 401)
+  const b = await c.req.json().catch(() => ({})) as any
+  const appLink = await delhiAppUrl(c)
+  if (b.test) {
+    const to = (await settingValue(c, 'inquiry_notify_email')) || 'info@bharataiinnovation.com'
+    for (const [badge, ask] of [['Delegate Pass', true], ['Visitor Pass', false]] as Array<[string, boolean]>) {
+      const r = await sendAdminEmail(c, to, `[Test, ${badge}] ` + DELHI_APP_MAIL_SUBJECT, delhiAppMailHTML({ name: 'Asha Rao', badge_type: badge }, appLink, ask), { unsubscribe: false })
+      if (!r.ok) return c.json({ error: r.error }, 502)
+    }
+    return c.json({ ok: true, test: true, to })
+  }
+  const open = await delhiAppOpen(c)
+  const rows = await delhiAppMailRows(c)
+  const askers = rows.filter((a) => canInitiateNetworking(a.badge_type))
+  const counts = { open, to_send: rows.length, can_ask: askers.length, answer_only: rows.length - askers.length }
+  if (b.preview) {
+    // One real person of each kind, or a made-up one when there is nobody of that kind to tell.
+    const ask = askers[0] || { name: 'Asha Rao', badge_type: 'Delegate Pass' }
+    const answer = rows.find((a) => !canInitiateNetworking(a.badge_type)) || { name: 'Asha Rao', badge_type: 'Visitor Pass' }
+    const draw = (a: any, can: boolean) => ({ name: String(a.name || ''), badge: String(a.badge_type || ''), example: !a.id, html: delhiAppMailHTML(a, appLink, can) })
+    return c.json({ ok: true, preview: true, ...counts, subject: DELHI_APP_MAIL_SUBJECT, ask: draw(ask, true), answer: draw(answer, false) })
+  }
+  if (b.dry) return c.json({ ok: true, dry: true, ...counts })
+  if (!open) return c.json({ error: 'Open the Delhi app first. While it is closed, its sign-in turns pass holders away.' }, 409)
+  const verified = await verifiedLoginEnabled(c)
+  let sent = 0, failed = 0
+  for (const a of rows.slice(0, DELHI_APP_MAIL_BATCH)) {
+    const email = String(a.email || '').trim().toLowerCase()
+    let href = appLink + '?email=' + encodeURIComponent(email) + '&action=magic-login'
+    if (verified) href += '&token=' + (await createLoginToken(c, DELHI_EVENT_ID, email, PROFILE_LINK_TTL_MINUTES, 3)).token
+    const r = await sendAdminEmail(c, email, DELHI_APP_MAIL_SUBJECT, delhiAppMailHTML(a, href, canInitiateNetworking(a.badge_type))).catch(() => null) as any
+    if (!r || r.ok === false) { failed++; continue }
+    sent++
+    await audit(c, 'delhi.app_email', 'attendee', a.id, { badge: a.badge_type })
+  }
+  return c.json({ ok: true, sent, failed, left: Math.max(0, rows.length - DELHI_APP_MAIL_BATCH) })
 })
 
 // Admin: how many confirmed Delhi passes, how many sent their entry pass, how many to send.
@@ -46159,7 +46259,7 @@ function adminPageScript(): string {
     // Delhi 2027: partner and discount codes, in /js/admin-delhi.js (one global, DelhiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump
     // DELHI_DESK_VERSION on any change to either.
-    var DELHI_DESK_VERSION = '20261206a';
+    var DELHI_DESK_VERSION = '20261206b';
     var delhiDeskAssets = null;
     function delhiDeskLoadAssets() {
       if (window.DelhiDesk) return Promise.resolve();

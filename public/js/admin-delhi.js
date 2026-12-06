@@ -20,6 +20,7 @@
   var visa = null;
   var passes = null;
   var appInfo = null;
+  var appMail = null; // the preview of "the Delhi app is open", while it is shown
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -93,7 +94,22 @@
         : '<p class="dld-warn">The app&rsquo;s state did not load.</p>')
       + '<p style="margin:10px 0 0">' + (a ? '<button type="button" class="dld-btn" data-act="app-toggle" data-open="' + (a.open ? '1' : '0') + '">' + (a.open ? 'Close it' : 'Open it to Delhi pass holders') + '</button> ' : '')
       + '<a class="dld-btn" href="/app/delhi" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;">See the app</a> '
-      + '<button type="button" class="dld-btn" data-act="app-copy">Copy the link</button></p></div>';
+      + '<button type="button" class="dld-btn" data-act="app-copy">Copy the link</button></p>'
+      // Telling them (6 Dec 2026): one email each, with a button that signs them in.
+      + '<h3 style="margin:18px 0 6px;font-size:15px;">Tell Delhi pass holders it is open</h3>'
+      + '<p class="dld-lead">One email to everyone in the directory, with a button that signs them in. A paid pass is told it can ask to connect and meet; a free pass that it can see who is coming and answer anyone who asks. Nothing is sold in it. Each person gets it once; press again later and it goes only to people who joined since. Nobody who unsubscribed gets it.</p>'
+      + (a && a.to_tell != null ? '<p class="dld-note">' + Number(a.told || 0) + ' told so far, ' + Number(a.to_tell) + ' still to tell.</p>' : '')
+      + (a && !a.open ? '<p class="dld-note">Open the app first, then email them. Until then its sign-in turns them away.</p>' : '')
+      + '<p style="margin:10px 0 0"><button type="button" class="dld-btn" data-act="app-mail-preview">' + (appMail ? 'Hide the preview' : 'Preview the email') + '</button> '
+      + '<button type="button" class="dld-btn" data-act="app-mail-test">Send me a test</button> '
+      + (a && a.open ? '<button type="button" class="dld-btn" data-act="app-mail-send">Email everyone</button>' : '') + '</p>'
+      + (appMail ? '<p class="dld-note" style="margin-top:12px">Subject: <b>' + esc(appMail.subject) + '</b></p>'
+        + '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px">'
+        + [['A paid pass', appMail.ask], ['A free pass', appMail.answer]].map(function (k) {
+          return '<div style="flex:1 1 320px;min-width:0"><p class="dld-sub" style="margin:0 0 4px">' + esc(k[0]) + ': ' + esc(k[1].name) + ', ' + esc(k[1].badge) + (k[1].example ? ' (an example: nobody with this kind of pass is left to tell)' : '') + '</p>'
+            + '<iframe sandbox="" title="' + esc(k[0]) + '" srcdoc="' + esc(k[1].html) + '" style="width:100%;height:620px;border:1px solid #ddd;border-radius:8px;background:#f5f5f5"></iframe></div>';
+        }).join('') + '</div>' : '')
+      + '</div>';
     host.innerHTML = '<div class="dld">' + appCard + head + table + passCard + visaCard + '</div>';
     if (open) loadBuyers(open);
   }
@@ -155,8 +171,33 @@
         ? 'Close the Delhi app? Only the organising team will be able to sign in and see the directory.'
         : 'Open the Delhi app to everyone with a Delhi pass? Everyone who is coming will be in the directory. As in Mumbai, asking to connect or meet comes with a paid pass, and answering is free.')) return;
       busy = true;
-      try { await opts.api.post('/api/admin/delhi/app', { open: !isOpen }); toast(isOpen ? 'The Delhi app is closed.' : 'The Delhi app is open.'); await refresh(); }
+      try { await opts.api.post('/api/admin/delhi/app', { open: !isOpen }); toast(isOpen ? 'The Delhi app is closed.' : 'The Delhi app is open. Now email Delhi pass holders from this card.'); await refresh(); }
       catch (err) { toast((err && err.message) || 'That did not save.', 'error'); }
+      busy = false;
+    } else if (act === 'app-mail-preview') {
+      if (appMail) { appMail = null; draw(); return; }
+      busy = true;
+      try { appMail = await opts.api.post('/api/admin/delhi/app/email', { preview: true }); draw(); }
+      catch (err) { toast((err && err.message) || 'The preview did not load.', 'error'); }
+      busy = false;
+    } else if (act === 'app-mail-test') {
+      busy = true;
+      try { var at = await opts.api.post('/api/admin/delhi/app/email', { test: true }); toast('Two tests sent to ' + at.to + ': a paid pass and a free pass.'); }
+      catch (err) { toast((err && err.message) || 'The test did not send.', 'error'); }
+      busy = false;
+    } else if (act === 'app-mail-send') {
+      busy = true;
+      try {
+        var ad = await opts.api.post('/api/admin/delhi/app/email', { dry: true });
+        if (!ad.open) { toast('Open the Delhi app first.', 'error'); busy = false; return; }
+        if (!ad.to_send) { toast('Everyone in the directory has been told.'); busy = false; return; }
+        var n = function (x) { return Number(x).toLocaleString('en-IN') + (Number(x) === 1 ? ' person' : ' people'); };
+        if (!w.confirm('Email ' + n(ad.to_send) + ' that the Delhi app is open?\n\n' + n(ad.can_ask) + ' with a paid pass: they can ask to connect and meet.\n' + n(ad.answer_only) + ' with a free pass: they can see who is coming and answer anyone who asks.\n\nEach person gets it once.')) { busy = false; return; }
+        var as = 0, af = 0, ar, arounds = 0;
+        do { ar = await opts.api.post('/api/admin/delhi/app/email', {}); as += ar.sent; af += ar.failed; arounds++; } while (ar.left > 0 && ar.sent > 0 && arounds < 100);
+        toast('Told ' + as.toLocaleString('en-IN') + (as === 1 ? ' person' : ' people') + ' the Delhi app is open' + (af ? ', ' + af + ' could not be sent' : '') + '.', af ? 'error' : 'success');
+        await refresh();
+      } catch (err) { toast((err && err.message) || 'The emails did not send.', 'error'); await refresh(); }
       busy = false;
     } else if (act === 'app-copy') {
       var appLink = (appInfo && appInfo.url) || 'https://bharataiinnovation.com/app/delhi';

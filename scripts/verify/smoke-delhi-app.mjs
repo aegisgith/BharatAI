@@ -13,7 +13,12 @@
 //  - meetings on 28 and 29 July only; a request's email links to the Delhi app;
 //  - Pay now from the Delhi app is a Delhi order at Delhi's price, never Mumbai's;
 //  - a Mumbai sign-in brings its photo and details to Delhi; an address registered for Mumbai only
-//    is sent the one-tap link to join Delhi.
+//    is sent the one-tap link to join Delhi;
+//  - "the Delhi app is open" (Admin -> Delhi 2027 -> The Delhi app -> Email everyone): refused while
+//    closed; a preview and a test mint no sign-in link; it goes once to each person in the directory,
+//    never to an unpaid pass, a free pass on a waiting list or anyone who unsubscribed; a paid pass is
+//    told it can ask, a free pass that it can answer, and is sold nothing; its button signs them in
+//    to Delhi with Delhi's cookie.
 // Run after `npm run build`:  node scripts/verify/smoke-delhi-app.mjs
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -151,12 +156,58 @@ check('closed: a paid Delhi pass is not let in yet', r.status === 404, r.status)
 r = await hit('/api/events/2/attendees/login', { method: 'POST', body: { email: 'priya@example.com', code: '000000' } });
 check('closed: a wrong code is still refused', r.status !== 200 && !/bai_session/.test(r.cookie), r.status);
 
+// ---- "the Delhi app is open", while it is closed ----
+const tokens = () => rows('SELECT COUNT(*) AS n FROM login_tokens')[0].n;
+// Two who must never get it: a Delhi Visitor who unsubscribed, and a free pass on a waiting list.
+db.run("INSERT INTO attendees (id, event_id, name, email, badge_type, payment_status, role, unsubscribed_at) VALUES (26, 2, 'Una Subscribed', 'unsub@example.com', 'Visitor Pass', 'waived', 'attendee', datetime('now'))");
+db.run("INSERT INTO attendees (id, event_id, name, email, badge_type, payment_status, role, marketing_consent) VALUES (27, 2, 'Nora No-Mail', 'nomail@example.com', 'Delegate Pass', 'paid', 'attendee', 0)");
+r = await hit('/api/admin/delhi/app/email', { method: 'POST', body: { dry: true } });
+check('the app-open email is admin only', r.status === 401 || r.status === 403, r.status);
+r = await hit('/api/admin/delhi/app/email', { admin: true, method: 'POST', body: { dry: true } });
+check('closed: Admin can count who would be told (paid, complimentary, the team, the free Visitor; not the unpaid, not who said no)', r.status === 200 && r.json?.open === false && r.json?.to_send === 4 && r.json?.can_ask === 3 && r.json?.answer_only === 1, r.text);
+mail = [];
+r = await hit('/api/admin/delhi/app/email', { admin: true, method: 'POST', body: {} });
+check('closed: sending is refused, and nothing goes', r.status === 409 && /Open the Delhi app first/.test(r.text) && mail.length === 0, r.status + ' ' + r.text.slice(0, 100));
+const tokensBefore = tokens();
+r = await hit('/api/admin/delhi/app/email', { admin: true, method: 'POST', body: { preview: true } });
+const pv = r.json || {};
+check('the preview draws a real person of each kind', r.status === 200 && pv.ask?.name === 'Priya Shah' && pv.answer?.name === 'Vic Guest' && pv.subject === 'The Delhi 2027 app is open: see who is coming', r.text.slice(0, 160));
+check('the paid version says they can ask; the free version that they can answer, and sells nothing', /Ask to connect, send a message/.test(pv.ask?.html || '') && /With your Visitor Pass you can/.test(pv.answer?.html || '') && /Answering is free/.test(pv.answer?.html || '') && !/Ask to connect|[Uu]pgrade|&#8377;|\u20b9|Delegate Pass/.test(pv.answer?.html || ''), '');
+check('the preview mints no sign-in link', !/token=/.test((pv.ask?.html || '') + (pv.answer?.html || '')) && tokens() === tokensBefore, tokens() + ' vs ' + tokensBefore);
+mail = [];
+r = await hit('/api/admin/delhi/app/email', { admin: true, method: 'POST', body: { test: true } });
+check('the test sends both kinds to the team address, with no sign-in link', r.status === 200 && mail.length === 2 && mail.every((m) => m.Recipients.To[0] === r.json?.to && /^\[Test, (Delegate|Visitor) Pass\] The Delhi 2027 app is open/.test(m.Content.Subject) && !/token=/.test(bodyOf(m))) && tokens() === tokensBefore, r.text + ' ' + mail.map((m) => m.Content.Subject).join(' | '));
+
 // ---- open it ----
 r = await hit('/api/admin/delhi/app', { admin: true, method: 'POST', body: { open: true } });
 check('Admin opens the Delhi app', r.status === 200 && r.json?.open === true && rows("SELECT value FROM app_settings WHERE key = 'delhi_app'")[0]?.value === 'on', r.text);
 check('opening it is in the audit log', rows("SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'delhi.app'")[0].n === 1);
 r = await hit('/app/delhi');
 check('open: the page offers Sign in and the Delhi passes', /<html lang="en" data-event="2">/.test(r.text) && /onclick="showRegistration\(\)"[^>]*>Sign in/.test(r.text) && /\/delhi-register\?source=delhi-app/.test(r.text) && !/opens closer to the event/.test(r.text), '');
+
+// ---- "the Delhi app is open", sent ----
+mail = [];
+r = await hit('/api/admin/delhi/app/email', { admin: true, method: 'POST', body: {} });
+check('open: Admin emails everyone in the directory once', r.status === 200 && r.json?.sent === 4 && r.json?.failed === 0 && r.json?.left === 0, r.text);
+const toldTo = mail.map((m) => m.Recipients.To[0]).sort();
+check('...the four in the directory, and not the unpaid pass, the unsubscribed or the one who said no to email', JSON.stringify(toldTo) === JSON.stringify(['dev@example.com', 'priya@example.com', 'tara@example.com', 'vic@example.com']), JSON.stringify(toldTo));
+const openMail = to('priya@example.com')[0];
+check('its subject, and its button opens the Delhi app with a sign-in link of its own', !!openMail && openMail.Content.Subject === 'The Delhi 2027 app is open: see who is coming' && /\/app\/delhi\?email=priya%40example\.com&amp;action=magic-login&amp;token=[0-9a-f]+/.test(bodyOf(openMail)), openMail ? bodyOf(openMail).match(/href="[^"]*app\/delhi[^"]*"/)?.[0] : 'none');
+check('it carries no Mumbai app and no Mumbai dates', !!openMail && !/bharataiinnovation\.com\/app(?!\/delhi)\b/.test(bodyOf(openMail)) && !/20&ndash;21 Nov|WTC Mumbai|World Trade Center/.test(bodyOf(openMail)) && /28&ndash;29 July 2027/.test(bodyOf(openMail)), '');
+const vicOpen = to('vic@example.com')[0];
+check('the free Visitor is told it can answer, and is sold nothing', !!vicOpen && /Answering is free/.test(bodyOf(vicOpen)) && !/Ask to connect|[Uu]pgrade/.test(bodyOf(vicOpen)), '');
+const openTok = openMail ? (bodyOf(openMail).match(/action=magic-login&amp;token=([0-9a-f]+)/) || [])[1] : '';
+r = await hit('/api/events/2/attendees/login', { delhi: true, method: 'POST', body: { email: 'priya@example.com', token: openTok } });
+check('its button signs the person in to Delhi, with Delhi\'s cookie', r.status === 200 && r.json?.id === 20 && /^bai_session_2=20\./.test(r.cookie), r.status + ' ' + r.text.slice(0, 120));
+check('each one is in the audit log', rows("SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'delhi.app_email'")[0].n === 4);
+mail = [];
+r = await hit('/api/admin/delhi/app/email', { admin: true, method: 'POST', body: {} });
+check('pressing again sends nobody a second copy', r.status === 200 && r.json?.sent === 0 && mail.length === 0, r.text);
+r = await hit('/api/admin/delhi/app/email', { admin: true, method: 'POST', body: { preview: true } });
+check('with nobody left to tell, the preview says its person is an example', r.json?.ask?.example === true && r.json?.answer?.example === true && r.json?.to_send === 0, r.text.slice(0, 120));
+r = await hit('/api/admin/delhi/app', { admin: true });
+check('Admin sees how many were told and how many are left', r.json?.told === 4 && r.json?.to_tell === 0, r.text);
+db.run('DELETE FROM attendees WHERE id IN (26, 27)');
 
 mail = [];
 r = await hit('/api/events/2/attendees/send-magic-link', { method: 'POST', body: { email: 'priya@example.com' } });
