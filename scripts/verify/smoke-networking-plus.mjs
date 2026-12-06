@@ -378,5 +378,56 @@ const s = r.json || {};
 check('Admin reads: 1 match, 1 scan, 3 searches, 0 open reports, 2 withdrawn, 3 tables given, 1 hosted buyer, followups sent',
   s.ready === true && s.matches === 1 && s.scans === 1 && s.concierge === 3 && s.reports_open === 0 && s.withdrawn === 2 && s.zone_tables_given === 3 && s.hosted === 1 && s.followups >= 2, r.text);
 
+// ---- 13. Approve a Hosted Buyer application in one step (Admin -> Inquiries) ----
+db.run("INSERT INTO app_settings (key, value) VALUES ('inquiry_autoack', '1')");
+const apply = async (email, name) => {
+  sent.length = 0;
+  const res = await hit('POST', '/api/inquiries', { inquiry_type: 'hosted_buyer', name, email, phone: '9876500111', organization: 'Big Bank',
+    subject: 'Hosted Buyer application', message: 'Designation: CIO', metadata: { edition: 'delhi-2027', designation: 'Chief Information Officer', city: 'Pune', page: '/hosted-buyers' } });
+  return Number(res.json?.id);
+};
+const hb1 = await apply('newbuyer@bank.example', 'Dr. Anil Kapoor');
+const ack = sent.find((m) => m.to === 'newbuyer@bank.example');
+check('the automatic reply to a hosted buyer says what the page says: reviewed within two working days', !!ack && /review it within two working days/.test(ack.html) && !/one working day/.test(ack.html), ack ? ack.html.replace(/<[^>]+>/g, ' ').slice(0, 500) : mails());
+r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: hb1 });
+check('approving is admin only', r.status === 401, r.status);
+r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: hb1, dry: true }, ADMIN);
+check('the dry run says a free VIP Pass, the mark and one email, and changes nothing', r.json?.plan === 'add' && /free VIP Pass/.test(r.json?.confirm || '') && /one welcome email/.test(r.json?.confirm || '')
+  && !q("SELECT id FROM attendees WHERE email = 'newbuyer@bank.example'").length, r.text);
+sent.length = 0;
+r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: hb1 }, ADMIN);
+const nb = q("SELECT * FROM attendees WHERE email = 'newbuyer@bank.example'")[0] || {};
+check('Approve adds them to Delhi with a VIP Pass given free, their designation and city', r.status === 200 && r.json?.plan === 'add' && nb.event_id === 2 && nb.badge_type === 'VIP Pass' && nb.payment_status === 'waived' && nb.job_title === 'Chief Information Officer' && nb.city === 'Pune', r.text + ' ' + JSON.stringify(nb));
+const r2 = await hit('GET', '/api/admin/net/hosted?ev=2', undefined, ADMIN);
+check('…marks them a Hosted Buyer', (r2.json?.people || []).some((p) => p.email === 'newbuyer@bank.example'), r2.text);
+const welcome = sent.find((m) => m.to === 'newbuyer@bank.example');
+check('…and emails one welcome with the entry pass link, greeting them by title', !!welcome && /^You are a Hosted Buyer/.test(welcome.subject) && new RegExp('/delhi-pass/' + nb.id + '\\.').test(welcome.html) && /Meet at least six exhibitors/.test(welcome.html) && /Dr\. Anil/.test(welcome.html) && /free for you/.test(welcome.html), welcome ? welcome.html.replace(/<[^>]+>/g, ' ').slice(0, 600) : mails());
+check('…the application is Won, and Email entry passes will not send them a second', q('SELECT status FROM inquiries WHERE id = ?', hb1)[0]?.status === 'won'
+  && q("SELECT 1 FROM admin_audit WHERE action = 'delhi.pass_sent' AND CAST(entity_id AS TEXT) = ?", String(nb.id)).length === 1, 'status/audit');
+check('…and the answer says it plainly', /^Approved\. Dr\. Anil Kapoor now has a free VIP Pass/.test(r.json?.message || '') && /welcome email with the entry pass went to newbuyer@bank\.example/.test(r.json?.message || ''), r.json?.message);
+sent.length = 0;
+r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: hb1, dry: true }, ADMIN);
+check('pressing it again says it is done, and sends nothing', r.json?.done === true && !sent.some((m) => m.to === 'newbuyer@bank.example'), r.text);
+const hb1b = await apply('newbuyer@bank.example', 'Dr. Anil Kapoor');
+sent.length = 0;
+r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: hb1b, dry: true }, ADMIN);
+check('a second application from someone approved asks only to set it to Won', !r.json?.done && /already a Hosted Buyer.*Won as well/s.test(r.json?.confirm || ''), r.text);
+r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: hb1b }, ADMIN);
+check('…and doing it sets it Won, with no second email and no second pass', q('SELECT status FROM inquiries WHERE id = ?', hb1b)[0]?.status === 'won' && !sent.some((m) => m.to === 'newbuyer@bank.example' && /Hosted Buyer/.test(m.subject))
+  && q("SELECT COUNT(*) AS n FROM attendees WHERE email = 'newbuyer@bank.example'")[0].n === 1 && /welcome email went earlier/.test(r.json?.message || ''), r.text);
+// Meera holds a free Delhi Visitor Pass: it is raised. Vikram paid for a Delegate Pass: it is kept.
+const hb2 = await apply('p3@example.com', 'Meera Visitor');
+r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: hb2 }, ADMIN);
+const meera = q('SELECT badge_type, payment_status FROM attendees WHERE id = 3')[0];
+check('a free Visitor Pass is raised to a free VIP Pass', r.json?.plan === 'raise' && meera.badge_type === 'VIP Pass' && meera.payment_status === 'waived' && /Visitor Pass is now a free VIP Pass/.test(r.json?.message || ''), r.text);
+const hb3 = await apply('p6@example.com', 'Vikram Vendor');
+sent.length = 0;
+r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: hb3 }, ADMIN);
+const vik = q('SELECT badge_type, payment_status FROM attendees WHERE id = 6')[0];
+check('a Delegate Pass someone paid for is kept, and they still get the mark and the email', r.json?.plan === 'keep' && vik.badge_type === 'Delegate Pass' && vik.payment_status === 'paid'
+  && sent.some((m) => m.to === 'p6@example.com' && /^You are a Hosted Buyer/.test(m.subject)) && /keeps their Delegate Pass/.test(r.json?.message || ''), r.text);
+r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: q("SELECT id FROM inquiries WHERE inquiry_type <> 'hosted_buyer' LIMIT 1")[0]?.id || 999999 }, ADMIN);
+check('anything but a Hosted Buyer application is refused', r.status === 400 || r.status === 404, r.status);
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

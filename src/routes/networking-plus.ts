@@ -354,6 +354,15 @@ export async function hostedClause(c: any, ev: any, col = 'id'): Promise<string>
   const ids = await hostedBuyerIds(c, ev)
   return ids.length ? ` AND ${col} IN (${ids.join(', ')})` : ' AND 0'
 }
+// Puts one attendee on an event's hosted buyer list, or takes them off. Also used by the
+// "Approve as Hosted Buyer" button of Admin -> Inquiries (index.tsx).
+export async function setHostedBuyer(c: any, ev: number, id: number, on = true): Promise<{ count: number; already: boolean }> {
+  const ids = new Set(await hostedBuyerIds(c, ev))
+  const already = ids.has(id)
+  if (on) ids.add(id); else ids.delete(id)
+  if (already !== on) await saveSetting(c, 'hosted_buyers:' + ev, Array.from(ids).join(','))
+  return { count: ids.size, already }
+}
 r.get('/api/admin/net/hosted', async (c) => {
   const ev = idOf(c.req.query('ev')) || 1
   const ids = await hostedBuyerIds(c, ev)
@@ -367,13 +376,11 @@ r.post('/api/admin/net/hosted', async (c) => {
   const row = /^\d+$/.test(who)
     ? await one(c, 'SELECT id, name, event_id FROM attendees WHERE id = ?', Number(who))
     : await one(c, 'SELECT id, name, event_id FROM attendees WHERE lower(trim(email)) = lower(?) AND event_id = ? ORDER BY id DESC LIMIT 1', who, ev)
-  if (!row) return c.json({ error: 'Nobody registered for this event with that email or number. Add them first (Attendees, Add Attendee, VIP Pass, then Complimentary).' }, 404)
+  if (!row) return c.json({ error: 'Nobody registered for this event with that email or number. For an application, use "Approve as Hosted Buyer" in Inquiries; otherwise add them first (Attendees, Add Attendee, VIP Pass, then Complimentary).' }, 404)
   if ((Number(row.event_id) || 1) !== ev) return c.json({ error: 'That person is registered for another event.' }, 400)
-  const ids = new Set(await hostedBuyerIds(c, ev))
-  if (b.on === false) ids.delete(Number(row.id)); else ids.add(Number(row.id))
-  await saveSetting(c, 'hosted_buyers:' + ev, Array.from(ids).join(','))
+  const { count } = await setHostedBuyer(c, ev, Number(row.id), b.on !== false)
   await H.audit(c, b.on === false ? 'networking.hosted_off' : 'networking.hosted_on', 'attendee', row.id, { ev })
-  return c.json({ success: true, name: row.name, count: ids.size })
+  return c.json({ success: true, name: row.name, count })
 })
 
 // ==================== MEETING ZONE ====================

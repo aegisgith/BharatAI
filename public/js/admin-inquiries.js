@@ -830,6 +830,11 @@
       '</dl><div data-part="dr-who"></div></section>';
 
     var decide = '<section class="iq-card" data-part="dr-decide">' + decideHtml(r) + '</section>';
+    // A Hosted Buyer application: one button gives the pass, the mark and the welcome email.
+    if (r.inquiry_type === 'hosted_buyer') decide += '<section class="iq-card"><h3><i class="fas fa-handshake" aria-hidden="true"></i>Hosted Buyer</h3>' +
+      '<p class="iq-hint" style="margin:0 0 10px">Approve gives a free VIP Pass for Delhi 2027 (a free pass is raised to it; a paid pass is kept), the Hosted Buyer mark, and one welcome email with the entry pass. The application is set to Won.</p>' +
+      '<button class="iq-btn iq-btn-primary" data-act="hb-approve" data-id="' + r.id + '"><i class="fas fa-check" aria-hidden="true"></i>Approve as Hosted Buyer</button>' +
+      '<p class="iq-msgline" data-part="hb-msg" aria-live="polite"></p></section>';
 
     var tplOpts = templateOptions(r.inquiry_type);
     var reply = '<section class="iq-card"><h3><i class="fas fa-reply" aria-hidden="true"></i>Reply by email</h3>' +
@@ -1184,6 +1189,24 @@
       btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i>Send';
     }
   }
+  async function approveHosted(id, btn) {
+    var msg = part('hb-msg');
+    btn.disabled = true;
+    try {
+      var d = await api().post('/api/admin/hosted-buyers/approve', { inquiry_id: id, dry: true });
+      if (d && d.done) { if (msg) { msg.textContent = d.message; msg.style.color = 'var(--iq-good)'; } return; }
+      if (!w.confirm(d.confirm)) { btn.disabled = false; return; }
+      var res = await api().post('/api/admin/hosted-buyers/approve', { inquiry_id: id });
+      toast(res.emailed ? 'Approved, and the welcome email went' : 'Approved');
+      await load(true);
+      if (S.openId === id) openDrawer(id);
+      var m2 = part('hb-msg');
+      if (m2) { m2.textContent = res.message; m2.style.color = res.emailed || /went earlier/.test(res.message) ? 'var(--iq-good)' : ''; }
+    } catch (e) {
+      if (msg) msg.textContent = (e && e.message) || 'Could not approve.';
+      btn.disabled = false;
+    }
+  }
   async function sendBulk(btn) {
     var ids = (S.bulkIds || []).slice();
     var body = ($('[data-f="reply-body"]') || {}).value || '';
@@ -1381,6 +1404,7 @@
       case 'same-sender': S.q = t.getAttribute('data-email'); S.view = 'all'; S.shown = PAGE; S.tab = 'inbox'; render(); break;
       case 'preview-reply': previewReply(); break;
       case 'send-reply': sendReply(id, t); break;
+      case 'hb-approve': approveHosted(id, t); break;
       case 'send-bulk': sendBulk(t); break;
       case 'add-note': {
         var box = $('[data-f="note"]');

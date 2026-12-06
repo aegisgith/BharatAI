@@ -27,7 +27,7 @@ import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-medi
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
-import networkingPlus, { configureNetworkingPlus, netBlocked, netBlockClause, netBlockedSet, NET_BLOCKED_SENTENCE, pendingCapProblem, assignZoneTable, hereTodayClause, hostedClause, autoNetFollowups } from './routes/networking-plus'
+import networkingPlus, { configureNetworkingPlus, netBlocked, netBlockClause, netBlockedSet, NET_BLOCKED_SENTENCE, pendingCapProblem, assignZoneTable, hereTodayClause, hostedClause, autoNetFollowups, hostedBuyerIds, setHostedBuyer } from './routes/networking-plus'
 import agentSummit, { SUMMIT_MAIL_MARK, summitMasterclassSeats, summitJoinOffer, summitJoinLink, summitExhibitorFor, summitOnOwnTeam, summitBoothLeadRows, summitLeadsGuideTo, summitLeadsGuideMail, summitSubmissionWorld, summitSubmissionLogo, summitSubmissionLogoUndo, summitSubmissionTeam, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
@@ -17243,12 +17243,16 @@ const importedPass = (pass: any): string => {
 
 // Admin: Add single attendee
 app.post('/api/admin/attendees', async (c) => {
-  const body = await c.req.json()
+  const r = await adminAddAttendee(c, await c.req.json())
+  return c.json(r.json, r.status)
+})
+// Add Attendee. Also used by "Approve as Hosted Buyer" (Admin -> Inquiries). Answers { status, json }.
+async function adminAddAttendee(c: any, body: any): Promise<{ status: any; json: any }> {
   const { event_id, name, email, company, badge_type } = body
-  if (!name || !email) return c.json({ error: 'Name and email are required' }, 400)
+  if (!name || !email) return { status: 400, json: { error: 'Name and email are required' } }
   const normalizedEmail = email.trim().toLowerCase()
   const holder = await mobileHolder(c, event_id, body.mobile)
-  if (holder) return c.json({ error: 'That mobile is already on ' + holder.name + ' (' + holder.email + ', #' + holder.id + '). Look them up instead, or leave the mobile empty.' }, 409)
+  if (holder) return { status: 409, json: { error: 'That mobile is already on ' + holder.name + ' (' + holder.email + ', #' + holder.id + '). Look them up instead, or leave the mobile empty.' } }
 
   // Built from the same field list as the edit paths and intersected with the real
   // schema, so a column the migrations never added cannot fail the whole insert -
@@ -17303,14 +17307,14 @@ app.post('/api/admin/attendees', async (c) => {
       ).bind(event_id, company || name.trim(), normalizedEmail, result.meta.last_row_id).run()
     }
 
-    return c.json(attendee, 201)
+    return { status: 201, json: attendee }
   } catch (e: any) {
     if (e.message?.includes('UNIQUE')) {
-      return c.json({ error: 'An attendee with this email already exists' }, 409)
+      return { status: 409, json: { error: 'An attendee with this email already exists' } }
     }
-    return c.json({ error: 'Failed to add attendee: ' + e.message }, 400)
+    return { status: 400, json: { error: 'Failed to add attendee: ' + e.message } }
   }
-})
+}
 
 // Admin: Bulk upload attendees (receives parsed JSON array from frontend)
 // Apply one field change to many attendees at once. Whitelisted through the same
@@ -24677,7 +24681,9 @@ function inquiryAckHtml(row: any, owner: string): string {
       ${emailBrandHeader('We have your enquiry', 'Delhi 2027 &middot; 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi')}
       <div style="padding:26px 24px;">
         <p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(first)},</p>
-        <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#444;">Thank you for writing to us about ${esc(about === 'other' || about === 'general' ? 'Bharat AI Innovation' : about)}. We have your message, and ${owner ? esc(owner) + ' from our team' : 'our team'} will reply within one working day.</p>
+        <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#444;">${String(row.inquiry_type) === 'hosted_buyer'
+          ? `Thank you for applying to the Hosted Buyer Programme. We have your application, and ${owner ? esc(owner) + ' from our team' : 'our team'} will review it within two working days.`
+          : `Thank you for writing to us about ${esc(about === 'other' || about === 'general' ? 'Bharat AI Innovation' : about)}. We have your message, and ${owner ? esc(owner) + ' from our team' : 'our team'} will reply within one working day.`}</p>
         <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#444;">Your reference is <strong>${ref}</strong>. If you write again, please quote it.</p>
         ${link ? `<div style="text-align:center;margin:0 0 20px;"><a href="${link[1]}" style="display:inline-block;padding:12px 24px;background:#C84F00;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold;font-size:14px;">${esc(link[0])}</a></div>` : ''}
         <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Bharat AI Innovation Conference &amp; Exhibition &middot; Next edition: 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi</p>
@@ -27010,6 +27016,116 @@ app.get('/api/admin/delhi/passes/link', async (c) => {
   if (!a) return c.json({ error: 'Nobody with that email has a Delhi pass.' }, 404)
   if (!delhiPassSettled(a)) return c.json({ error: 'This Delhi pass is not confirmed yet (not paid for, or refunded).' }, 409)
   return c.json({ ok: true, link: await delhiPassLink(c, Number(a.id)), name: a.name })
+})
+
+// ==================== HOSTED BUYERS: APPROVE FROM THE APPLICATION (6 Dec 2026) ====================
+// The organiser: "fix all". Approving a hosted buyer took two screens (Attendees -> Add Attendee
+// -> VIP Pass -> Complimentary, then Analytics -> Networking). Now it is one button on a Hosted
+// Buyer application in Admin -> Inquiries, for Delhi 2027 (event 2):
+//  - a VIP Pass given free ('waived'). A free or unpaid Delhi pass is raised to it; a pass
+//    someone paid for, or a VIP Pass, is kept as it is;
+//  - the Hosted Buyer mark (routes/networking-plus.ts setHostedBuyer);
+//  - one welcome email with the entry pass link (audit hosted_buyer.welcome, and delhi.pass_sent
+//    so Admin -> Delhi 2027 -> Email entry passes does not send a second);
+//  - the application set to Won.
+// Pressing it again finishes what is left (an email that failed) and does nothing twice.
+// { dry: true } answers what would happen, for the desk's "Are you sure?".
+const hostedBuyerRaise = (a: any): boolean => {
+  const badge = String(a?.badge_type || '').trim() || 'Visitor Pass'
+  const settled = ['paid', 'waived'].includes(String(a?.payment_status || '').trim().toLowerCase())
+  return FREE_BADGE_RE.test(badge) || (PAID_TIERS.includes(badge) && !settled)
+}
+function hostedBuyerMailHTML(a: any, link: string): string {
+  const li = (b: string, t: string) => `<li style="margin:0 0 8px;"><strong>${b}</strong> ${t}</li>`
+  const free = String(a.payment_status || '').trim().toLowerCase() === 'waived'
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+    <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
+      ${emailBrandHeader('You are a Hosted Buyer', DELHI_WHEN)}
+      <div style="padding:26px 24px;">
+        <p style="margin:0 0 10px;font-size:15px;color:#333;">Hi <strong>${payEsc(titledName(a.name) || 'there')}</strong>,</p>
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;">Your application is approved. Welcome to the Hosted Buyer Programme of ${DELHI_EVENT_NAME}.</p>
+        ${payRows([['Pass', payEsc(a.badge_type || 'VIP Pass') + (free ? ' (free for you)' : '')], ['Dates', '28 and 29 July 2027'], ['Venue', 'Bharat Mandapam, New Delhi']])}
+        <div style="text-align:center;margin:0 0 20px;"><a href="${payEsc(link)}" style="display:inline-block;padding:13px 28px;background:#C84F00;color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:14px;">Open my entry pass</a></div>
+        <p style="margin:0 0 6px;font-size:14px;font-weight:bold;color:#1E2140;">What you get</p>
+        <ul style="margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.6;color:#444;">
+          ${li('A Hosted Buyer mark in the event app.', 'Exhibitors who sell what you need can find you.')}
+          ${li('Meetings booked before the event,', 'at a table kept for you in the Meeting Zone.')}
+          ${li('A person from our team,', 'who sets up your meetings around what you want to buy.')}
+        </ul>
+        <p style="margin:0 0 6px;font-size:14px;font-weight:bold;color:#1E2140;">What we ask in return</p>
+        <ul style="margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.6;color:#444;">
+          ${li('Meet at least six exhibitors', 'over the two days.')}
+          ${li('Tell us what you want to buy.', 'When it changes, write to info@bharataiinnovation.com, so we can match you with the right companies.')}
+        </ul>
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;">Closer to the event, you get the event app. Travel and hotel are not covered. Hotels near Bharat Mandapam: <a href="https://bharataiinnovation.com/delhi-accommodation" style="color:#C84F00;">bharataiinnovation.com/delhi-accommodation</a></p>
+        <p style="margin:0 0 16px;font-size:13px;line-height:1.7;color:#555;">The pass is for you only. Show it with a government photo ID at the entry desk. If the button does not open, copy this link: ${payEsc(link)}</p>
+        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>.</p>
+      </div>
+    </div></body></html>`
+}
+app.post('/api/admin/hosted-buyers/approve', async (c) => {
+  if (!isAdminRequest(c)) return c.json({ error: 'Admin only' }, 401)
+  const b = await c.req.json().catch(() => ({})) as any
+  const q = await c.env.DB.prepare('SELECT * FROM inquiries WHERE id = ?').bind(Number(b.inquiry_id) || 0).first().catch(() => null) as any
+  if (!q) return c.json({ error: 'That application is not here any more.' }, 404)
+  if (String(q.inquiry_type) !== 'hosted_buyer') return c.json({ error: 'Only a Hosted Buyer application can be approved here.' }, 400)
+  const email = String(q.email || '').trim().toLowerCase()
+  if (!validEmailSyntax(email) || isNoEmail(email)) return c.json({ error: 'This application has no email address we can write to.' }, 400)
+  let meta: any = {}
+  try { meta = JSON.parse(String(q.metadata || '{}')) || {} } catch { meta = {} }
+  let a = await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(trim(email)) = ? ORDER BY id LIMIT 1').bind(DELHI_EVENT_ID, email).first().catch(() => null) as any
+  const plan = !a ? 'add' : hostedBuyerRaise(a) ? 'raise' : 'keep'
+  const was = a ? String(a.badge_type || '').trim() || 'Visitor Pass' : ''
+  const welcomed = a ? !!(await c.env.DB.prepare("SELECT 1 AS x FROM admin_audit WHERE action = 'hosted_buyer.welcome' AND CAST(entity_id AS TEXT) = ? LIMIT 1").bind(String(a.id)).first().catch(() => null)) : false
+  const hosted = a ? (await hostedBuyerIds(c, DELHI_EVENT_ID)).includes(Number(a.id)) : false
+  const who = String(q.name || '').trim() + ' (' + email + ')'
+  // Already approved (perhaps from an earlier application): only this application's Won is left.
+  const done = plan === 'keep' && hosted && welcomed
+  if (done && String(q.status || 'new') === 'won') return c.json({ ok: true, done: true, attendee_id: Number(a.id), message: who + ' is already a Hosted Buyer, and the welcome email went.' })
+  if (b.dry) {
+    if (done) return c.json({ ok: true, dry: true, plan, current_pass: String(a.badge_type || ''), confirm: who + ' is already a Hosted Buyer, and the welcome email went. Set this application to Won as well?' })
+    const pass = plan === 'add' ? 'They get a free VIP Pass for Delhi 2027'
+      : plan === 'raise' ? 'Their ' + was + ' becomes a free VIP Pass'
+      : 'They keep their ' + (a.badge_type || 'pass') + ' as it is'
+    return c.json({ ok: true, dry: true, plan, current_pass: a ? String(a.badge_type || '') : '',
+      confirm: 'Approve ' + who + ' as a Hosted Buyer for Delhi 2027?\n\n' + pass + ', the Hosted Buyer mark, and ' + (welcomed ? 'no second welcome email (one went already)' : 'one welcome email with their entry pass') + '. The application is set to Won.' })
+  }
+  if (plan === 'add') {
+    const r = await adminAddAttendee(c, { event_id: DELHI_EVENT_ID, name: String(q.name || '').trim(), email, company: String(q.organization || ''), job_title: String(meta.designation || '').slice(0, 120),
+      mobile: String(q.phone || ''), city: String(meta.city || '').slice(0, 80), badge_type: 'VIP Pass', payment_status: 'waived' })
+    if (r.status !== 201) return c.json({ error: 'Not approved yet: ' + (r.json?.error || 'they could not be added.') }, r.status === 409 ? 409 : 400)
+    a = r.json
+  } else if (plan === 'raise') {
+    await c.env.DB.prepare("UPDATE attendees SET badge_type = 'VIP Pass', payment_status = 'waived', lunch_inclusion = 'Yes' WHERE id = ?").bind(a.id).run()
+    await audit(c, 'attendee.update', 'attendee', a.id, { badge_type: 'VIP Pass', payment_status: 'waived', was: a.badge_type || '', why: 'hosted buyer' })
+    a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(a.id).first() as any
+  }
+  const id = Number(a.id)
+  await setHostedBuyer(c, DELHI_EVENT_ID, id, true)
+  if (!hosted) await audit(c, 'networking.hosted_on', 'attendee', id, { ev: DELHI_EVENT_ID, inquiry: q.id })
+  let emailed = false, mailError = ''
+  if (!welcomed && delhiPassSettled(a)) {
+    const sent = await sendAdminEmail(c, email, 'You are a Hosted Buyer: your pass for ' + DELHI_EVENT_NAME, hostedBuyerMailHTML(a, await delhiPassLink(c, id)), { unsubscribe: false })
+      .catch((e: any) => ({ ok: false, error: String(e?.message || e) })) as any
+    emailed = !!sent?.ok
+    if (emailed) {
+      await audit(c, 'hosted_buyer.welcome', 'attendee', id, { inquiry: q.id })
+      await audit(c, 'delhi.pass_sent', 'attendee', id, { badge: a.badge_type, hosted: true })
+    } else mailError = String(sent?.error || 'the email service did not answer')
+  } else if (!welcomed) mailError = 'their ' + (a.badge_type || 'pass') + ' is not confirmed yet (not paid for)'
+  if (String(q.status || 'new') !== 'won') {
+    try {
+      await c.env.DB.prepare("UPDATE inquiries SET status = 'won' WHERE id = ?").bind(q.id).run()
+      await audit(c, 'inquiry.update', 'inquiry', q.id, { status: 'won' })
+    } catch { /* the approval stands */ }
+  }
+  const passLine = plan === 'add' ? ' now has a free VIP Pass for Delhi 2027 and the Hosted Buyer mark.'
+    : plan === 'raise' ? ': the ' + was + ' is now a free VIP Pass, with the Hosted Buyer mark.'
+    : ' keeps their ' + (a.badge_type || 'pass') + ' and now has the Hosted Buyer mark.'
+  const mailLine = emailed ? ' The welcome email with the entry pass went to ' + email + '.'
+    : welcomed ? ' The welcome email went earlier.'
+    : ' The welcome email did not go: ' + mailError + '. Press Approve again later; it sends only what is left.'
+  return c.json({ ok: true, plan, attendee_id: id, emailed, message: 'Approved. ' + String(q.name || '').trim() + passLine + mailLine })
 })
 
 // Admin: every enquiry, each told who its sender already is, with its score, plus
@@ -56478,7 +56594,7 @@ function adminPageScript(): string {
     // own stylesheet, both loaded the first time Inquiries opens. The Overview
     // board's links name a type first (openEnquiriesOfType).
     let inquiryFilterType = '';
-    var INQ_DESK_VERSION = '20261206a';
+    var INQ_DESK_VERSION = '20261206b';
     var inqDeskAssets = null;
     function openEnquiriesOfType(type) {
       inquiryFilterType = type;
