@@ -19,6 +19,7 @@
   var open = '';
   var visa = null;
   var passes = null;
+  var appInfo = null;
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -75,15 +76,25 @@
       + '<p class="dld-lead">Visitors from outside India ask on /delhi-visa for a letter for their visa application. Each request is on the Inquiries desk, where you reply. An e-Conference visa also needs the organiser&rsquo;s clearances from the Ministry of External Affairs and the Ministry of Home Affairs (conference.mha.gov.in).</p>'
       + '<p class="dld-note">' + Number(v.total) + (Number(v.total) === 1 ? ' request, ' : ' requests, ') + Number(v.open) + ' open.</p>'
       + (opts && opts.openInquiries ? '<p style="margin:10px 0 0"><button type="button" class="dld-btn" data-act="visa">Open them in Inquiries</button></p>' : '') + '</div>';
-    // Entry passes (2 Dec 2026): Delhi has no app yet, so the emailed link is how a buyer gets a pass.
+    // Entry passes (2 Dec 2026): the emailed link is how a buyer gets a pass while the Delhi app is closed.
     var p = passes || { holders: 0, sent: 0, to_send: 0 };
     var passCard = '<div class="dld-card"><h2><i class="fas fa-id-badge" aria-hidden="true"></i> Entry passes</h2>'
-      + '<p class="dld-lead">Each confirmed Delhi pass (paid, or given free) gets an email with a link to its entry pass: Mumbai&rsquo;s design with Delhi&rsquo;s dates and venue. Each person gets it once. Delhi has no app yet, so this is how a buyer gets a pass. A new pass can also be drawn from Attendees.</p>'
+      + '<p class="dld-lead">Each confirmed Delhi pass (paid, or given free) gets an email with a link to its entry pass: Mumbai&rsquo;s design with Delhi&rsquo;s dates and venue. Each person gets it once. Until the Delhi app is open, this is how a buyer gets a pass; once it is open, the pass is in the app too. A new pass can also be drawn from Attendees.</p>'
       + (passes ? '<p class="dld-note">' + Number(p.holders) + ' confirmed, ' + Number(p.sent) + ' sent, ' + Number(p.to_send) + ' to send.</p>' : '<p class="dld-warn">The pass counts did not load.</p>')
       + '<p style="margin:10px 0 0"><button type="button" class="dld-btn" data-act="pass-test">Send me a test</button> '
       + '<button type="button" class="dld-btn" data-act="pass-send">Email entry passes</button> '
       + '<button type="button" class="dld-btn" data-act="pass-link">One person&rsquo;s link</button></p></div>';
-    host.innerHTML = '<div class="dld">' + head + table + passCard + visaCard + '</div>';
+    // The Delhi app (6 Dec 2026): closed until the organiser opens it.
+    var a = appInfo;
+    var appCard = '<div class="dld-card"><h2><i class="fas fa-mobile-screen" aria-hidden="true"></i> The Delhi app</h2>'
+      + '<p class="dld-lead">Delhi&rsquo;s own app, at <b>bharataiinnovation.com/app/delhi</b>: who is coming, connections, messages, meetings on 28 and 29 July, and the entry pass. Everyone with a Delhi pass is in it. As in Mumbai, a free pass sees a glimpse of who is coming and can answer anyone who asks; asking first comes with a paid pass. A pass that was never paid signs in to pay and is not listed, because without paying there is no way in. Mumbai&rsquo;s app is not changed.</p>'
+      + (a ? '<p class="dld-note">' + (a.open ? '<span class="dld-ok">Open</span> to everyone with a Delhi pass.' : '<span class="dld-off">Closed</span>. Only the organising team (an Organiser pass for Delhi) can sign in, to look it over.') + '</p>'
+        + '<p class="dld-note">' + Number(a.networking) + (Number(a.networking) === 1 ? ' person' : ' people') + ' in the directory now, ' + Number(a.to_pay) + ' still to pay (not listed), ' + Number(a.team) + ' on the organising team.</p>'
+        : '<p class="dld-warn">The app&rsquo;s state did not load.</p>')
+      + '<p style="margin:10px 0 0">' + (a ? '<button type="button" class="dld-btn" data-act="app-toggle" data-open="' + (a.open ? '1' : '0') + '">' + (a.open ? 'Close it' : 'Open it to Delhi pass holders') + '</button> ' : '')
+      + '<a class="dld-btn" href="/app/delhi" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;">See the app</a> '
+      + '<button type="button" class="dld-btn" data-act="app-copy">Copy the link</button></p></div>';
+    host.innerHTML = '<div class="dld">' + appCard + head + table + passCard + visaCard + '</div>';
     if (open) loadBuyers(open);
   }
 
@@ -106,6 +117,7 @@
     catch (e) { data = { codes: [] }; toast('The codes did not load: ' + (e.message || ''), 'error'); }
     try { visa = await opts.api.get('/api/admin/delhi/visa-letters'); } catch (e) { visa = null; }
     try { passes = await opts.api.get('/api/admin/delhi/entry-passes'); } catch (e) { passes = null; }
+    try { appInfo = await opts.api.get('/api/admin/delhi/app'); } catch (e) { appInfo = null; }
     draw();
   }
 
@@ -137,7 +149,20 @@
     if (!b || !host.contains(b) || busy) return;
     var act = b.getAttribute('data-act');
     var code = b.getAttribute('data-code');
-    if (act === 'visa') {
+    if (act === 'app-toggle') {
+      var isOpen = b.getAttribute('data-open') === '1';
+      if (!w.confirm(isOpen
+        ? 'Close the Delhi app? Only the organising team will be able to sign in and see the directory.'
+        : 'Open the Delhi app to everyone with a Delhi pass? Everyone who is coming will be in the directory. As in Mumbai, asking to connect or meet comes with a paid pass, and answering is free.')) return;
+      busy = true;
+      try { await opts.api.post('/api/admin/delhi/app', { open: !isOpen }); toast(isOpen ? 'The Delhi app is closed.' : 'The Delhi app is open.'); await refresh(); }
+      catch (err) { toast((err && err.message) || 'That did not save.', 'error'); }
+      busy = false;
+    } else if (act === 'app-copy') {
+      var appLink = (appInfo && appInfo.url) || 'https://bharataiinnovation.com/app/delhi';
+      try { await navigator.clipboard.writeText(appLink); toast('Copied the Delhi app link.'); }
+      catch (err) { w.prompt('Copy the Delhi app link:', appLink); }
+    } else if (act === 'visa') {
       if (opts.openInquiries) opts.openInquiries('visa_letter');
     } else if (act === 'pass-test') {
       busy = true;

@@ -87,7 +87,15 @@ sent.length = 0;
 r = await hit('POST', '/api/events/2/attendees/send-magic-link', { email: 'kiran@example.com' });
 await settle();
 m = mailTo('kiran@example.com');
-check('Delhi 2027: no app sign-in, so no email and no block', m ? count(html(m), MARK) === 0 : r.status === 404, r.status + ' ' + r.text.slice(0, 120));
+// Since 6 Dec 2026 Delhi has its own app (/app/delhi), closed until Admin opens it: closed, nothing is sent;
+// open, its sign-in email goes, and it never carries Mumbai's "Save the app" block.
+check('Delhi 2027: the Delhi app is closed, so no email', !m && r.status === 200, r.status + ' ' + r.text.slice(0, 120));
+db.run("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('delhi_app', 'on')");
+sent.length = 0;
+r = await hit('POST', '/api/events/2/attendees/send-magic-link', { email: 'kiran@example.com' }, { 'X-Bhai-Event': '2' });
+await settle();
+m = mailTo('kiran@example.com');
+check('Delhi 2027 open: its sign-in email goes, with no block', r.status === 200 && !!m && count(html(m), MARK) === 0, r.status + ' ' + (m ? 'sent' : 'no email'));
 
 // ---- 6. The app counts the card; Admin reads it ----
 r = await hit('POST', '/api/attendees/9101/track-step', { kind: 'home', step: 'shown' }, as(9101));

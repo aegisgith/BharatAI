@@ -17,7 +17,8 @@ import vm from 'node:vm'
 // page and its script, with no database, so it can be parsed here too - and on
 // 14 Sep 2026 it was the one page that was not, when a \n inside its template
 // literal broke the script in production and took Check in down with it.
-const PAGES = ['/app', '/admin', '/verify/check-inline-js-probe']
+// /app/delhi is Delhi 2027's app (6 Dec 2026): Mumbai's page with Delhi's words and a script of its own.
+const PAGES = ['/app', '/app/delhi', '/admin', '/verify/check-inline-js-probe']
 const worker = (await import('../dist/_worker.js')).default
 
 // Enough of an environment to render HTML. Anything that reaches for D1 or R2

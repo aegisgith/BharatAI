@@ -17,6 +17,8 @@
  */
 (function () {
   'use strict';
+  // A plain link carries no header, so the Delhi app (/app/delhi) names its sign-in in the address.
+  var APPEV = Number(typeof EVENT_ID !== 'undefined' ? EVENT_ID : 1) === 2 ? '&appev=2' : '';
   var NP = { me: null, loading: null, here: {}, hereAt: 0, filters: { here: false, hosted: false }, scanning: null };
   var $ = function (id) { return document.getElementById(id); };
   // The two places this file draws into are made here, not written into the page, so /app
@@ -351,8 +353,8 @@
     bar.id = 'np-contacts';
     bar.className = 'glass rounded-xl p-4 mb-3 flex flex-wrap items-center gap-2';
     bar.innerHTML = '<p class="text-sm flex-1 min-w-[12rem]"><i class="fas fa-address-book mr-2 text-primary-400"></i>Keep the people you connected with or met</p>'
-      + '<a href="/api/net/contacts?format=vcf" download class="px-4 rounded-xl text-xs font-semibold inline-flex items-center no-underline" style="' + BTN + '">To my phone</a>'
-      + '<a href="/api/net/contacts?format=csv" download class="px-4 rounded-xl text-xs font-semibold inline-flex items-center no-underline" style="min-height:44px;border:1px solid #C84F00;color:#C84F00;">As a spreadsheet</a>'
+      + '<a href="/api/net/contacts?format=vcf' + APPEV + '" download class="px-4 rounded-xl text-xs font-semibold inline-flex items-center no-underline" style="' + BTN + '">To my phone</a>'
+      + '<a href="/api/net/contacts?format=csv' + APPEV + '" download class="px-4 rounded-xl text-xs font-semibold inline-flex items-center no-underline" style="min-height:44px;border:1px solid #C84F00;color:#C84F00;">As a spreadsheet</a>'
       + '<p class="text-[11px] text-gray-500 w-full">Names, designations, organisations and LinkedIn. Never anyone’s email or mobile.</p>';
     list.parentNode.insertBefore(bar, list);
   }

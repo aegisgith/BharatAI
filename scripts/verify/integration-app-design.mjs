@@ -62,7 +62,7 @@ check('/app.js tells the hero who is signed in', js.includes("heroBand.classList
 const init = js.slice(js.indexOf('expectingSavedUser = !!was;'));
 check('/app.js lays out for the saved person before drawing the app', init.indexOf('expectingSavedUser = !!was;') === 0 && init.indexOf('showPublicApp();') > 0 && init.indexOf('showPublicApp();') < 200, String(init.indexOf('showPublicApp();')));
 check('/app.js stops expecting them as soon as the server has answered', init.indexOf('expectingSavedUser = false;') > 0 && init.indexOf('expectingSavedUser = false;') < init.indexOf('resp.status >= 400'), 'order');
-check('/app.js takes the saved person off the screen if the sign-in ran out', /removeItem\('agba_user'\);\s*\/\/ Home was drawn[^\n]*\n\s*updateNavForAuth\(\);\s*renderPassAndCardCta\(\);/.test(js), 'not found');
+check('/app.js takes the saved person off the screen if the sign-in ran out', /removeItem\((?:'agba_user'|USER_KEY)\);\s*\/\/ Home was drawn[^\n]*\n\s*updateNavForAuth\(\);\s*renderPassAndCardCta\(\);/.test(js), 'not found');
 check('/app.js does not ask for the workshop seat twice on one open', js.includes('if (!pending && !early) loadWorkshopSeat();') && js.includes('renderPassAndCardCta(true)'), 'not found');
 check('/app.js prints "All halls"', js.includes('${h.key || h.short}'), 'old chip');
 check('/app.js has no bare "Schedule" action', !js.includes("A('Schedule',") && !js.includes("A('My schedule',") && !js.includes("A('Live schedule',"), 'found');

@@ -273,8 +273,13 @@ for (const [pass, paise] of [['Premium Delegate Pass', 1179882], ['VIP Pass', 23
   }
   const reg = await hit('/api/events/2/attendees/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'X', email: 'x2@example.com', mobile: '9800000001', company: 'X', job_title: 'Y', city: 'Z', industry: 'Insurance' }) });
   check('nobody can register into event 2 through Mumbai\'s route', reg.status === 404 && !person('x2@example.com'), reg.status);
-  const link = await hit('/api/events/2/attendees/send-magic-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'asha.rao@example.com' }) });
-  check('nor ask for a sign-in link to it', link.status === 404, link.status);
+  // Since 6 Dec 2026 the Delhi app (/app/delhi) signs people in here, but only once Admin opens it
+  // (closed by default, the organising team excepted): until then the answer is the same neutral
+  // line for any address, and no email goes.
+  const mailBefore = mail.length;
+  const link = await hit('/api/events/2/attendees/send-magic-link', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Bhai-Event': '2' }, body: JSON.stringify({ email: 'asha.rao@example.com' }) });
+  const linkNobody = await hit('/api/events/2/attendees/send-magic-link', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Bhai-Event': '2' }, body: JSON.stringify({ email: 'nobody.here@example.com' }) });
+  check('nor get a sign-in link to it while the Delhi app is closed, and the answer does not say who has a pass', link.status === linkNobody.status && link.text === linkNobody.text && !link.text.includes('Asha') && mail.length === mailBefore, link.status + ' ' + link.text.slice(0, 100));
   check('Mumbai\'s own route still answers', (await hit('/api/events/1')).status === 200);
 
   const exp = await hit('/api/external/attendees-export', { headers: { Authorization: 'Bearer ex' } }, envOf({ ...SECRETS, ATTENDEE_EXPORT_SECRET: 'ex' }));

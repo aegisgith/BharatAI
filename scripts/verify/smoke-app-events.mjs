@@ -243,7 +243,8 @@ mail = [];
 r = await hit('/api/meetings', { as: 10, method: 'POST', body: { event_id: 1, requester_id: 10, requestee_id: 11, title: 'Demo', meeting_time: '2027-04-16T11:00', duration_minutes: 15 } });
 await settled();
 check('a summit meeting on 16 April: saved under event 3', r.status === 201 && rows('SELECT event_id FROM meetings WHERE requester_id = 10')[0]?.event_id === 3, r.status + ' ' + r.text);
-check('the meeting email points at the summit app', /aiagentssummit\.org\/app#inbox/.test(bodyOf(to('meera@example.com')[0] || { Content: { Body: [{ Content: '' }] } })), (to('meera@example.com')[0] || {}).Content?.Subject || 'none');
+// Since 6 Dec 2026 the button answers the meeting in one tap (/meet/<token>), on the summit's own domain.
+check('the meeting email points at the summit app', /aiagentssummit\.org\/(app#inbox|meet\/)/.test(bodyOf(to('meera@example.com')[0] || { Content: { Body: [{ Content: '' }] } })), (to('meera@example.com')[0] || {}).Content?.Subject || 'none');
 r = await hit('/api/meetings', { as: 1, method: 'POST', body: { event_id: 3, requester_id: 1, requestee_id: 11, title: 'Demo', meeting_time: '2026-11-20T11:00' } });
 check('Mumbai cannot ask a summit person to meet', r.status === 404, r.status + ' ' + r.text);
 r = await hit('/api/meetings', { as: 1, method: 'POST', body: { event_id: 1, requester_id: 1, requestee_id: 2, title: 'Coffee', meeting_time: '2027-04-16T11:00' } });

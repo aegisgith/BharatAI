@@ -37,14 +37,18 @@ type Hooks = {
   viewer: (c: any) => Promise<Viewer>
   canOpen: (c: any, viewerId: number, targetId: number, token: unknown) => Promise<boolean>
   targetProblem: (c: any, toId: any, ev: any) => Promise<{ status: number; message: string } | null>
-  summitAppOk: (c: any, id: any) => Promise<boolean>
-  summitNoApp: string
-  summitEventId: number
+  // An app for some passes only (the summit's, Delhi's): who has it, and what to say.
+  appOk: (c: any, ev: any, id: any) => Promise<boolean>
+  // Whose own pass decides whether they see the app at all (the summit's); elsewhere the free
+  // and paid line holds for the person looking, and appSql decides only who is listed.
+  viewerGated: (ev: any) => boolean
+  noApp: (ev: any) => string
+  notThere: (ev: any) => string
   passId: (c: any, token: string) => Promise<number | null>
   publicCols: string
   publicBadge: (prefix?: string) => string
   mainEventClause: (c: any) => Promise<string>
-  summitAppSql: (t: string) => string
+  appSql: (ev: any, t: string) => string
   teaser: (r: any) => any
   viewToken: (c: any, viewerId: any, targetId: any) => Promise<string>
   hasColumn: (c: any, name: string) => Promise<boolean>
@@ -98,7 +102,7 @@ async function whoAmI(c: any): Promise<{ id: number; ev: number; name: string; j
   return row ? { id: Number(row.id), ev: Number(row.event_id) || 1, name: String(row.name || ''), job_title: String(row.job_title || ''), company: String(row.company || '') } : null
 }
 async function summitShut(c: any, me: { id: number; ev: number }): Promise<string> {
-  return me.ev === H.summitEventId && !(await H.summitAppOk(c, me.id)) ? H.summitNoApp : ''
+  return H.viewerGated(me.ev) && !(await H.appOk(c, me.ev, me.id)) ? H.noApp(me.ev) : ''
 }
 
 // ==================== BLOCK ====================
@@ -321,7 +325,7 @@ r.post('/api/net/scan', async (c) => {
   const shut = await summitShut(c, me); if (shut) return c.json({ error: shut, code: 'no_app' }, 403)
   const other = await one(c, `SELECT id, event_id, name, job_title, company, avatar_url, ${H.publicBadge('')} AS badge FROM attendees WHERE id = ?`, them)
   if (!other || (Number(other.event_id) || 1) !== me.ev) return c.json({ error: 'That pass is for another event.' }, 400)
-  if (me.ev === H.summitEventId && !(await H.summitAppOk(c, them))) return c.json({ error: 'They are not on the summit app, so the two of you cannot connect here. Swap cards instead.' }, 400)
+  if (H.appSql(me.ev, 'a') && !(await H.appOk(c, me.ev, them))) return c.json({ error: H.notThere(me.ev) + ' Swap cards instead.' }, 400)
   if (await netBlocked(c, me.id, them)) return c.json({ error: NET_BLOCKED_SENTENCE }, 403)
   const today = Number((await one(c, "SELECT COUNT(*) AS n FROM connections WHERE from_attendee_id = ? AND message = ? AND created_at > datetime('now', '-1 day')", me.id, SCAN_NOTE))?.n || 0)
   if (today >= SCANS_PER_DAY) return c.json({ error: 'That is a great many scans for one day. Please speak to the organisers.' }, 429)
@@ -602,7 +606,7 @@ r.post('/api/net/concierge', async (c) => {
   await H.audit(c, 'networking.concierge', 'attendee', me.id, { ev: me.ev, ai: ask.ai, filters: ors.length }, { actor: 'attendee:' + me.id, kind: 'public' })
   if (!ors.length) return c.json({ ai: ask.ai, understood, people: [] })
   const bc = await netBlockClause(c, me.id)
-  const summit = me.ev === H.summitEventId ? ' AND ' + H.summitAppSql('attendees') : ''
+  const summit = H.appSql(me.ev, 'attendees') ? ' AND ' + H.appSql(me.ev, 'attendees') : ''
   const rows = await all(c, `SELECT ${H.publicCols} FROM attendees WHERE event_id = ?${await H.mainEventClause(c)}${summit}${bc.sql} AND id <> ? AND (${ors.join(' OR ')}) LIMIT 300`,
     me.ev, ...bc.binds, me.id, ...binds)
   const hosted = new Set(await hostedBuyerIds(c, me.ev))

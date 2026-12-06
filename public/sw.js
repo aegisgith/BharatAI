@@ -55,7 +55,7 @@
 // logo and address) and the Buyer Pass printed as itself.
 // 2 Dec 2026 (bhai-v47): pass-render.js?v=20261202d: the Delhi 2027 pass (28-29 July 2027,
 // Bharat Mandapam, BHAI-2027-) in Mumbai's design.
-const VERSION = 'bhai-v47';
+const VERSION = 'bhai-v48';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${VERSION}`;
 // The badge desk's scanner page, kept so it opens with no internet (12 Nov 2026).
@@ -248,6 +248,17 @@ self.addEventListener('fetch', (event) => {
     if (url.pathname === '/staff/scan') { event.respondWith(deskScanner(request)); return; }
     if (url.pathname.startsWith('/verify/') || url.pathname.startsWith('/staff')) {
       event.respondWith(fetch(request).catch(() => deskOffline(url.pathname.startsWith('/verify/'))));
+      return;
+    }
+    // The Delhi 2027 app (/app/delhi, 6 Dec 2026) is its own page with its own sign-in:
+    // offline it must never open Mumbai's /app. A copy is kept each time it loads.
+    if (url.pathname === '/app/delhi' || url.pathname === '/app/delhi/') {
+      event.respondWith(
+        fetch(request).then((res) => {
+          if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put('/app/delhi', copy)); }
+          return res;
+        }).catch(() => caches.match('/app/delhi').then((hit) => hit || new Response('<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Delhi 2027 app</title><p style="font:16px system-ui;padding:24px">No signal. Open the Delhi 2027 app again when you are back online.</p>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })))
+      );
       return;
     }
     event.respondWith(

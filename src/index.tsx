@@ -897,7 +897,19 @@ app.get('/marketplace/listing/:id', (c) => {
 // Written as a literal: this line runs before DELHI_EVENT_ID is declared.
 // Admin reads every event through the same routes (event tabs, 30 Nov 2026), so an admin
 // request passes both guards below; everyone else is refused as before.
-app.use('/api/events/2/*', async (c, next) => isAdminRequest(c) ? next() : c.json({ error: 'Not found' }, 404))
+// Since 6 Dec 2026 Delhi has an app (/app/delhi), so the routes it needs are open as the summit's
+// are (below), and each checks that the sign-in is a Delhi one (requireSignedIn with an event,
+// wrongEvent). Until the organiser opens the app (Admin -> Delhi 2027 -> The Delhi app) only the
+// organising team gets past this line; signing in decides for itself (delhiAppLetsIn).
+// Registering, the schedule, the exhibition, the counts and the glimpse stay shut.
+const DELHI_APP_ROUTES = new Set(['attendees/login', 'attendees/send-magic-link', 'attendees', 'suggested-attendees', 'speakers', 'attendee-filters', 'announcements'])
+app.use('/api/events/2/*', async (c, next) => {
+  if (isAdminRequest(c)) return next()
+  const rest = c.req.path.replace(/^\/api\/events\/2\/?/, '').replace(/\/+$/, '')
+  if (!DELHI_APP_ROUTES.has(rest)) return c.json({ error: 'Not found' }, 404)
+  if (rest.startsWith('attendees/') || (await delhiAppLetsIn(c, await sessionRow(c)))) return next()
+  return c.json({ error: 'Not found' }, 404)
+})
 // Event 3 is the AI Agent Summit 2027 (routes/agent-summit.ts). Its networking app opened on
 // 27 Nov 2026 at aiagentssummit.org/app (the organiser: "go ahead"), so the routes that app
 // needs to sign in and show the summit's own people are open, and each of them checks that
@@ -1175,7 +1187,8 @@ async function directoryViewer(c: any): Promise<{ id: number | null; full: boole
     if (!r) return { id, full: false, event: null }
     const event = Number((await sessionRow(c))?.event_id) || 1
     // The summit's app is the whole directory or nothing (SUMMIT_APP_SQL): it has no teaser.
-    if (event === SUMMIT_EVENT_ID) return { id, full: await summitAppOk(c, id), event }
+    // Delhi's person looking follows Mumbai's line below (its listing is DELHI_APP_SQL).
+    if (appViewerGated(event)) return { id, full: await appGateOk(c, event, id), event }
     if (DIRECTORY_FULL_ROLE.test(String(r.role || ''))) return { id, full: true, event }
     return { id, full: canInitiateNetworking(r.badge_type) && !(await unpaidPaidPass(c, id, r.badge_type)), event }
   } catch { return { id, full: false, event: null } }
@@ -2487,6 +2500,7 @@ const netSetting = async (c: any, k: string) =>
 
 async function networkingAppUrl(c: any, hash: string, ev: any = 1): Promise<string> {
   if (Number(ev) === SUMMIT_EVENT_ID) return SUMMIT_APP_URL + hash
+  if (Number(ev) === 2) return (await netSiteOrigin(c)) + '/app/delhi' + hash
   try { return ((await netSetting(c, 'app_url')) || NET_APP_URL_FALLBACK) + hash }
   catch { return NET_APP_URL_FALLBACK + hash }
 }
@@ -2511,6 +2525,25 @@ function summitNetMail(title: string, body: string): string {
 }
 const summitNetButton = (href: string, label: string) =>
   `<div style="text-align:center;margin:24px 0 6px;"><a href="${href}" style="display:inline-block;padding:12px 28px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:6px;font-weight:bold;font-size:14px;">${label}</a></div>`
+// Delhi 2027's sign-in email (6 Dec 2026): Bharat AI Innovation's own look, Delhi's words.
+function delhiSigninEmailHTML(name: string, link: string, code: string): string {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+  <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
+    ${emailBrandHeader('Sign in to the Delhi 2027 app', DELHI_WHEN)}
+    <div style="padding:28px 30px;">
+      <p style="margin:0 0 14px;font-size:15px;color:#333;">Hi <strong>${escEmail(titledName(name) || 'there')}</strong>,</p>
+      <p style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#555;">The button below signs you in to the Bharat AI Innovation Delhi 2027 app. See who is coming, ask to connect, message people and agree a time to meet at Bharat Mandapam. Your entry pass is there too. No password needed.</p>
+      ${code ? `<p style="margin:0 0 6px;text-align:center;font-size:14px;color:#444;">Or enter this code in the app:</p><p style="margin:0 0 4px;text-align:center;font-family:monospace;font-size:28px;letter-spacing:6px;font-weight:bold;color:#1E2140;">${code}</p><p style="margin:0;text-align:center;font-size:12px;color:#888;">Works for 30 minutes. Never share it; we will not ask you for it.</p>` : ''}
+      <div style="text-align:center;margin:24px 0 6px;"><a href="${link}" style="display:inline-block;padding:13px 30px;background:#C84F00;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold;font-size:15px;">Sign in to the Delhi app</a></div>
+      <p style="margin:14px 0 0;font-size:12px;color:#999;text-align:center;">If you did not ask for this, you can ignore this email.</p>
+    </div>
+    <div style="text-align:center;padding:16px;border-top:1px solid #eee;">
+      <p style="color:#999;font-size:12px;margin:0;">Bharat AI Innovation Delhi 2027 &bull; Bharat Mandapam, New Delhi</p>
+    </div>
+  </div>
+</body></html>`
+}
 function summitSigninEmailHTML(name: string, link: string, code: string): string {
   return summitNetMail('Sign in to the AI Agent Summit app',
     `<p style="margin:0 0 14px;font-size:15px;color:#333;">Hi <strong>${escEmail(titledName(name) || 'there')}</strong>,</p>` +
@@ -4547,6 +4580,17 @@ app.post('/api/payments/ccavenue/start', async (c) => {
 
   const a = await c.env.DB.prepare('SELECT id, event_id, badge_type, payment_status FROM attendees WHERE id = ?').bind(me).first() as any
   if (!a) return c.json({ error: 'Please sign in again to continue.' }, 401)
+  // A Delhi pass paying from the Delhi app (Pay now on its pass card, 6 Dec 2026): Delhi's
+  // order, at Delhi's prices, exactly as /delhi-register makes it. Until then this route
+  // priced every pass at Mumbai's.
+  if (Number(a.event_id) === DELHI_EVENT_ID) {
+    if (!delhiPassAmounts(passType)) return c.json({ error: 'Choose a Delegate, Premium Delegate, VIP or Academic pass.' }, 400)
+    if (billing) await saveBilling(c, a.id, billing.billing)
+    const whole = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(a.id).first() as any
+    const r = await startDelhiOrder(c, whole, passType)
+    if ('error' in r) return c.json({ error: r.error }, r.status as any)
+    return c.json(r, 201)
+  }
   // Mumbai 2026 is over (22 Nov 2026): no more Mumbai passes. Delhi checks its own event.
   if (Number(a.event_id || 1) === 1 && mumbaiIsOver()) return c.json({ error: MUMBAI_OVER_TEXT, event_over: true }, 410)
   const refused = payRefusal(a, passType)
@@ -8787,15 +8831,26 @@ async function signAttendeeSession(c: any, attendeeId: number | string): Promise
   return `${body}.${await hmacHexA(secret, body)}`
 }
 
+// Delhi 2027's app (/app/delhi, 6 Dec 2026) shares this domain with Mumbai's /app, and a
+// person is one row per event, so a Delhi sign-in keeps a cookie of its own (bai_session_2)
+// and never replaces the Mumbai one. A request from the Delhi app says so: its page adds
+// X-Bhai-Event: 2 to every fetch (delhiAppHTML), and a plain link, such as a download,
+// carries ?appev=2. Then only the Delhi cookie counts. Every other request reads
+// bai_session, as before. Written with the literal 2: these run before DELHI_EVENT_ID is set.
+const sessionCookieName = (ev: any): string => Number(ev) === 2 ? 'bai_session_2' : 'bai_session'
+const requestAppEvent = (c: any): number =>
+  String(c.req.header('X-Bhai-Event') || c.req.query('appev') || '').trim() === '2' ? 2 : 1
+
 // Returns the verified attendee id from the cookie, or null.
 async function verifyAttendeeSession(c: any): Promise<number | null> {
   const secret = attendeeSessionSecret(c)
   if (!secret) return null
+  const name = sessionCookieName(requestAppEvent(c)) + '='
   const raw = (c.req.header('Cookie') || '')
     .split(';').map((s: string) => s.trim())
-    .find((s: string) => s.startsWith('bai_session='))
+    .find((s: string) => s.startsWith(name))
   if (!raw) return null
-  const value = decodeURIComponent(raw.slice('bai_session='.length))
+  const value = decodeURIComponent(raw.slice(name.length))
   const parts = value.split('.')
   if (parts.length !== 3) return null
   const [id, exp, sig] = parts
@@ -8806,15 +8861,17 @@ async function verifyAttendeeSession(c: any): Promise<number | null> {
   return parseInt(id, 10)
 }
 
-const attendeeSessionCookie = (value: string) =>
-  `bai_session=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${ATTENDEE_SESSION_DAYS * 86400}`
+const attendeeSessionCookie = (value: string, ev: any = 1) =>
+  `${sessionCookieName(ev)}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${ATTENDEE_SESSION_DAYS * 86400}`
 
 // Attaches a fresh session cookie to the response. Called from every route that
 // establishes who the caller is (register / signin / login), so existing users
-// pick one up on their next visit without touching the client.
+// pick one up on their next visit without touching the client. A Delhi row's
+// cookie is Delhi's own (sessionCookieName).
 async function issueAttendeeSession(c: any, attendeeId: number | string) {
   if (!attendeeSessionSecret(c)) return
-  c.header('Set-Cookie', attendeeSessionCookie(await signAttendeeSession(c, attendeeId)))
+  const row = await c.env.DB.prepare('SELECT event_id FROM attendees WHERE id = ?').bind(attendeeId).first().catch(() => null) as any
+  c.header('Set-Cookie', attendeeSessionCookie(await signAttendeeSession(c, attendeeId), Number(row?.event_id) || 1))
 }
 
 // Guard for writes that act on a specific attendee. Returns a Response to send
@@ -8965,7 +9022,7 @@ async function wrongEvent(c: any, eventId: any): Promise<Response | null> {
   const me = await sessionRow(c)
   if (!me) return c.json({ error: 'Please sign in again to continue.' }, 401)
   if (Number(me.event_id) !== Number(eventId)) return c.json({ error: "Your sign-in is for another event. Open that event's own app.", code: 'wrong_event' }, 403)
-  if (Number(me.event_id) === SUMMIT_EVENT_ID && !(await summitAppOk(c, me.id))) return c.json({ error: SUMMIT_NO_APP, code: 'no_app' }, 403)
+  if (appViewerGated(me.event_id) && !(await appGateOk(c, me.event_id, me.id))) return c.json({ error: appGateNoApp(me.event_id), code: 'no_app' }, 403)
   return null
 }
 
@@ -8986,7 +9043,7 @@ app.get('/api/auth/status', async (c) => {
 app.get('/api/events/:id/attendee-filters', async (c) => {
   const eventId = c.req.param('id')
   // The summit's values are for its own signed-in people only (see the event 3 guard).
-  if (Number(eventId) === SUMMIT_EVENT_ID) { const shut = await requireSignedIn(c, eventId); if (shut) return shut }
+  if (appGateSql(eventId, 'a')) { const shut = await requireSignedIn(c, eventId); if (shut) return shut }
   const distinct = async (col: string) => {
     try {
       const r = await c.env.DB.prepare(
@@ -9235,8 +9292,8 @@ app.get('/api/events/:id/attendees', async (c) => {
   // Panel-only registrants (0041) are not in the room in November, so they are
   // not in the directory - to anyone but the admin, who sees the whole table.
   if (!isAdminRequest(c)) where += await mainEventClause(c)
-  // The summit lists only the people who have its app, so everyone shown can answer.
-  if (!isAdminRequest(c) && Number(eventId) === SUMMIT_EVENT_ID) where += ' AND ' + SUMMIT_APP_SQL('attendees')
+  // The summit and Delhi list only the people who have their app, so everyone shown can answer.
+  if (!isAdminRequest(c) && appGateSql(eventId, 'attendees')) where += ' AND ' + appGateSql(eventId, 'attendees')
   const params: any[] = [eventId]
 
   if (search) {
@@ -9467,7 +9524,7 @@ app.get('/api/events/:id/attendees', async (c) => {
 const SUGGEST_POOL = 60
 app.get('/api/events/:id/suggested-attendees', async (c) => {
   const eventId = c.req.param('id')
-  const mc = (await mainEventClause(c)) + (Number(eventId) === SUMMIT_EVENT_ID ? ' AND ' + SUMMIT_APP_SQL('attendees') : '')
+  const mc = (await mainEventClause(c)) + (appGateSql(eventId, 'attendees') ? ' AND ' + appGateSql(eventId, 'attendees') : '')
   const me = await verifyAttendeeSession(c)
   if (!me && attendeeSessionSecret(c)) return c.json([])
   if (me) { const wrong = await wrongEvent(c, eventId); if (wrong) return wrong }
@@ -9547,7 +9604,7 @@ app.get('/api/attendees/:id', async (c) => {
   const locked = () => c.json({ error: 'Open this profile from the directory. A Delegate, Academic or VIP pass shows everyone.', locked: true }, 403)
   // Someone in another event, or at the summit someone without its app, is not there to see.
   if (attendee && viewer.event !== null && !(viewer.id && String(viewer.id) === String(id)) &&
-      (Number(attendee.event_id) !== viewer.event || (viewer.event === SUMMIT_EVENT_ID && !(await summitAppOk(c, id))))) {
+      (Number(attendee.event_id) !== viewer.event || (appGateSql(viewer.event, 'a') !== '' && !(await appGateOk(c, viewer.event, id))))) {
     return viewer.full ? c.json({ error: 'Attendee not found' }, 404) : locked()
   }
   if (viewer.full || (viewer.id && String(viewer.id) === String(id))) {
@@ -10526,12 +10583,15 @@ app.post('/api/events/:id/attendees/login', async (c) => {
   // Every summit pass signs in except a Buyer or Investor Pass not yet confirmed (SUMMIT_SIGNIN_SQL);
   // networking is checked on each networking route (SUMMIT_APP_SQL).
   if (Number(eventId) === SUMMIT_EVENT_ID && !(await summitSignInOk(c, (attendee as any).id))) return c.json({ error: SUMMIT_NOT_CONFIRMED, code: 'not_confirmed' }, 403)
+  // Delhi's app, before the organiser opens it, is for the organising team only.
+  if (Number(eventId) === DELHI_EVENT_ID && !(await delhiAppLetsIn(c, attendee))) return c.json({ error: DELHI_APP_CLOSED, code: 'closed' }, 403)
   // An email scanner's sign-in is not the person's last sign-in, and does not put them online.
   if (!isScannerRequest(c)) {
     await c.env.DB.prepare('UPDATE attendees SET is_online = 1, last_login_at = datetime("now") WHERE id = ?').bind((attendee as any).id).run()
   }
   await issueAttendeeSession(c, (attendee as any).id)
-  return c.json(Number(eventId) === SUMMIT_EVENT_ID && !isScannerRequest(c) ? await carryProfileForward(c, attendee) : attendee)
+  // Someone who was in Mumbai brings their photo and details to the summit and to Delhi.
+  return c.json((Number(eventId) === SUMMIT_EVENT_ID || Number(eventId) === DELHI_EVENT_ID) && !isScannerRequest(c) ? await carryProfileForward(c, attendee) : attendee)
 })
 
 // Someone who was at Bharat AI Innovation brings their profile to the summit (the organiser,
@@ -10583,6 +10643,12 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
       const offer = summitJoinOffer(c, normalizedEmail).catch(() => false)
       try { c.executionCtx.waitUntil(offer) } catch { await offer }
     }
+    // Delhi's app the same way (6 Dec 2026): registered for Mumbai or the summit, not Delhi,
+    // is sent the one-tap link to join Delhi, once the app is open.
+    if (Number(eventId) === DELHI_EVENT_ID && (await delhiAppOpen(c))) {
+      const offer = delhiJoinOffer(c, normalizedEmail).catch(() => false)
+      try { c.executionCtx.waitUntil(offer) } catch { await offer }
+    }
     // Neutral response: replying 404 here confirmed which addresses are registered,
     // letting anyone test a list of emails against the delegate database. The
     // wording MUST stay byte-identical to the success case below, or the two
@@ -10594,10 +10660,13 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
   // link (SUMMIT_SIGNIN_SQL); every other summit pass gets its link.
   const summit = Number(eventId) === SUMMIT_EVENT_ID
   if (summit && !(await summitSignInOk(c, attendee.id))) return c.json({ success: true, message: NEUTRAL_SIGNIN_REPLY })
+  // Delhi's app before it opens: the team only. Everyone else gets the same neutral answer.
+  const delhi = Number(eventId) === DELHI_EVENT_ID
+  if (delhi && !(await delhiAppLetsIn(c, attendee))) return c.json({ success: true, message: NEUTRAL_SIGNIN_REPLY })
 
-  // Build magic link URL. The summit's app is on its own domain.
+  // Build magic link URL. The summit's app is on its own domain; Delhi's is /app/delhi.
   const appUrlRow = await c.env.DB.prepare("SELECT value FROM app_settings WHERE key = 'app_url'").first() as any
-  const appUrl = summit ? SUMMIT_APP_URL : (appUrlRow?.value || 'https://bharataiinnovation.com/app')
+  const appUrl = summit ? SUMMIT_APP_URL : delhi ? await delhiAppUrl(c) : (appUrlRow?.value || 'https://bharataiinnovation.com/app')
   // Was `?email=<address>&action=magic-login` — no token at all, so anyone could
   // construct the "magic link" for any address without receiving the mail. It now
   // carries a single-use token that expires in 30 minutes (LOGIN_TOKEN_MINUTES).
@@ -10607,7 +10676,8 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
   // The link then signs the person in and opens payment for the pass they chose
   // (runPendingAction, resumePayment). Only these four words pass; anything else
   // is the plain sign-in email, word for word as before.
-  const { key: payKey, name: payName } = signinPayIntent(next_action, pass)
+  // The pay intent is Mumbai's /register form; the Delhi app pays from its own pass card.
+  const { key: payKey, name: payName } = delhi ? { key: '', name: '' } : signinPayIntent(next_action, pass)
   const linkAction = payKey ? `action=pay&pass=${payKey}` : 'action=magic-login'
   let magicLink = `${appUrl}?email=${encodeURIComponent(normalizedEmail)}&${linkAction}`
   if (await verifiedLoginEnabled(c)) {
@@ -10622,7 +10692,8 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
   }
 
   // Build email HTML
-  const emailHtml = summit ? summitSigninEmailHTML(String(attendee.name || ''), magicLink, loginCode) : `<!DOCTYPE html>
+  const emailHtml = summit ? summitSigninEmailHTML(String(attendee.name || ''), magicLink, loginCode)
+    : delhi ? delhiSigninEmailHTML(String(attendee.name || ''), magicLink, loginCode) : `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
 <body style="margin:0;padding:0;background:#f5f5f5;font-family:Arial,sans-serif;">
   <div style="max-width:600px;margin:20px auto;background:white;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
@@ -10665,7 +10736,7 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
       Content: {
         Body: [{ ContentType: "HTML", Content: summit ? withoutPartners(emailHtml) : Number(eventId) === DELHI_EVENT_ID ? emailHtml : await withAppOnPhoneFor(c, emailHtml, normalizedEmail), Charset: "utf-8" }],
         From: `${fromName} <${fromEmail}>`,
-        Subject: summit ? 'Your sign-in link for the AI Agent Summit app' : payName ? 'Sign in to pay for your ' + payName : 'Sign In to Bharat AI Innovation 2026'
+        Subject: summit ? 'Your sign-in link for the AI Agent Summit app' : delhi ? 'Your sign-in link for the Delhi 2027 app' : payName ? 'Sign in to pay for your ' + payName : 'Sign In to Bharat AI Innovation 2026'
       },
       Options: { TrackClicks: false, TrackOpens: false }
     }
@@ -11033,6 +11104,49 @@ async function summitSignInOk(c: any, id: any): Promise<boolean> {
 }
 const SUMMIT_NOT_CONFIRMED = 'Your Buyer or Investor Pass is with the team. You can sign in to the app once they confirm it, and we email you when they do.'
 
+// Who is listed in Delhi 2027's app (6 Dec 2026). Delhi keeps Mumbai's free and paid line for the
+// person looking (CLAUDE.md: a free pass sees the directory teaser; receiving and replying stay
+// free; asking first is a paid pass). But a paid pass never paid is not coming: Delhi's free
+// Visitor Pass is a waiting list, not an attendee, so an unpaid Delegate has no way in. Such a
+// row signs in (its pass card says Pay now, and it sees the teaser) and is never listed, asked or
+// messaged. Everyone else is: paid, complimentary (waived), a Visitor the team added, exhibitors,
+// speakers, the organising team.
+const DELHI_APP_SQL = (t: string) => `NOT (COALESCE(${t}.badge_type, '') IN (${PAID_TIERS.map((p) => `'${p}'`).join(', ')})` +
+  ` AND lower(trim(COALESCE(${t}.payment_status, ''))) NOT IN ('paid', 'waived'))`
+// Who is on an event's app, for being listed, opened, asked and messaged: the summit's rule and
+// Delhi's. Mumbai (event 1) lists everyone. '' means no such rule.
+const appGateSql = (ev: any, t: string): string =>
+  Number(ev) === SUMMIT_EVENT_ID ? SUMMIT_APP_SQL(t) : Number(ev) === DELHI_EVENT_ID ? DELHI_APP_SQL(t) : ''
+// Whose own pass decides whether they see the app at all: only the summit's (the whole directory
+// or nothing, the organiser 26 Nov 2026). Everywhere else the person looking follows Mumbai's line.
+const appViewerGated = (ev: any): boolean => Number(ev) === SUMMIT_EVENT_ID
+async function appGateOk(c: any, ev: any, id: any): Promise<boolean> {
+  const sql = appGateSql(ev, 'a')
+  if (!sql) return true
+  const r = await c.env.DB.prepare(`SELECT 1 AS ok FROM attendees a WHERE a.id = ? AND a.event_id = ? AND ${sql}`)
+    .bind(id, Number(ev)).first().catch(() => null)
+  return !!r
+}
+const appGateNoApp = (_ev: any): string => SUMMIT_NO_APP
+const appGateNotThere = (ev: any): string => Number(ev) === DELHI_EVENT_ID ? 'That person is not on the Delhi app yet.' : 'That person is not on the summit app.'
+
+// The Delhi app opens to everyone with a Delhi pass when the organiser says so (Admin -> Delhi
+// 2027 -> The Delhi app, app_settings 'delhi_app' = 'on'). Until then only the organising team
+// (an Organiser pass for Delhi, or an organiser role) signs in, to look it over.
+const DELHI_APP_KEY = 'delhi_app'
+async function delhiAppOpen(c: any): Promise<boolean> {
+  return (await settingValue(c, DELHI_APP_KEY).catch(() => '')) === 'on'
+}
+const delhiTeamRow = (a: any): boolean => !!a && (String(a.badge_type || '') === 'Organiser' || /organi/i.test(String(a.role || '')))
+async function delhiAppLetsIn(c: any, a: any): Promise<boolean> {
+  return delhiTeamRow(a) || (await delhiAppOpen(c))
+}
+const DELHI_APP_CLOSED = 'The Delhi app opens closer to the event. We will email everyone with a Delhi pass when it does. Your entry pass is in the email we sent you.'
+// Where the Delhi app is, on the same site as the sign-in links (app_url).
+async function delhiAppUrl(c: any, rest: string = ''): Promise<string> {
+  return (await netSiteOrigin(c)) + '/app/delhi' + rest
+}
+
 // What a profile must carry before its owner may approach a stranger. The person
 // deciding has to know who is asking and what they do; that is the whole
 // difference between business networking and a dating app. Photo and LinkedIn are
@@ -11114,7 +11228,7 @@ async function requestTargetProblem(c: any, toId: any, eventId: any): Promise<{ 
     return { status: 403, message: 'They are registered for a campus panel, not the conference, so they cannot take requests here.' }
   }
   if (row.unsubscribed_at) return { status: 403, message: 'This person is not taking requests.' }
-  if (Number(eventId) === SUMMIT_EVENT_ID && !(await summitAppOk(c, toId))) return { status: 404, message: 'That person is not on the summit app.' }
+  if (appGateSql(eventId, 'a') && !(await appGateOk(c, eventId, toId))) return { status: 404, message: appGateNotThere(eventId) }
   return null
 }
 // The days each event is at the venue (IST). Meetings are booked on them, from 9:00 to 17:59
@@ -11315,10 +11429,10 @@ app.post('/api/connections', async (c) => {
   if (!sender) return c.json({ error: 'Please sign in again to continue.' }, 401)
   // The event is the sender's own, never the one in the body (one event per sign-in).
   const ev = Number(sender.event_id) || 1
-  if (ev === SUMMIT_EVENT_ID && !isAdminRequest(c) && !(await summitAppOk(c, from_attendee_id))) return c.json({ error: 'no_app', message: SUMMIT_NO_APP }, 403)
+  if (appViewerGated(ev) && !isAdminRequest(c) && !(await appGateOk(c, ev, from_attendee_id))) return c.json({ error: 'no_app', message: appGateNoApp(ev) }, 403)
 
   const senderUnpaid = await unpaidPaidPass(c, from_attendee_id, sender.badge_type)
-  if (ev !== SUMMIT_EVENT_ID && (!canInitiateNetworking(sender.badge_type) || senderUnpaid)) {
+  if (!appViewerGated(ev) && (!canInitiateNetworking(sender.badge_type) || senderUnpaid)) {
     return c.json({
       error: 'upgrade_required',
       payment_pending: senderUnpaid || undefined,
@@ -11502,12 +11616,12 @@ app.post('/api/messages', async (c) => {
   const receiverRow = await c.env.DB.prepare('SELECT event_id FROM attendees WHERE id = ?').bind(receiver_id).first() as any
   if (!receiverRow || (Number(receiverRow.event_id) || 1) !== ev) return c.json({ error: 'That person is not registered for this event.' }, 404)
   if (!isAdminRequest(c) && await netBlocked(c, sender_id, receiver_id)) return c.json({ error: NET_BLOCKED_SENTENCE }, 403)
-  if (ev === SUMMIT_EVENT_ID && !isAdminRequest(c)) {
-    if (!(await summitAppOk(c, sender_id))) return c.json({ error: SUMMIT_NO_APP, code: 'no_app' }, 403)
-    if (!(await summitAppOk(c, receiver_id))) return c.json({ error: 'That person is not on the summit app.' }, 404)
+  if (appGateSql(ev, 'a') && !isAdminRequest(c)) {
+    if (appViewerGated(ev) && !(await appGateOk(c, ev, sender_id))) return c.json({ error: appGateNoApp(ev), code: 'no_app' }, 403)
+    if (!(await appGateOk(c, ev, receiver_id))) return c.json({ error: appGateNotThere(ev) }, 404)
   }
   const senderUnpaid = await unpaidPaidPass(c, sender_id, senderRow.badge_type)
-  if (ev !== SUMMIT_EVENT_ID && (!canInitiateNetworking(senderRow.badge_type) || senderUnpaid) && !isAdminRequest(c)) {
+  if (!appViewerGated(ev) && (!canInitiateNetworking(senderRow.badge_type) || senderUnpaid) && !isAdminRequest(c)) {
     const replying = await c.env.DB.prepare(
       `SELECT 1 AS ok FROM messages WHERE sender_id = ? AND receiver_id = ? LIMIT 1`
     ).bind(receiver_id, sender_id).first()
@@ -11617,7 +11731,8 @@ app.get('/api/attendees/:id/threads', async (c) => {
 // a shared device. Same attributes as attendeeSessionCookie, or the browser
 // treats it as a different cookie and keeps the old one.
 app.post('/api/attendees/logout', async (c) => {
-  c.header('Set-Cookie', 'bai_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0')
+  // The Delhi app signs out of Delhi only; Mumbai's sign-in on the same phone stays.
+  c.header('Set-Cookie', sessionCookieName(requestAppEvent(c)) + '=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0')
   return c.json({ success: true })
 })
 
@@ -11826,9 +11941,9 @@ app.post('/api/meetings', async (c) => {
   if (!requester) return c.json({ error: 'Please sign in again to continue.' }, 401)
   // The requester's own event, never the body's (one event per sign-in), and its days.
   const ev = Number(requester.event_id) || 1
-  if (ev === SUMMIT_EVENT_ID && !isAdminRequest(c) && !(await summitAppOk(c, requester_id))) return c.json({ error: SUMMIT_NO_APP, code: 'no_app' }, 403)
+  if (appViewerGated(ev) && !isAdminRequest(c) && !(await appGateOk(c, ev, requester_id))) return c.json({ error: appGateNoApp(ev), code: 'no_app' }, 403)
   const requesterUnpaid = await unpaidPaidPass(c, requester_id, requester.badge_type)
-  if (ev !== SUMMIT_EVENT_ID && requester && (!canInitiateNetworking(requester.badge_type) || requesterUnpaid) && !isAdminRequest(c)) {
+  if (!appViewerGated(ev) && requester && (!canInitiateNetworking(requester.badge_type) || requesterUnpaid) && !isAdminRequest(c)) {
     return c.json({ error: requesterUnpaid ? unpaidSentence(requester.badge_type, 'asking for a meeting') : 'Meeting requests are part of the Delegate and VIP passes.', code: 'networking_locked' }, 403)
   }
 
@@ -12285,21 +12400,22 @@ app.get('/api/admin/events/:id/networking', async (c) => {
 // "Find people for me", "Usually replies within a day", Here today, your contacts and the
 // email after an event: routes/networking-plus.ts. Configured here, below the constants it
 // is handed, so none is read before it is set. The app's side is public/js/net-plus.js.
-const NET_PLUS_VERSION = '20261206a'
+const NET_PLUS_VERSION = '20261206b'
 configureNetworkingPlus({
   audit,
   me: (c: any) => verifyAttendeeSession(c),
   viewer: (c: any) => directoryViewer(c),
   canOpen: async (c: any, v: number, t: number, token: unknown) => (await validProfileViewToken(c, v, t, token)) || (await directoryAlwaysVisible(c, v, t)),
   targetProblem: (c: any, to: any, ev: any) => requestTargetProblem(c, to, ev),
-  summitAppOk: (c: any, id: any) => summitAppOk(c, id),
-  summitNoApp: SUMMIT_NO_APP,
-  summitEventId: SUMMIT_EVENT_ID,
+  appOk: (c: any, ev: any, id: any) => appGateOk(c, ev, id),
+  viewerGated: (ev: any) => appViewerGated(ev),
+  noApp: (ev: any) => appGateNoApp(ev),
+  notThere: (ev: any) => appGateNotThere(ev),
   passId: (c: any, t: string) => verifyPassToken(c, t),
   publicCols: ATTENDEE_PUBLIC_COLS,
   publicBadge: (p?: string) => publicBadgeSql(p),
   mainEventClause: (c: any) => mainEventClause(c),
-  summitAppSql: (t: string) => SUMMIT_APP_SQL(t),
+  appSql: (ev: any, t: string) => appGateSql(ev, t),
   teaser: (r: any) => teaserProfile(r),
   viewToken: (c: any, v: any, t: any) => profileViewToken(c, v, t),
   hasColumn: async (c: any, n: string) => (await attendeeColumns(c)).has(n),
@@ -26971,6 +27087,29 @@ function delhiPassMailHTML(a: any, link: string): string {
     </div></body></html>`
 }
 
+// Admin -> Delhi 2027 -> The Delhi app (6 Dec 2026): open or closed, where it is, and who it is
+// for, in counts (DELHI_APP_SQL: networking; the rest sign in for their pass and to pay; the
+// organising team signs in while it is closed).
+app.get('/api/admin/delhi/app', async (c) => {
+  if (!isAdminRequest(c)) return c.json({ error: 'Admin only' }, 401)
+  const n = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS everyone, SUM(CASE WHEN ${DELHI_APP_SQL('a')} THEN 1 ELSE 0 END) AS networking,
+            SUM(CASE WHEN a.badge_type = 'Organiser' OR lower(COALESCE(a.role, '')) LIKE '%organi%' THEN 1 ELSE 0 END) AS team
+       FROM attendees a WHERE a.event_id = ?`
+  ).bind(DELHI_EVENT_ID).first().catch(() => null) as any
+  const everyone = Number(n?.everyone || 0), networking = Number(n?.networking || 0)
+  return c.json({ ok: true, open: await delhiAppOpen(c), url: await delhiAppUrl(c), everyone, networking, to_pay: everyone - networking, team: Number(n?.team || 0) })
+})
+app.post('/api/admin/delhi/app', async (c) => {
+  if (!isAdminRequest(c)) return c.json({ error: 'Admin only' }, 401)
+  const b = await c.req.json().catch(() => ({})) as any
+  if (typeof b.open !== 'boolean') return c.json({ error: 'Say open: true or open: false.' }, 400)
+  const was = await delhiAppOpen(c)
+  await settingWrite(c, DELHI_APP_KEY, b.open ? 'on' : 'off')
+  if (was !== b.open) await audit(c, 'delhi.app', 'setting', null, { open: [was, b.open] })
+  return c.json({ ok: true, open: b.open })
+})
+
 // Admin: how many confirmed Delhi passes, how many sent their entry pass, how many to send.
 app.get('/api/admin/delhi/entry-passes', async (c) => {
   if (!isAdminRequest(c)) return c.json({ error: 'Admin only' }, 401)
@@ -30057,7 +30196,7 @@ app.get('/c/:token', async (c) => {
   if (!connId) return c.html(connectDecisionPageHTML({ state: 'expired' }), 410)
 
   const row = await c.env.DB.prepare(
-    `SELECT cn.status,
+    `SELECT cn.status, t.event_id AS ev,
             t.name AS to_name,
             f.name AS from_name, f.company AS from_company, f.job_title AS from_job_title,
             f.industry AS from_industry, f.interests AS from_interests,
@@ -30072,7 +30211,7 @@ app.get('/c/:token', async (c) => {
 
   return c.html(connectDecisionPageHTML({
     state: row.status === 'pending' ? 'pending' : row.status,
-    token, appUrl: await networkingAppUrl(c, '#inbox'), person: row,
+    token, appUrl: await networkingAppUrl(c, '#inbox', row.ev), person: row,
   }))
 })
 
@@ -32225,6 +32364,15 @@ const appEventFor = (c: any): number => {
   try { return /(^|\.)aiagentssummit\.org$/i.test(new URL(c.req.url).hostname) ? SUMMIT_EVENT_ID : 1 } catch { return 1 }
 }
 
+// Delhi 2027's app (6 Dec 2026), on this domain beside Mumbai's: delhiAppHTML(). Closed until the
+// organiser opens it (Admin -> Delhi 2027 -> The Delhi app); closed, it says when it opens and
+// lets the organising team sign in to look it over.
+app.get('/app/delhi', async (c) => {
+  let open = false
+  try { open = await delhiAppOpen(c) } catch { /* no database (check-inline-js): closed */ }
+  return c.html(mainPageHTML(DELHI_EVENT_ID, { open }))
+})
+
 // GET /app.js and /admin.js: each page's own client code (mainPageScript, below
 // mainPageHTML; adminPageScript, below adminPageHTML), served as a file so a
 // phone keeps it between opens instead of downloading and compiling it on every
@@ -32264,7 +32412,7 @@ const pageScriptHeaders = (c: any, page: 'app' | 'admin') => {
 app.get('/app.js', (c) => c.body(pageScript('app').text, 200, pageScriptHeaders(c, 'app')))
 app.get('/admin.js', (c) => c.body(pageScript('admin').text, 200, pageScriptHeaders(c, 'admin')))
 
-function mainPageHTML(ev: number = 1): string {
+function mainPageHTML(ev: number = 1, opts: { open?: boolean } = {}): string {
   // After Mumbai (organiser, 23 Nov 2026: "change app to Delhi 2027 and say Mumbai is over"):
   // the front screen thanks Mumbai and sells Delhi, Register points to Delhi. Off while
   // MUMBAI_SALES_OPEN=1 (the pre-event suites), see mumbaiIsOver().
@@ -35149,7 +35297,136 @@ ${after ? `                <a href="/delhi-exhibit?from=app" class="px-4 py-2 ro
 
 </body>
 </html>`
-  return ev === SUMMIT_EVENT_ID ? summitAppHTML(html) : html
+  return ev === SUMMIT_EVENT_ID ? summitAppHTML(html) : ev === DELHI_EVENT_ID ? delhiAppHTML(html, !!opts.open) : html
+}
+
+/* Delhi 2027's app (event 2, 6 Dec 2026; the organiser: "start working on" Delhi's app). As the
+ * summit's: Mumbai's markup stays whole, so every id the client code writes to is there; Delhi's
+ * words, dates and front screen replace Mumbai's, and CSS hides what Delhi does not have yet (the
+ * schedule, workshops, the exhibition, boardrooms, certificates, Mumbai's cards). It is at
+ * /app/delhi on Mumbai's own domain, so its sign-in is a cookie of its own (bai_session_2, see
+ * sessionCookieName) and the page asks for it: the script at the top of <head> adds
+ * X-Bhai-Event: 2 to every request the page makes, before any other script runs. The phone keeps
+ * Delhi's sign-in apart from Mumbai's too (USER_KEY in the client). Closed (open false), the front
+ * screen says the app opens closer to the event, and only the organising team signs in.
+ * smoke-app-events.mjs checks that no Mumbai date or venue is left showing. */
+const DELHI_FETCH_SHIM = "(function(){try{var f=window.fetch;if(!f)return;window.fetch=function(i,o){try{var u=typeof i==='string'?i:(i&&i.url)||String(i||'');" +
+  "if((u.charAt(0)==='/'&&u.charAt(1)!=='/')||u.indexOf(location.origin+'/')===0){o=Object.assign({},o||{});" +
+  "var h=new Headers(o.headers||(typeof i!=='string'&&i&&i.headers)||undefined);h.set('X-Bhai-Event','2');o.headers=h;}}catch(e){}" +
+  "return f.call(this,i,o);};}catch(e){}})();"
+function delhiAppHTML(html: string, open: boolean): string {
+  const swap = (a: string | RegExp, b: string) => {
+    const before = html
+    html = typeof a === 'string' ? html.split(a).join(b) : html.replace(a, b)
+    if (html === before) console.warn('delhiAppHTML: nothing to swap for', String(a).slice(0, 60))
+  }
+  swap('<html lang="en">', `<html lang="en" data-event="2"${open ? '' : ' data-closed="1"'}>`)
+  swap(/<head>/, '<head>\n  <script>' + DELHI_FETCH_SHIM + '</script>')
+  swap(/<title>[\s\S]*?<meta name="twitter:image:alt"[^>]*>/, `<title>Bharat AI Innovation Delhi 2027 &mdash; the Delhi app</title>
+  <meta name="description" content="The Bharat AI Innovation Delhi 2027 app: see who is coming, ask to connect, message people, agree a time to meet and keep your entry pass on your phone. 28-29 July 2027, Bharat Mandapam, New Delhi.">
+  <link rel="canonical" href="https://bharataiinnovation.com/app/delhi">
+  <link rel="manifest" href="/delhi-app.webmanifest">
+  <meta name="theme-color" content="#0D0F1E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Delhi 2027">
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bharat AI Innovation">
+  <meta property="og:url" content="https://bharataiinnovation.com/app/delhi">
+  <meta property="og:title" content="The Bharat AI Innovation Delhi 2027 app">
+  <meta property="og:description" content="Who is coming, connections, messages, meetings at Bharat Mandapam and your entry pass. 28-29 July 2027, New Delhi.">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:image" content="https://bharataiinnovation.com/images/og/delhi.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://bharataiinnovation.com/images/og/delhi.jpg">`)
+  swap('>Bharat AI Innovation 2026<', '>Bharat AI Innovation Delhi 2027<')
+  swap('<p class="text-gray-400 mt-1 text-sm">Sign in to access networking, inbox & your profile</p>',
+    '<p class="text-gray-400 mt-1 text-sm">Sign in with the email your Delhi pass is registered to. Were you in Mumbai? Your photo and details come with you.</p>')
+  swap('<option value="2026-11-20">Fri 20 Nov</option><option value="2026-11-21">Sat 21 Nov</option>', '<option value="2027-07-28">Wed 28 Jul</option><option value="2027-07-29">Thu 29 Jul</option>')
+  swap('At WTC Mumbai. Times when either', 'At Bharat Mandapam on 28 and 29 July. Times when either')
+  swap('Log In / Register', 'Sign in')
+  // The logo opens this app, not Mumbai's; Mumbai's group offer is not Delhi's.
+  swap(/<a href="\/app" class="flex items-center/g, '<a href="/app/delhi" class="flex items-center')
+  swap(' Bringing a colleague? Five passes go for the price of four.', '')
+  swap('<p>20&ndash;21 November 2026, World Trade Center Mumbai</p>', '<p>28&ndash;29 July 2027, Bharat Mandapam, New Delhi</p>')
+  swap('&copy; 2026 Bharat AI Innovation. All rights reserved. | Organized by Aegis Knowledge Trust',
+    '&copy; 2027 Bharat AI Innovation. All rights reserved. | Organised by Aegis Knowledge Trust')
+  swap(/<a href="\/passes">Passes<\/a>/g, '<a href="/delhi-register?source=delhi-app">Passes</a>')
+  // The front screen: Delhi's, in the same frame as Mumbai's (the classes and the hidden fields
+  // loadDashboard() writes to are kept).
+  const signedOut = open
+    ? `<p class="text-gray-300 signed-out-only" id="event-desc">See who is coming, ask to connect, message people and agree a time to meet at Bharat Mandapam. Your entry pass is here too.</p>
+              <div class="ap-hero-cta flex items-center gap-3 flex-wrap signed-out-only">
+                <button type="button" onclick="showRegistration()" class="ap-btn ap-btn-primary flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold text-white transition hover:opacity-90" style="background:linear-gradient(135deg,#FF6B00,#FF8C38);box-shadow:0 6px 20px rgba(245,98,10,0.35);min-height:46px;">Sign in <i class="fas fa-arrow-right text-xs"></i></button>
+                <a href="/delhi-register?source=delhi-app" class="ap-btn ap-btn-ghost flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-gray-300 transition no-underline" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.35);min-height:46px;">Get your Delhi pass</a>
+              </div>
+              <p class="text-gray-300 signed-out-only" id="delhi-who" style="margin-top:16px;font-size:14px;">Sign in with the email your Delhi pass is registered to. Were you in Mumbai? Your photo and details come with you.</p>`
+    : `<p class="text-gray-300 signed-out-only" id="event-desc">The Delhi app opens closer to the event. We will email everyone with a Delhi pass when it does. Your entry pass is in the email we sent you.</p>
+              <div class="ap-hero-cta flex items-center gap-3 flex-wrap signed-out-only">
+                <a href="/delhi-register?source=delhi-app" class="ap-btn ap-btn-primary flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold text-white transition hover:opacity-90 no-underline" style="background:linear-gradient(135deg,#FF6B00,#FF8C38);box-shadow:0 6px 20px rgba(245,98,10,0.35);min-height:46px;">Get your Delhi pass <i class="fas fa-arrow-right text-xs"></i></a>
+                <a href="/?from=delhi-app" class="ap-btn ap-btn-ghost flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-gray-300 transition no-underline" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.35);min-height:46px;">See Delhi 2027</a>
+              </div>
+              <p class="text-gray-300 signed-out-only" id="delhi-who" style="margin-top:16px;font-size:14px;">Organising team? <button type="button" onclick="showRegistration()" class="underline font-semibold" style="color:#FFB066;background:none;border:0;padding:0;cursor:pointer;min-height:44px;">Sign in</button> to look the app over.</p>`
+  swap(/<div class="hero-gradient relative overflow-hidden" id="hero-band"[\s\S]*?(?=\s*<!-- Stats \(hidden until MIN_REGISTRATIONS\) -->)/,
+    `<div class="hero-gradient relative overflow-hidden" id="hero-band" style="min-height:360px;" data-after="mumbai">
+          <div class="ap-hero-grid" aria-hidden="true"></div>
+          <div class="ap-aurora" aria-hidden="true"><i></i></div>
+
+          <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 md:pt-16 md:pb-16" id="hero-inner">
+            <div class="min-w-0">
+              <p class="ap-when text-gray-300">28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi</p>
+              <h1 class="ap-h1 font-black signed-out-only" style="font-size:clamp(2.75rem,6.2vw,5.25rem);line-height:1.04;">
+                <span class="ap-w"><span class="ap-grad" style="--i:0;">Bharat</span></span> <span class="ap-w"><span class="ap-grad" style="--i:1;">AI</span></span><br>
+                <span class="ap-w"><span class="text-white" style="--i:2;">Innovation</span></span>
+              </h1>
+              <div class="ap-deva signed-out-only">
+                <span style="color:#FF7A00;">&#2349;&#2366;&#2352;&#2340;</span> <span style="color:#e8edf5;">&#2319;&#2310;&#2312;</span> <span style="color:#00b57f;">&#2311;&#2344;&#2379;&#2357;&#2375;&#2358;&#2344;</span>
+              </div>
+              <p class="signed-out-only" id="delhi-app-name" style="margin:14px 0 6px;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#FFB066;">The Delhi 2027 app</p>
+              ${signedOut}
+              <div class="hidden signed-in-only" id="hero-wordmark">
+                <div class="ap-wordmark font-black tracking-tight">
+                  <span class="ap-w"><span style="color:#FF7A00;--i:0;">Bharat</span></span> <span class="ap-w"><span style="color:#ffffff;--i:1;">AI</span></span> <span class="ap-w"><span style="color:#00b57f;--i:2;">Innovation</span></span>
+                </div>
+                <div class="ap-deva">
+                  <span style="color:#FF7A00;">&#2349;&#2366;&#2352;&#2340;</span> <span style="color:#e8edf5;">&#2319;&#2310;&#2312;</span> <span style="color:#00b57f;">&#2311;&#2344;&#2379;&#2357;&#2375;&#2358;&#2344;</span>
+                </div>
+                <p id="delhi-in-lede" style="margin-top:12px;max-width:60ch;font-size:15px;line-height:1.6;color:#c3cad6;">Find the people worth meeting. Ask to connect before 28 July, agree a time to meet at Bharat Mandapam, and keep your entry pass on your phone.</p>
+                <div class="flex items-center gap-3 flex-wrap" style="margin-top:16px;">
+                  <button type="button" onclick="switchTab('networking')" class="ap-btn ap-btn-primary flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold text-white transition hover:opacity-90" style="background:linear-gradient(135deg,#FF6B00,#FF8C38);min-height:46px;">See who is coming</button>
+                  <button type="button" onclick="switchTab('inbox')" class="ap-btn ap-btn-ghost flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-gray-300 transition" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.35);min-height:46px;">My inbox</button>
+                </div>
+              </div>
+            </div>
+            <!-- Larger screens only: the picture is set in app-design.css, so a phone never downloads it. -->
+            <div class="ap-hero-photo">
+              <div class="ap-hero-img" role="img" aria-label="Bharat Mandapam, New Delhi" style="background-image:url(/images/delhi/mandapam-day.webp);"></div>
+              <p>Bharat Mandapam, New Delhi: where we meet on 28 and 29 July 2027</p>
+            </div>
+
+            <!-- Hidden fields for JS -->
+            <div class="hidden" id="hero-venue-dates">
+              <span id="event-venue"></span><span id="event-dates"></span>
+            </div>
+            <div class="hidden" id="event-title"></div>
+          </div>
+        </div>`)
+  swap('</head>', `<style>
+    /* Bharat AI Innovation Delhi 2027 (event 2): see delhiAppHTML(). */
+    html[data-event="2"] #tab-dashboard > :not(#hero-band):not(#pass-card-cta):not(#app-phone-wrap):not(#dash-match-rail):not(#goal-card):not(#profile-complete-card):not(#waiting-card):not(#net-plus-home),
+    html[data-event="2"] [data-tab="schedule"], html[data-event="2"] [data-tab="workshops"], html[data-event="2"] [data-tab="exhibition"],
+    html[data-event="2"] #auth-tab-register, html[data-event="2"] #register-form,
+    html[data-event="2"] #pcc-upgrade, html[data-event="2"] #pcc-upgrade-btn,
+    html[data-event="2"] #pcc-guarantee-btn, html[data-event="2"] #pcc-expo-btn, html[data-event="2"] #pcc-workshop,
+    html[data-event="2"] #my-quick-actions, html[data-event="2"] #my-booths-list, html[data-event="2"] div:has(> #my-booths-list),
+    html[data-event="2"] #tab-myprofile [onclick="switchTab('exhibition')"],
+    html[data-event="2"] #cert-btn, html[data-event="2"] #ws-cert-btn { display: none !important; }
+  </style>
+</head>`)
+  return html
 }
 
 /* The same page for the AI Agent Summit 2027 (27 Nov 2026; the organiser: "extend the same
@@ -35271,6 +35548,16 @@ function mainPageScript(): string {
     // the page says which event it is (mainPageHTML), and the code below asks that event.
     const EVENT_ID = Number(document.documentElement.getAttribute('data-event')) || 1;
     const IS_SUMMIT = EVENT_ID === 3;
+    // Delhi 2027 (event 2) runs this same app at /app/delhi (6 Dec 2026), on Mumbai's own domain.
+    const IS_DELHI = EVENT_ID === 2;
+    // An app on its own event's terms: the summit's and Delhi's. Neither has a register route
+    // (passes are sold on their own pages), boardrooms, workshops or Mumbai's upgrade prices.
+    // Who networks: the summit's pass rule (SUMMIT_APP_SQL); Delhi keeps Mumbai's free and paid
+    // line, and lists only people who are coming (DELHI_APP_SQL on the server).
+    const GATED_APP = IS_SUMMIT || IS_DELHI;
+    const DELHI_TABS = ['dashboard', 'networking', 'inbox', 'myprofile'];
+    // The phone keeps Delhi's sign-in apart from Mumbai's, as the server keeps the cookies apart.
+    const USER_KEY = IS_DELHI ? 'agba_user_2' : 'agba_user';
     const SUMMIT_TABS = ['dashboard', 'networking', 'exhibition', 'inbox', 'myprofile'];
     // Who networks in the summit app: SUMMIT_APP_SQL on the server, which decides. A Buyer or
     // Investor Pass signed in is a confirmed one (SUMMIT_SIGNIN_SQL), so the badge says enough.
@@ -35981,7 +36268,7 @@ function mainPageScript(): string {
       // Applied by runPendingAction once there is a signed-in user.
       stashPanelClaim(urlParams);
 
-      let saved = localStorage.getItem('agba_user');
+      let saved = localStorage.getItem(USER_KEY);
       // A sign-in link opened in a browser already signed in as somebody else is
       // the link's: until 29 Oct 2026 the saved account opened and the link, with
       // whatever it was for, was dropped without a word.
@@ -35989,7 +36276,7 @@ function mainPageScript(): string {
         try {
           const was = JSON.parse(saved);
           if (String((was && was.email) || '').trim().toLowerCase() !== String(emailParam).trim().toLowerCase()) {
-            localStorage.removeItem('agba_user');
+            localStorage.removeItem(USER_KEY);
             saved = null;
           }
         } catch (e) {}
@@ -36000,7 +36287,7 @@ function mainPageScript(): string {
         try {
           const was = JSON.parse(saved);
           if (String((was && was.email) || '').trim().toLowerCase() !== String(signinParam).trim().toLowerCase()) {
-            localStorage.removeItem('agba_user');
+            localStorage.removeItem(USER_KEY);
             saved = null;
           }
         } catch (e) {}
@@ -36010,7 +36297,7 @@ function mainPageScript(): string {
         try { was = JSON.parse(saved); } catch (e) {}
         // A saved "user" without an id is an error the old app kept as a person
         // (a nameless "?" avatar and an empty Me page, on every reload).
-        if (!was || !was.id || !was.email) { localStorage.removeItem('agba_user'); was = null; }
+        if (!was || !was.id || !was.email) { localStorage.removeItem(USER_KEY); was = null; }
       }
       // Always show the app first (no login required for public tabs), laid out for whoever this
       // looks like. The person is drawn from what this device saved, and the answer below confirms.
@@ -36028,7 +36315,7 @@ function mainPageScript(): string {
           let resp = null, user = null;
           try {
             // The summit has no register route: the person's own row answers the same question.
-            resp = IS_SUMMIT
+            resp = GATED_APP
               ? await fetch('/api/attendees/' + encodeURIComponent(was.id), { credentials: 'same-origin' })
               : await fetch(\`/api/events/\${EVENT_ID}/attendees/register\`, {
               method: 'POST',
@@ -36040,11 +36327,11 @@ function mainPageScript(): string {
           expectingSavedUser = false;
           if (resp && resp.ok && user && user.id) {
             currentUser = user;
-            localStorage.setItem('agba_user', JSON.stringify(currentUser));
+            localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
             if (emailParam) window.history.replaceState({}, '', window.location.pathname);
           } else if (resp && resp.status >= 400 && resp.status < 500) {
             currentUser = null;
-            localStorage.removeItem('agba_user');
+            localStorage.removeItem(USER_KEY);
             // Home was drawn for the saved person while the answer was on its way.
             updateNavForAuth();
             renderPassAndCardCta();
@@ -36071,7 +36358,7 @@ function mainPageScript(): string {
           if (resp.ok) {
             const data = await resp.json();
             currentUser = data;
-            localStorage.setItem('agba_user', JSON.stringify(currentUser));
+            localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
             window.history.replaceState({}, '', window.location.pathname);
             showToast(\`Welcome back, \${currentUser.name}!\`, 'success');
             upgradeToLoggedIn();
@@ -36216,7 +36503,9 @@ function mainPageScript(): string {
       const note = document.getElementById('signin-note');
       if (!note) return;
       note.textContent = status === 404
-        ? (IS_SUMMIT ? 'There is no summit pass for ' + email + ' with the app. Check the address, or see the passes at aiagentssummit.org.' : 'There is no account for ' + email + ' yet. Check the address, or register.')
+        ? (IS_SUMMIT ? 'There is no summit pass for ' + email + ' with the app. Check the address, or see the passes at aiagentssummit.org.'
+          : IS_DELHI ? 'There is no Delhi 2027 pass for ' + email + '. Check the address, or get your pass at bharataiinnovation.com/delhi-register.'
+          : 'There is no account for ' + email + ' yet. Check the address, or register.')
         : 'This sign-in link has expired. We can email you a fresh one now.';
       // One tap, not a form to work out (16 Nov 2026: 44 expired links in a week).
       if (status !== 404 && email) {
@@ -36369,7 +36658,7 @@ function mainPageScript(): string {
 
         // Auto-sign-in the user
         currentUser = data;
-        localStorage.setItem('agba_user', JSON.stringify(currentUser));
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
         upgradeToLoggedIn();
         showToast('Registration successful! Welcome, ' + data.name, 'success');
         maybeOfferUpgrade();
@@ -36518,6 +36807,7 @@ function mainPageScript(): string {
     function switchAuthMode(mode) {
       // Summit passes are sold on the summit's own pages, under their rules and prices.
       if (IS_SUMMIT && mode === 'register') { location.href = '/ai-agent-summit/attend'; return; }
+      if (IS_DELHI && mode === 'register') { location.href = '/delhi-register?source=delhi-app'; return; }
       authMode = mode;
       if (mode === 'signin' && typeof resetSigninStep === 'function') resetSigninStep();
       const signinTab = document.getElementById('auth-tab-signin');
@@ -36565,7 +36855,7 @@ function mainPageScript(): string {
         // client correct in both modes, so the code deploy and the migration do not
         // have to be coordinated.
         // The summit never had the address-only sign-in: straight to the code.
-        if (!window._signinCodeSent && !IS_SUMMIT) {
+        if (!window._signinCodeSent && !GATED_APP) {
           const legacy = await fetch(\`/api/events/\${EVENT_ID}/attendees/signin\`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -36574,7 +36864,7 @@ function mainPageScript(): string {
           if (legacy.ok) {
             const legacyData = await legacy.json();
             currentUser = legacyData;
-            localStorage.setItem('agba_user', JSON.stringify(currentUser));
+            localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
             showToast(\`Welcome back, \${currentUser.name}!\`, 'success');
             document.getElementById('registration-modal').classList.add('hidden');
             resetSigninStep();
@@ -36649,7 +36939,7 @@ function mainPageScript(): string {
         }
 
         currentUser = data;
-        localStorage.setItem('agba_user', JSON.stringify(currentUser));
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
         showToast(\`Welcome back, \${currentUser.name}!\`, 'success');
         document.getElementById('registration-modal').classList.add('hidden');
         resetSigninStep();
@@ -36744,7 +37034,7 @@ function mainPageScript(): string {
         }
 
         currentUser = user;
-        localStorage.setItem('agba_user', JSON.stringify(currentUser));
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
         showToast(\`Welcome, \${currentUser.name}! Account created successfully.\`, 'success');
         document.getElementById('registration-modal').classList.add('hidden');
         upgradeToLoggedIn();
@@ -36775,6 +37065,7 @@ function mainPageScript(): string {
     function switchTab(tab, fromHistory) {
       // The summit's app is Home, the people, the inbox and you; anything else goes Home.
       if (IS_SUMMIT && SUMMIT_TABS.indexOf(tab) < 0) tab = 'dashboard';
+      if (IS_DELHI && DELHI_TABS.indexOf(tab) < 0) tab = 'dashboard';
       // Gate protected tabs behind login
       if (PROTECTED_TABS.includes(tab) && !currentUser) {
         pendingTabAfterLogin = tab;
@@ -36861,6 +37152,8 @@ function mainPageScript(): string {
         // The summit has no schedule or announcements in the app: its own words, nothing to fetch.
         const [event, stats, announcements, sessions] = IS_SUMMIT
           ? [{ title: 'AI Agent Summit 2027', venue: 'World Trade Center Mumbai', start_date: '2027-04-16', end_date: '2027-04-16', description: '' }, null, [], []]
+          : IS_DELHI
+          ? [{ title: 'Bharat AI Innovation Delhi 2027', venue: 'Bharat Mandapam, New Delhi', start_date: '2027-07-28', end_date: '2027-07-29', description: '' }, null, [], []]
           : await Promise.all([
           api.get(\`/api/events/\${EVENT_ID}\`),
           statsHidden ? Promise.resolve(null) : api.get(\`/api/events/\${EVENT_ID}/stats\`),
@@ -37111,25 +37404,27 @@ function mainPageScript(): string {
       const gBtn = document.getElementById('pcc-guarantee-btn');
       if (gBtn) gBtn.classList.toggle('hidden', !visitor);
       const dlBtn = document.getElementById('pcc-download-btn');
-      if (dlBtn) dlBtn.classList.toggle('hidden', waitlisted);
+      // Delhi: an unpaid pass has nothing to download yet (its card says it is issued on payment).
+      if (dlBtn) dlBtn.classList.toggle('hidden', waitlisted || (IS_DELHI && pending));
       // Free passes full: the Expo Pass is the way to a QR today (organiser, 16 Nov 2026).
       const eBtn = document.getElementById('pcc-expo-btn');
       if (eBtn) eBtn.classList.toggle('hidden', !waitlisted);
       const stateEl = document.getElementById('pcc-pass-state');
-      const slotText = !IS_SUMMIT && visitor && !waitlisted && currentUser && currentUser.entry_slot ? String(currentUser.entry_slot) : '';
-      const satOpen = !IS_SUMMIT && visitor && !waitlisted && Date.now() >= Date.parse('2026-11-20T18:30:00Z');
-      if (stateEl) stateEl.textContent = pending ? ' is waiting for payment' : waitlisted ? ' is on the waiting list' : satOpen ? ' works any time today' : slotText ? ' is a free pass with an entry time' : visitor ? ' is a free pass: entry not guaranteed' : ' is ready';
+      const slotText = !GATED_APP && visitor && !waitlisted && currentUser && currentUser.entry_slot ? String(currentUser.entry_slot) : '';
+      const satOpen = !GATED_APP && visitor && !waitlisted && Date.now() >= Date.parse('2026-11-20T18:30:00Z');
+      if (stateEl) stateEl.textContent = pending ? ' is waiting for payment' : waitlisted ? ' is on the waiting list' : satOpen ? ' works any time today' : slotText ? ' is a free pass with an entry time' : visitor && !IS_DELHI ? ' is a free pass: entry not guaranteed' : ' is ready';
       document.getElementById('pcc-pass-note').textContent = pending
         ? (payNow ? 'It is issued the moment your payment goes through. Pay now to finish.' : 'It will be issued as soon as your payment is confirmed.')
         : waitlisted ? (Date.now() >= Date.parse(window.__WL_CLOSE || '${WAITLIST_CLOSE_DEFAULT}') ? '${WAITLIST_CLOSED_TEXT} ${waitlistExpoText()}' : '${WAITLIST_TEXT} ${waitlistExpoText()} ${WAITLIST_PROFILE_SHORT}')
         : satOpen ? 'Saturday 21 Nov is open to every free pass: come any time from 8:30 am. Show this pass and a government photo ID at the badge desk.'
         : slotText ? 'Your entry time: ' + slotText + '. Show this pass and a government photo ID at the badge desk in that time. Every paid pass has guaranteed entry on both days, at any time.'
-        : visitor && !IS_SUMMIT ? 'Entry on a free Visitor Pass is not guaranteed: it depends on slot availability on 20 and 21 Nov, a half-day slot or none, confirmed by email. Every paid pass has guaranteed entry on both days.'
+        : visitor && !GATED_APP ? 'Entry on a free Visitor Pass is not guaranteed: it depends on slot availability on 20 and 21 Nov, a half-day slot or none, confirmed by email. Every paid pass has guaranteed entry on both days.'
         : IS_SUMMIT ? 'Keep it on your phone. On 16 April the badge desk scans it, with a government photo ID.'
+        : IS_DELHI ? 'Keep it on your phone. On 28 and 29 July the badge desk at Bharat Mandapam scans it, with a government photo ID.'
         : 'Keep it on your phone — the badge desk scans it to check you in.';
       el.classList.remove('hidden');
       // Workshops and the upgrade prices are Mumbai's.
-      if (!IS_SUMMIT) {
+      if (!GATED_APP) {
         if (!pending && !early) loadWorkshopSeat();
         renderPassUpgradeLine();
       }
@@ -37312,7 +37607,7 @@ function mainPageScript(): string {
       try { document.getElementById('aps-close').focus({ preventScroll: true }); } catch (e) {}
     }
     function appPhoneCopyLink() {
-      var link = location.origin + '/app';
+      var link = location.origin + (IS_DELHI ? '/app/delhi' : '/app');
       var done = function () { showToast('Link copied. Paste it into Chrome or Safari.', 'success'); };
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(link).then(done, function () { showToast(link, 'info'); }); return; }
@@ -37837,8 +38132,13 @@ function mainPageScript(): string {
     // id, so the registration is attributed (registration_source "ref:<id>").
     function inviteColleague() {
       if (!currentUser) return;
-      var url = 'https://bharataiinnovation.com/register?ref=' + currentUser.id + '&utm_source=invite';
-      var text = 'I am going to Bharat AI Innovation 2026 at WTC Mumbai, 20-21 Nov. Register here: ' + url;
+      // Each app invites to its own event (6 Dec 2026): Delhi and the summit had Mumbai's line.
+      var url = IS_DELHI ? 'https://bharataiinnovation.com/delhi-register?source=delhi-app-invite'
+        : IS_SUMMIT ? 'https://aiagentssummit.org/ai-agent-summit/attend?utm_source=invite'
+        : 'https://bharataiinnovation.com/register?ref=' + currentUser.id + '&utm_source=invite';
+      var text = IS_DELHI ? 'I am going to Bharat AI Innovation Delhi 2027 at Bharat Mandapam, New Delhi, 28-29 July 2027. Get your pass here: ' + url
+        : IS_SUMMIT ? 'I am going to the AI Agent Summit 2027 at World Trade Center Mumbai, Friday 16 April 2027. Get your pass here: ' + url
+        : 'I am going to Bharat AI Innovation 2026 at WTC Mumbai, 20-21 Nov. Register here: ' + url;
       window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
     }
     // One next step on each empty Inbox list, instead of a dead end. A Visitor is
@@ -38055,7 +38355,7 @@ function mainPageScript(): string {
     function showUpgradeModal(reason, personName, wantPass) {
       const m = document.getElementById('visitor-upgrade-modal');
       if (!m) return;
-      if (IS_SUMMIT) { showSummitUpgrade(m, personName); return; }
+      if (GATED_APP) { showSummitUpgrade(m, personName); return; }
       const title = document.getElementById('upgrade-modal-title');
       const copy = document.getElementById('upgrade-modal-copy');
       const go = document.getElementById('upgrade-modal-go');
@@ -38168,19 +38468,22 @@ function mainPageScript(): string {
     // Mumbai prices, steps or boardrooms.
     function showSummitUpgrade(m, personName) {
       var who = String(personName || '').trim();
-      var unpaid = !!currentUser && (currentUser.badge_type === 'Delegate Pass' || currentUser.badge_type === 'VIP Pass');
+      var unpaid = IS_DELHI ? passAwaitingPayment() : !!currentUser && (currentUser.badge_type === 'Delegate Pass' || currentUser.badge_type === 'VIP Pass');
       var set = function (id, fn) { var el = document.getElementById(id); if (el) fn(el); };
       set('upgrade-modal-cards', function (el) { el.classList.add('hidden'); });
       set('upgrade-modal-premium', function (el) { el.classList.add('hidden'); });
       set('upgrade-modal-steps', function (el) { el.classList.add('hidden'); });
       set('upgrade-modal-icon', function (el) { el.classList.remove('hidden'); });
-      set('upgrade-modal-title', function (el) { el.textContent = unpaid ? 'Your ' + currentUser.badge_type + ' is not paid yet' : who ? 'Reach out to ' + who : 'Networking at the summit'; });
+      set('upgrade-modal-title', function (el) { el.textContent = unpaid ? 'Your ' + currentUser.badge_type + ' is not paid yet' : who ? 'Reach out to ' + who : IS_DELHI ? 'Networking at Delhi 2027' : 'Networking at the summit'; });
       set('upgrade-modal-copy', function (el) {
-        el.innerHTML = unpaid
+        el.innerHTML = IS_DELHI
+          ? (unpaid ? 'People, connections, messages and meetings open the moment the payment goes through. Pay now to finish.'
+            : 'Asking to connect, messaging first and proposing a meeting come with a paid Delhi pass. Answering anyone who asks you is free on every pass.')
+          : unpaid
           ? 'People, connections, messages and meetings open the moment the payment goes through. The payment link is in your registration email.'
           : 'In the summit app, people, connections, messages and meetings come with a paid <span class="text-white font-semibold">Delegate</span> or <span class="text-white font-semibold">VIP Pass</span>, a confirmed Buyer or Investor Pass, and for exhibitors and speakers. Your pass, photo and share card are here on every pass.';
       });
-      set('upgrade-modal-go', function (el) { el.disabled = false; el.innerHTML = '<i class="fas fa-arrow-up-right-from-square mr-2"></i>See the summit passes'; });
+      set('upgrade-modal-go', function (el) { el.disabled = false; el.innerHTML = IS_DELHI ? (unpaid ? 'Pay now' : '<i class="fas fa-arrow-up-right-from-square mr-2"></i>See the Delhi passes') : '<i class="fas fa-arrow-up-right-from-square mr-2"></i>See the summit passes'; });
       m.classList.remove('hidden');
       m.classList.add('flex');
     }
@@ -38214,6 +38517,8 @@ function mainPageScript(): string {
     function upgradeModalGo() {
       var m = document.getElementById('visitor-upgrade-modal');
       if (IS_SUMMIT) { if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } window.location.href = '/ai-agent-summit/attend'; return; }
+      // Delhi: an unpaid pass pays at Delhi's price (the server's Delhi order); anyone else sees the passes.
+      if (IS_DELHI) { if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } if (passAwaitingPayment()) payPendingPass(); else window.location.href = '/delhi-register?source=delhi-app'; return; }
       // A paid pass moving up stays on the sheet, with the button busy, until the
       // checkout page opens: closing it first left a phone with nothing happening.
       if (paidUpgradeFrom() && _upgradeTarget) { startUpgradePayment(_upgradeTarget); return; }
@@ -38265,7 +38570,7 @@ function mainPageScript(): string {
     // load; the networking lock still offers the upgrade when they reach for it.
     function maybeOfferUpgrade() {
       try {
-        if (!currentUser || !isVisitorPass() || IS_SUMMIT) return;
+        if (!currentUser || !isVisitorPass() || GATED_APP) return;
         var key = 'bhai_upsell_' + currentUser.id;
         var seen = localStorage.getItem(key);
         if (seen === '1') return;
@@ -38849,7 +39154,7 @@ function mainPageScript(): string {
       const at = mine.indexOf(key);
       if (at === -1) mine.push(key); else mine.splice(at, 1);
       currentUser.networking_goals = mine.join(',');
-      try { localStorage.setItem('agba_user', JSON.stringify(currentUser)); } catch (e) {}
+      try { localStorage.setItem(USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
       renderGoalCard();
       if (goalSaveTimer) clearTimeout(goalSaveTimer);
       goalSaveTimer = setTimeout(saveGoalsInline, 900);
@@ -38866,7 +39171,7 @@ function mainPageScript(): string {
         const why = apiFailed(updated);
         if (why || !updated || !updated.id) { showToast(why || 'Could not save that. Try again.', 'error'); return; }
         currentUser = updated;
-        try { localStorage.setItem('agba_user', JSON.stringify(currentUser)); } catch (e) {}
+        try { localStorage.setItem(USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
         renderGoalCard();
         renderDashMatchRail();
         showToast('Saved - your recommendations just changed', 'success');
@@ -39254,7 +39559,7 @@ function mainPageScript(): string {
       const sel = document.getElementById('meeting-room');
       if (!sel) return;
       // The WTC boardrooms were Mumbai's; the summit books none here.
-      if (IS_SUMMIT) { sel.classList.add('hidden'); return; }
+      if (GATED_APP) { sel.classList.add('hidden'); return; }
       try { roomCatalog = await api.get('/api/events/' + EVENT_ID + '/rooms'); }
       catch(e) { roomCatalog = { ready: false, rooms: [] }; }
       // ready:false means migration 0029 has not been applied. Leave the select
@@ -41021,7 +41326,7 @@ function mainPageScript(): string {
 
     function offerRoomAfterConnect() {
       // Rooms are a Delegate/VIP facility at Bharat AI Innovation; the summit has no boardrooms.
-      if (IS_SUMMIT || isVisitorPass()) return;
+      if (GATED_APP || isVisitorPass()) return;
       let el = document.getElementById('room-nudge');
       if (el) el.remove();
       el = document.createElement('div');
@@ -41234,7 +41539,7 @@ function mainPageScript(): string {
           const fresh = _notifCache.filter(a => (a.id || 0) > seen);
           fresh.slice(0, 2).forEach(a => {
             showToast('📢 ' + esc(a.title), a.announcement_type === 'urgent' ? 'error' : 'info');
-            fireOsNotification(a.title, a.content || (IS_SUMMIT ? 'AI Agent Summit 2027' : 'Bharat AI Innovation 2026'));
+            fireOsNotification(a.title, a.content || (IS_SUMMIT ? 'AI Agent Summit 2027' : IS_DELHI ? 'Bharat AI Innovation Delhi 2027' : 'Bharat AI Innovation 2026'));
           });
         }
         if (maxId) localStorage.setItem('bhai_notif_seen', String(maxId));
@@ -41290,7 +41595,7 @@ function mainPageScript(): string {
         if (!user || !user.id || !currentUser || String(user.id) !== String(currentUser.id)) return;
         const changed = ['badge_type', 'payment_status', 'role', 'main_event'].some(k => String(user[k] ?? '') !== String(currentUser[k] ?? ''));
         currentUser = user;
-        try { localStorage.setItem('agba_user', JSON.stringify(currentUser)); } catch (e) {}
+        try { localStorage.setItem(USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
         if (!changed) return;
         updateNavForAuth();
         switchTab(currentTab, true);
@@ -41668,7 +41973,7 @@ function mainPageScript(): string {
         if (why) { showToast(why, 'error'); return; }
         currentUser.rsvp_status = status;
         currentUser.rsvp_at = new Date().toISOString();
-        localStorage.setItem('agba_user', JSON.stringify(currentUser));
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
         updateRsvpCard();
         const msgs = { confirmed: isEntryWaitlisted() ? "Thanks. You are on the waiting list. If the wait list gets over, we will inform you." : isVisitorPass() ? "Thanks, we have noted that you are coming. Your entry slot comes by email." : "You're confirmed! See you at WTC Mumbai 🎉", declined: "We'll miss you! You can change your mind anytime.", maybe: "Noted as maybe. Let us know when you decide!" };
         showToast(msgs[status] || 'Saved, thank you.', status === 'confirmed' ? 'success' : 'info');
@@ -41897,7 +42202,7 @@ function mainPageScript(): string {
             user.avatar_url = freshP.avatar_url || '';
             if (currentUser && currentUser.id === user.id) {
               currentUser.avatar_url = user.avatar_url;
-              try { localStorage.setItem('agba_user', JSON.stringify(currentUser)); } catch (e) {}
+              try { localStorage.setItem(USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
             }
           }
         } catch (e) { /* offline or refused: fall through to the local copy */ }
@@ -42071,7 +42376,7 @@ function mainPageScript(): string {
               user.avatar_url = res.avatar_url || dataUrl;
               if (currentUser && currentUser.id === user.id) {
                 currentUser.avatar_url = user.avatar_url;
-                try { localStorage.setItem('agba_user', JSON.stringify(currentUser)); } catch (e) {}
+                try { localStorage.setItem(USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
               }
               close('done');
             } else {
@@ -42211,7 +42516,7 @@ function mainPageScript(): string {
           user.avatar_url = fresh.avatar_url || '';
           if (currentUser && currentUser.id === user.id) {
             currentUser.avatar_url = user.avatar_url;
-            try { localStorage.setItem('agba_user', JSON.stringify(currentUser)); } catch (e) {}
+            try { localStorage.setItem(USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
           }
         }
       } catch (e) { /* offline or refused: fall through to the local copy */ }
@@ -43349,10 +43654,10 @@ function mainPageScript(): string {
       if (!mc || !mb) return;
       mb.innerHTML = '<form id="propose-form" class="p-6 space-y-4">'
         + '<h3 class="text-lg font-bold"><i class="fas fa-clock text-primary-400 mr-2"></i>Propose another time</h3>'
-        + '<p class="text-sm text-gray-400">Pick a time on ' + (IS_SUMMIT ? '16 April' : '20 or 21 November') + ', between 9 AM and 6 PM. They can accept or decline it.</p>'
-        + '<div class="grid grid-cols-2 gap-3"><select id="propose-day" aria-label="Day" class="px-4 py-3 rounded-xl text-sm">' + (IS_SUMMIT ? '<option value="2027-04-16">Fri 16 Apr</option>' : '<option value="2026-11-20">Fri 20 Nov</option><option value="2026-11-21">Sat 21 Nov</option>') + '</select>'
+        + '<p class="text-sm text-gray-400">Pick a time on ' + (IS_SUMMIT ? '16 April' : IS_DELHI ? '28 or 29 July' : '20 or 21 November') + ', between 9 AM and 6 PM. They can accept or decline it.</p>'
+        + '<div class="grid grid-cols-2 gap-3"><select id="propose-day" aria-label="Day" class="px-4 py-3 rounded-xl text-sm">' + (IS_SUMMIT ? '<option value="2027-04-16">Fri 16 Apr</option>' : IS_DELHI ? '<option value="2027-07-28">Wed 28 Jul</option><option value="2027-07-29">Thu 29 Jul</option>' : '<option value="2026-11-20">Fri 20 Nov</option><option value="2026-11-21">Sat 21 Nov</option>') + '</select>'
         + '<select id="propose-slot" aria-label="Time" class="px-4 py-3 rounded-xl text-sm">' + meetingSlotTimes().map((t) => '<option value="' + t + '"' + (t === '11:00' ? ' selected' : '') + '>' + meetingSlotLabel(t) + '</option>').join('') + '</select></div>'
-        + '<input type="hidden" id="propose-time" value="' + (IS_SUMMIT ? '2027-04-16' : '2026-11-20') + 'T11:00">'
+        + '<input type="hidden" id="propose-time" value="' + (IS_SUMMIT ? '2027-04-16' : IS_DELHI ? '2027-07-28' : '2026-11-20') + 'T11:00">'
         + '<p id="propose-error" class="hidden text-sm text-red-400"></p>'
         + '<div class="flex gap-2"><button type="submit" class="flex-1 rounded-xl text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white" style="min-height:44px;">Send the new time</button>'
         + '<button type="button" onclick="document.getElementById(&quot;modal-container&quot;).classList.add(&quot;hidden&quot;)" class="px-4 rounded-xl text-sm font-medium glass hover:bg-white/10" style="min-height:44px;">Cancel</button></div>'
@@ -43555,7 +43860,7 @@ function mainPageScript(): string {
         const why = apiFailed(r);
         if (why) { showToast(why, 'error'); return; }
         currentUser.arrival_time = val;
-        localStorage.setItem('agba_user', JSON.stringify(currentUser));
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
         dismissArrivalPrompt();
         updateArrivalCard();
         showToast('Arrival time saved! Thank you.', 'success');
@@ -43709,7 +44014,7 @@ function mainPageScript(): string {
      * claiming credit for something that may not have happened. */
     async function renderEventPlan() {
       const card = document.getElementById('event-plan-card');
-      if (IS_SUMMIT) { if (card) card.classList.add('hidden'); return; }
+      if (GATED_APP) { if (card) card.classList.add('hidden'); return; }
       if (!card || !currentUser) { if (card) card.classList.add('hidden'); return; }
 
       const idFor = (p) => '/api/attendees/' + currentUser.id + p;
@@ -43905,7 +44210,7 @@ function mainPageScript(): string {
           // Keeping the base64 here would put the whole image back into localStorage
           // and leave the client disagreeing with the row about where the photo is.
           currentUser.avatar_url = result.avatar_url || dataUrl;
-          localStorage.setItem('agba_user', JSON.stringify(currentUser));
+          localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
           document.getElementById('remove-avatar-btn').classList.remove('hidden');
           document.getElementById('edit-avatar-preview').src = currentUser.avatar_url;
           updateNavAvatar();
@@ -43932,7 +44237,7 @@ function mainPageScript(): string {
         // A refusal (the sign-in ran out) used to say "Photo removed" all the same.
         if (!r || !r.success) { toast(apiFailed(r) || 'The photo was not removed. Please try again.', true); return; }
         currentUser.avatar_url = null;
-        localStorage.setItem('agba_user', JSON.stringify(currentUser));
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
         document.getElementById('edit-avatar-preview').src = getAvatarUrl(currentUser.email, currentUser.name, 128);
         document.getElementById('remove-avatar-btn').classList.add('hidden');
         // The bar and the Me page kept the old photo until a reload.
@@ -43986,7 +44291,7 @@ function mainPageScript(): string {
         const result = await api.post('/api/attendees/' + currentUser.id + '/company-logo', { image: dataUrl });
         if (result && result.success) {
           currentUser.company_logo_url = result.company_logo_url || dataUrl;
-          localStorage.setItem('agba_user', JSON.stringify(currentUser));
+          localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
           paintCompanyLogoControl();
           toast('Organisation logo saved');
         } else {
@@ -44003,7 +44308,7 @@ function mainPageScript(): string {
         const r = await fetch('/api/attendees/' + currentUser.id + '/company-logo', { method: 'DELETE' }).then(r => r.json());
         if (!r || !r.success) { toast(apiFailed(r) || 'The logo was not removed. Please try again.', true); return; }
         currentUser.company_logo_url = null;
-        localStorage.setItem('agba_user', JSON.stringify(currentUser));
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
         paintCompanyLogoControl();
         toast('Logo removed');
       } catch (e) {
@@ -44150,7 +44455,7 @@ function mainPageScript(): string {
         const refused = apiFailed(updated);
         if (refused || !updated || !updated.id) { showToast(refused || 'Failed to update profile', 'error'); return; }
         currentUser = updated;
-        localStorage.setItem('agba_user', JSON.stringify(currentUser));
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
         // A new name or photo shows in the bar straight away, not after a reload.
         updateNavAvatar();
         // Goals change who should be on the rail, so redraw it rather than
@@ -44171,7 +44476,7 @@ function mainPageScript(): string {
 
     async function logoutUser() {
       try { forgetSavedPass(); } catch (e) {}
-      localStorage.removeItem('agba_user');
+      localStorage.removeItem(USER_KEY);
       currentUser = null;
       // The session cookie is HttpOnly, so only the server can expire it; and
       // the service worker's data cache goes with it, or the next person on
@@ -45854,7 +46159,7 @@ function adminPageScript(): string {
     // Delhi 2027: partner and discount codes, in /js/admin-delhi.js (one global, DelhiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump
     // DELHI_DESK_VERSION on any change to either.
-    var DELHI_DESK_VERSION = '20261202p';
+    var DELHI_DESK_VERSION = '20261206a';
     var delhiDeskAssets = null;
     function delhiDeskLoadAssets() {
       if (window.DelhiDesk) return Promise.resolve();
