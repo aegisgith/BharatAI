@@ -636,5 +636,488 @@
   "Fal Ghancha",
   "Princee Sabharwal",
   "Subrat Pani"
+ ],
+ "talks_from": {
+  "list": "https://bharataiinnovation.com/api/events/1/innovation-talks",
+  "read": "2026-12-07",
+  "photos": "23 Nov 2026"
+ },
+ "talks": [
+  {
+   "talk_id": 39,
+   "name": "Mohit Kataria",
+   "role": "Chief Business Officer & Co-Founder",
+   "organisation": "Nu10 Technologies",
+   "topic": "From AI Pilots to AI-Native Enterprises: Reimagining Business Processes, Operating Models and Enterprise Growth with Agentic AI",
+   "when": "Fri 20 Nov · 10:00 – 10:25 AM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/mohit-kataria.webp",
+   "event_photos": 43
+  },
+  {
+   "talk_id": 37,
+   "name": "Archana Ambekar Shedge",
+   "role": "Head of AI Practice",
+   "organisation": "Paisani Technology Services",
+   "topic": "",
+   "when": "Fri 20 Nov · 11:31 – 11:38 AM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/past-speakers/talks/archana-ambekar-shedge.webp",
+   "event_photos": 7
+  },
+  {
+   "talk_id": 2,
+   "name": "Shashank KP",
+   "role": "Chief Technology Officer",
+   "organisation": "RedFerns Tech",
+   "topic": "From Intelligence to Innovation: Building the Next Wave",
+   "when": "Fri 20 Nov · 11:41 – 11:48 AM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/shashank-kp.webp",
+   "event_photos": 26
+  },
+  {
+   "talk_id": 19,
+   "name": "Ankit Kumar",
+   "role": "Founder and CEO",
+   "organisation": "Xtant Dot Tech",
+   "topic": "xGMS, proprietary AI governance management system developed by Xtant.tech.",
+   "when": "Fri 20 Nov · 11:51 – 11:58 AM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/ankit-kumar.webp",
+   "event_photos": 3
+  },
+  {
+   "talk_id": 41,
+   "name": "Shishir Sharan",
+   "role": "CEO",
+   "organisation": "Daten Technology Solutions",
+   "topic": "",
+   "when": "Fri 20 Nov · 12:01 – 12:08 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/shishir-sharan.webp",
+   "event_photos": 10
+  },
+  {
+   "talk_id": 15,
+   "name": "Divyanshi Saxena",
+   "role": "Sr. Manager – Sales",
+   "organisation": "Eurys Infosystems Pvt. Ltd.",
+   "topic": "Pioneering the Shift from E-Governance to AI-Governance using conversational AI",
+   "when": "Fri 20 Nov · 12:11 – 12:18 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/divyanshi-saxena.webp",
+   "event_photos": 15
+  },
+  {
+   "talk_id": 40,
+   "name": "Senthil Kumar Hariram",
+   "role": "Founder & Managing Director",
+   "organisation": "FTA Global",
+   "topic": "Judgement wins the Moment: Big AI, Focused AI, and What India Should Build",
+   "when": "Fri 20 Nov · 12:20 – 12:30 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/senthil-kumar-hariram.webp",
+   "event_photos": 5
+  },
+  {
+   "talk_id": 23,
+   "name": "Dr. Raja N. Moorthy",
+   "role": "Chief Operating Officer",
+   "organisation": "Kirusa",
+   "topic": "Corpusio-- An optimised resource  efficient RAG platform for private AI.",
+   "when": "Fri 20 Nov · 2:01 – 2:08 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/raja-moorthy.webp",
+   "event_photos": 9
+  },
+  {
+   "talk_id": 3,
+   "name": "Amritesh Kumar",
+   "role": "Product Head",
+   "organisation": "Phoebetal Technologies",
+   "topic": "AVISA One : From Health Signals to Connected Care - The power of Personalised AI care",
+   "when": "Fri 20 Nov · 2:21 – 2:28 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/amritesh-kumar.webp",
+   "event_photos": 7
+  },
+  {
+   "talk_id": 9,
+   "name": "Saurabh Singh",
+   "role": "CEO & Co-Founder",
+   "organisation": "Zanopy AI",
+   "topic": "Don’t Just Build with AI. Sell with It.",
+   "when": "Fri 20 Nov · 2:31 – 2:38 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/saurabh-singh.webp",
+   "event_photos": 6
+  },
+  {
+   "talk_id": 16,
+   "name": "Anand Natarajan",
+   "role": "Director & Chief Technical Officer",
+   "organisation": "Image Infosystems",
+   "topic": "",
+   "when": "Fri 20 Nov · 2:40 – 3:00 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/anand-natarajan.webp",
+   "event_photos": 10
+  },
+  {
+   "talk_id": 11,
+   "name": "Mayank Sen Sharma",
+   "role": "Co-Founder",
+   "organisation": "Dysosphere",
+   "topic": "Edge AI",
+   "when": "Fri 20 Nov · 3:22 – 3:32 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/mayank-sen-sharma.webp",
+   "event_photos": 25
+  },
+  {
+   "talk_id": 4,
+   "name": "Dr. Anand Deshpande",
+   "role": "Co-Founder & Chief Strategy Officer",
+   "organisation": "AlgoAnalytics",
+   "topic": "AI-based Business Transformations in Manufacturing and Industrial Domains",
+   "when": "Fri 20 Nov · 3:44 – 3:54 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/past-speakers/talks/anand-deshpande.webp",
+   "event_photos": 4
+  },
+  {
+   "talk_id": 12,
+   "name": "Dr. Pushkar Patwardhan",
+   "role": "Co-founder and Head of Cloud Engineering",
+   "organisation": "LightMetrics",
+   "topic": "From Roadside Risk to Real-Time Response: Building AI That Acts in Time",
+   "when": "Fri 20 Nov · 3:56 – 4:16 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/pushkar-patwardhan.webp",
+   "event_photos": 13
+  },
+  {
+   "talk_id": 48,
+   "name": "Ambrish Agarwal",
+   "role": "Director",
+   "organisation": "Ai Vie Insights",
+   "topic": "Everyday AI for enterprise applications",
+   "when": "Fri 20 Nov · 4:32 – 4:42 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/ambrish-agarwal.webp",
+   "event_photos": 22
+  },
+  {
+   "talk_id": 21,
+   "name": "Dhiman Bhattacharya",
+   "role": "Business Head, Insurance AI & Distribution",
+   "organisation": "ValuEnable",
+   "topic": "Valuenable's AI Agent Assist",
+   "when": "Fri 20 Nov · 4:44 – 4:54 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/dhiman-bhattacharya.webp",
+   "event_photos": 9
+  },
+  {
+   "talk_id": 17,
+   "name": "Kiran Kumar V",
+   "role": "AVP - Product",
+   "organisation": "Saranyu Technologies",
+   "topic": "Beyond Translation: Solving the Real Challenges of AI Dubbing for Indian Audiences.",
+   "when": "Fri 20 Nov · 4:56 – 5:06 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/kiran-kumar-v.webp",
+   "event_photos": 17
+  },
+  {
+   "talk_id": 28,
+   "name": "Taher Pepermintwala",
+   "role": "Partner",
+   "organisation": "Envista Cyber Defence",
+   "topic": "",
+   "when": "Fri 20 Nov · 5:20 – 5:30 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/taher-pepermintwala.webp",
+   "event_photos": 22
+  },
+  {
+   "talk_id": 14,
+   "name": "Shashi Bhushan",
+   "role": "Vice President – Sales & Head of Public Sector Sales (India)",
+   "organisation": "Gupshup.ai",
+   "topic": "Conversational AI for Business",
+   "when": "Fri 20 Nov · 5:44 – 5:54 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/shashi-bhushan.webp",
+   "event_photos": 19
+  },
+  {
+   "talk_id": 20,
+   "name": "Gaurav Jha",
+   "role": "Founder and CEO",
+   "organisation": "Origins AI",
+   "topic": "",
+   "when": "Fri 20 Nov · 6:06 – 6:16 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/gaurav-jha.webp",
+   "event_photos": 10
+  },
+  {
+   "talk_id": 27,
+   "name": "Deepak Ramteke",
+   "role": "CEO & Founder",
+   "organisation": "Kadeep.ai",
+   "topic": "",
+   "when": "Sat 21 Nov · 10:00 – 10:12 AM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/deepak-ramteke.webp",
+   "event_photos": 13
+  },
+  {
+   "talk_id": 25,
+   "name": "Ferosh Sethumadhavan",
+   "role": "Associate Vice President",
+   "organisation": "Evoke Technologies Private Limited",
+   "topic": "From Data to AI Value in 90 Days",
+   "when": "Sat 21 Nov · 10:14 – 10:26 AM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/ferosh-sethumadhavan.webp",
+   "event_photos": 13
+  },
+  {
+   "talk_id": 8,
+   "name": "Shivendra Singh",
+   "role": "Founder",
+   "organisation": "Oranje AI",
+   "topic": "Your Brand Now Has a Brain",
+   "when": "Sat 21 Nov · 10:42 – 10:50 AM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/shivendra-singh.webp",
+   "event_photos": 28
+  },
+  {
+   "talk_id": 58,
+   "name": "Dipti Agrawal",
+   "role": "Co-Founder and CEO",
+   "organisation": "Tudip Technologies Pvt Ltd",
+   "topic": "From Data to Decisions: Democratising Enterprise Intelligence Through Conversational AI",
+   "when": "Sat 21 Nov · 10:50 – 11:10 AM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/past-speakers/talks/dipti-agrawal.webp",
+   "event_photos": 29
+  },
+  {
+   "talk_id": 54,
+   "name": "Anoop Nair",
+   "role": "VP",
+   "organisation": "Joget INC",
+   "topic": "The Last Mile of AI: Where Models Become Business Value",
+   "when": "Sat 21 Nov · 11:50 AM – 12:10 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/past-speakers/talks/anoop-nair.webp",
+   "event_photos": 34
+  },
+  {
+   "talk_id": 22,
+   "name": "Harshal Wakharkar",
+   "role": "Sales Manager",
+   "organisation": "Intangles Lab Pvt Ltd",
+   "topic": "Beyond Tracking: Intelligent Fleet Telematics for Driving Behaviour, Fleet Health & Video Intelligence.",
+   "when": "Sat 21 Nov · 12:10 – 12:30 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/harshal-wakharkar.webp",
+   "event_photos": 6
+  },
+  {
+   "talk_id": 7,
+   "name": "Dr. Rahul Ghodke",
+   "role": "Senior Vice President & Business Unit leader.",
+   "organisation": "CGI",
+   "topic": "Your Next Colleague Is an AI: Lessons from Delivering Technology Operations for Global Clients",
+   "when": "Sat 21 Nov · 12:30 – 12:50 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/rahul-ghodke.webp",
+   "event_photos": 20
+  },
+  {
+   "talk_id": 49,
+   "name": "Taranjiet Kaur Oberai",
+   "role": "Co Founder",
+   "organisation": "JoyVibe",
+   "topic": "Building a Human-Led Wellbeing Ecosystem from Bharat",
+   "when": "Sat 21 Nov · 12:52 – 1:00 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/taranjiet-kaur-oberai.webp",
+   "event_photos": 83
+  },
+  {
+   "talk_id": 34,
+   "name": "Azharuddin Khan",
+   "role": "Associate Manager, Tech and Strategy Office",
+   "organisation": "Jade Global",
+   "topic": "AI Landscape Today",
+   "when": "Sat 21 Nov · 2:00 – 2:20 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/azharuddin-khan.webp",
+   "event_photos": 22
+  },
+  {
+   "talk_id": 35,
+   "name": "Saumya Phor",
+   "role": "CEO",
+   "organisation": "Cloud Crane",
+   "topic": "The next step of software distribution",
+   "when": "Sat 21 Nov · 2:56 – 3:04 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/saumya-phor.webp",
+   "event_photos": 6
+  },
+  {
+   "talk_id": 36,
+   "name": "Chirag Phor",
+   "role": "CTO",
+   "organisation": "Cloud Crane",
+   "topic": "The next step of software distribution",
+   "when": "Sat 21 Nov · 2:56 – 3:04 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/chirag-phor.webp",
+   "event_photos": 3
+  },
+  {
+   "talk_id": 30,
+   "name": "Selva Soorya",
+   "role": "Founder & CEO",
+   "organisation": "OliAI",
+   "topic": "Conversation Intelligence for Modern Enterprises",
+   "when": "Sat 21 Nov · 3:16 – 3:26 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/selva.webp",
+   "event_photos": 2
+  },
+  {
+   "talk_id": 31,
+   "name": "Aravind Raj",
+   "role": "Co-Founder & CTO",
+   "organisation": "OliAI",
+   "topic": "",
+   "when": "Sat 21 Nov · 3:16 – 3:26 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/aravind.webp",
+   "event_photos": 14
+  },
+  {
+   "talk_id": 50,
+   "name": "Vyom Patel",
+   "role": "Co-Founder & CTO",
+   "organisation": "TeenageWorks",
+   "topic": "Teen V1: World's Most Affordable Voice Model",
+   "when": "Sat 21 Nov · 3:30 – 3:38 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/past-speakers/talks/vyom-patel.webp",
+   "event_photos": 3
+  },
+  {
+   "talk_id": 32,
+   "name": "Ashish Kumar Mishra",
+   "role": "CEO & MD",
+   "organisation": "Asmadiya Technologies",
+   "topic": "AI Innovation & Asmadiya products",
+   "when": "Sat 21 Nov · 4:10 – 4:30 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/ashish-kumar-mishra.webp",
+   "event_photos": 15
+  },
+  {
+   "talk_id": 33,
+   "name": "Shuvam Giri",
+   "role": "CTO",
+   "organisation": "Asmadiya Technologies",
+   "topic": "",
+   "when": "Sat 21 Nov · 4:10 – 4:30 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/shuvam-giri.webp",
+   "event_photos": 19
+  },
+  {
+   "talk_id": 29,
+   "name": "Aditi Saini",
+   "role": "Marketing Strategist",
+   "organisation": "Aria Telecom",
+   "topic": "Intelligence Without Boundaries. building Secure, Customizable and Multilingual AI by ARIA Telecom",
+   "when": "Sat 21 Nov · 4:32 – 4:40 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/aditi-saini.webp",
+   "event_photos": 2
+  },
+  {
+   "talk_id": 1,
+   "name": "Vineet Upadhayay",
+   "role": "AI Head",
+   "organisation": "P99Soft",
+   "topic": "AI Governance - Observability and Security",
+   "when": "Sat 21 Nov · 4:42 – 4:50 PM",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/vineet-upadhayay.webp",
+   "event_photos": 22
+  },
+  {
+   "talk_id": 10,
+   "name": "Sushil Sani",
+   "role": "Engineering Manager",
+   "organisation": "Trust3 AI",
+   "topic": "Trust3AI Security Governance",
+   "when": "To be announced",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/past-speakers/talks/sushil-sani.webp",
+   "event_photos": 21
+  },
+  {
+   "talk_id": 38,
+   "name": "Manoj Agarwal",
+   "role": "Director",
+   "organisation": "Rightangle Technologies",
+   "topic": "Sustainable AI: Intelligence Without Excess",
+   "when": "To be announced",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/manoj-agarwal.webp",
+   "event_photos": 15
+  },
+  {
+   "talk_id": 43,
+   "name": "Srinivas Kancharla",
+   "role": "Program Specialist",
+   "organisation": "Office of the Principal Scientific Adviser to the Government of India",
+   "topic": "The AI components of MANTHAN–UTTHAN: the platform's capabilities, innovations and potential impact",
+   "when": "To be announced",
+   "hall": "Aryabhata Theatre",
+   "photo_url": "/images/talks/srinivas-kancharla.webp",
+   "event_photos": 15
+  }
+ ],
+ "talks_not_seen": [
+  {
+   "name": "Nikhilesh Kumar",
+   "why": "in no event photo"
+  },
+  {
+   "name": "Seema Sutradhar",
+   "why": "in no event photo"
+  },
+  {
+   "name": "Shri Vivek Khandekar (IFS)",
+   "why": "the talk is cancelled in the app"
+  },
+  {
+   "name": "Prashant Mehra",
+   "why": "in no event photo"
+  }
+ ],
+ "talks_listed_above": [
+  "Ganesh Nagarajan",
+  "Akhil Gupta",
+  "Meghavi Shah",
+  "Dr. Kunal Khemnar (IAS)",
+  "Shri Ravi Ranjan Singh"
  ]
 }

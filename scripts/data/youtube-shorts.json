@@ -1,0 +1,264 @@
+{
+ "about": "Shorts on the Bharat AI Innovation YouTube channel (youtube.com/@Bharat_AI_Innovation) that name one person, read from the channel's Shorts page on 7 Dec 2026 (its first 48). A Short is a clip of the person speaking; it is not on its own proof that they gave a stage talk. Used by scripts/gen-past-speakers.mjs for \"Watch the clip\" links.",
+ "channel": "https://www.youtube.com/@Bharat_AI_Innovation",
+ "shorts": [
+  {
+   "id": "hv92zVs5WN4",
+   "title": "Can AI alert farmers in real time?",
+   "name": "Chandan Kumar Thakur",
+   "organisation": "Vassar Labs"
+  },
+  {
+   "id": "wds7Gw0VGSU",
+   "title": "Will AI agents replace humans?",
+   "name": "Pawan Sharma",
+   "organisation": "ConvoZen"
+  },
+  {
+   "id": "lCLiL5lkNjg",
+   "title": "When did 10 minutes become too long?",
+   "name": "Aman Sethi",
+   "organisation": "Arysoft"
+  },
+  {
+   "id": "RN6uVv1sUQs",
+   "title": "What if the one operator is away?",
+   "name": "Harshad Bawlikar",
+   "organisation": "Indifour Consult"
+  },
+  {
+   "id": "pybtefPFEu8",
+   "title": "What does runaway AI coding cost?",
+   "name": "Manoj Agarwal",
+   "organisation": "ZOAPIIO"
+  },
+  {
+   "id": "CKLc00L-N6o",
+   "title": "Why does a chatbot never get used?",
+   "name": "Dr. Prasad Ramanathan",
+   "organisation": "TIH IIT Bombay"
+  },
+  {
+   "id": "IVpA70kHLtU",
+   "title": "Where does your agent's data go?",
+   "name": "Ankit Goel",
+   "organisation": "Manotr Techlabs"
+  },
+  {
+   "id": "H71k8D3hmN0",
+   "title": "Jobs will change. Stay curious.",
+   "name": "Arun Menon",
+   "organisation": ""
+  },
+  {
+   "id": "SBUliu-1u58",
+   "title": "What if software adapted to you?",
+   "name": "Saumya Phor",
+   "organisation": "CloudCrane"
+  },
+  {
+   "id": "HRbSLA7aXh8",
+   "title": "What good is a log after the accident?",
+   "name": "Vineet Upadhayay",
+   "organisation": "P99soft"
+  },
+  {
+   "id": "7pNd9zIJ2yY",
+   "title": "Has your lead already moved on?",
+   "name": "Shashank KP",
+   "organisation": "RedFerns Tech"
+  },
+  {
+   "id": "hO5tMCIQUVc",
+   "title": "The real job: take AI to the farmer",
+   "name": "Shri Sachin Itkar",
+   "organisation": ""
+  },
+  {
+   "id": "bd_uh1V9-b0",
+   "title": "How many users will your app support?",
+   "name": "Deepak Ramteke",
+   "organisation": "KaDeep AI"
+  },
+  {
+   "id": "zstfksCu_NY",
+   "title": "Is your AI creating measurable value?",
+   "name": "Ferosh Sethumadhavan",
+   "organisation": "Evoke Technologies"
+  },
+  {
+   "id": "MQyyw40nizM",
+   "title": "Why is India so tough for AI dubbing?",
+   "name": "Kiran Kumar V",
+   "organisation": "Saranyu Technologies"
+  },
+  {
+   "id": "vLNzNT2pkYo",
+   "title": "Is your team using shadow AI?",
+   "name": "Taher Pepermintwala",
+   "organisation": "Envista Cyber Defence"
+  },
+  {
+   "id": "P1dLyWn_FhM",
+   "title": "Can you make one small change?",
+   "name": "Shivendra Singh",
+   "organisation": "Oranje AI"
+  },
+  {
+   "id": "GtXIP4cOjXA",
+   "title": "Can you predict a vehicle breakdown?",
+   "name": "Harshal Wakharkar",
+   "organisation": "Intangles"
+  },
+  {
+   "id": "4U1WlUBOWmk",
+   "title": "We can't rent our intelligence. We need to build our own",
+   "name": "Bhupesh Daheria",
+   "organisation": ""
+  },
+  {
+   "id": "r7vXvD_3Scw",
+   "title": "The AI that tells farmers: wait",
+   "name": "Shri Ravi Ranjan Singh",
+   "organisation": ""
+  },
+  {
+   "id": "qZOpLZ7pCdg",
+   "title": "Can AI make Monday morning better?",
+   "name": "Ambrish Agarwal",
+   "organisation": "Ai Vie Insights"
+  },
+  {
+   "id": "jyXlX31LfN4",
+   "title": "Will AI replace the insurance advisor?",
+   "name": "Dhiman Bhattacharya",
+   "organisation": "ValuEnable"
+  },
+  {
+   "id": "qVSHbs9Ruio",
+   "title": "What is my factory's biggest problem?",
+   "name": "Dr. Anand Deshpande",
+   "organisation": "AlgoAnalytics"
+  },
+  {
+   "id": "sgMH6vCeht4",
+   "title": "Who checks when AI says no?",
+   "name": "Akshay Yadava",
+   "organisation": ""
+  },
+  {
+   "id": "v2D9aFv8Zl4",
+   "title": "How do three zeros fix cloud AI?",
+   "name": "Mayank Sen Sharma",
+   "organisation": "DysoSphere"
+  },
+  {
+   "id": "3M4GyU1VGxg",
+   "title": "Who wants to be AI illiterate?",
+   "name": "Shashi Bhushan",
+   "organisation": "Gupshup.ai"
+  },
+  {
+   "id": "4OR6xvI_rEE",
+   "title": "Do you know what you are eating?",
+   "name": "Amritesh Kumar",
+   "organisation": "Phoebetal Technologies"
+  },
+  {
+   "id": "W6Aa7ICGPr4",
+   "title": "Is a private LLM the answer?",
+   "name": "Dr. Raja N. Moorthy",
+   "organisation": "Kirusa"
+  },
+  {
+   "id": "Xo6H2WW5hJI",
+   "title": "Did AI cut the work, or add to it?",
+   "name": "Senthil Kumar Hariram",
+   "organisation": "FTA Global"
+  },
+  {
+   "id": "rjS17vT6Wcc",
+   "title": "What if you never had to press one?",
+   "name": "Divyanshi Saxena",
+   "organisation": "Eurys Infosystems"
+  },
+  {
+   "id": "a2cgGl9Ji2g",
+   "title": "Lost in an ocean of AI courses?",
+   "name": "Shishir Sharan",
+   "organisation": "AIGyan"
+  },
+  {
+   "id": "wOmb_9zbYfY",
+   "title": "What if your AI agent goes rogue?",
+   "name": "Ankit Kumar",
+   "organisation": "Xtant Tech"
+  },
+  {
+   "id": "zcZnMHiLwZc",
+   "title": "After the click, it's on you",
+   "name": "Saurabh Singh",
+   "organisation": "Zanopy AI"
+  },
+  {
+   "id": "k76bhM9BDcc",
+   "title": "Why AI pilots never reach production",
+   "name": "Mohit Kataria",
+   "organisation": "Nu10"
+  },
+  {
+   "id": "kAgmDwZgVTg",
+   "title": "How do you onboard an AI colleague?",
+   "name": "Dr. Rahul Ghodke",
+   "organisation": "CGI"
+  },
+  {
+   "id": "iv-0oZfBBcQ",
+   "title": "What if the cleaner is driving?",
+   "name": "Dr. Pushkar Patwardhan",
+   "organisation": "LightMetrics"
+  },
+  {
+   "id": "i5vbnOhtLVA",
+   "title": "AI is efficient. It does not create values.",
+   "name": "Simon David Hunter",
+   "organisation": ""
+  },
+  {
+   "id": "8BqIZ7rs29s",
+   "title": "Tribal children, taught in a language they never spoke",
+   "name": "Shri Ganesh Nagarajan",
+   "organisation": ""
+  },
+  {
+   "id": "WCKvEk_pgww",
+   "title": "Is your AI just assisting you?",
+   "name": "Azharuddin Khan",
+   "organisation": "Jade Global"
+  },
+  {
+   "id": "MQ7SWt-B8oI",
+   "title": "Why name an award after Graham Bell?",
+   "name": "Ritin Joshi",
+   "organisation": "Aegis"
+  },
+  {
+   "id": "BcaoH3WBsF4",
+   "title": "From IT services to AI services",
+   "name": "Dr. Rajkumar Upadhyay",
+   "organisation": ""
+  },
+  {
+   "id": "_Yo8eAdQIkA",
+   "title": "What is a forward deployed AI engineer?",
+   "name": "Ritin Joshi",
+   "organisation": "Aegis"
+  },
+  {
+   "id": "6-Sfv6TkDn4",
+   "title": "How well do we use AI in education?",
+   "name": "Meghavi Shah",
+   "organisation": "Assessfy"
+  }
+ ]
+}
