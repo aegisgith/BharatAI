@@ -166,12 +166,18 @@ check('every Mumbai face is someone the record shows spoke (published and in the
 const notSeen = record.not_seen.map((n) => n.replace(/^(Dr\.|Shri|Smt\.|Prof\.|Mr\.|Ms\.)\s+/i, '').toLowerCase());
 check('nobody the photos never showed is named as having spoken in Mumbai', !faces.some((f) => f.event === 'mumbai' && notSeen.includes(f.name)));
 check('the line-up asks the next speakers in and points to every past speaker', /<a href="#updates"[^>]*data-interest="speak"[^>]*>Speak in Delhi/.test(html) && html.includes('<a href="/past-speakers" class="btn btn-ghost btn-lg">See all past speakers</a>'));
-// the Mumbai film (the organiser's YouTube Short): our photo until it is asked for; nothing from YouTube loads with the page
-const mumbaiPart = html.slice(html.indexOf('id="mumbai"'), html.indexOf('id="past-speakers"'));
-check('Mumbai in 30 seconds: a card in the Mumbai section, before its photos, that works as a plain link to the Short', mumbaiPart.includes('<a class="dl-film" href="https://www.youtube.com/shorts/IoHVCGPxaLY" data-yt="IoHVCGPxaLY"') && mumbaiPart.indexOf('class="dl-film"') < mumbaiPart.indexOf('class="dl-mumbai-photos"') && mumbaiPart.includes('Mumbai in 30 seconds'));
-const filmCard = mumbaiPart.slice(mumbaiPart.indexOf('<a class="dl-film"'), mumbaiPart.indexOf('</a>', mumbaiPart.indexOf('<a class="dl-film"')));
-check('the film loads only when tapped: no iframe in the page, no YouTube picture, the poster is our own photo', !html.replace(/<script[\s\S]*?<\/script>/g, '').includes('<iframe') && !html.includes('ytimg') && filmCard.includes('src="img/gallery/mumbai-2026/hall-full-house-720.webp"'));
-check('it plays from youtube-nocookie in a box with a close button, and the search data lists the film', html.includes('<dialog class="dl-film-box" id="dl-film-box"') && html.includes('aria-label="Close the film"') && html.includes("'<iframe src=\"https://www.youtube-nocookie.com/embed/'") && graph.some((g) => g['@type'] === 'VideoObject' && g.embedUrl.endsWith('/IoHVCGPxaLY') && g.duration === 'PT32S'));
+// 7 Dec 2026, the organiser: "remove this youtube video" and "we should remove stage"
+check('no Mumbai film on the home page: no card, no player, nothing from YouTube, no video in the search data', !html.includes('dl-film') && !html.includes('IoHVCGPxaLY') && !html.includes('youtube-nocookie') && !html.includes('<iframe') && !graph.some((g) => g['@type'] === 'VideoObject'));
+check('the line-up is headed "Our past speakers", and the word stage is gone from it', html.includes('<h3>Our past <span class="accent">speakers</span></h3>') && html.includes('<p class="dl-past-also">Also among our past speakers: ') && !/our stages?\b/i.test(html));
+// 7 Dec 2026, the organiser: India Gate in India and the world (the Mandapam photo was shown twice); Media and Embassies; three more partnerships
+const intl = html.slice(html.indexOf('id="international"'), html.indexOf('</section>', html.indexOf('id="international"')));
+check('India and the world shows India Gate with its credit, and the Bharat Mandapam day photo is shown only once', intl.includes('src="images/delhi/india-gate.webp"') && intl.includes('<p class="dl-photo-credit">Photo: Mike Fleming,') && intl.includes('creativecommons.org/licenses/by-sa/2.0/') && html.split('images/delhi/mandapam-day.webp').length === 2);
+const take = html.slice(html.indexOf('id="take-part"'), html.indexOf('</section>', html.indexOf('id="take-part"')));
+const roles = [...take.matchAll(/<li class="dl-pass dl-role[^"]*">[\s\S]*?<h3>(.*?)<\/h3>/g)].map((m) => m[1]);
+check('seven ways to take part, Media and Embassies last', roles.join('|') === 'Corporates|Government|Startups|MSMEs|Academia|Media|Embassies', roles.join('|'));
+check('Government includes the public sector companies, and the subtitle names the media and embassies', take.includes('Central ministries, state governments and their departments, and public sector companies.') && take.includes('campuses, the media and embassies.'));
+const chips = [...html.slice(html.indexOf('id="partner"')).matchAll(/<li>([^<]+)<\/li>/g)].slice(0, 14).map((m) => m[1]);
+check('the partnerships include AI Partner, Banking Partner and University Partner', ['AI Partner', 'Banking Partner', 'University Partner'].every((c) => chips.includes(c)), chips.join('|'));
 
 // ---- the programme the organiser listed, every box with a picture ----
 const tiles = [...html.matchAll(/<li class="dl-tile[^"]*">([\s\S]*?)<\/li>/g)].map((m) => m[1]);
@@ -240,7 +246,7 @@ const icons = [...new Set([...html.matchAll(/\bfa[sb]? (fa-[a-z0-9-]+)/g)].map((
 const subset = read('public/css/fa-subset.css');
 const blank = icons.filter((i) => !subset.includes('.' + i + ':') && i !== 'fa-spin');
 check('every icon used is in the icon font (a missing one shows blank)', blank.length === 0, blank.join(', '));
-for (const f of ['mandapam-dusk-1600', 'mandapam-dusk-2400', 'mandapam-dusk-phone', 'mandapam-day', 'mandapam-gate']) {
+for (const f of ['mandapam-dusk-1600', 'mandapam-dusk-2400', 'mandapam-dusk-phone', 'mandapam-day', 'mandapam-gate', 'india-gate']) {
   const kb = statSync(new URL(`../../public/images/delhi/${f}.webp`, import.meta.url)).size / 1024;
   check(`${f} is light enough for a phone (${Math.round(kb)} KB)`, kb < 200, kb);
 }

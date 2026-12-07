@@ -75,16 +75,6 @@
           "telephone": "+91-89765-80367"
         },
         {
-          "@type": "VideoObject",
-          "name": "Bharat AI Innovation Mumbai 2026 in 30 seconds",
-          "description": "Two days of Bharat AI Innovation at World Trade Center Mumbai, 20–21 November 2026. Next: Bharat Mandapam, New Delhi, 28–29 July 2027.",
-          "thumbnailUrl": "https://bharataiinnovation.com/img/gallery/mumbai-2026/hall-full-house.webp",
-          "uploadDate": "2026-11-28T04:30:08-08:00",
-          "duration": "PT32S",
-          "contentUrl": "https://www.youtube.com/shorts/IoHVCGPxaLY",
-          "embedUrl": "https://www.youtube-nocookie.com/embed/IoHVCGPxaLY"
-        },
-        {
           "@type": "FAQPage",
           "mainEntity": [
             {
@@ -299,7 +289,16 @@
     .dl-passes { background: #fff; }
     .dl-booths { background: var(--off-white); }
     .dl-partners { background: #fff; }
-    .dl-pass-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
+    /* Seven ways to take part (7 Dec 2026: Media and Embassies added): one to a row on a phone, two, three, then four on a laptop; a short last row sits in the middle */
+    .dl-pass-grid { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem; }
+    .dl-pass-grid > li { flex: 0 1 100%; min-width: 0; }
+    @media (min-width: 640px) { .dl-pass-grid { gap: 1rem; } .dl-pass-grid > li { flex-basis: calc((100% - 1rem) / 2); } }
+    @media (min-width: 900px) { .dl-pass-grid > li { flex-basis: calc((100% - 2rem) / 3); } }
+    @media (min-width: 1200px) { .dl-pass-grid > li { flex-basis: calc((100% - 3rem) / 4); } }
+    /* The India Gate photo is CC BY-SA 2.0: its credit sits on the photo's corner (the frame clips anything below it) */
+    .dl-intl .dl-split-media { position: relative; }
+    .dl-photo-credit { position: absolute; right: 0.5rem; bottom: 0.5rem; margin: 0; padding: 0.2rem 0.55rem; border-radius: 6px; background: rgba(10,12,28,0.62); font-size: 0.68rem; line-height: 1.4; color: rgba(255,255,255,0.88); }
+    .dl-photo-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
     .dl-pass { display: flex; flex-direction: column; padding: 1.15rem; background: #fff; border: 1.5px solid #E3E6F6; border-radius: 16px; }
     .dl-pass.is-lead { border-color: var(--saffron); box-shadow: 0 10px 28px rgba(255,107,0,0.12); }
     .dl-pass h3 { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; color: var(--charcoal); margin: 0; }
@@ -330,7 +329,6 @@
     .dl-apply-words { max-width: 62ch; margin: 0.9rem auto 0; padding: 0.8rem 1rem; background: #fff; border: 1px solid #E3E6F6; border-radius: 14px; font-size: 0.98rem; line-height: 1.6; color: var(--charcoal); text-wrap: pretty; }
     .dl-chosen { grid-column: 1 / -1; margin: 0; padding: 0.5rem 0.75rem; background: rgba(255,107,0,0.09); border-radius: 10px; font-size: 0.88rem; font-weight: 700; color: var(--ink-orange); line-height: 1.4; }
     @media (min-width: 900px) {
-        .dl-pass-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
         .dl-sale-photo { aspect-ratio: 16 / 4; }
         .dl-sale-row { grid-template-columns: minmax(0, 1fr) 9rem 11.5rem; gap: 1rem; padding: 0.8rem 1.25rem; }
         .dl-sale-row > div { grid-column: auto; }
@@ -343,8 +341,7 @@
     .dl-plan-head { margin: 0 0 0.35rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.62); }
     .dl-cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
     .dl-partners .dl-chips li { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.18); color: #fff; }
-    @media (min-width: 640px) and (max-width: 899px) { .dl-pass-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (min-width: 1200px) { .dl-pass-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .dl-role .btn { padding-left: 0.9rem; padding-right: 0.9rem; } }
+    @media (min-width: 1200px) { .dl-role .btn { padding-left: 0.9rem; padding-right: 0.9rem; } }
     .dl-kicker { display: inline-block; margin: 0 0 0.9rem; padding: 0.4rem 0.95rem; border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; background: rgba(10,12,28,0.35); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #FFD2AE; backdrop-filter: blur(6px); }
     /* Government showcase and India and the world: a photo beside the words */
     .dl-gov { background: var(--off-white); }
@@ -454,29 +451,10 @@
     .dl-mumbai-photos li { border-radius: 12px; overflow: hidden; aspect-ratio: 3 / 2; background: rgba(255,255,255,0.06); }
     .dl-mumbai-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
     @media (max-width: 640px) { .dl-mumbai-photos { grid-template-columns: 1fr 1fr; gap: 0.45rem; } .dl-mumbai-photos li { border-radius: 9px; } }
-    /* Mumbai in 30 seconds (7 Dec 2026): our own photo and a play button. The film, the organiser's
-       YouTube Short, loads only when tapped, in a box the height of the screen. */
-    .dl-mumbai .dl-film { position: relative; display: block; max-width: 1040px; margin: 0 auto 0.8rem; aspect-ratio: 21 / 9; border-radius: 16px; overflow: hidden; color: #fff; text-decoration: none; background: #0d0f1e; box-shadow: 0 18px 44px rgba(0,0,0,0.3); }
-    .dl-film img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; transition: transform 0.6s var(--ease-out); }
-    .dl-film::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,15,30,0.1) 25%, rgba(13,15,30,0.8)); }
-    .dl-film-play { position: absolute; z-index: 1; left: 50%; top: 46%; width: 76px; height: 76px; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; background: #C84F00; box-shadow: 0 0 0 9px rgba(255,255,255,0.2); transition: transform 0.25s var(--ease-out); }
-    .dl-film-play svg { margin-left: 4px; }
-    .dl-film-words { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 0.9rem 1.2rem 1.05rem; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
-    .dl-film-words b { font-family: var(--font-display); font-size: clamp(1.15rem, 2.4vw, 1.6rem); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
-    .dl-film-words small { font-size: 0.86rem; color: rgba(255,255,255,0.85); }
-    .dl-film:hover img { transform: scale(1.03); }
-    .dl-film:hover .dl-film-play, .dl-film:focus-visible .dl-film-play { transform: translate(-50%, -50%) scale(1.08); }
-    .dl-mumbai .dl-film:focus-visible { outline: 3px solid var(--saffron-light); outline-offset: 4px; }
-    .dl-film-box { margin: auto; padding: 0; border: 0; background: transparent; overflow: visible; max-width: none; max-height: none; }
-    .dl-film-box::backdrop { background: rgba(8,9,20,0.88); }
-    .dl-film-frame { width: min(92vw, 48vh, 430px); aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #000; }
-    .dl-film-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
-    .dl-film-close { position: absolute; z-index: 1; top: -16px; right: -16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: #0d0f1e; font-size: 1.7rem; line-height: 1; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
-    @media (max-width: 640px) { .dl-mumbai .dl-film { aspect-ratio: 4 / 3; border-radius: 12px; } .dl-film-play { width: 62px; height: 62px; } .dl-film-close { top: 8px; right: 8px; } }
     @media (max-width: 480px) { .dl-mumbai-actions .btn { width: 100%; justify-content: center; } }
     .dl-mumbai .dl-mumbai-more { margin: -0.6rem auto 0; font-size: 0.95rem; }
     .dl-mumbai-more a, .dl-past-also a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,0.45); }
-    /* Who has spoken on our stages (7 Dec 2026): faces in three rows; a swipe row on a phone */
+    /* Our past speakers (7 Dec 2026): faces in three rows; a swipe row on a phone */
     .dl-past { margin: 3rem auto 0; padding-top: 2.6rem; border-top: 1px solid rgba(255,255,255,0.14); max-width: 1100px; }
     .dl-past h3 { font-family: var(--font-display); font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 800; letter-spacing: -0.02em; color: #fff; line-height: 1.15; margin: 0 0 0.6rem; text-wrap: balance; }
     .dl-past h3 .accent { color: var(--saffron-light); }
@@ -791,7 +769,7 @@
         </div>
     </section>
 
-    <!-- ===== BEFORE DELHI: Mumbai, and who has spoken on our stages (7 Dec 2026: moved up from the
+    <!-- ===== BEFORE DELHI: Mumbai, and our past speakers (7 Dec 2026: moved up from the
          foot of the page, as proof). Mumbai names come only from scripts/data/mumbai-2026-speakers.json
          (in the event photos, or confirmed by the organiser): never a minister or official who did not
          come. Data Science Congress names come from /past-speakers. Each row keeps government rank. ===== -->
@@ -800,15 +778,6 @@
             <div class="reveal">
                 <h2>Before Delhi, <span class="accent">Mumbai</span></h2>
                 <p>Bharat AI Innovation 2026 took place on 20–21 November at World Trade Center Mumbai. Here are a few moments from it.</p>
-            <a class="dl-film" href="https://www.youtube.com/shorts/IoHVCGPxaLY" data-yt="IoHVCGPxaLY" target="_blank" rel="noopener">
-                <img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-full-house-720.webp" srcset="img/gallery/mumbai-2026/hall-full-house-720.webp 720w, img/gallery/mumbai-2026/hall-full-house.webp 1600w" sizes="(min-width: 1100px) 1040px, 100vw" alt="">
-                <span class="dl-film-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
-                <span class="dl-film-words"><b>Mumbai in 30 seconds</b><small>Watch the film</small></span>
-            </a>
-            <dialog class="dl-film-box" id="dl-film-box" aria-label="Bharat AI Innovation Mumbai 2026 in 30 seconds">
-                <button type="button" class="dl-film-close" aria-label="Close the film">&times;</button>
-                <div class="dl-film-frame"></div>
-            </dialog>
             <ul class="dl-mumbai-photos">
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-from-back-720.webp" alt="A packed conference hall in Mumbai seen from the back, the camera crew and the lit stage ahead"></li>
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/panel-telecom-720.webp" alt="A panel on AI in telecom, with TV cameras and a full audience in front of the stage"></li>
@@ -820,7 +789,7 @@
                 <p class="dl-mumbai-more"><a href="/gallery">More photos from Mumbai</a></p>
             </div>
             <div class="dl-past reveal" id="past-speakers">
-                <h3>Who has spoken on <span class="accent">our stages</span></h3>
+                <h3>Our past <span class="accent">speakers</span></h3>
                 <p class="dl-past-lead">At Bharat AI Innovation in Mumbai, and before it at Data Science Congress, the predecessor to Bharat AI Innovation.</p>
                 <p class="dl-past-group" id="past-world">From around the world</p>
                 <ul class="dl-faces" tabindex="0" aria-labelledby="past-world">
@@ -831,7 +800,7 @@
                     <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/rama-akkiraju.webp" alt=""><b>Rama Akkiraju</b><span>IBM Fellow</span><small>Data Science Congress</small></li>
                     <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/simon-hunter.webp" alt=""><b>Simon Hunter</b><span>President, Asian Screen Institute, Singapore</span><small>Mumbai 2026</small></li>
                 </ul>
-                <p class="dl-past-also">Also on our stage: Dr. Ruchir Puri, Chief Scientist, IBM Research; Rajat Monga, co-creator of Google’s TensorFlow; Dr. Azalia Mirhoseini, known for teaching AI to design chips; Dr. Gabor Melli, Sony PlayStation; and Dr. Amit Kumar Pandey, Hanson Robotics, makers of the Sophia robot.</p>
+                <p class="dl-past-also">Also among our past speakers: Dr. Ruchir Puri, Chief Scientist, IBM Research; Rajat Monga, co-creator of Google’s TensorFlow; Dr. Azalia Mirhoseini, known for teaching AI to design chips; Dr. Gabor Melli, Sony PlayStation; and Dr. Amit Kumar Pandey, Hanson Robotics, makers of the Sophia robot.</p>
                 <p class="dl-past-group" id="past-gov">From government</p>
                 <ul class="dl-faces" tabindex="0" aria-labelledby="past-gov">
                     <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/sanjay-dhotre.webp" alt=""><b>Shri Sanjay Dhotre</b><span>Then Union Minister of State for Electronics and IT</span><small>Data Science Congress</small></li>
@@ -978,7 +947,8 @@
     <section class="dl-intl dl-sec" id="international">
         <div class="container dl-split dl-split-rev">
             <div class="dl-split-media reveal">
-                <img width="1000" height="667" loading="lazy" decoding="async" src="images/delhi/mandapam-day.webp" alt="Bharat Mandapam by day, flags flying in front of the round hall, with the bronze Nataraja and water gardens">
+                <img width="1000" height="667" loading="lazy" decoding="async" src="images/delhi/india-gate.webp" alt="India Gate in New Delhi against a blue sky, the word INDIA carved across the top">
+                <p class="dl-photo-credit">Photo: Mike Fleming, <a href="https://commons.wikimedia.org/wiki/File:India_Gate_-_Delhi_(37282946605).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC BY-SA 2.0</a>, cropped</p>
             </div>
             <div class="reveal reveal-delay-1">
                 <h2 class="section-title">India and <span class="accent">the world</span></h2>
@@ -1004,7 +974,7 @@
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title">Take part in <span class="accent">New Delhi</span></h2>
-                <p class="section-subtitle">For government, companies, startups, small businesses and campuses.</p>
+                <p class="section-subtitle">For government, companies, startups, small businesses, campuses, the media and embassies.</p>
             </div>
             <ul class="dl-pass-grid">
                 <li class="dl-pass dl-role is-lead reveal">
@@ -1022,7 +992,7 @@
                 <li class="dl-pass dl-role reveal">
                     <i class="fas fa-university dl-role-icon" aria-hidden="true"></i>
                     <h3>Government</h3>
-                    <p class="dl-pass-for">Central ministries, state governments and their departments.</p>
+                    <p class="dl-pass-for">Central ministries, state governments and their departments, and public sector companies.</p>
                     <ul>
                         <li>Show your AI work on stage</li>
                         <li>A pavilion with live demonstrations</li>
@@ -1063,6 +1033,28 @@
                     </ul>
                     <a href="/delhi-register?source=home-academia#academic" class="btn btn-outline">Get an Academic Pass</a>
                 </li>
+                <li class="dl-pass dl-role reveal">
+                    <i class="fas fa-newspaper dl-role-icon" aria-hidden="true"></i>
+                    <h3>Media</h3>
+                    <p class="dl-pass-for">Newspapers, TV channels, online media and journalists.</p>
+                    <ul>
+                        <li>Become a Media Partner of the event</li>
+                        <li>Cover the conference and the exhibition</li>
+                        <li>Meet speakers, founders and buyers</li>
+                    </ul>
+                    <a href="#updates" class="btn btn-outline" data-interest="sponsor" data-item="Media Partner">Become a media partner</a>
+                </li>
+                <li class="dl-pass dl-role reveal">
+                    <i class="fas fa-globe dl-role-icon" aria-hidden="true"></i>
+                    <h3>Embassies</h3>
+                    <p class="dl-pass-for">Embassies, high commissions, trade offices and country delegations.</p>
+                    <ul>
+                        <li>A country pavilion on the exhibition floor</li>
+                        <li>Bring a business or government delegation</li>
+                        <li>Roundtables between countries</li>
+                    </ul>
+                    <a href="#updates" class="btn btn-outline" data-interest="exhibit" data-item="Country pavilion or delegation">Bring a delegation</a>
+                </li>
             </ul>
         </div>
     </section>
@@ -1081,6 +1073,9 @@
                 <li>Knowledge Partner</li>
                 <li>Associate Partner</li>
                 <li>Innovation Partner</li>
+                <li>AI Partner</li>
+                <li>Banking Partner</li>
+                <li>University Partner</li>
                 <li>AI Leadership Panel</li>
                 <li>Leaders Round Table</li>
                 <li>Bharat AI Leaders’ Evening Partner</li>
@@ -1583,22 +1578,6 @@
       });
     })();
 
-    // Mumbai in 30 seconds: the film loads only when asked for; a browser without <dialog> follows the link to YouTube.
-    (function () {
-      var link = document.querySelector('.dl-film');
-      var box = document.getElementById('dl-film-box');
-      if (!link || !box || typeof box.showModal !== 'function') return;
-      var frame = box.querySelector('.dl-film-frame');
-      link.addEventListener('click', function (e) {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
-        e.preventDefault();
-        frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + link.getAttribute('data-yt') + '?autoplay=1&playsinline=1&rel=0" title="Bharat AI Innovation Mumbai 2026 in 30 seconds" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
-        box.showModal();
-      });
-      box.querySelector('.dl-film-close').addEventListener('click', function () { box.close(); });
-      box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
-      box.addEventListener('close', function () { frame.innerHTML = ''; link.focus(); });
-    })();
     </script>
     <script src="js/main.js?v=20261112b"></script>
 </body>

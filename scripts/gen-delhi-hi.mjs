@@ -140,12 +140,14 @@ for (const [a, b] of [
   ['<li><b>Cross-border dialogue.</b> Speak on stage about AI cooperation with India.</li>', '<li><b>अंतरराष्ट्रीय संवाद।</b> भारत के साथ एआई सहयोग पर मंच से बोलें।</li>'],
   ['<li><b>Roundtables.</b> Closed-door, between two countries or several, on a theme you set.</li>', '<li><b>गोलमेज़ बैठकें।</b> बंद कमरे में, दो या कई देशों के बीच, आपके तय किए विषय पर।</li>'],
   ['Bring a delegation <i', 'प्रतिनिधिमंडल लाएँ <i'],
+  ['<p class="dl-photo-credit">Photo: Mike Fleming,', '<p class="dl-photo-credit">फ़ोटो: Mike Fleming,'],
+  [', cropped</p>', ', क्रॉप की गई</p>'],
   ['>Visa letter</a>', '>वीज़ा पत्र</a>'],
 ]) swap(a, b);
 
 // ---- take part ----
 swap('Take part in <span class="accent">New Delhi</span>', '<span class="accent">नई दिल्ली</span> में भाग लें');
-swap('For government, companies, startups, small businesses and campuses.', 'सरकार, कंपनियों, स्टार्टअप्स, छोटे व्यवसायों और शिक्षण संस्थानों के लिए।');
+swap('For government, companies, startups, small businesses, campuses, the media and embassies.', 'सरकार, कंपनियों, स्टार्टअप्स, छोटे व्यवसायों, शिक्षण संस्थानों, मीडिया और दूतावासों के लिए।');
 for (const [a, b] of [
   ['<h3>Corporates</h3>', '<h3>कॉर्पोरेट</h3>'],
   ['Enterprises, and the companies that bring them AI.', 'उद्यम, और वे कंपनियाँ जो उन तक एआई पहुँचाती हैं।'],
@@ -154,7 +156,7 @@ for (const [a, b] of [
   ['<li>Partner with the event</li>', '<li>आयोजन के पार्टनर बनें</li>'],
   ['>Partner with us</a>', '>हमारे पार्टनर बनें</a>'],
   ['<h3>Government</h3>', '<h3>सरकार</h3>'],
-  ['Central ministries, state governments and their departments.', 'केंद्रीय मंत्रालय, राज्य सरकारें और उनके विभाग।'],
+  ['Central ministries, state governments and their departments, and public sector companies.', 'केंद्रीय मंत्रालय, राज्य सरकारें और उनके विभाग, और सार्वजनिक क्षेत्र की कंपनियाँ।'],
   ['<li>Show your AI work on stage</li>', '<li>मंच पर अपना एआई काम दिखाएँ</li>'],
   ['<li>A pavilion with live demonstrations</li>', '<li>लाइव प्रदर्शन के साथ एक पवेलियन</li>'],
   ['<li>Closed-door roundtables with industry</li>', '<li>उद्योग के साथ बंद कमरे में गोलमेज़ बैठकें</li>'],
@@ -176,6 +178,18 @@ for (const [a, b] of [
   ['<li>Hackathons and workshops</li>', '<li>हैकथॉन और वर्कशॉप</li>'],
   ['<li>Meet the companies that use and build AI</li>', '<li>एआई का उपयोग करने और उसे बनाने वाली कंपनियों से मिलें</li>'],
   ['>Get an Academic Pass</a>', '>एकेडमिक पास लें</a>'],
+  ['<h3>Media</h3>', '<h3>मीडिया</h3>'],
+  ['Newspapers, TV channels, online media and journalists.', 'अख़बार, टीवी चैनल, ऑनलाइन मीडिया और पत्रकार।'],
+  ['<li>Become a Media Partner of the event</li>', '<li>आयोजन के मीडिया पार्टनर बनें</li>'],
+  ['<li>Cover the conference and the exhibition</li>', '<li>कॉन्फ़्रेंस और प्रदर्शनी की कवरेज करें</li>'],
+  ['<li>Meet speakers, founders and buyers</li>', '<li>वक्ताओं, संस्थापकों और ख़रीदारों से मिलें</li>'],
+  ['>Become a media partner</a>', '>मीडिया पार्टनर बनें</a>'],
+  ['<h3>Embassies</h3>', '<h3>दूतावास</h3>'],
+  ['Embassies, high commissions, trade offices and country delegations.', 'दूतावास, उच्चायोग, व्यापार कार्यालय और देशों के प्रतिनिधिमंडल।'],
+  ['<li>A country pavilion on the exhibition floor</li>', '<li>प्रदर्शनी में अपने देश का पवेलियन</li>'],
+  ['<li>Bring a business or government delegation</li>', '<li>व्यापार या सरकारी प्रतिनिधिमंडल लेकर आएँ</li>'],
+  ['<li>Roundtables between countries</li>', '<li>देशों के बीच गोलमेज़ बैठकें</li>'],
+  ['>Bring a delegation</a>', '>प्रतिनिधिमंडल लाएँ</a>'],
 ]) swap(a, b);
 
 // ---- partners: what can be sponsored (the prices are on /partner#delhi) ----
@@ -187,6 +201,9 @@ for (const [a, b] of [
   ['<li>Knowledge Partner</li>', '<li>नॉलेज पार्टनर</li>'],
   ['<li>Associate Partner</li>', '<li>एसोसिएट पार्टनर</li>'],
   ['<li>Innovation Partner</li>', '<li>इनोवेशन पार्टनर</li>'],
+  ['<li>AI Partner</li>', '<li>एआई पार्टनर</li>'],
+  ['<li>Banking Partner</li>', '<li>बैंकिंग पार्टनर</li>'],
+  ['<li>University Partner</li>', '<li>यूनिवर्सिटी पार्टनर</li>'],
   ['<li>AI Leadership Panel</li>', '<li>एआई लीडरशिप पैनल</li>'],
   ['<li>Leaders Round Table</li>', '<li>लीडर्स राउंड टेबल</li>'],
   ['<li>Bharat AI Leaders’ Evening Partner</li>', '<li>भारत एआई लीडर्स इवनिंग पार्टनर</li>'],
@@ -321,13 +338,8 @@ for (const [a, b] of [
 // ---- before Delhi, Mumbai ----
 swap('<h2>Before Delhi, <span class="accent">Mumbai</span></h2>', '<h2>दिल्ली से पहले, <span class="accent">मुंबई</span></h2>');
 swap('<p>Bharat AI Innovation 2026 took place on 20–21 November at World Trade Center Mumbai. Here are a few moments from it.</p>', '<p>भारत एआई इनोवेशन 2026, 20–21 नवंबर को वर्ल्ड ट्रेड सेंटर मुंबई में हुआ। देखिए उसकी कुछ झलकियाँ।</p>');
-// Mumbai in 30 seconds (7 Dec 2026)
-swap('<b>Mumbai in 30 seconds</b><small>Watch the film</small>', '<b>मुंबई, 30 सेकंड में</b><small>फ़िल्म देखें</small>');
-swap('aria-label="Bharat AI Innovation Mumbai 2026 in 30 seconds">', 'aria-label="भारत एआई इनोवेशन मुंबई 2026, 30 सेकंड में">');
-swap('title="Bharat AI Innovation Mumbai 2026 in 30 seconds" allow=', 'title="भारत एआई इनोवेशन मुंबई 2026, 30 सेकंड में" allow=');
-swap('aria-label="Close the film">', 'aria-label="फ़िल्म बंद करें">');
-// Who has spoken on our stages (7 Dec 2026): names stay as written, their roles in Hindi
-swap('<h3>Who has spoken on <span class="accent">our stages</span></h3>', '<h3>हमारे मंच पर <span class="accent">कौन बोल चुका है</span></h3>');
+// Our past speakers (7 Dec 2026): names stay as written, their roles in Hindi
+swap('<h3>Our past <span class="accent">speakers</span></h3>', '<h3>हमारे पिछले <span class="accent">वक्ता</span></h3>');
 swap('<p class="dl-past-lead">At Bharat AI Innovation in Mumbai, and before it at Data Science Congress, the predecessor to Bharat AI Innovation.</p>', '<p class="dl-past-lead">मुंबई में भारत एआई इनोवेशन में, और उससे पहले डेटा साइंस कांग्रेस में, जो भारत एआई इनोवेशन से पहले का आयोजन है।</p>');
 swap('id="past-world">From around the world</p>', 'id="past-world">दुनिया भर से</p>');
 swap('id="past-gov">From government</p>', 'id="past-gov">सरकार से</p>');
@@ -358,8 +370,8 @@ for (const [a, b] of [
   ["<span>MD and CEO, Bajaj Life Insurance</span>", "<span>एमडी और सीईओ, Bajaj Life Insurance</span>"],
   ["<span>Co-founder and CEO, NIRAMAI</span>", "<span>सह-संस्थापक और सीईओ, NIRAMAI</span>"],
 ]) swap(a, b);
-swap('<p class="dl-past-also">Also on our stage: Dr. Ruchir Puri, Chief Scientist, IBM Research; Rajat Monga, co-creator of Google’s TensorFlow; Dr. Azalia Mirhoseini, known for teaching AI to design chips; Dr. Gabor Melli, Sony PlayStation; and Dr. Amit Kumar Pandey, Hanson Robotics, makers of the Sophia robot.</p>',
-  '<p class="dl-past-also">हमारे मंच पर ये भी रहे: Dr. Ruchir Puri, चीफ़ साइंटिस्ट, IBM Research; Rajat Monga, Google के TensorFlow के सह-निर्माता; Dr. Azalia Mirhoseini, जो एआई से चिप डिज़ाइन करवाने के काम के लिए जानी जाती हैं; Dr. Gabor Melli, Sony PlayStation; और Dr. Amit Kumar Pandey, Hanson Robotics, सोफ़िया रोबोट के निर्माता।</p>');
+swap('<p class="dl-past-also">Also among our past speakers: Dr. Ruchir Puri, Chief Scientist, IBM Research; Rajat Monga, co-creator of Google’s TensorFlow; Dr. Azalia Mirhoseini, known for teaching AI to design chips; Dr. Gabor Melli, Sony PlayStation; and Dr. Amit Kumar Pandey, Hanson Robotics, makers of the Sophia robot.</p>',
+  '<p class="dl-past-also">हमारे पिछले वक्ताओं में ये भी: Dr. Ruchir Puri, चीफ़ साइंटिस्ट, IBM Research; Rajat Monga, Google के TensorFlow के सह-निर्माता; Dr. Azalia Mirhoseini, जो एआई से चिप डिज़ाइन करवाने के काम के लिए जानी जाती हैं; Dr. Gabor Melli, Sony PlayStation; और Dr. Amit Kumar Pandey, Hanson Robotics, सोफ़िया रोबोट के निर्माता।</p>');
 swap('Speak in Delhi <i', 'दिल्ली में वक्ता बनें <i');
 swap('>See all past speakers</a>', '>सभी पूर्व वक्ता देखें</a>');
 swap('>More photos from Mumbai</a>', '>मुंबई की और तस्वीरें</a>');
