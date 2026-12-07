@@ -84,8 +84,18 @@
             },
             {
               "@type": "Question",
+              "name": "Who is Bharat AI Innovation Delhi for?",
+              "acceptedAnswer": { "@type": "Answer", "text": "For the people who buy AI, the people who build it and the people who write its rules: central ministries, state governments and their departments, enterprises, startups, MSMEs, universities and colleges, and delegations from other countries." }
+            },
+            {
+              "@type": "Question",
               "name": "Can I get a pass for the Delhi edition now?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Delegate, Premium Delegate, VIP and Academic passes are on sale now at bharataiinnovation.com/delhi-register. The free Visitor Pass is exhibition only, with entry by time slot: register on bharataiinnovation.com to join the waitlist." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Delegate, Premium Delegate, VIP and Academic passes are on sale now at bharataiinnovation.com/delhi-register. The free Visitor Pass is exhibition only, with entry by time slot: join the waiting list on bharataiinnovation.com." }
+            },
+            {
+              "@type": "Question",
+              "name": "What does each Delhi pass include?",
+              "acceptedAnswer": { "@type": "Answer", "text": "A Delegate Pass covers the conference and the exhibition on both days, with lunch and the delegate kit. A Premium Delegate Pass adds one hands-on workshop. A VIP Pass adds the Bharat AI Leaders’ Evening and the VIP lounge. The Academic Pass is for students and faculty with a valid ID, without lunch. The free Visitor Pass is for the exhibition only. Every pass and its price is at bharataiinnovation.com/delhi-register." }
             },
             {
               "@type": "Question",
@@ -94,8 +104,38 @@
             },
             {
               "@type": "Question",
+              "name": "Can I book Delhi passes for my team?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Each person needs their own pass, in their own name. For a group, tell us how many are coming and which pass at bharataiinnovation.com/contact, and our team will help you book." }
+            },
+            {
+              "@type": "Question",
+              "name": "Will there be an app to meet people at Bharat AI Innovation Delhi?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Closer to the event, pass holders get the Bharat AI Connect app, with the programme, the people coming and meetings. With a paid pass you can ask anyone for a meeting; every pass can reply." }
+            },
+            {
+              "@type": "Question",
               "name": "What happens after I pay for a Delhi pass?",
               "acceptedAnswer": { "@type": "Answer", "text": "Your receipt comes by email straight away, and your GST invoice follows from the accounts team. Closer to the event we will email you your entry pass and open the app for Delhi." }
+            },
+            {
+              "@type": "Question",
+              "name": "Who has spoken at Bharat AI Innovation before?",
+              "acceptedAnswer": { "@type": "Answer", "text": "At Bharat AI Innovation in Mumbai in November 2026: Dr. Ashish Tendulkar of Google, Mukesh Jain of Capgemini, Dr. Rajkumar Upadhyay of C-DOT and many more. Before that, at Data Science Congress: Vint Cerf, Juergen Schmidhuber, Usama Fayyad, Toby Walsh, and three Union Ministers of State while in office. All past speakers are at bharataiinnovation.com/past-speakers." }
+            },
+            {
+              "@type": "Question",
+              "name": "How do I get to Bharat Mandapam?",
+              "acceptedAnswer": { "@type": "Answer", "text": "By metro, get off at Supreme Court station, once called Pragati Maidan, on the Blue Line. The venue is about 500 metres away. From Indira Gandhi International Airport it is about 16 km by road from Terminal 1, and about 22 km from Terminals 2 and 3. Allow an hour at busy times." }
+            },
+            {
+              "@type": "Question",
+              "name": "Where can I stay for Bharat AI Innovation Delhi?",
+              "acceptedAnswer": { "@type": "Answer", "text": "We list hotels near Bharat Mandapam, from luxury to mid-range, at bharataiinnovation.com/delhi-accommodation." }
+            },
+            {
+              "@type": "Question",
+              "name": "I am coming to Bharat AI Innovation Delhi from outside India. Can you help with a visa?",
+              "acceptedAnswer": { "@type": "Answer", "text": "First check which visa you need on the official site, indianvisaonline.gov.in. If your application asks for a letter from the organisers, ask for one at bharataiinnovation.com/delhi-visa and our team will reply by email. The visa itself is the Government of India’s decision." }
             },
             {
               "@type": "Question",
@@ -151,6 +191,12 @@
     .dl-hero-actions .btn { justify-content: center; min-height: 52px; }
     .dl-hero-alt { margin: 0.95rem 0 0; font-size: 0.88rem; color: rgba(255,255,255,0.76); animation: fadeSlideUp 0.9s var(--ease-out) 0.42s both; }
     .dl-hero-alt a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,0.45); white-space: nowrap; }
+    /* What a Delegate Pass gets you: right under the one button, no price (7 Dec 2026) */
+    .dl-gets { margin: 1rem auto 0; padding: 0.8rem 1rem 0.9rem; max-width: 480px; text-align: left; background: rgba(10,12,28,0.55); border: 1px solid rgba(255,255,255,0.16); border-radius: 14px; animation: fadeSlideUp 0.9s var(--ease-out) 0.38s both; }
+    .dl-gets-head { margin: 0 0 0.45rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--saffron-light); }
+    .dl-gets ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+    .dl-gets li { display: flex; gap: 0.55rem; align-items: baseline; color: rgba(255,255,255,0.92); font-size: 0.9rem; line-height: 1.4; }
+    .dl-gets li i { color: var(--saffron-light); font-size: 0.75rem; flex: none; }
 
     @media (min-width: 769px) {
         /* The whole panorama stands at the foot of the hero. The building's roof is
@@ -169,6 +215,11 @@
         .dl-hero-desc { font-size: 1.1rem; line-height: 1.55; margin: 0.8rem auto 1.2rem; }
         .dl-hero-actions { flex-direction: row; justify-content: center; }
         .dl-hero-actions .btn { min-width: 220px; }
+        /* on a wide screen a light line, not a card, so the building stays in the first screen */
+        .dl-gets { max-width: 860px; margin-top: 0.85rem; padding: 0; background: none; border: 0; border-radius: 0; text-align: center; }
+        .dl-gets-head { margin-bottom: 0.3rem; font-size: 0.68rem; }
+        .dl-gets ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 1.3rem; }
+        .dl-gets li { font-size: 0.86rem; }
     }
 
     /* --- Bharat Mandapam --- */
@@ -328,7 +379,7 @@
         .dl-rows span { margin-top: 0; }
     }
 
-    /* --- Register free: a strip, not a page of its own --- */
+    /* --- The free-pass waiting list: a strip, not a page of its own --- */
     .dl-updates-sec { background: var(--off-white); }
     .dl-updates-sec.dl-sec { padding: 2.25rem 0; }
     .dl-updates { position: relative; background: #fff; border: 1px solid #E3E6F6; border-radius: 18px; padding: 1.1rem; box-shadow: 0 10px 28px rgba(13,15,30,0.06); scroll-margin-top: calc(var(--nav-h) + 16px); }
@@ -394,6 +445,29 @@
     .dl-mumbai-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
     @media (max-width: 640px) { .dl-mumbai-photos { grid-template-columns: 1fr 1fr; gap: 0.45rem; } .dl-mumbai-photos li { border-radius: 9px; } }
     @media (max-width: 480px) { .dl-mumbai-actions .btn { width: 100%; justify-content: center; } }
+    .dl-mumbai .dl-mumbai-more { margin: -0.6rem auto 0; font-size: 0.95rem; }
+    .dl-mumbai-more a, .dl-past-also a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,0.45); }
+    /* Who has spoken on our stages (7 Dec 2026): faces in three rows; a swipe row on a phone */
+    .dl-past { margin: 3rem auto 0; padding-top: 2.6rem; border-top: 1px solid rgba(255,255,255,0.14); max-width: 1100px; }
+    .dl-past h3 { font-family: var(--font-display); font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 800; letter-spacing: -0.02em; color: #fff; line-height: 1.15; margin: 0 0 0.6rem; text-wrap: balance; }
+    .dl-past h3 .accent { color: var(--saffron-light); }
+    .dl-mumbai .dl-past-lead { margin-bottom: 0.4rem; }
+    .dl-mumbai .dl-past-group { margin: 2.2rem auto 0.9rem; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--saffron-light); }
+    .dl-faces { list-style: none; margin: 0 -1rem; padding: 0.15rem 1rem 0.5rem; display: flex; gap: 0.8rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; scrollbar-width: none; text-align: center; -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
+    .dl-faces::-webkit-scrollbar { display: none; }
+    .dl-faces:focus-visible { outline: 2px solid var(--saffron-light); outline-offset: 4px; border-radius: 8px; }
+    .dl-faces li { flex: 0 0 112px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+    .dl-faces img { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; display: block; margin-bottom: 0.4rem; border: 2px solid rgba(255,255,255,0.24); background: rgba(255,255,255,0.08); }
+    .dl-faces b { color: #fff; font-size: 0.85rem; line-height: 1.3; font-weight: 800; }
+    .dl-faces span { color: rgba(255,255,255,0.76); font-size: 0.76rem; line-height: 1.35; }
+    .dl-faces small { margin-top: 0.15rem; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; line-height: 1.3; text-transform: uppercase; color: var(--saffron-light); }
+    .dl-mumbai .dl-past-also { margin: 1.1rem auto 0; max-width: 68ch; font-size: 0.92rem; color: rgba(255,255,255,0.78); }
+    .dl-past .dl-mumbai-actions { margin-top: 2.2rem; }
+    @media (min-width: 900px) {
+        .dl-faces { margin: 0; padding: 0.15rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 122px)); justify-content: center; gap: 1.2rem 1rem; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+        .dl-faces li { flex: none; }
+        .dl-faces img { width: 96px; height: 96px; }
+    }
 
     .dl-sec { padding: 3.25rem 0; }
     @media (min-width: 769px) { .dl-sec { padding: 5.5rem 0; } }
@@ -646,9 +720,17 @@
             <p class="dl-hero-desc">India’s B2B platform for AI comes to the capital. Two days at Bharat Mandapam for government, enterprises, startups, academia and international delegations: the people using AI, and the companies building it.</p>
             <div class="dl-hero-actions">
                 <a href="/delhi-register?source=home-hero" class="btn btn-primary btn-lg dl-shine">Get your pass <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-                <a href="/delhi-2027.ics" id="dl-save-date" class="btn btn-ghost btn-lg" download="bharat-ai-innovation-delhi-2027.ics"><i class="fas fa-calendar-plus" aria-hidden="true"></i> Save the date</a>
             </div>
-            <p class="dl-hero-alt"><a href="#booths">Apply for a booth</a> or <a href="#partner">become a partner</a> · <a href="/delhi-hi" hreflang="hi" lang="hi">हिन्दी में पढ़ें</a></p>
+            <div class="dl-gets">
+                <p class="dl-gets-head">What a Delegate Pass gets you</p>
+                <ul>
+                    <li><i class="fas fa-check" aria-hidden="true"></i> Keynotes, panels and Innovation Talks, both days</li>
+                    <li><i class="fas fa-check" aria-hidden="true"></i> The exhibition, lunch and the delegate kit</li>
+                    <li><i class="fas fa-check" aria-hidden="true"></i> The networking app, to book meetings before you arrive</li>
+                    <li><i class="fas fa-check" aria-hidden="true"></i> Premium adds a workshop. VIP adds the Leaders’ Evening.</li>
+                </ul>
+            </div>
+            <p class="dl-hero-alt"><a href="#take-part">Exhibit, partner or speak</a> · <a href="/delhi-2027.ics" id="dl-save-date" download="bharat-ai-innovation-delhi-2027.ics"><i class="fas fa-calendar-plus" aria-hidden="true"></i> Save the date</a> · <a href="/delhi-hi" hreflang="hi" lang="hi">हिन्दी में पढ़ें</a></p>
         </div>
     </section>
 
@@ -675,6 +757,68 @@
                     <p class="pm-vision-inspired">
                         This conference is built on PM Modi's conviction that AI must strengthen innovation, empower citizens, and drive inclusive growth across every sector of the Indian economy.
                     </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== BEFORE DELHI: Mumbai, and who has spoken on our stages (7 Dec 2026: moved up from the
+         foot of the page, as proof). Mumbai names come only from scripts/data/mumbai-2026-speakers.json
+         (in the event photos, or confirmed by the organiser): never a minister or official who did not
+         come. Data Science Congress names come from /past-speakers. Each row keeps government rank. ===== -->
+    <section class="dl-mumbai dl-sec" id="mumbai">
+        <div class="container">
+            <div class="reveal">
+                <h2>Before Delhi, <span class="accent">Mumbai</span></h2>
+                <p>Bharat AI Innovation 2026 took place on 20–21 November at World Trade Center Mumbai. Here are a few moments from it.</p>
+            <ul class="dl-mumbai-photos">
+                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-from-back-720.webp" alt="A packed conference hall in Mumbai seen from the back, the camera crew and the lit stage ahead"></li>
+                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/panel-telecom-720.webp" alt="A panel on AI in telecom, with TV cameras and a full audience in front of the stage"></li>
+                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/lamp-lighting-720.webp" alt="Guests lighting the lamp before a session at Bharat AI Innovation"></li>
+                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/registration-queue-720.webp" alt="A long queue at the registration desks in Mumbai"></li>
+                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/opening-main-stage-720.webp" alt="A speaker at the lectern on the main stage in Mumbai, in front of a full hall"></li>
+                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/venue-entrance-720.webp" alt="The Bharat AI Innovation arch at the entrance to World Trade Center Mumbai"></li>
+            </ul>
+                <p class="dl-mumbai-more"><a href="/gallery">More photos from Mumbai</a></p>
+            </div>
+            <div class="dl-past reveal" id="past-speakers">
+                <h3>Who has spoken on <span class="accent">our stages</span></h3>
+                <p class="dl-past-lead">At Bharat AI Innovation in Mumbai, and before it at Data Science Congress, the predecessor to Bharat AI Innovation.</p>
+                <p class="dl-past-group" id="past-world">From around the world</p>
+                <ul class="dl-faces" tabindex="0" aria-labelledby="past-world">
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/vint-cerf.webp" alt=""><b>Dr. Vint Cerf</b><span>Father of the Internet, Google</span><small>Data Science Congress</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/juergen-schmidhuber.webp" alt=""><b>Dr. Juergen Schmidhuber</b><span>AI pioneer, IDSIA and KAUST</span><small>Data Science Congress</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/usama-fayyad.webp" alt=""><b>Dr. Usama Fayyad</b><span>The world’s first Chief Data Officer, Yahoo!</span><small>Data Science Congress</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/toby-walsh.webp" alt=""><b>Prof. Toby Walsh</b><span>AI professor, UNSW Sydney</span><small>Data Science Congress</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/rama-akkiraju.webp" alt=""><b>Rama Akkiraju</b><span>IBM Fellow</span><small>Data Science Congress</small></li>
+                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/simon-hunter.webp" alt=""><b>Simon Hunter</b><span>President, Asian Screen Institute, Singapore</span><small>Mumbai 2026</small></li>
+                </ul>
+                <p class="dl-past-also">Also on our stage: Dr. Ruchir Puri, Chief Scientist, IBM Research; Rajat Monga, co-creator of Google’s TensorFlow; Dr. Azalia Mirhoseini, known for teaching AI to design chips; Dr. Gabor Melli, Sony PlayStation; and Dr. Amit Kumar Pandey, Hanson Robotics, makers of the Sophia robot.</p>
+                <p class="dl-past-group" id="past-gov">From government</p>
+                <ul class="dl-faces" tabindex="0" aria-labelledby="past-gov">
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/sanjay-dhotre.webp" alt=""><b>Shri Sanjay Dhotre</b><span>Then Union Minister of State for Electronics and IT</span><small>Data Science Congress</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/vijay-goel.webp" alt=""><b>Shri Vijay Goel</b><span>Then Union Minister of State for Statistics</span><small>Data Science Congress</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/ys-chowdary.webp" alt=""><b>Shri Y. S. Chowdary</b><span>Then Union Minister of State for Science and Technology</span><small>Data Science Congress</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/bn-srikrishna.webp" alt=""><b>Justice B. N. Srikrishna (Retd.)</b><span>Chief architect of India’s first data protection bill</span><small>Data Science Congress</small></li>
+                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/ravi-ranjan-singh.webp" alt=""><b>Shri Ravi Ranjan Singh</b><span>Director, Digital, Department of Agriculture and Farmers Welfare</span><small>Mumbai 2026</small></li>
+                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/akshay-yadava.webp" alt=""><b>Akshay Yadava</b><span>Director, UIDAI</span><small>Mumbai 2026</small></li>
+                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/kunal-khemnar.webp" alt=""><b>Dr. Kunal Khemnar (IAS)</b><span>Joint CEO, MIDC</span><small>Mumbai 2026</small></li>
+                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/ganesh-nagarajan.webp" alt=""><b>Shri Ganesh Nagarajan</b><span>Deputy Secretary, Ministry of Tribal Affairs</span><small>Mumbai 2026</small></li>
+                </ul>
+                <p class="dl-past-group" id="past-industry">From industry and research</p>
+                <ul class="dl-faces" tabindex="0" aria-labelledby="past-industry">
+                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/ashish-tendulkar.webp" alt=""><b>Dr. Ashish Tendulkar</b><span>Lead AI, Google</span><small>Mumbai 2026</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/vishal-dhupar.webp" alt=""><b>Vishal Dhupar</b><span>Managing Director, NVIDIA South Asia</span><small>Data Science Congress</small></li>
+                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/mukesh-jain.webp" alt=""><b>Mukesh Jain</b><span>Global EVP and CTO, Capgemini</span><small>Mumbai 2026</small></li>
+                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/rajkumar-upadhyay.webp" alt=""><b>Dr. Rajkumar Upadhyay</b><span>CEO and Chairman, C-DOT</span><small>Mumbai 2026</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/umesh-sachdev.webp" alt=""><b>Umesh Sachdev</b><span>Co-founder and CEO, Uniphore</span><small>Data Science Congress</small></li>
+                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/manish-agrawal.webp" alt=""><b>Manish Agrawal</b><span>President and COO, Comviva</span><small>Mumbai 2026</small></li>
+                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/tarun-chugh.webp" alt=""><b>Tarun Chugh</b><span>MD and CEO, Bajaj Life Insurance</span><small>Mumbai 2026</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/geetha-manjunath.webp" alt=""><b>Dr. Geetha Manjunath</b><span>Co-founder and CEO, NIRAMAI</span><small>Data Science Congress</small></li>
+                </ul>
+                <div class="dl-mumbai-actions">
+                    <a href="#updates" class="btn btn-primary btn-lg" data-interest="speak">Speak in Delhi <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    <a href="/past-speakers" class="btn btn-ghost btn-lg">See all past speakers</a>
                 </div>
             </div>
         </div>
@@ -972,8 +1116,8 @@
                 <form id="dl-form" novalidate>
                     <div class="dl-form-top">
                         <div class="dl-updates-head">
-                            <h2 id="dl-form-title">Get your <span class="accent">free pass</span></h2>
-                            <p id="dl-form-text">Exhibition only, entry by time slot. Register to join the waitlist.</p>
+                            <h2 id="dl-form-title">Join the <span class="accent">free-pass waiting list</span></h2>
+                            <p id="dl-form-text">Exhibition only, entry by time slot. We will email you when your free pass is confirmed.</p>
                         </div>
                         <fieldset class="dl-ways">
                             <legend>I want to</legend>
@@ -1004,7 +1148,7 @@
                             <input id="dl-org" name="organization" type="text" autocomplete="organization" maxlength="160">
                         </div>
                         <div class="dl-field wide">
-                            <label class="wa-yes" for="dl-whatsapp" style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;font-weight:500;line-height:1.4;cursor:pointer;text-transform:none;letter-spacing:normal"><input id="dl-whatsapp" type="checkbox" style="width:20px;height:20px;min-width:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:#C84F00;cursor:pointer"><span>Send me updates on WhatsApp (reply STOP any time)</span></label>
+                            <label class="wa-yes" for="dl-whatsapp" style="display:flex;align-items:center;gap:10px;margin-top:2px;min-height:44px;font-size:14px;font-weight:500;line-height:1.4;cursor:pointer;text-transform:none;letter-spacing:normal"><input id="dl-whatsapp" type="checkbox" style="width:20px;height:20px;min-width:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:#C84F00;cursor:pointer"><span>Send me updates on WhatsApp (reply STOP any time)</span></label>
                         </div>
                         <div class="dl-field" id="dl-job-box">
                             <label for="dl-job">Designation</label>
@@ -1019,7 +1163,7 @@
                             <label for="dl-website">Leave this empty</label>
                             <input id="dl-website" name="website" type="text" tabindex="-1" autocomplete="off">
                         </div>
-                        <button type="submit" class="btn btn-primary dl-submit" id="dl-submit">Register free <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+                        <button type="submit" class="btn btn-primary dl-submit" id="dl-submit">Join the waiting list <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
                     </div>
                     <p class="dl-error" id="dl-error" role="alert" hidden></p>
                     <p class="dl-note">We only email you about Delhi. <a href="/privacy">Privacy policy</a></p>
@@ -1047,41 +1191,53 @@
                     <p>On Wednesday 28 and Thursday 29 July 2027, at Bharat Mandapam, Pragati Maidan, New Delhi.</p>
                 </details>
                 <details>
+                    <summary>Who is it for? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>For the people who buy AI, the people who build it and the people who write its rules: central ministries, state governments and their departments, enterprises, startups, MSMEs, universities and colleges, and delegations from other countries.</p>
+                </details>
+                <details>
                     <summary>Can I get a pass for Delhi now? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-                    <p>Yes. Delegate, Premium Delegate, VIP and Academic passes are <a href="/delhi-register">on sale now</a>. The free Visitor Pass is exhibition only, with entry by time slot: <a href="#updates" data-interest="attend">register here</a> to join the waitlist.</p>
+                    <p>Yes. Delegate, Premium Delegate, VIP and Academic passes are <a href="/delhi-register">on sale now</a>. The free Visitor Pass is exhibition only, with entry by time slot: <a href="#updates" data-interest="attend">join the waiting list here</a>.</p>
+                </details>
+                <details>
+                    <summary>What does each pass include? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>A Delegate Pass covers the conference and the exhibition on both days, with lunch and the delegate kit. A Premium Delegate Pass adds one hands-on workshop. A VIP Pass adds the Bharat AI Leaders’ Evening and the VIP lounge. The Academic Pass is for students and faculty with a valid ID, without lunch. The free Visitor Pass is for the exhibition only. Every pass and its price is on <a href="/delhi-register">the pass page</a>.</p>
                 </details>
                 <details>
                     <summary>How do I book a booth, sponsor or speak? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
                     <p>For a booth, <a href="/delhi-exhibit">apply here</a> and tell us what you will show. We review every application and reply within 2 working days; if approved, our team confirms your place and the next step for booking. We will publish the floor plan later. For a partnership, <a href="/partner#delhi">see what you can sponsor</a> and leave your details. To speak, choose Speak in the <a href="#updates" data-interest="speak">form</a>.</p>
                 </details>
                 <details>
+                    <summary>Can I book passes for my team? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>Yes. Each person needs their own pass, in their own name. For a group, <a href="/contact">tell us</a> how many are coming and which pass, and our team will help you book.</p>
+                </details>
+                <details>
+                    <summary>Will there be an app to meet people? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>Yes. Closer to the event, pass holders get the Bharat AI Connect app, with the programme, the people coming and meetings. With a paid pass you can ask anyone for a meeting; every pass can reply.</p>
+                </details>
+                <details>
                     <summary>What happens after I pay for a pass? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
                     <p>Your receipt comes by email straight away, and your GST invoice follows from the accounts team. Closer to the event we will email you your entry pass and open the app for Delhi.</p>
+                </details>
+                <details>
+                    <summary>Who has spoken at your events before? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>At Bharat AI Innovation in Mumbai in November 2026: Dr. Ashish Tendulkar of Google, Mukesh Jain of Capgemini, Dr. Rajkumar Upadhyay of C-DOT and many more. Before that, at Data Science Congress: Vint Cerf, Juergen Schmidhuber, Usama Fayyad, Toby Walsh, and three Union Ministers of State while in office. <a href="/past-speakers">See all past speakers</a>.</p>
+                </details>
+                <details>
+                    <summary>How do I get to Bharat Mandapam? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>By metro, get off at Supreme Court station, once called Pragati Maidan, on the Blue Line. The venue is about 500 metres away. From Indira Gandhi International Airport it is about 16 km by road from Terminal 1, and about 22 km from Terminals 2 and 3. Allow an hour at busy times.</p>
+                </details>
+                <details>
+                    <summary>Where can I stay? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>We list hotels near Bharat Mandapam, from luxury to mid-range, on <a href="/delhi-accommodation">Hotels near Bharat Mandapam</a>.</p>
+                </details>
+                <details>
+                    <summary>I am coming from outside India. Can you help with a visa? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>First check which visa you need on the official site, indianvisaonline.gov.in. If your application asks for a letter from the organisers, <a href="/delhi-visa">ask us for one</a> and our team will reply by email. The visa itself is the Government of India’s decision.</p>
                 </details>
                 <details>
                     <summary>Is this the same as the Mumbai event? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
                     <p>No, they are two separate events. Bharat AI Innovation 2026 was held on 20–21 November 2026 at World Trade Center Mumbai. The Delhi edition is on 28–29 July 2027 at Bharat Mandapam. A pass for one does not cover the other.</p>
                 </details>
-            </div>
-        </div>
-    </section>
-
-    <!-- ===== BEFORE DELHI ===== -->
-    <section class="dl-mumbai dl-sec" id="mumbai">
-        <div class="container reveal">
-            <h2>Before Delhi, <span class="accent">Mumbai</span></h2>
-            <p>Bharat AI Innovation 2026 took place on 20–21 November at World Trade Center Mumbai. Here are a few moments from it.</p>
-            <ul class="dl-mumbai-photos">
-                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-from-back-720.webp" alt="A packed conference hall in Mumbai seen from the back, the camera crew and the lit stage ahead"></li>
-                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/panel-telecom-720.webp" alt="A panel on AI in telecom, with TV cameras and a full audience in front of the stage"></li>
-                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/lamp-lighting-720.webp" alt="Guests lighting the lamp before a session at Bharat AI Innovation"></li>
-                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/registration-queue-720.webp" alt="A long queue at the registration desks in Mumbai"></li>
-                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/opening-main-stage-720.webp" alt="A speaker at the lectern on the main stage in Mumbai, in front of a full hall"></li>
-                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/venue-entrance-720.webp" alt="The Bharat AI Innovation arch at the entrance to World Trade Center Mumbai"></li>
-            </ul>
-            <div class="dl-mumbai-actions">
-                <a href="/delhi-register?source=home-mumbai" class="btn btn-primary btn-lg">Get your Delhi pass <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-                <a href="/gallery" class="btn btn-ghost btn-lg">More photos from Mumbai</a>
             </div>
         </div>
     </section>
@@ -1187,7 +1343,7 @@
       // A pass and a booth or a sponsorship all need the mobile; a speaking idea does not.
       function phoneNeeded() { return interest() !== 'speak'; }
       function label() {
-        return isPass() ? 'Register free <i class="fas fa-arrow-right" aria-hidden="true"></i>' : 'Send <i class="fas fa-arrow-right" aria-hidden="true"></i>';
+        return isPass() ? 'Join the waiting list <i class="fas fa-arrow-right" aria-hidden="true"></i>' : 'Send <i class="fas fa-arrow-right" aria-hidden="true"></i>';
       }
       function syncForm() {
         var pass = isPass();
@@ -1196,11 +1352,11 @@
         orgHint.textContent = pass ? '' : '(optional)';
         document.getElementById('dl-job-box').hidden = !pass;
         document.getElementById('dl-city-box').hidden = !pass;
-        document.getElementById('dl-form-title').innerHTML = pass ? 'Get your <span class="accent">free pass</span>' : 'Talk to <span class="accent">our team</span>';
+        document.getElementById('dl-form-title').innerHTML = pass ? 'Join the <span class="accent">free-pass waiting list</span>' : 'Talk to <span class="accent">our team</span>';
         // A booth is applied for on its own page; here Exhibit is for questions about it.
         var formText = document.getElementById('dl-form-text');
         if (i === 'exhibit') formText.innerHTML = 'Questions about exhibiting? Leave your details. To book a booth, <a href="/delhi-exhibit">apply here</a>.';
-        else formText.textContent = pass ? 'Exhibition only, entry by time slot. Register to join the waitlist.' : 'Leave your details and our team will get in touch with you.';
+        else formText.textContent = pass ? 'Exhibition only, entry by time slot. We will email you when your free pass is confirmed.' : 'Leave your details and our team will get in touch with you.';
         btn.innerHTML = label();
       }
 

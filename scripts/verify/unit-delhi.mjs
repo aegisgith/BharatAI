@@ -68,14 +68,14 @@ for (const [interest, [type, label]] of Object.entries(filed)) {
 {
   const p = openPage();
   check('a free pass asks for the mobile, with no "(optional)" beside it', p.els['dl-phone-hint'].textContent === '' && p.els['dl-org-hint'].textContent === '', p.els['dl-phone-hint'].textContent);
-  check('the page opens on the free pass, with designation and city showing', p.els['dl-form-title'].innerHTML.includes('free pass') && p.els['dl-submit'].innerHTML.includes('Register free') && p.els['dl-job-box'].hidden === false && p.els['dl-city-box'].hidden === false);
+  check('the page opens on the free-pass waiting list, with designation and city showing', p.els['dl-form-title'].innerHTML.includes('free-pass waiting list') && p.els['dl-submit'].innerHTML.includes('Join the waiting list') && p.els['dl-job-box'].hidden === false && p.els['dl-city-box'].hidden === false);
   p.choose('sponsor');
   check('mobile says the team will call for Sponsor', p.els['dl-phone-hint'].textContent.includes('call you'), p.els['dl-phone-hint'].textContent);
-  check('Sponsor is a talk with the team: no pass words, designation and city put away', !p.els['dl-form-title'].innerHTML.includes('free pass') && p.els['dl-submit'].innerHTML.includes('Send') && p.els['dl-job-box'].hidden === true && p.els['dl-city-box'].hidden === true && p.els['dl-org-hint'].textContent === '(optional)');
+  check('Sponsor is a talk with the team: no pass words, designation and city put away', !p.els['dl-form-title'].innerHTML.includes('free-pass') && p.els['dl-submit'].innerHTML.includes('Send') && p.els['dl-job-box'].hidden === true && p.els['dl-city-box'].hidden === true && p.els['dl-org-hint'].textContent === '(optional)');
   p.choose('speak');
   check('and is optional for Speak', p.els['dl-phone-hint'].textContent === '(optional)', p.els['dl-phone-hint'].textContent);
   p.choose('attend');
-  check('and back to the pass, the boxes return', p.els['dl-submit'].innerHTML.includes('Register free') && p.els['dl-job-box'].hidden === false);
+  check('and back to the pass, the boxes return', p.els['dl-submit'].innerHTML.includes('Join the waiting list') && p.els['dl-job-box'].hidden === false);
 }
 check('?interest=exhibit opens on Exhibit', openPage({ search: '?interest=exhibit' }).interest() === 'exhibit');
 check('an unknown ?interest= is ignored', openPage({ search: '?interest=<b>x' }).interest() === 'attend');
@@ -94,7 +94,7 @@ check('an unknown ?interest= is ignored', openPage({ search: '?interest=<b>x' })
 {
   const p = openPage({ fetch: async () => ({ ok: false, json: async () => ({ error: 'Name and email are required' }) }) });
   const r = await p.submit(GOOD);
-  check('a server refusal is shown in its words, the form stays, the button comes back', r.error === 'Name and email are required' && !r.done && p.els['dl-submit'].disabled === false && p.els['dl-submit'].innerHTML.includes('Register free'), JSON.stringify(r));
+  check('a server refusal is shown in its words, the form stays, the button comes back', r.error === 'Name and email are required' && !r.done && p.els['dl-submit'].disabled === false && p.els['dl-submit'].innerHTML.includes('Join the waiting list'), JSON.stringify(r));
 }
 {
   const p = openPage({ fetch: async () => { throw new TypeError('Failed to fetch'); } });
@@ -144,12 +144,28 @@ check('"Tell me first" and "first to know" are gone from the page', !/tell me fi
 // 24 Nov 2026: the passes section moved to /delhi-register, so four buttons, not five.
 check('every Get your pass button goes to the pass form, where the prices are', [...html.matchAll(/<a ([^>]*)>Get your pass/g)].length === 4 && [...html.matchAll(/<a ([^>]*)>Get your pass/g)].every((m) => m[1].includes('href="/delhi-register')));
 check('the free pass is still offered: Attend on the form, and the questions point to it; no passes section', /name="interest" value="attend" checked/.test(html) && /The free Visitor Pass is exhibition only[^<]*<a href="#updates"/.test(html) && !html.includes('id="passes"'));
-check('the page gives Mumbai\'s rule for the free pass, says waitlist, and that the two events are separate', body.includes('Exhibition only, entry by time slot') && body.includes('join the waitlist') && body.includes('A pass for one does not cover the other'));
+check('the page gives Mumbai\'s rule for the free pass, calls it a waiting list, and says the two events are separate', body.includes('Exhibition only, entry by time slot') && body.includes('join the waiting list') && body.includes('free-pass waiting list') && !/Register free|join the waitlist/.test(html) && body.includes('A pass for one does not cover the other'));
 check('the form asks for all six: name, email, mobile, organisation, designation, city', ['dl-name', 'dl-email', 'dl-phone', 'dl-org', 'dl-job', 'dl-city'].every((id) => html.includes('id="' + id + '"')));
 check('search data no longer says passes are closed', !JSON.stringify(graph).includes('Not yet.') && JSON.stringify(graph).includes('free Visitor Pass'));
 const faq = graph.find((g) => g['@type'] === 'FAQPage').mainEntity;
 const visibleQs = (html.match(/<summary>/g) || []).length;
 check('one answer in the search data for each question on the page', faq.length === visibleQs, faq.length + ' / ' + visibleQs);
+check('thirteen questions, the new ones included (who it is for, the passes, the team, the app, who has spoken, getting there, hotels, visas)', visibleQs === 13 && ['Who is it for?', 'What does each pass include?', 'Can I book passes for my team?', 'Will there be an app to meet people?', 'Who has spoken at your events before?', 'How do I get to Bharat Mandapam?', 'Where can I stay?', 'Can you help with a visa?'].every((q) => body.includes(q)), visibleQs);
+
+// ---- 7 Dec 2026: one button in the hero, what the pass gets you, Mumbai under the PM's words ----
+const hero = html.slice(html.indexOf('class="dl-hero"'), html.indexOf('</section>', html.indexOf('class="dl-hero"')));
+check('the hero has one button, Get your pass; booths, partners and speakers go through Take part', (hero.match(/class="btn /g) || []).length === 1 && /<a [^>]*class="btn [^"]*"[^>]*>Get your pass/.test(hero) && hero.includes('<a href="#take-part">Exhibit, partner or speak</a>'), (hero.match(/class="btn [^"]*"[^>]*>[^<]*/g) || []).join(' | '));
+check('under it, what a Delegate Pass gets you, with no price', hero.includes('What a Delegate Pass gets you') && (hero.match(/<li>/g) || []).length === 4 && !/₹|&#8377;|GST/.test(hero));
+check('Before Delhi, Mumbai comes straight after the PM\'s words, before the programme', html.indexOf('id="mumbai"') > html.indexOf('id="pm-vision"') && html.indexOf('id="mumbai"') < html.indexOf('id="programme"') && (html.match(/id="mumbai"/g) || []).length === 1);
+const record = JSON.parse(read('scripts/data/mumbai-2026-speakers.json'));
+const spoke = new Set(record.speakers.map((s) => s.name.replace(/^(Dr\.|Shri|Smt\.|Prof\.|Mr\.|Ms\.)\s+/i, '').replace(/\s*\(IAS\)/, '').toLowerCase()));
+const faces = [...html.matchAll(/<li data-event="(mumbai|dsc)">[\s\S]*?<b>(.*?)<\/b>/g)].map((m) => ({ event: m[1], name: m[2].replace(/^(Dr\.|Shri|Smt\.|Prof\.|Justice)\s+/i, '').replace(/\s*\((IAS|Retd\.)\)/, '').toLowerCase() }));
+check('who has spoken: 22 faces in three rows, Data Science Congress and Mumbai both', faces.length === 22 && faces.some((f) => f.event === 'dsc') && faces.some((f) => f.event === 'mumbai') && (html.match(/class="dl-faces"/g) || []).length === 3, faces.length);
+const unproven = faces.filter((f) => f.event === 'mumbai' && !spoke.has(f.name)).map((f) => f.name);
+check('every Mumbai face is someone the record shows spoke (published and in the event photos, or confirmed)', unproven.length === 0, unproven.join(', '));
+const notSeen = record.not_seen.map((n) => n.replace(/^(Dr\.|Shri|Smt\.|Prof\.|Mr\.|Ms\.)\s+/i, '').toLowerCase());
+check('nobody the photos never showed is named as having spoken in Mumbai', !faces.some((f) => f.event === 'mumbai' && notSeen.includes(f.name)));
+check('the line-up asks the next speakers in and points to every past speaker', /<a href="#updates"[^>]*data-interest="speak"[^>]*>Speak in Delhi/.test(html) && html.includes('<a href="/past-speakers" class="btn btn-ghost btn-lg">See all past speakers</a>'));
 
 // ---- the programme the organiser listed, every box with a picture ----
 const tiles = [...html.matchAll(/<li class="dl-tile[^"]*">([\s\S]*?)<\/li>/g)].map((m) => m[1]);

@@ -58,22 +58,31 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     check('and it steps aside at the form', await page.locator('#stickyCta.is-on').count() === 0 && await page.locator('#updates').isVisible());
 
     // Everything appears, every picture loads
-    for (const sel of ['.dl-collage', '.dl-tiles', '.dl-rows', '.dl-faq']) {
+    for (const sel of ['.dl-collage', '.dl-past', '.dl-tiles', '.dl-rows', '.dl-faq']) {
       await page.locator(sel).scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
     }
+    // the faces of past speakers swipe sideways on a phone: swipe each row to its end
+    for (let i = 0; i < await page.locator('.dl-faces').count(); i++) {
+      const row = page.locator('.dl-faces').nth(i);
+      await row.scrollIntoViewIfNeeded();
+      for (let k = 0; k < 12; k++) { await row.evaluate((r) => { r.scrollLeft += 160; }); await page.waitForTimeout(120); }
+      await page.waitForTimeout(300);
+    }
+    check('who has spoken: three rows of faces that swipe on a phone, inside the screen', await page.evaluate(() => { const rows = [...document.querySelectorAll('.dl-faces')]; return rows.length === 3 && rows.every((r) => r.scrollWidth > r.clientWidth && getComputedStyle(r).overflowX === 'auto' && r.getBoundingClientRect().right <= innerWidth + 1); }));
     await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 20000 }).catch(() => {});
     check('sections show with animations off', await page.evaluate(() => ['.dl-collage', '.dl-tiles', '.dl-rows'].every((s) => getComputedStyle(document.querySelector(s)).opacity === '1')));
     check('every picture that shows loads', await page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length).every((i) => i.naturalWidth > 0)), await page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length && !i.naturalWidth).map((i) => i.src).join(', ')));
     check('all ten programme boxes show a picture', await page.evaluate(() => { const t = [...document.querySelectorAll('.dl-tile')]; return t.length === 10 && t.every((x) => { const i = x.querySelector('img'); return i && i.naturalWidth > 0 && i.getBoundingClientRect().height > 80; }); }));
-    check('the form is a small strip on a phone (under 580px tall)', await page.evaluate(() => document.getElementById('updates').getBoundingClientRect().height) < 580, await page.evaluate(() => document.getElementById('updates').getBoundingClientRect().height));
-    check('tap targets on the form are big enough', await page.evaluate(() => [...document.querySelectorAll('.dl-field input, .dl-submit, .dl-way > span')].every((e) => e.getBoundingClientRect().height >= 44)));
+    check('the form is a small strip on a phone (under 680px tall, the WhatsApp tick included)', await page.evaluate(() => document.getElementById('updates').getBoundingClientRect().height) < 680, await page.evaluate(() => document.getElementById('updates').getBoundingClientRect().height));
+    check('tap targets on the form are big enough', await page.evaluate(() => [...document.querySelectorAll('.dl-field input:not([type="checkbox"]), .dl-submit, .dl-way > span, label.wa-yes')].every((e) => e.getBoundingClientRect().height >= 44)));
 
     // The form, for real
     await page.evaluate(() => window.scrollTo(0, 0));
+    check('the hero has one button; what a Delegate Pass gets you sits under it', await page.locator('.dl-hero .btn').count() === 1 && await page.locator('.dl-gets li').count() === 4);
     await page.click('.dl-hero-alt a');
     await page.waitForTimeout(900);
-    check('"Apply for a booth" goes to the booths', await page.evaluate(() => { const r = document.getElementById('booths').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
+    check('"Exhibit, partner or speak" goes to the ways to take part', await page.evaluate(() => { const r = document.getElementById('take-part').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
     check('the booths go to the application, and to the sizes and prices on /exhibition', (await page.locator('#booths a', { hasText: 'Apply for a booth' }).getAttribute('href')) === '/delhi-exhibit' && (await page.locator('#booths a', { hasText: 'See all booths' }).getAttribute('href')) === '/exhibition#delhi');
     check('no price anywhere on the home page', await page.evaluate(() => !/₹|Lakhs/.test(document.body.innerText)));
     await page.locator('#international a', { hasText: 'Bring a delegation' }).click();
@@ -108,11 +117,11 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     await page.locator('#updates').scrollIntoViewIfNeeded();
     await page.locator('label.dl-way', { hasText: 'Attend' }).click();
     await page.waitForTimeout(900);
-    check('the form offers the free pass on Attend', await page.locator('#dl-form').isVisible() && await page.evaluate(() => document.querySelector('input[name="interest"]:checked').value) === 'attend' && (await page.textContent('#dl-form-title')).includes('free pass'));
+    check('the form offers the free pass on Attend', await page.locator('#dl-form').isVisible() && await page.evaluate(() => document.querySelector('input[name="interest"]:checked').value) === 'attend' && (await page.textContent('#dl-form-title')).includes('free-pass waiting list'));
     await page.locator('label.dl-way', { hasText: 'Exhibit' }).click();
     check('choosing Exhibit puts away designation and city and says Send', !(await page.locator('#dl-job').isVisible()) && !(await page.locator('#dl-city').isVisible()) && (await page.textContent('#dl-submit')).includes('Send'));
     await page.locator('label.dl-way', { hasText: 'Attend' }).click();
-    check('back to Attend they return', await page.locator('#dl-job').isVisible() && await page.locator('#dl-city').isVisible() && (await page.textContent('#dl-submit')).includes('Register free'));
+    check('back to Attend they return', await page.locator('#dl-job').isVisible() && await page.locator('#dl-city').isVisible() && (await page.textContent('#dl-submit')).includes('Join the waiting list'));
     await page.fill('#dl-name', 'Asha Rao');
     await page.fill('#dl-email', 'asha.rao@example.com');
     await page.click('#dl-submit');
@@ -135,7 +144,7 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     // Questions
     const qs = page.locator('.dl-faq details');
     for (let i = 0; i < await qs.count(); i++) await qs.nth(i).locator('summary').click();
-    check('all five questions open', await page.evaluate(() => { const d = [...document.querySelectorAll('.dl-faq details')]; return d.length === 5 && d.every((x) => x.open); }));
+    check('all thirteen questions open', await page.evaluate(() => { const d = [...document.querySelectorAll('.dl-faq details')]; return d.length === 13 && d.every((x) => x.open); }));
 
     // The links out and the calendar file
     const ics = await ctx.request.get(BASE + '/delhi-2027.ics');
@@ -155,7 +164,7 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await p.goto(BASE + '/', { waitUntil: 'load' });
       await settled(p);
       const r = await p.evaluate(() => {
-        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button')].filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
+        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,.dl-faces')].filter((e) => !e.parentElement.closest('.dl-faces')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
         const roof = document.querySelector('.dl-hero-alt').getBoundingClientRect().bottom;
         const img = document.querySelector('.dl-photo img').getBoundingClientRect();
         return { over: document.documentElement.scrollWidth - innerWidth, bad, src: document.querySelector('.dl-photo img').currentSrc, btn: document.querySelector('.dl-hero-actions .btn').getBoundingClientRect().bottom, words: roof, imgTop: img.top, imgH: img.height, vh: innerHeight };
@@ -179,8 +188,8 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       check('laptop: the hero fits the first screen and shows the building', await p.evaluate(() => { const i = document.querySelector('.dl-photo img').getBoundingClientRect(); return i.top + i.height * 0.5 < innerHeight; }));
       const clear = await p.evaluate(() => [...document.querySelectorAll('.dl-rows li')].every((li) => { const r = document.createRange(); r.selectNodeContents(li.querySelector('b')); return r.getBoundingClientRect().right <= li.querySelector('span').getBoundingClientRect().left; }));
       check('laptop: the big words never run into their descriptions', clear);
-      const strip = await p.evaluate(() => { const u = document.getElementById('updates').getBoundingClientRect(); const f = [...document.querySelectorAll('.dl-field input:not(#dl-website)')].map((i) => Math.round(i.getBoundingClientRect().top)); return { h: u.height, rows: new Set(f).size }; });
-      check('laptop: the form stays slim (under 330px, the boxes on two rows)', strip.h < 330 && strip.rows === 2, JSON.stringify(strip));
+      const strip = await p.evaluate(() => { const u = document.getElementById('updates').getBoundingClientRect(); const f = [...document.querySelectorAll('.dl-field input:not(#dl-website):not(#dl-whatsapp)')].map((i) => Math.round(i.getBoundingClientRect().top)); return { h: u.height, rows: new Set(f).size }; });
+      check('laptop: the form stays slim (under 380px with the WhatsApp tick, the boxes on two rows)', strip.h < 380 && strip.rows === 2, JSON.stringify(strip));
       await c.close();
     }
 
@@ -277,8 +286,8 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       const box = await p.locator('.dl-pass.is-lead').boundingBox();
       await p.mouse.move(box.x + 40, box.y + 60);
       await p.waitForTimeout(450);
-      const lit = await p.evaluate(() => { const cs = [...document.querySelectorAll('.dl-pass')]; const l = document.querySelector('.dl-pass.is-lead'); return { on: document.querySelector('.dl-pass-grid').classList.contains('is-lit'), x: l.style.getPropertyValue('--dl-x'), glow: getComputedStyle(l, '::before').opacity, others: cs.filter((n) => n.style.getPropertyValue('--dl-x')).length, top: document.elementFromPoint(l.getBoundingClientRect().left + 40, l.getBoundingClientRect().top + 60).closest('.dl-pass') === l }; });
-      check('effects: the light follows the pointer and reaches every card', lit.on && lit.x === '40px' && Number(lit.glow) > 0.9 && lit.others === 4, JSON.stringify(lit));
+      const lit = await p.evaluate(() => { const cs = [...document.querySelectorAll('.dl-pass')]; const l = document.querySelector('.dl-pass.is-lead'); return { on: document.querySelector('.dl-pass-grid').classList.contains('is-lit'), x: l.style.getPropertyValue('--dl-x'), glow: getComputedStyle(l, '::before').opacity, others: cs.filter((n) => n.style.getPropertyValue('--dl-x')).length, all: cs.length, top: document.elementFromPoint(l.getBoundingClientRect().left + 40, l.getBoundingClientRect().top + 60).closest('.dl-pass') === l }; });
+      check('effects: the light follows the pointer and reaches every card', lit.on && lit.x === '40px' && Number(lit.glow) > 0.9 && lit.others === lit.all && lit.all >= 4, JSON.stringify(lit));
       const btn = await p.locator('.dl-pass.is-lead .btn').boundingBox();
       check('effects: the light lies under the button, which can still be pressed', await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest('a.btn'), [btn.x + btn.width / 2, btn.y + btn.height / 2]));
       await p.mouse.move(2, 2);

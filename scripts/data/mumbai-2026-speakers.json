@@ -1,0 +1,640 @@
+{
+ "about": "Bharat AI Innovation Mumbai 2026 (20–21 Nov 2026, World Trade Center Mumbai): the published speakers who are also in the event photos, or whom the organiser confirmed. Order: the app's (government rank first). Frozen 7 Dec 2026 from scripts/data/programme.json (pulled 25 Nov) and src/data/speaker-photos.json. The people under not_seen were on the programme but are in no event photo; name one as a past speaker only once the organiser confirms they spoke.",
+ "generated_from": {
+  "programme": "2026-11-25T05:08:08.894Z",
+  "photos": "23 Nov 2026"
+ },
+ "speakers": [
+  {
+   "id": 75,
+   "name": "Dr. Kunal Khemnar (IAS)",
+   "role": "Joint Chief Executive Officer",
+   "organisation": "Maharashtra Industrial Development Corporation (MIDC)",
+   "photo_url": "/images/speaker-kunal-khemnar-sq.webp",
+   "event_photos": 30
+  },
+  {
+   "id": 122,
+   "name": "Shri Ravi Ranjan Singh",
+   "role": "Director, Digital",
+   "organisation": "Department of Agriculture & Farmers Welfare, Government of India",
+   "photo_url": "/images/speaker-ravi-ranjan-singh-sq.webp",
+   "event_photos": 59
+  },
+  {
+   "id": 74,
+   "name": "Akshay Yadava",
+   "role": "Director",
+   "organisation": "Unique Identification Authority of India (UIDAI)",
+   "photo_url": "/images/speaker-akshay-yadava-sq.webp",
+   "event_photos": 67
+  },
+  {
+   "id": 177,
+   "name": "Shri Ganesh Nagarajan",
+   "role": "Deputy Secretary",
+   "organisation": "Ministry of Tribal Affairs, Government of India",
+   "photo_url": "/images/talks/ganesh-nagarajan.webp",
+   "event_photos": 134
+  },
+  {
+   "id": 3,
+   "name": "Dr. Abhijit Gangopadhyay",
+   "role": "Dean",
+   "organisation": "Aegis School of Data Science & AI; Former Dean, IIM & TISS",
+   "photo_url": "/images/speaker-abhijit-gangopadhyay.webp",
+   "event_photos": 101
+  },
+  {
+   "id": 10,
+   "name": "Bhupesh Daheria",
+   "role": "CEO, Aegis School of Data Science & AI",
+   "organisation": "Trustee, Aegis Knowledge Trust",
+   "photo_url": "/images/speaker-bhupesh-daheria.jpg",
+   "event_photos": 479
+  },
+  {
+   "id": 86,
+   "name": "Shri Sachin Itkar",
+   "role": "Vice President",
+   "organisation": "Maharashtra Economic Development Council (MEDC)",
+   "photo_url": "/images/speaker-sachin-itkar-sq.webp",
+   "event_photos": 65
+  },
+  {
+   "id": 26,
+   "name": "Tarun Chugh",
+   "role": "MD & CEO",
+   "organisation": "Bajaj Life Insurance Company",
+   "photo_url": "/images/speaker-tarun-chugh.webp",
+   "event_photos": 50
+  },
+  {
+   "id": 124,
+   "name": "Simon Hunter",
+   "role": "President, Asian Screen Institute (ASI), Singapore",
+   "organisation": "Former President, New York Film Academy (NYFA)",
+   "photo_url": "/images/speaker-simon-david-hunter-sq.webp",
+   "event_photos": 153
+  },
+  {
+   "id": 89,
+   "name": "Saurabh Kushwah",
+   "role": "Co-Founder & Chief Product and Technology Officer",
+   "organisation": "BULLET Microdrama · ZEEL",
+   "photo_url": "/images/speakers/saurabh-kushwah.webp",
+   "event_photos": 31
+  },
+  {
+   "id": 90,
+   "name": "Ms. Surbhi Gupta",
+   "role": "Chief Digital Officer",
+   "organisation": "Birla Opus Paints",
+   "photo_url": "/images/speakers/surbhi-gupta.webp",
+   "event_photos": 23
+  },
+  {
+   "id": 125,
+   "name": "Mahalakshmi AV",
+   "role": "Head of Sales, West and South India",
+   "organisation": "AWS",
+   "photo_url": "/images/speaker-mahalakshmi-av-sq.webp",
+   "event_photos": 21
+  },
+  {
+   "id": 99,
+   "name": "Arun Menon",
+   "role": "Chief Operating Officer and Chief Technology & Strategy Officer",
+   "organisation": "Jade Global",
+   "photo_url": "/images/speaker-arun-menon-sq.webp",
+   "event_photos": 99
+  },
+  {
+   "id": 100,
+   "name": "Sushil Vishwakarma",
+   "role": "Director, Integrated Technology & Innovation Leader",
+   "organisation": "Whirlpool Asia LLP",
+   "photo_url": "/images/speaker-sushil-vishwakarma-sq.webp",
+   "event_photos": 26
+  },
+  {
+   "id": 31,
+   "name": "Dr. Rajkumar Upadhyay",
+   "role": "CEO & Chairman",
+   "organisation": "C-DOT",
+   "photo_url": "/images/speaker-rajkumar-upadhyay.webp",
+   "event_photos": 88
+  },
+  {
+   "id": 101,
+   "name": "Amod Deshpande",
+   "role": "Head of India, Engineering & Operations",
+   "organisation": "Allvue Systems",
+   "photo_url": "/images/speaker-amod-deshpande-sq.webp",
+   "event_photos": 34
+  },
+  {
+   "id": 102,
+   "name": "Ganesh Joshi",
+   "role": "AVP – IT & Chief Information Officer",
+   "organisation": "Nilons Enterprises",
+   "photo_url": "/images/speaker-ganesh-joshi-sq.webp",
+   "event_photos": 32
+  },
+  {
+   "id": 93,
+   "name": "Raveesh Dewan",
+   "role": "President & CEO",
+   "organisation": "Joget Inc.",
+   "photo_url": "/images/talks/raveesh-dewan.webp",
+   "event_photos": 39
+  },
+  {
+   "id": 127,
+   "name": "Dr. Vivek Mohanrao Bhoite",
+   "role": "Subject Matter Specialist, KVK Baramati",
+   "organisation": "ICAR-ATARI",
+   "photo_url": "/images/speakers/vivek-mohanrao-bhoite.webp",
+   "event_photos": 25
+  },
+  {
+   "id": 11,
+   "name": "Shailesh Dhuri",
+   "role": "Chief Executive Officer",
+   "organisation": "Decimal Point Analytics",
+   "photo_url": "/images/speaker-shailesh-dhuri-final.webp",
+   "event_photos": 44
+  },
+  {
+   "id": 13,
+   "name": "Dr. Ashish Tendulkar",
+   "role": "Lead AI",
+   "organisation": "Google",
+   "photo_url": "/images/speaker-ashish-tendulkar-final.jpg",
+   "event_photos": 26
+  },
+  {
+   "id": 14,
+   "name": "Mukesh Jain",
+   "role": "Global EVP & CTO",
+   "organisation": "Capgemini",
+   "photo_url": "/images/speaker-mukesh-jain-capgemini.webp",
+   "event_photos": 38
+  },
+  {
+   "id": 15,
+   "name": "Manish Agrawal",
+   "role": "President & Chief Operating Officer",
+   "organisation": "Comviva",
+   "photo_url": "/images/speaker-manish-agarwal-comviva.webp",
+   "event_photos": 62
+  },
+  {
+   "id": 16,
+   "name": "Rinoo Rajesh",
+   "role": "President of PMI Pune",
+   "organisation": "",
+   "photo_url": "/images/speaker-rinoo-rajesh.webp",
+   "event_photos": 96
+  },
+  {
+   "id": 19,
+   "name": "Sandeep Kumar",
+   "role": "CIO",
+   "organisation": "Go Digit Insurance",
+   "photo_url": "/images/speaker-sandeep-kumar-godigit.webp",
+   "event_photos": 42
+  },
+  {
+   "id": 78,
+   "name": "Vishal Rally",
+   "role": "Chief Revenue Officer",
+   "organisation": "Tata Tele Business Services",
+   "photo_url": "/images/speaker-vishal-rally-sq.webp",
+   "event_photos": 59
+  },
+  {
+   "id": 28,
+   "name": "Akhil Gupta",
+   "role": "Founder",
+   "organisation": "NoBroker.com",
+   "photo_url": "/images/speaker-akhil-gupta.webp",
+   "confirmed_by": "the organiser, 24 Nov 2026: his NoBroker Innovation Talk happened"
+  },
+  {
+   "id": 129,
+   "name": "Sudhir Kumar Rai",
+   "role": "Director, Data Science",
+   "organisation": "Trellix",
+   "photo_url": "/images/speaker-sudhir-kumar-rai-sq.webp",
+   "event_photos": 14
+  },
+  {
+   "id": 68,
+   "name": "Dr. Lakshmi Mohan",
+   "role": "Pro Vice Chancellor",
+   "organisation": "ITM Skills University",
+   "photo_url": "/images/speaker-lakshmi-mohan-sq.webp",
+   "event_photos": 21
+  },
+  {
+   "id": 71,
+   "name": "Dr. Shashank D Dalvi",
+   "role": "Vice Chancellor",
+   "organisation": "MGM Institute of Health Sciences",
+   "photo_url": "/images/speaker-shashank-dalvi-sq.webp",
+   "event_photos": 23
+  },
+  {
+   "id": 106,
+   "name": "Amita Madhvani",
+   "role": "Founder",
+   "organisation": "Ram Madhvani Films",
+   "photo_url": "/images/speakers/amita-madhvani.webp",
+   "event_photos": 25
+  },
+  {
+   "id": 174,
+   "name": "Prof. Dr. Jayantrao Patil",
+   "role": "Director",
+   "organisation": "R. C. Patel Institute of Technology, Shirpur",
+   "photo_url": "/images/speaker-jayantrao-patil-sq.webp",
+   "event_photos": 44
+  },
+  {
+   "id": 73,
+   "name": "Dr. Saurabh N. Mehta",
+   "role": "Chief Academic Officer & Professor",
+   "organisation": "Vidyalankar Institute of Technology, Mumbai",
+   "photo_url": "/images/speaker-saurabh-mehta-sq.webp",
+   "event_photos": 13
+  },
+  {
+   "id": 107,
+   "name": "Sankalp Rawal",
+   "role": "screenwriter, director, and performance poet",
+   "organisation": "",
+   "photo_url": "/images/speakers/sankalp-rawal.webp",
+   "event_photos": 18
+  },
+  {
+   "id": 175,
+   "name": "Tarun Anand",
+   "role": "Founder & Chancellor",
+   "organisation": "Universal AI University",
+   "photo_url": "/images/speaker-tarun-anand-sq.webp",
+   "event_photos": 22
+  },
+  {
+   "id": 76,
+   "name": "Dr. Parijat Shukla",
+   "role": "PhD",
+   "organisation": "Iowa State University",
+   "photo_url": "/images/speaker-parijat-shukla-sq.webp",
+   "event_photos": 6
+  },
+  {
+   "id": 108,
+   "name": "Abhishek Talwar",
+   "role": "Co-Founder",
+   "organisation": "Biplo World",
+   "photo_url": "/images/speakers/abhishek-talwar.webp",
+   "event_photos": 14
+  },
+  {
+   "id": 176,
+   "name": "Madhvendra Singh",
+   "role": "CEO",
+   "organisation": "Electronics Sector Skills Council of India",
+   "photo_url": "/images/speaker-madhvendra-singh-panel.webp",
+   "event_photos": 23
+  },
+  {
+   "id": 83,
+   "name": "Virendra Pal",
+   "role": "AI & FinTech Expert",
+   "organisation": "",
+   "photo_url": "/images/speaker-virendra-pal.webp",
+   "event_photos": 16
+  },
+  {
+   "id": 109,
+   "name": "Rohini Ramnathan",
+   "role": "Chief Content Officer",
+   "organisation": "Fever Network",
+   "photo_url": "/images/speaker-rohini-ramnathan-sq.webp",
+   "event_photos": 28
+  },
+  {
+   "id": 103,
+   "name": "KrishnaKanth Naik",
+   "role": "Program Manager",
+   "organisation": "IBM Career Education",
+   "photo_url": "/images/speaker-krishnakanth-naik.webp",
+   "event_photos": 16
+  },
+  {
+   "id": 110,
+   "name": "Vishal Deo",
+   "role": "Scientist",
+   "organisation": "Indian Council of Medical Research -",
+   "photo_url": "/images/speakers/vishal-deo.webp",
+   "event_photos": 36
+  },
+  {
+   "id": 92,
+   "name": "Ashutosh Agrawal",
+   "role": "Group CEO",
+   "organisation": "Globe Teleservices",
+   "photo_url": "/images/speaker-ashutosh-agrawal-sq.webp",
+   "event_photos": 73
+  },
+  {
+   "id": 111,
+   "name": "Reny Varghese",
+   "role": "Chief Operating Officer",
+   "organisation": "Zynova Shalby Hospitals",
+   "photo_url": "/images/speakers/reny-varghese.webp",
+   "event_photos": 29
+  },
+  {
+   "id": 104,
+   "name": "Mr. Namit Sharma",
+   "role": "Chief Executive Officer",
+   "organisation": "Arre Studios",
+   "photo_url": "/images/speakers/namit-sharma.webp",
+   "event_photos": 25
+  },
+  {
+   "id": 112,
+   "name": "Dr. Santosh Vyas",
+   "role": "Director - Research & Development",
+   "organisation": "Kemin Industries South Asia Pvt Ltd",
+   "photo_url": "/images/speaker-santosh-vyas-sq.webp",
+   "event_photos": 23
+  },
+  {
+   "id": 113,
+   "name": "Kushan Shah",
+   "role": "Chief Technology and Product Officer",
+   "organisation": "Fynd",
+   "photo_url": "/images/speakers/khushan-shah.webp",
+   "event_photos": 40
+  },
+  {
+   "id": 105,
+   "name": "Rajat Nigam",
+   "role": "Head of Technology and Media Operations",
+   "organisation": "JioStar India",
+   "photo_url": "/images/speakers/rajat-nigam.webp",
+   "event_photos": 34
+  },
+  {
+   "id": 114,
+   "name": "Arindam Ghosh",
+   "role": "Chief Distribution Officer & Joint President",
+   "organisation": "Star Union Dai-ichi Life Insurance",
+   "photo_url": "/images/speakers/arindam-ghosh.webp",
+   "event_photos": 21
+  },
+  {
+   "id": 144,
+   "name": "Kiran Nambiar",
+   "role": "CEO & Co-founder",
+   "organisation": "MyFi",
+   "photo_url": "/images/speakers/kiran-nambiar.webp",
+   "event_photos": 50
+  },
+  {
+   "id": 146,
+   "name": "Kinnari Dave",
+   "role": "Business Head, ShemarooMe",
+   "organisation": "Shemaroo Entertainment Ltd.",
+   "photo_url": "/images/speakers/kinnari-dave.webp",
+   "event_photos": 14
+  },
+  {
+   "id": 147,
+   "name": "Vijay Talreja",
+   "role": "Chief Executive Officer",
+   "organisation": "Bynocs",
+   "photo_url": "/images/speakers/vijay-talreja.webp",
+   "event_photos": 29
+  },
+  {
+   "id": 148,
+   "name": "Mr. Manish K. Prahlad",
+   "role": "Co-Founder and CEO",
+   "organisation": "Verdant Impact",
+   "photo_url": "/images/speakers/manish-k-prahlad.webp",
+   "event_photos": 21
+  },
+  {
+   "id": 149,
+   "name": "Dr. Omprakash Mandge",
+   "role": "Academic Leader | IC Principal | AI Expert | PhD, Principal",
+   "organisation": "MET",
+   "photo_url": "/images/speaker-omprakash-mandge-sq.webp",
+   "event_photos": 27
+  },
+  {
+   "id": 150,
+   "name": "Krishnan Raghavan",
+   "role": "Chief Technical Officer (CTO) & Co-founder",
+   "organisation": "Pramaana Labs Inc.",
+   "photo_url": "/images/speakers/krishnan-raghavan.webp",
+   "event_photos": 20
+  },
+  {
+   "id": 151,
+   "name": "Gaurav P. Desai",
+   "role": "Talent and Strategic Partnership Lead",
+   "organisation": "Rose Audio Visuals",
+   "photo_url": "/images/speakers/gaurav-p-desai.webp",
+   "event_photos": 5
+  },
+  {
+   "id": 152,
+   "name": "Janhvi Kumar",
+   "role": "Chief Business Officer",
+   "organisation": "Medicircle",
+   "photo_url": "/images/speakers/janhvi-kumar.webp",
+   "event_photos": 25
+  },
+  {
+   "id": 153,
+   "name": "Manish P. Daga",
+   "role": "Managing Director",
+   "organisation": "Cotton Guru",
+   "photo_url": "/images/speakers/manish-p-daga.webp",
+   "event_photos": 24
+  },
+  {
+   "id": 154,
+   "name": "Anu Chaudhuri Ghosh",
+   "role": "Head - Marketing & Business Development",
+   "organisation": "Star Union Dai-Ichi Life Insurance",
+   "photo_url": "/images/speakers/anu-chaudhuri-ghosh.webp",
+   "event_photos": 41
+  },
+  {
+   "id": 156,
+   "name": "Ajay Patel",
+   "role": "CEO",
+   "organisation": "Share India Insurance Brokers Private Limited",
+   "photo_url": "/images/speakers/ajay-patel.webp",
+   "event_photos": 50
+  },
+  {
+   "id": 157,
+   "name": "Mayur Kapur",
+   "role": "Chief Strategy Officer - Asia",
+   "organisation": "TransUnion",
+   "photo_url": "/images/speakers/mayur-kapur.webp",
+   "event_photos": 58
+  },
+  {
+   "id": 158,
+   "name": "Mr. Sarosh Amaria",
+   "role": "Managing Director",
+   "organisation": "Tata Capital Housing Finance Limited",
+   "photo_url": "/images/speakers/sarosh-amaria.webp",
+   "event_photos": 49
+  },
+  {
+   "id": 159,
+   "name": "Girish Malhotra",
+   "role": "Head - New Economy Group",
+   "organisation": "IDFC FIRST Bank",
+   "photo_url": "/images/speakers/girish-malhotra.webp",
+   "event_photos": 27
+  },
+  {
+   "id": 161,
+   "name": "Ashish Sharma",
+   "role": "Head - Product, Program & Strategy, New Economy Group",
+   "organisation": "IDFC FIRST Bank",
+   "photo_url": "/images/speakers/ashish-sharma-2.webp",
+   "event_photos": 37
+  },
+  {
+   "id": 162,
+   "name": "Ankita Sejpal",
+   "role": "Vice President and Head- Learning and Development and Content",
+   "organisation": "Turtlemint",
+   "photo_url": "/images/speakers/ankita-sejpal.webp",
+   "event_photos": 39
+  },
+  {
+   "id": 163,
+   "name": "Falguni Vasu",
+   "role": "CEO",
+   "organisation": "Sejal Insurance",
+   "photo_url": "/images/speakers/falguni-vasu.webp",
+   "event_photos": 12
+  },
+  {
+   "id": 164,
+   "name": "Sanjeev Deshpande",
+   "role": "Founder& Chairman",
+   "organisation": "Kavion.ai",
+   "photo_url": "/images/speakers/sanjeev-deshpande.webp",
+   "event_photos": 10
+  },
+  {
+   "id": 165,
+   "name": "Shyam Pardeshi",
+   "role": "COO",
+   "organisation": "Decimal Point Analytics",
+   "photo_url": "/images/speakers/shyam-pardeshi.webp",
+   "event_photos": 25
+  },
+  {
+   "id": 166,
+   "name": "Rakhi Prasad",
+   "role": "Co Founder",
+   "organisation": "ClarityX",
+   "photo_url": "/images/speakers/rakhi-prasad.webp",
+   "event_photos": 44
+  },
+  {
+   "id": 167,
+   "name": "Mr. Prakash Ranjalkar",
+   "role": "Director",
+   "organisation": "Helios Towers",
+   "photo_url": "/images/speakers/prakash-ranjalkar.webp",
+   "event_photos": 45
+  },
+  {
+   "id": 168,
+   "name": "Arvind Shah",
+   "role": "CDO",
+   "organisation": "Sama Insurance",
+   "photo_url": "/images/speakers/arvind-shah.webp",
+   "event_photos": 47
+  },
+  {
+   "id": 169,
+   "name": "Shreenivas Chetlapalli",
+   "role": "VP",
+   "organisation": "Jade Global",
+   "photo_url": "/images/speakers/shreenivas-chetlapalli.webp",
+   "event_photos": 49
+  },
+  {
+   "id": 170,
+   "name": "Meghavi Shah",
+   "role": "Head Alliances",
+   "organisation": "Assessfy",
+   "photo_url": "/images/speakers/meghavi-shah.webp",
+   "event_photos": 47
+  },
+  {
+   "id": 171,
+   "name": "Rajib Lochan Mahalik",
+   "role": "Managing Director",
+   "organisation": "Technocracy Private Limited",
+   "photo_url": "/images/speakers/rajib-lochan-mahalik.webp",
+   "event_photos": 161
+  },
+  {
+   "id": 172,
+   "name": "Dr. Alexey Gvintovkin",
+   "role": "EXENI Founder",
+   "organisation": "EXENI",
+   "photo_url": "/images/speaker-alexey-gvintovkin-v2-sq.webp",
+   "event_photos": 158
+  }
+ ],
+ "not_seen": [
+  "Hon’ble Shri Eknath Shinde",
+  "Hon’ble Shri Mangal Prabhat Lodha",
+  "Hon’ble Smt. Aditi Tatkare",
+  "Shri Virendra Singh (IAS)",
+  "Shri Bhim Singh",
+  "Shri Bhanudas Palwe (IAS)",
+  "Shri Prakash Kumar",
+  "Pramod Prakash",
+  "Shallu Kaushik",
+  "Dr. Pawan Chawla",
+  "Abhay Tewari",
+  "Nilesh Shah",
+  "Yogesh Bhalla",
+  "Ramanarayana Parhi",
+  "Ratan Kumar Kesh",
+  "Parag Dabhade",
+  "Joy Chakraborty",
+  "Rahul Molasi",
+  "Abdul Hai Mattoo",
+  "Dr. Rajul Gajjar",
+  "Soly Thomas",
+  "Jagbir Singh",
+  "Dheeraj Sinha",
+  "Pravin Kumar",
+  "Dr. Priyesh Gandhi",
+  "Ashwani Kumar",
+  "Fal Ghancha",
+  "Princee Sabharwal",
+  "Subrat Pani"
+ ]
+}

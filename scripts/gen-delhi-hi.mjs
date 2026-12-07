@@ -69,7 +69,15 @@ swap('<p class="dl-kicker">International AI Conference &amp; Exhibition</p>', '<
 swap('India’s B2B platform for AI comes to the capital. Two days at Bharat Mandapam for government, enterprises, startups, academia and international delegations: the people using AI, and the companies building it.',
   'भारत का B2B एआई प्लेटफ़ॉर्म अब राजधानी में। भारत मंडपम में दो दिन, सरकार, उद्यमों, स्टार्टअप्स, शिक्षा जगत और अंतरराष्ट्रीय प्रतिनिधिमंडलों के लिए: जो एआई का उपयोग कर रहे हैं, और जो कंपनियाँ इसे बना रही हैं।');
 swap('</i> Save the date</a>', '</i> कैलेंडर में जोड़ें</a>', 2);
-swap('<a href="#booths">Apply for a booth</a> or <a href="#partner">become a partner</a>', '<a href="#booths">बूथ के लिए आवेदन करें</a> या <a href="#partner">पार्टनर बनें</a>');
+swap('<a href="#take-part">Exhibit, partner or speak</a>', '<a href="#take-part">प्रदर्शक, पार्टनर या वक्ता बनें</a>');
+// What a Delegate Pass gets you (7 Dec 2026)
+for (const [a, b] of [
+  ['<p class="dl-gets-head">What a Delegate Pass gets you</p>', '<p class="dl-gets-head">डेलीगेट पास में आपको क्या मिलता है</p>'],
+  ['</i> Keynotes, panels and Innovation Talks, both days</li>', '</i> दोनों दिन मुख्य वक्तव्य, पैनल और इनोवेशन टॉक्स</li>'],
+  ['</i> The exhibition, lunch and the delegate kit</li>', '</i> प्रदर्शनी, दोपहर का भोजन और डेलीगेट किट</li>'],
+  ['</i> The networking app, to book meetings before you arrive</li>', '</i> नेटवर्किंग ऐप, ताकि आने से पहले ही मीटिंग बुक कर सकें</li>'],
+  ['</i> Premium adds a workshop. VIP adds the Leaders’ Evening.</li>', '</i> प्रीमियम में एक वर्कशॉप भी। वीआईपी में लीडर्स ईवनिंग भी।</li>'],
+]) swap(a, b);
 swap('<a href="/delhi-hi" hreflang="hi" lang="hi">हिन्दी में पढ़ें</a>', '<a href="/" hreflang="en" lang="en">Read in English</a>');
 
 // ---- the programme ----
@@ -218,8 +226,8 @@ swap('<li>A bronze Nataraja stands at its entrance</li>', '<li>प्रवे�
 swap('Get directions <i', 'रास्ता देखें <i');
 
 // ---- the free pass and enquiry form ----
-swap('<h2 id="dl-form-title">Get your <span class="accent">free pass</span></h2>', '<h2 id="dl-form-title">अपना <span class="accent">मुफ़्त पास</span> लें</h2>');
-swap('<p id="dl-form-text">Exhibition only, entry by time slot. Register to join the waitlist.</p>', '<p id="dl-form-text">केवल प्रदर्शनी, तय समय-स्लॉट में प्रवेश। प्रतीक्षा सूची में शामिल होने के लिए रजिस्टर करें।</p>');
+swap('<h2 id="dl-form-title">Join the <span class="accent">free-pass waiting list</span></h2>', '<h2 id="dl-form-title">मुफ़्त पास की <span class="accent">प्रतीक्षा सूची</span> से जुड़ें</h2>');
+swap('<p id="dl-form-text">Exhibition only, entry by time slot. We will email you when your free pass is confirmed.</p>', '<p id="dl-form-text">केवल प्रदर्शनी, तय समय-स्लॉट में प्रवेश। आपका मुफ़्त पास पक्का होने पर हम आपको ईमेल करेंगे।</p>');
 swap('<legend>I want to</legend>', '<legend>आप क्या करना चाहते हैं?</legend>');
 swap('value="attend" checked><span>Attend</span>', 'value="attend" checked><span>भाग लेना</span>');
 swap('value="exhibit"><span>Exhibit</span>', 'value="exhibit"><span>प्रदर्शन</span>');
@@ -233,7 +241,7 @@ swap('<label for="dl-org">Organisation <span', '<label for="dl-org">संस्
 swap('<label for="dl-job">Designation</label>', '<label for="dl-job">पद</label>');
 swap('<label for="dl-city">City</label>', '<label for="dl-city">शहर</label>');
 swap('<label for="dl-website">Leave this empty</label>', '<label for="dl-website">इसे खाली छोड़ें</label>');
-swap('Register free <i', 'मुफ़्त रजिस्टर करें <i', 2);
+swap('Join the waiting list <i', 'प्रतीक्षा सूची से जुड़ें <i', 2);
 swap('We only email you about Delhi. <a href="/privacy">Privacy policy</a>', 'हम आपको सिर्फ़ दिल्ली आयोजन के बारे में ईमेल करेंगे। <a href="/privacy">गोपनीयता नीति</a>');
 swap('<h3 id="dl-done-title">You are waitlisted</h3>', '<h3 id="dl-done-title">आप प्रतीक्षा सूची में हैं</h3>');
 // The form's own messages, in its script.
@@ -242,9 +250,9 @@ for (const [a, b] of [
   ["'Send <i class=\"fas fa-arrow-right\" aria-hidden=\"true\"></i>'", "'भेजें <i class=\"fas fa-arrow-right\" aria-hidden=\"true\"></i>'"],
   ["(i === 'speak' ? '(optional)' : '(we will call you)')", "(i === 'speak' ? '(वैकल्पिक)' : '(हम आपको कॉल करेंगे)')"],
   ["orgHint.textContent = pass ? '' : '(optional)';", "orgHint.textContent = pass ? '' : '(वैकल्पिक)';"],
-  ["'Get your <span class=\"accent\">free pass</span>' : 'Talk to <span class=\"accent\">our team</span>'", "'अपना <span class=\"accent\">मुफ़्त पास</span> लें' : '<span class=\"accent\">हमारी टीम</span> से बात करें'"],
+  ["'Join the <span class=\"accent\">free-pass waiting list</span>' : 'Talk to <span class=\"accent\">our team</span>'", "'मुफ़्त पास की <span class=\"accent\">प्रतीक्षा सूची</span> से जुड़ें' : '<span class=\"accent\">हमारी टीम</span> से बात करें'"],
   ["'Questions about exhibiting? Leave your details. To book a booth, <a href=\"/delhi-exhibit\">apply here</a>.'", "'प्रदर्शनी के बारे में सवाल हैं? अपनी जानकारी दें। बूथ बुक करने के लिए <a href=\"/delhi-exhibit\">यहाँ आवेदन करें</a>।'"],
-  ["'Exhibition only, entry by time slot. Register to join the waitlist.' : 'Leave your details and our team will get in touch with you.'", "'केवल प्रदर्शनी, तय समय-स्लॉट में प्रवेश। प्रतीक्षा सूची में शामिल होने के लिए रजिस्टर करें।' : 'अपनी जानकारी दें, हमारी टीम आपसे संपर्क करेगी।'"],
+  ["'Exhibition only, entry by time slot. We will email you when your free pass is confirmed.' : 'Leave your details and our team will get in touch with you.'", "'केवल प्रदर्शनी, तय समय-स्लॉट में प्रवेश। आपका मुफ़्त पास पक्का होने पर हम आपको ईमेल करेंगे।' : 'अपनी जानकारी दें, हमारी टीम आपसे संपर्क करेगी।'"],
   ["fail('Please write your name.'", "fail('कृपया अपना नाम लिखें।'"],
   ["fail('Please check your email. It should look like name@example.com.'", "fail('कृपया अपना ईमेल जाँचें। यह name@example.com जैसा होना चाहिए।'"],
   ["fail('Please add your mobile number.'", "fail('कृपया अपना मोबाइल नंबर जोड़ें।'"],
@@ -272,8 +280,33 @@ for (const [a, b] of [
   ['When and where is it? <i', 'यह कब और कहाँ है? <i'],
   ['<p>On Wednesday 28 and Thursday 29 July 2027, at Bharat Mandapam, Pragati Maidan, New Delhi.</p>', '<p>बुधवार 28 और गुरुवार 29 जुलाई 2027 को, भारत मंडपम, प्रगति मैदान, नई दिल्ली में।</p>'],
   ['Can I get a pass for Delhi now? <i', 'क्या दिल्ली का पास अभी मिल सकता है? <i'],
-  ['<p>Yes. Delegate, Premium Delegate, VIP and Academic passes are <a href="/delhi-register">on sale now</a>. The free Visitor Pass is exhibition only, with entry by time slot: <a href="#updates" data-interest="attend">register here</a> to join the waitlist.</p>',
-    '<p>हाँ। डेलीगेट, प्रीमियम डेलीगेट, वीआईपी और एकेडमिक पास <a href="/delhi-register">अभी बिक्री पर हैं</a>। मुफ़्त विज़िटर पास केवल प्रदर्शनी के लिए है, तय समय-स्लॉट में प्रवेश के साथ: प्रतीक्षा सूची में शामिल होने के लिए <a href="#updates" data-interest="attend">यहाँ रजिस्टर करें</a>।</p>'],
+  ['<p>Yes. Delegate, Premium Delegate, VIP and Academic passes are <a href="/delhi-register">on sale now</a>. The free Visitor Pass is exhibition only, with entry by time slot: <a href="#updates" data-interest="attend">join the waiting list here</a>.</p>',
+    '<p>हाँ। डेलीगेट, प्रीमियम डेलीगेट, वीआईपी और एकेडमिक पास <a href="/delhi-register">अभी बिक्री पर हैं</a>। मुफ़्त विज़िटर पास केवल प्रदर्शनी के लिए है, तय समय-स्लॉट में प्रवेश के साथ: <a href="#updates" data-interest="attend">यहाँ प्रतीक्षा सूची से जुड़ें</a>।</p>'],
+  // eight more questions (7 Dec 2026)
+  ['Who is it for? <i', 'यह किनके लिए है? <i'],
+  ['<p>For the people who buy AI, the people who build it and the people who write its rules: central ministries, state governments and their departments, enterprises, startups, MSMEs, universities and colleges, and delegations from other countries.</p>',
+    '<p>उन लोगों के लिए जो एआई ख़रीदते हैं, जो इसे बनाते हैं और जो इसके नियम लिखते हैं: केंद्रीय मंत्रालय, राज्य सरकारें और उनके विभाग, उद्यम, स्टार्टअप्स, MSME, विश्वविद्यालय और कॉलेज, और दूसरे देशों के प्रतिनिधिमंडल।</p>'],
+  ['What does each pass include? <i', 'हर पास में क्या शामिल है? <i'],
+  ['<p>A Delegate Pass covers the conference and the exhibition on both days, with lunch and the delegate kit. A Premium Delegate Pass adds one hands-on workshop. A VIP Pass adds the Bharat AI Leaders’ Evening and the VIP lounge. The Academic Pass is for students and faculty with a valid ID, without lunch. The free Visitor Pass is for the exhibition only. Every pass and its price is on <a href="/delhi-register">the pass page</a>.</p>',
+    '<p>डेलीगेट पास में दोनों दिन कॉन्फ्रेंस और प्रदर्शनी, दोपहर का भोजन और डेलीगेट किट शामिल हैं। प्रीमियम डेलीगेट पास में एक हैंड्स-ऑन वर्कशॉप भी जुड़ जाती है। वीआईपी पास में भारत एआई लीडर्स ईवनिंग और वीआईपी लाउंज भी शामिल हैं। एकेडमिक पास वैध पहचान पत्र वाले छात्रों और शिक्षकों के लिए है, भोजन के बिना। मुफ़्त विज़िटर पास केवल प्रदर्शनी के लिए है। हर पास और उसकी कीमत <a href="/delhi-register">पास पेज</a> पर है।</p>'],
+  ['Who has spoken at your events before? <i', 'आपके आयोजनों में पहले कौन बोल चुका है? <i'],
+  ['<p>At Bharat AI Innovation in Mumbai in November 2026: Dr. Ashish Tendulkar of Google, Mukesh Jain of Capgemini, Dr. Rajkumar Upadhyay of C-DOT and many more. Before that, at Data Science Congress: Vint Cerf, Juergen Schmidhuber, Usama Fayyad, Toby Walsh, and three Union Ministers of State while in office. <a href="/past-speakers">See all past speakers</a>.</p>',
+    '<p>नवंबर 2026 में मुंबई के भारत एआई इनोवेशन में: Google के डॉ. आशीष तेंदुलकर, Capgemini के मुकेश जैन, C-DOT के डॉ. राजकुमार उपाध्याय और कई अन्य। उससे पहले डेटा साइंस कांग्रेस में: Vint Cerf, Juergen Schmidhuber, Usama Fayyad, Toby Walsh, और पद पर रहते हुए तीन केंद्रीय राज्य मंत्री। <a href="/past-speakers">सभी पूर्व वक्ता देखें</a>।</p>'],
+  ['Can I book passes for my team? <i', 'क्या अपनी टीम के लिए पास बुक किए जा सकते हैं? <i'],
+  ['<p>Yes. Each person needs their own pass, in their own name. For a group, <a href="/contact">tell us</a> how many are coming and which pass, and our team will help you book.</p>',
+    '<p>हाँ। हर व्यक्ति का अपना पास होना चाहिए, उसके अपने नाम से। समूह के लिए <a href="/contact">हमें बताइए</a> कि कितने लोग आ रहे हैं और कौन-सा पास चाहिए, हमारी टीम बुकिंग में मदद करेगी।</p>'],
+  ['Will there be an app to meet people? <i', 'क्या लोगों से मिलने के लिए कोई ऐप होगा? <i'],
+  ['<p>Yes. Closer to the event, pass holders get the Bharat AI Connect app, with the programme, the people coming and meetings. With a paid pass you can ask anyone for a meeting; every pass can reply.</p>',
+    '<p>हाँ। आयोजन के क़रीब पास धारकों को Bharat AI Connect ऐप मिलेगा, जिसमें कार्यक्रम, आने वाले लोग और मीटिंग्स होंगी। पेड पास से आप किसी से भी मीटिंग का अनुरोध कर सकते हैं; हर पास से जवाब दिया जा सकता है।</p>'],
+  ['How do I get to Bharat Mandapam? <i', 'भारत मंडपम कैसे पहुँचें? <i'],
+  ['<p>By metro, get off at Supreme Court station, once called Pragati Maidan, on the Blue Line. The venue is about 500 metres away. From Indira Gandhi International Airport it is about 16 km by road from Terminal 1, and about 22 km from Terminals 2 and 3. Allow an hour at busy times.</p>',
+    '<p>मेट्रो से, ब्लू लाइन पर सुप्रीम कोर्ट स्टेशन पर उतरें, जिसका पुराना नाम प्रगति मैदान था। वहाँ से आयोजन स्थल लगभग 500 मीटर है। इंदिरा गांधी अंतरराष्ट्रीय हवाई अड्डे से सड़क के रास्ते टर्मिनल 1 से लगभग 16 किमी और टर्मिनल 2 और 3 से लगभग 22 किमी है। भीड़ के समय एक घंटा रखें।</p>'],
+  ['Where can I stay? <i', 'कहाँ ठहरें? <i'],
+  ['<p>We list hotels near Bharat Mandapam, from luxury to mid-range, on <a href="/delhi-accommodation">Hotels near Bharat Mandapam</a>.</p>',
+    '<p>भारत मंडपम के पास के होटल, लग्ज़री से लेकर मिड-रेंज तक, <a href="/delhi-accommodation">भारत मंडपम के पास होटल</a> पेज पर दिए गए हैं।</p>'],
+  ['I am coming from outside India. Can you help with a visa? <i', 'भारत के बाहर से आ रहे हैं? क्या वीज़ा में मदद मिल सकती है? <i'],
+  ['<p>First check which visa you need on the official site, indianvisaonline.gov.in. If your application asks for a letter from the organisers, <a href="/delhi-visa">ask us for one</a> and our team will reply by email. The visa itself is the Government of India’s decision.</p>',
+    '<p>पहले आधिकारिक साइट indianvisaonline.gov.in पर देखें कि आपको कौन-सा वीज़ा चाहिए। अगर आवेदन में आयोजकों का पत्र माँगा जाए, तो <a href="/delhi-visa">हमसे पत्र माँगें</a>, हमारी टीम ईमेल से जवाब देगी। वीज़ा देना भारत सरकार का निर्णय है।</p>'],
   ['How do I book a booth, sponsor or speak? <i', 'बूथ, स्पॉन्सरशिप या वक्ता बनने के लिए क्या करें? <i'],
   ['<p>For a booth, <a href="/delhi-exhibit">apply here</a> and tell us what you will show. We review every application and reply within 2 working days; if approved, our team confirms your place and the next step for booking. We will publish the floor plan later. For a partnership, <a href="/partner#delhi">see what you can sponsor</a> and leave your details. To speak, choose Speak in the <a href="#updates" data-interest="speak">form</a>.</p>',
     '<p>बूथ के लिए <a href="/delhi-exhibit">यहाँ आवेदन करें</a> और बताइए आप क्या दिखाएँगे। हम हर आवेदन की समीक्षा करते हैं और 2 कार्यदिवसों में जवाब देते हैं; स्वीकृति मिलने पर हमारी टीम आपकी जगह और बुकिंग का अगला कदम बताएगी। फ़्लोर प्लान बाद में प्रकाशित होगा। पार्टनरशिप के लिए <a href="/partner#delhi">विकल्प देखें</a> और अपनी जानकारी दें। वक्ता बनने के लिए <a href="#updates" data-interest="speak">फ़ॉर्म</a> में ‘वक्ता’ चुनें।</p>'],
@@ -288,7 +321,42 @@ for (const [a, b] of [
 // ---- before Delhi, Mumbai ----
 swap('<h2>Before Delhi, <span class="accent">Mumbai</span></h2>', '<h2>दिल्ली से पहले, <span class="accent">मुंबई</span></h2>');
 swap('<p>Bharat AI Innovation 2026 took place on 20–21 November at World Trade Center Mumbai. Here are a few moments from it.</p>', '<p>भारत एआई इनोवेशन 2026, 20–21 नवंबर को वर्ल्ड ट्रेड सेंटर मुंबई में हुआ। देखिए उसकी कुछ झलकियाँ।</p>');
-swap('Get your Delhi pass <i', 'अपना दिल्ली पास लें <i');
+// Who has spoken on our stages (7 Dec 2026): names stay as written, their roles in Hindi
+swap('<h3>Who has spoken on <span class="accent">our stages</span></h3>', '<h3>हमारे मंच पर <span class="accent">कौन बोल चुका है</span></h3>');
+swap('<p class="dl-past-lead">At Bharat AI Innovation in Mumbai, and before it at Data Science Congress, the predecessor to Bharat AI Innovation.</p>', '<p class="dl-past-lead">मुंबई में भारत एआई इनोवेशन में, और उससे पहले डेटा साइंस कांग्रेस में, जो भारत एआई इनोवेशन से पहले का आयोजन है।</p>');
+swap('id="past-world">From around the world</p>', 'id="past-world">दुनिया भर से</p>');
+swap('id="past-gov">From government</p>', 'id="past-gov">सरकार से</p>');
+swap('id="past-industry">From industry and research</p>', 'id="past-industry">उद्योग और शोध से</p>');
+swap('<small>Data Science Congress</small>', '<small>डेटा साइंस कांग्रेस</small>', 12);
+swap('<small>Mumbai 2026</small>', '<small>मुंबई 2026</small>', 10);
+for (const [a, b] of [
+  ["<span>Father of the Internet, Google</span>", "<span>इंटरनेट के जनक, Google</span>"],
+  ["<span>AI pioneer, IDSIA and KAUST</span>", "<span>एआई के अग्रणी, IDSIA और KAUST</span>"],
+  ["<span>The world’s first Chief Data Officer, Yahoo!</span>", "<span>दुनिया के पहले चीफ़ डेटा ऑफ़िसर, Yahoo!</span>"],
+  ["<span>AI professor, UNSW Sydney</span>", "<span>एआई प्रोफ़ेसर, UNSW सिडनी</span>"],
+  ["<span>IBM Fellow</span>", "<span>IBM फ़ेलो</span>"],
+  ["<span>President, Asian Screen Institute, Singapore</span>", "<span>अध्यक्ष, एशियन स्क्रीन इंस्टिट्यूट, सिंगापुर</span>"],
+  ["<span>Then Union Minister of State for Electronics and IT</span>", "<span>तत्कालीन केंद्रीय इलेक्ट्रॉनिक्स और आईटी राज्य मंत्री</span>"],
+  ["<span>Then Union Minister of State for Statistics</span>", "<span>तत्कालीन केंद्रीय सांख्यिकी राज्य मंत्री</span>"],
+  ["<span>Then Union Minister of State for Science and Technology</span>", "<span>तत्कालीन केंद्रीय विज्ञान और प्रौद्योगिकी राज्य मंत्री</span>"],
+  ["<span>Chief architect of India’s first data protection bill</span>", "<span>भारत के पहले डेटा संरक्षण विधेयक के मुख्य शिल्पकार</span>"],
+  ["<span>Director, Digital, Department of Agriculture and Farmers Welfare</span>", "<span>निदेशक (डिजिटल), कृषि एवं किसान कल्याण विभाग</span>"],
+  ["<span>Director, UIDAI</span>", "<span>निदेशक, UIDAI</span>"],
+  ["<span>Joint CEO, MIDC</span>", "<span>संयुक्त सीईओ, MIDC</span>"],
+  ["<span>Deputy Secretary, Ministry of Tribal Affairs</span>", "<span>उप सचिव, जनजातीय कार्य मंत्रालय</span>"],
+  ["<span>Lead AI, Google</span>", "<span>एआई प्रमुख, Google</span>"],
+  ["<span>Managing Director, NVIDIA South Asia</span>", "<span>प्रबंध निदेशक, NVIDIA दक्षिण एशिया</span>"],
+  ["<span>Global EVP and CTO, Capgemini</span>", "<span>ग्लोबल ईवीपी और सीटीओ, Capgemini</span>"],
+  ["<span>CEO and Chairman, C-DOT</span>", "<span>सीईओ और अध्यक्ष, C-DOT</span>"],
+  ["<span>Co-founder and CEO, Uniphore</span>", "<span>सह-संस्थापक और सीईओ, Uniphore</span>"],
+  ["<span>President and COO, Comviva</span>", "<span>अध्यक्ष और सीओओ, Comviva</span>"],
+  ["<span>MD and CEO, Bajaj Life Insurance</span>", "<span>एमडी और सीईओ, Bajaj Life Insurance</span>"],
+  ["<span>Co-founder and CEO, NIRAMAI</span>", "<span>सह-संस्थापक और सीईओ, NIRAMAI</span>"],
+]) swap(a, b);
+swap('<p class="dl-past-also">Also on our stage: Dr. Ruchir Puri, Chief Scientist, IBM Research; Rajat Monga, co-creator of Google’s TensorFlow; Dr. Azalia Mirhoseini, known for teaching AI to design chips; Dr. Gabor Melli, Sony PlayStation; and Dr. Amit Kumar Pandey, Hanson Robotics, makers of the Sophia robot.</p>',
+  '<p class="dl-past-also">हमारे मंच पर ये भी रहे: Dr. Ruchir Puri, चीफ़ साइंटिस्ट, IBM Research; Rajat Monga, Google के TensorFlow के सह-निर्माता; Dr. Azalia Mirhoseini, जो एआई से चिप डिज़ाइन करवाने के काम के लिए जानी जाती हैं; Dr. Gabor Melli, Sony PlayStation; और Dr. Amit Kumar Pandey, Hanson Robotics, सोफ़िया रोबोट के निर्माता।</p>');
+swap('Speak in Delhi <i', 'दिल्ली में वक्ता बनें <i');
+swap('>See all past speakers</a>', '>सभी पूर्व वक्ता देखें</a>');
 swap('>More photos from Mumbai</a>', '>मुंबई की और तस्वीरें</a>');
 
 // ---- footer and the bar at the bottom ----
