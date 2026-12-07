@@ -901,8 +901,10 @@ app.get('/marketplace/listing/:id', (c) => {
 // are (below), and each checks that the sign-in is a Delhi one (requireSignedIn with an event,
 // wrongEvent). Until the organiser opens the app (Admin -> Delhi 2027 -> The Delhi app) only the
 // organising team gets past this line; signing in decides for itself (delhiAppLetsIn).
-// Registering, the schedule, the exhibition, the counts and the glimpse stay shut.
-const DELHI_APP_ROUTES = new Set(['attendees/login', 'attendees/send-magic-link', 'attendees', 'suggested-attendees', 'speakers', 'attendee-filters', 'announcements'])
+// Registering, the exhibition, the counts and the glimpse stay shut. The programme opens with the
+// app (7 Dec 2026): sessions published in Admin -> Conference only, never a draft (draftFilterSql).
+const DELHI_APP_ROUTES = new Set(['attendees/login', 'attendees/send-magic-link', 'attendees', 'suggested-attendees', 'speakers', 'attendee-filters', 'announcements',
+  'sessions', 'sessions/tracks'])
 app.use('/api/events/2/*', async (c, next) => {
   if (isAdminRequest(c)) return next()
   const rest = c.req.path.replace(/^\/api\/events\/2\/?/, '').replace(/\/+$/, '')
@@ -973,10 +975,11 @@ app.get('/api/events/:id/sessions', async (c) => {
   return c.json(await withSessionPhotos(c, Number(eventId) || 1, fillVenues(results as any[])))
 })
 
+// A draft's track or room is not offered as a filter either (7 Dec 2026).
 app.get('/api/events/:id/sessions/tracks', async (c) => {
   const eventId = c.req.param('id')
   const { results } = await c.env.DB.prepare(
-    'SELECT DISTINCT track FROM sessions WHERE event_id = ? AND track IS NOT NULL ORDER BY track'
+    'SELECT DISTINCT track FROM sessions WHERE event_id = ? AND track IS NOT NULL' + (await draftFilterSql(c)) + ' ORDER BY track'
   ).bind(eventId).all()
   return c.json(results.map((r: any) => r.track))
 })
@@ -984,7 +987,7 @@ app.get('/api/events/:id/sessions/tracks', async (c) => {
 app.get('/api/events/:id/sessions/rooms', async (c) => {
   const eventId = c.req.param('id')
   const { results } = await c.env.DB.prepare(
-    'SELECT DISTINCT room FROM sessions WHERE event_id = ? AND room IS NOT NULL ORDER BY room'
+    'SELECT DISTINCT room FROM sessions WHERE event_id = ? AND room IS NOT NULL' + (await draftFilterSql(c)) + ' ORDER BY room'
   ).bind(eventId).all()
   return c.json(results.map((r: any) => r.room))
 })
@@ -11136,6 +11139,11 @@ const appGateNotThere = (ev: any): string => Number(ev) === DELHI_EVENT_ID ? 'Th
 const DELHI_APP_KEY = 'delhi_app'
 async function delhiAppOpen(c: any): Promise<boolean> {
   return (await settingValue(c, DELHI_APP_KEY).catch(() => '')) === 'on'
+}
+// Delhi's programme is in its app once the organiser publishes one session of it in Admin ->
+// Conference (7 Dec 2026). The sessions copied from Mumbai are drafts, and never show.
+async function delhiProgrammePublished(c: any): Promise<boolean> {
+  return !!(await c.env.DB.prepare('SELECT 1 AS y FROM sessions WHERE event_id = ?' + (await draftFilterSql(c)) + ' LIMIT 1').bind(DELHI_EVENT_ID).first().catch(() => null))
 }
 const delhiTeamRow = (a: any): boolean => !!a && (String(a.badge_type || '') === 'Organiser' || /organi/i.test(String(a.role || '')))
 async function delhiAppLetsIn(c: any, a: any): Promise<boolean> {
@@ -26380,9 +26388,15 @@ const QA_OTHER_EVENT = 'This session\u2019s questions are for confirmed passes t
 function qaEventName(ev: any): string { return Number(ev) === SUMMIT_EVENT_ID ? 'AI Agent Summit' : Number(ev) === DELHI_EVENT_ID ? 'Bharat AI Innovation Delhi' : 'Bharat AI Innovation' }
 async function qaAskUrl(c: any, s: any): Promise<string> {
   const ev = Number(s?.event_id) || 1
-  if (ev === DELHI_EVENT_ID || s?.session_type === 'break') return ''
+  if (s?.session_type === 'break') return ''
+  // Delhi has its own app since 6 Dec 2026; it opens the session's questions once signed in.
+  if (ev === DELHI_EVENT_ID) return await delhiAppUrl(c, '?action=ask&session=' + Number(s.id))
   const app = ev === SUMMIT_EVENT_ID ? 'https://aiagentssummit.org/app' : ((await settingValue(c, 'app_url')) || 'https://bharataiinnovation.com/app')
   return app + '?action=ask&session=' + Number(s.id)
+}
+// A session kept as a draft in Admin -> Conference (Delhi's copied programme, 7 Dec 2026).
+async function qaDraft(c: any, sid: number): Promise<boolean> {
+  return !!(await c.env.DB.prepare("SELECT 1 AS d FROM session_admin WHERE session_id = ? AND status = 'draft'").bind(sid).first().catch(() => null))
 }
 async function qaSameEvent(c: any, attendeeId: any, ev: any): Promise<boolean> {
   const a = await c.env.DB.prepare('SELECT id, event_id, badge_type, payment_status FROM attendees WHERE id = ?').bind(attendeeId).first().catch(() => null) as any
@@ -26411,6 +26425,7 @@ app.get('/api/sessions/:id/questions', async (c) => {
   if (!session) return c.json({ error: 'This session is not on the programme.' }, 404)
   const k = c.req.query('k')
   const mod = k ? await qaModerator(c, sid, k) : isAdminRequest(c)
+  if (!mod && await qaDraft(c, sid)) return c.json({ error: 'This session is not on the programme.' }, 404)
   if (k && !mod) return c.json({ error: 'This moderator link is not complete. Please ask the organisers for it again.' }, 401)
   const me = mod ? null : await verifyAttendeeSession(c)
   if (!mod && !me) return c.json({ error: 'Sign in to the event app to see and ask questions.' }, 401)
@@ -26457,7 +26472,7 @@ app.post('/api/sessions/:id/questions', async (c) => {
   if (!me) return c.json({ error: 'Sign in to the event app to ask a question.' }, 401)
   const sid = parseInt(c.req.param('id'), 10)
   const session = Number.isFinite(sid) ? await c.env.DB.prepare('SELECT id, event_id, session_type FROM sessions WHERE id = ?').bind(sid).first() as any : null
-  if (!session) return c.json({ error: 'This session is not on the programme.' }, 404)
+  if (!session || await qaDraft(c, sid)) return c.json({ error: 'This session is not on the programme.' }, 404)
   if (session.session_type === 'break') return c.json({ error: 'Breaks do not take questions.' }, 400)
   if (!(await qaSameEvent(c, me, session.event_id))) return c.json({ error: QA_OTHER_EVENT }, 403)
   const b = await c.req.json().catch(() => ({})) as any
@@ -32468,9 +32483,9 @@ const appEventFor = (c: any): number => {
 // organiser opens it (Admin -> Delhi 2027 -> The Delhi app); closed, it says when it opens and
 // lets the organising team sign in to look it over.
 app.get('/app/delhi', async (c) => {
-  let open = false
-  try { open = await delhiAppOpen(c) } catch { /* no database (check-inline-js): closed */ }
-  return c.html(mainPageHTML(DELHI_EVENT_ID, { open }))
+  let open = false, programme = false
+  try { open = await delhiAppOpen(c); programme = await delhiProgrammePublished(c) } catch { /* no database (check-inline-js): closed */ }
+  return c.html(mainPageHTML(DELHI_EVENT_ID, { open, programme }))
 })
 
 // GET /app.js and /admin.js: each page's own client code (mainPageScript, below
@@ -32512,7 +32527,7 @@ const pageScriptHeaders = (c: any, page: 'app' | 'admin') => {
 app.get('/app.js', (c) => c.body(pageScript('app').text, 200, pageScriptHeaders(c, 'app')))
 app.get('/admin.js', (c) => c.body(pageScript('admin').text, 200, pageScriptHeaders(c, 'admin')))
 
-function mainPageHTML(ev: number = 1, opts: { open?: boolean } = {}): string {
+function mainPageHTML(ev: number = 1, opts: { open?: boolean; programme?: boolean } = {}): string {
   // After Mumbai (organiser, 23 Nov 2026: "change app to Delhi 2027 and say Mumbai is over"):
   // the front screen thanks Mumbai and sells Delhi, Register points to Delhi. Off while
   // MUMBAI_SALES_OPEN=1 (the pre-event suites), see mumbaiIsOver().
@@ -35397,13 +35412,15 @@ ${after ? `                <a href="/delhi-exhibit?from=app" class="px-4 py-2 ro
 
 </body>
 </html>`
-  return ev === SUMMIT_EVENT_ID ? summitAppHTML(html) : ev === DELHI_EVENT_ID ? delhiAppHTML(html, !!opts.open) : html
+  return ev === SUMMIT_EVENT_ID ? summitAppHTML(html) : ev === DELHI_EVENT_ID ? delhiAppHTML(html, !!opts.open, !!opts.programme) : html
 }
 
 /* Delhi 2027's app (event 2, 6 Dec 2026; the organiser: "start working on" Delhi's app). As the
  * summit's: Mumbai's markup stays whole, so every id the client code writes to is there; Delhi's
  * words, dates and front screen replace Mumbai's, and CSS hides what Delhi does not have yet (the
- * schedule, workshops, the exhibition, boardrooms, certificates, Mumbai's cards). It is at
+ * schedule, workshops, the exhibition, boardrooms, certificates, Mumbai's cards). The schedule shows
+ * once a session of Delhi's programme is published (programme, 7 Dec 2026): to everyone while the app
+ * is open, and only after signing in while it is closed (the team). It is at
  * /app/delhi on Mumbai's own domain, so its sign-in is a cookie of its own (bai_session_2, see
  * sessionCookieName) and the page asks for it: the script at the top of <head> adds
  * X-Bhai-Event: 2 to every request the page makes, before any other script runs. The phone keeps
@@ -35414,13 +35431,24 @@ const DELHI_FETCH_SHIM = "(function(){try{var f=window.fetch;if(!f)return;window
   "if((u.charAt(0)==='/'&&u.charAt(1)!=='/')||u.indexOf(location.origin+'/')===0){o=Object.assign({},o||{});" +
   "var h=new Headers(o.headers||(typeof i!=='string'&&i&&i.headers)||undefined);h.set('X-Bhai-Event','2');o.headers=h;}}catch(e){}" +
   "return f.call(this,i,o);};}catch(e){}})();"
-function delhiAppHTML(html: string, open: boolean): string {
+function delhiAppHTML(html: string, open: boolean, programme: boolean = false): string {
   const swap = (a: string | RegExp, b: string) => {
     const before = html
     html = typeof a === 'string' ? html.split(a).join(b) : html.replace(a, b)
     if (html === before) console.warn('delhiAppHTML: nothing to swap for', String(a).slice(0, 60))
   }
-  swap('<html lang="en">', `<html lang="en" data-event="2"${open ? '' : ' data-closed="1"'}>`)
+  swap('<html lang="en">', `<html lang="en" data-event="2"${open ? '' : ' data-closed="1"'}${programme ? ' data-programme="1"' : ''}>`)
+  swap('20-21 Nov 2026 &middot; World Trade Center, Mumbai &middot; tap &#9734; to build your personal agenda', '28-29 July 2027 &middot; Bharat Mandapam, New Delhi &middot; tap &#9734; to build your personal agenda')
+  if (programme && !open) {
+    // Closed, only the team signs in: the programme's tab appears once signed in (updateNavForAuth).
+    swap('<button class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-medium text-gray-400 hover:text-white transition-all" data-tab="schedule"',
+      '<button class="nav-btn auth-gated hidden flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-medium text-gray-400 hover:text-white transition-all" data-tab="schedule"')
+    swap('<button class="nav-btn ap-nav-long px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all" data-tab="schedule"',
+      '<button class="nav-btn auth-gated hidden ap-nav-long px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all" data-tab="schedule"')
+  }
+  const programmeBtn = programme
+    ? `<button type="button" onclick="switchTab('schedule')" class="ap-btn ap-btn-ghost flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-gray-300 transition" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.35);min-height:46px;">The programme</button>`
+    : ''
   swap(/<head>/, '<head>\n  <script>' + DELHI_FETCH_SHIM + '</script>')
   swap(/<title>[\s\S]*?<meta name="twitter:image:alt"[^>]*>/, `<title>Bharat AI Innovation Delhi 2027 &mdash; the Delhi app</title>
   <meta name="description" content="The Bharat AI Innovation Delhi 2027 app: see who is coming, ask to connect, message people, agree a time to meet and keep your entry pass on your phone. 28-29 July 2027, Bharat Mandapam, New Delhi.">
@@ -35498,6 +35526,7 @@ function delhiAppHTML(html: string, open: boolean): string {
                 <div class="flex items-center gap-3 flex-wrap" style="margin-top:16px;">
                   <button type="button" onclick="switchTab('networking')" class="ap-btn ap-btn-primary flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold text-white transition hover:opacity-90" style="background:linear-gradient(135deg,#FF6B00,#FF8C38);min-height:46px;">See who is coming</button>
                   <button type="button" onclick="switchTab('inbox')" class="ap-btn ap-btn-ghost flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-gray-300 transition" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.35);min-height:46px;">My inbox</button>
+                  ${programmeBtn}
                 </div>
               </div>
             </div>
@@ -35517,7 +35546,7 @@ function delhiAppHTML(html: string, open: boolean): string {
   swap('</head>', `<style>
     /* Bharat AI Innovation Delhi 2027 (event 2): see delhiAppHTML(). */
     html[data-event="2"] #tab-dashboard > :not(#hero-band):not(#pass-card-cta):not(#app-phone-wrap):not(#dash-match-rail):not(#goal-card):not(#profile-complete-card):not(#waiting-card):not(#net-plus-home),
-    html[data-event="2"] [data-tab="schedule"], html[data-event="2"] [data-tab="workshops"], html[data-event="2"] [data-tab="exhibition"],
+    html[data-event="2"]:not([data-programme="1"]) [data-tab="schedule"], html[data-event="2"] [data-tab="workshops"], html[data-event="2"] [data-tab="exhibition"],
     html[data-event="2"] #auth-tab-register, html[data-event="2"] #register-form,
     html[data-event="2"] #pcc-upgrade, html[data-event="2"] #pcc-upgrade-btn,
     html[data-event="2"] #pcc-guarantee-btn, html[data-event="2"] #pcc-expo-btn, html[data-event="2"] #pcc-workshop,
@@ -35655,7 +35684,10 @@ function mainPageScript(): string {
     // Who networks: the summit's pass rule (SUMMIT_APP_SQL); Delhi keeps Mumbai's free and paid
     // line, and lists only people who are coming (DELHI_APP_SQL on the server).
     const GATED_APP = IS_SUMMIT || IS_DELHI;
-    const DELHI_TABS = ['dashboard', 'networking', 'inbox', 'myprofile'];
+    // Delhi's programme is a tab once a session of it is published in Admin, Conference (the page
+    // says so with data-programme, 7 Dec 2026); the drafts copied from Mumbai never show.
+    const DELHI_PROGRAMME = IS_DELHI && document.documentElement.getAttribute('data-programme') === '1';
+    const DELHI_TABS = DELHI_PROGRAMME ? ['dashboard', 'schedule', 'networking', 'inbox', 'myprofile'] : ['dashboard', 'networking', 'inbox', 'myprofile'];
     // The phone keeps Delhi's sign-in apart from Mumbai's, as the server keeps the cookies apart.
     const USER_KEY = IS_DELHI ? 'agba_user_2' : 'agba_user';
     const SUMMIT_TABS = ['dashboard', 'networking', 'exhibition', 'inbox', 'myprofile'];
@@ -37827,11 +37859,12 @@ function mainPageScript(): string {
     }
 
     // ==================== SCHEDULE ====================
-    let selectedDay = '2026-11-20';
+    let selectedDay = IS_DELHI ? '2027-07-28' : '2026-11-20';
     let selectedHall = 'Homi J. Bhabha Hall';
     let selectedTrack = '';
 
-    // Only the event's hall names are shown (organiser, 15 Nov 2026).
+    // Only the event's hall names are shown (organiser, 15 Nov 2026). Delhi 2027 has the same four
+    // halls, with the same names (the organiser, 7 Dec 2026).
     const HALLS = [
       { key: '', short: 'All halls', icon: '🗓️' },
       { key: 'Homi J. Bhabha Hall', short: 'Bhabha Hall', icon: '🏛️' },
@@ -37846,8 +37879,10 @@ function mainPageScript(): string {
     // ---- Personal agenda (add-to-my-schedule). Stored locally so it works
     // offline via the PWA and needs no backend/migration. ----
     let _agendaShowMineOnly = false;
-    function _agendaSet() { try { return new Set(JSON.parse(localStorage.getItem('bhai_agenda') || '[]')); } catch { return new Set(); } }
-    function _agendaSave(set) { localStorage.setItem('bhai_agenda', JSON.stringify([...set])); }
+    // Delhi's agenda is kept apart from Mumbai's on the same phone.
+    const AGENDA_KEY = IS_DELHI ? 'bhai_agenda_2' : 'bhai_agenda';
+    function _agendaSet() { try { return new Set(JSON.parse(localStorage.getItem(AGENDA_KEY) || '[]')); } catch { return new Set(); } }
+    function _agendaSave(set) { localStorage.setItem(AGENDA_KEY, JSON.stringify([...set])); }
     function isInAgenda(id) { return _agendaSet().has(id); }
     // The starred sessions as a calendar file. Times in the database are IST
     // wall-clock; they are written as UTC so every phone shows the right hour.
@@ -37876,15 +37911,15 @@ function mainPageScript(): string {
         var en = stamp(s.end_time) || st;
         lines.push('BEGIN:VEVENT', 'UID:session-' + s.id + '@bharataiinnovation.com', 'DTSTAMP:' + now, 'DTSTART:' + st, 'DTEND:' + en,
           'SUMMARY:' + clean(s.title),
-          'LOCATION:' + clean((s.room ? hallLabel(s.room, s.venue_room) + ', ' : '') + 'World Trade Center, Mumbai'),
-          'DESCRIPTION:' + clean((s.track ? s.track + '. ' : '') + (s.speaker_name ? 'With ' + s.speaker_name + '. ' : '') + 'Bharat AI Innovation 2026.'),
-          'URL:https://bharataiinnovation.com/app#schedule', 'END:VEVENT');
+          'LOCATION:' + clean((s.room ? hallLabel(s.room, s.venue_room) + ', ' : '') + (IS_DELHI ? 'Bharat Mandapam, New Delhi' : 'World Trade Center, Mumbai')),
+          'DESCRIPTION:' + clean((s.track ? s.track + '. ' : '') + (s.speaker_name ? 'With ' + s.speaker_name + '. ' : '') + (IS_DELHI ? 'Bharat AI Innovation Delhi 2027.' : 'Bharat AI Innovation 2026.')),
+          'URL:https://bharataiinnovation.com/app' + (IS_DELHI ? '/delhi' : '') + '#schedule', 'END:VEVENT');
       });
       lines.push('END:VCALENDAR');
       var blob = new Blob([lines.join(CR + LF)], { type: 'text/calendar;charset=utf-8' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'bharat-ai-2026-my-agenda.ics';
+      a.download = IS_DELHI ? 'bharat-ai-delhi-2027-my-agenda.ics' : 'bharat-ai-2026-my-agenda.ics';
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
@@ -37894,6 +37929,8 @@ function mainPageScript(): string {
     // Keynotes, networking and breaks are open to every pass. Starring stays free:
     // a plan is harmless, and the chip is the sale.
     function delegateSessionChip(s) {
+      // Delhi's app sells nothing from its programme (its passes are sold on /delhi-register).
+      if (IS_DELHI) return '';
       // The Expo Pass has no sessions either (14 Nov 2026).
       if (!currentUser || !(isVisitorPass() || String(currentUser.badge_type || '') === 'Expo Pass')) return '';
       var t = String(s.session_type || '').toLowerCase();
@@ -38021,8 +38058,8 @@ function mainPageScript(): string {
             \${delegateSessionChip(s)}
             \${!isBreak ? '<button type="button" onclick="event.stopPropagation();openSessionQuestions(' + Number(s.id) + ')" class="mt-1 mb-1 inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg text-xs font-semibold bg-primary-500/15 text-primary-300"><i class="fas fa-comments" aria-hidden="true"></i>Questions</button>' : ''}
             \${s.description && !isBreak ? \`<p class="text-xs text-gray-400 mb-2 leading-relaxed">\${esc(s.description)}</p>\` : ''}
-            \${s.title.toLowerCase().includes('innovation talk') ? \`<button onclick="event.stopPropagation();switchTab('innovation')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 transition mb-2"><i class="fas fa-lightbulb"></i>Full Innovation Talk Schedule <i class="fas fa-arrow-right text-[10px]"></i></button>\` : ''}
-            \${s.title.toLowerCase().includes('startup pitch') ? \`<button onclick="event.stopPropagation();switchTab('startup-pitch')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-500/15 text-violet-400 hover:bg-violet-500/25 transition mb-2"><i class="fas fa-rocket"></i>View Startup Pitch Schedule <i class="fas fa-arrow-right text-[10px]"></i></button>\` : ''}
+            \${!IS_DELHI && s.title.toLowerCase().includes('innovation talk') ? \`<button onclick="event.stopPropagation();switchTab('innovation')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 transition mb-2"><i class="fas fa-lightbulb"></i>Full Innovation Talk Schedule <i class="fas fa-arrow-right text-[10px]"></i></button>\` : ''}
+            \${!IS_DELHI && s.title.toLowerCase().includes('startup pitch') ? \`<button onclick="event.stopPropagation();switchTab('startup-pitch')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-500/15 text-violet-400 hover:bg-violet-500/25 transition mb-2"><i class="fas fa-rocket"></i>View Startup Pitch Schedule <i class="fas fa-arrow-right text-[10px]"></i></button>\` : ''}
             \${!isPanel ? speakerHtml : ''}
             \${s.room && selectedHall === '' ? \`<div class="mt-1.5 text-[11px] text-gray-500"><i class="fas fa-map-pin mr-1 text-accent-400"></i>\${esc(hallLabel(s.room, s.venue_room))}</div>\` : ''}
             \${isPanel ? speakerHtml : ''}
@@ -38043,7 +38080,9 @@ function mainPageScript(): string {
         ]);
 
         // ── Day selector ──
-        const days = [{ val:'2026-11-20', label:'Day 1 · 20 Nov 2026' },{ val:'2026-11-21', label:'Day 2 · 21 Nov 2026' }];
+        const days = IS_DELHI
+          ? [{ val:'2027-07-28', label:'Day 1 · 28 Jul 2027' },{ val:'2027-07-29', label:'Day 2 · 29 Jul 2027' }]
+          : [{ val:'2026-11-20', label:'Day 1 · 20 Nov 2026' },{ val:'2026-11-21', label:'Day 2 · 21 Nov 2026' }];
         document.getElementById('sched-day-selector').innerHTML = days.map(d => \`
           <button onclick="selectedDay='\${d.val}'; loadSchedule()"
             class="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all \${selectedDay === d.val ? 'tab-active' : 'glass text-gray-400 hover:text-white'}">

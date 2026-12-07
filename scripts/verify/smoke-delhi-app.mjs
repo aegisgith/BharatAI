@@ -18,7 +18,11 @@
 //    closed; a preview and a test mint no sign-in link; it goes once to each person in the directory,
 //    never to an unpaid pass, a free pass on a waiting list or anyone who unsubscribed; a paid pass is
 //    told it can ask, a free pass that it can answer, and is sold nothing; its button signs them in
-//    to Delhi with Delhi's cookie.
+//    to Delhi with Delhi's cookie;
+//  - Delhi's programme (7 Dec 2026): a draft never shows, takes no questions and gives out no
+//    title; one published session puts the schedule in the app, with Delhi's days, its own agenda
+//    and calendar file, and the same four halls as Mumbai; closed, only the team sees it; "scan to
+//    ask" opens the Delhi app.
 // Run after `npm run build`:  node scripts/verify/smoke-delhi-app.mjs
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -34,6 +38,9 @@ db.exec(readFileSync(new URL('./prod-schema.sql', import.meta.url), 'utf8'));
 db.exec('PRAGMA foreign_keys = ON');
 db.run("INSERT INTO events (id, title, start_date, end_date) VALUES (1, 'Bharat AI Innovation 2026', '2026-11-20', '2026-11-21')");
 db.run("INSERT INTO events (id, title, start_date, end_date) VALUES (2, 'Bharat AI Innovation Delhi 2027', '2027-07-28', '2027-07-29')");
+// Admin -> Conference's halls and drafts (0054) and the questions (0060), for Delhi's programme.
+db.exec(readFileSync(new URL('../../migrations/0054_conference_manager.sql', import.meta.url), 'utf8'));
+db.exec(readFileSync(new URL('../../migrations/0060_session_questions.sql', import.meta.url), 'utf8'));
 for (const [k, v] of [['inv_legal_name', 'Aegis Knowledge Trust'], ['inv_gstin', '27AAATA1234B1Z5'], ['inv_state', 'Maharashtra'], ['inv_state_code', '27']]) db.run('INSERT INTO app_settings (key, value) VALUES (?, ?)', [k, v]);
 const clean = (a) => a.map(v => (v === undefined ? null : typeof v === 'boolean' ? Number(v) : v));
 const rows = (sql, args = []) => { const st = db.prepare(sql); st.bind(args); const out = []; while (st.step()) out.push(st.getAsObject()); st.free(); return out; };
@@ -115,7 +122,7 @@ check('Delhi title, canonical and its own manifest', /<title>Bharat AI Innovatio
 check('the front screen is Delhi\'s: dates, venue, "opens closer to the event" while closed', /28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi/.test(page) && /The Delhi app opens closer to the event/.test(page) && /Organising team\?/.test(page), '');
 check('no Mumbai date or venue left where it shows: loading screen, sign-in box, footer', !/>Bharat AI Innovation 2026</.test(page) && !/<p>20&ndash;21 November 2026, World Trade Center Mumbai<\/p>/.test(page) && !/Thank you, Mumbai/.test(page), '');
 check('meetings are offered on 28 and 29 July only', /<option value="2027-07-28">Wed 28 Jul<\/option><option value="2027-07-29">Thu 29 Jul<\/option>/.test(page) && !/<option value="2026-11-20">/.test(page), '');
-check('the schedule, workshops, exhibition and registering are hidden', /html\[data-event="2"\] \[data-tab="schedule"\], html\[data-event="2"\] \[data-tab="workshops"\], html\[data-event="2"\] \[data-tab="exhibition"\]/.test(page) && /html\[data-event="2"\] #auth-tab-register/.test(page), '');
+check('the schedule (until a session is published), workshops, exhibition and registering are hidden', /html\[data-event="2"\]:not\(\[data-programme="1"\]\) \[data-tab="schedule"\], html\[data-event="2"\] \[data-tab="workshops"\], html\[data-event="2"\] \[data-tab="exhibition"\]/.test(page) && /html\[data-event="2"\] #auth-tab-register/.test(page), '');
 check('the logo opens the Delhi app, and the Mumbai group offer is not on it', !/<a href="\/app" class="flex items-center/.test(page) && /<a href="\/app\/delhi" class="flex items-center/.test(page) && !/Bringing a colleague? Five passes go for the price of four/.test(page), '');
 const appJs = (await hit('/app.js')).text;
 check('"Invite a colleague" invites to Delhi from the Delhi app (and to the summit from the summit app)', /IS_DELHI \? 'I am going to Bharat AI Innovation Delhi 2027 at Bharat Mandapam/.test(appJs) && /delhi-register\?source=delhi-app-invite/.test(appJs) && /IS_SUMMIT \? 'I am going to the AI Agent Summit 2027/.test(appJs), '');
@@ -310,7 +317,7 @@ const mumbaiOrder = rows('SELECT * FROM payment_orders WHERE attendee_id = 2 ORD
 check('Mumbai stays closed for sale, as before (or, with MUMBAI_SALES_OPEN, a Mumbai order, never a Delhi one)', process.env.MUMBAI_SALES_OPEN === '1' ? (r.status === 201 && !!mumbaiOrder && Number(mumbaiOrder.event_id || 1) === 1) : (r.status === 410 || r.status === 409), r.status + ' ' + r.text.slice(0, 100));
 
 // ---- the event 2 allowlist ----
-for (const path of ['/api/events/2/registered-count', '/api/events/2/glimpse', '/api/events/2/sessions', '/api/events/2/stats', '/api/events/2/exhibitors']) {
+for (const path of ['/api/events/2/registered-count', '/api/events/2/glimpse', '/api/events/2/stats', '/api/events/2/exhibitors', '/api/events/2/sessions/rooms']) {
   r = await hit(path, { d: 20, delhi: true });
   check(path + ' stays shut', r.status === 404, r.status);
 }
@@ -318,6 +325,39 @@ r = await hit('/api/events/2/attendees/register', { method: 'POST', body: { name
 check('registering for Delhi here stays shut (passes are sold on /delhi-register)', r.status === 404, r.status);
 r = await hit('/api/events/2/announcements', { d: 20, delhi: true });
 check('Delhi announcements are open to the app', r.status === 200 && Array.isArray(r.json), r.status);
+
+// ---- Delhi's programme (7 Dec 2026): a draft never shows; a published session opens the tab ----
+db.run("INSERT INTO sessions (id, event_id, title, session_type, track, room, start_time, end_time) VALUES (901, 2, 'Copied from Mumbai: the opening', 'keynote', 'Drafts', 'Kalam Theatre', '2027-07-28 10:00', '2027-07-28 10:30')");
+db.run("INSERT INTO session_admin (session_id, status, note) VALUES (901, 'draft', 'Copied from Mumbai')");
+r = await hit('/api/events/2/sessions', { d: 20, delhi: true });
+check('only drafts: the app\'s programme is empty', r.status === 200 && Array.isArray(r.json) && r.json.length === 0, r.status + ' ' + r.text.slice(0, 120));
+r = await hit('/app/delhi');
+check('only drafts: no programme tab', /<html lang="en" data-event="2">/.test(r.text) && !/>The programme</.test(r.text), r.text.slice(0, 120));
+r = await hit('/api/sessions/901/questions', { d: 20, delhi: true });
+check('a draft takes no questions, and its title is not given out', r.status === 404 && !/Copied from Mumbai/.test(r.text), r.status + ' ' + r.text.slice(0, 120));
+r = await hit('/api/sessions/901/questions', { d: 20, delhi: true, method: 'POST', body: { body: 'What is the plan?' } });
+check('...nor can one be sent to it', r.status === 404, r.status);
+db.run("INSERT INTO sessions (id, event_id, title, session_type, track, room, start_time, end_time) VALUES (902, 2, 'AI in governance', 'panel', 'Government', 'Homi J. Bhabha Hall', '2027-07-28 11:00', '2027-07-28 12:00')");
+db.run("INSERT INTO sessions (id, event_id, title, session_type, track, room, start_time, end_time) VALUES (903, 2, 'Startup clinic', 'talk', 'Startups', 'Aryabhata Theatre', '2027-07-29 15:00', '2027-07-29 15:45')");
+r = await hit('/app/delhi');
+const progPage = r.text;
+check('published: the page says so, and the signed-in front screen offers The programme', /<html lang="en" data-event="2" data-programme="1">/.test(progPage) && /onclick="switchTab\('schedule'\)"[^>]*>The programme</.test(progPage), progPage.slice(0, 120));
+check('...with Delhi\'s dates over the schedule, never Mumbai\'s', /28-29 July 2027 &middot; Bharat Mandapam, New Delhi &middot; tap/.test(progPage) && !/20-21 Nov 2026 &middot; World Trade Center, Mumbai/.test(progPage), '');
+check('...and its tab for everyone while the app is open', !/auth-gated hidden[^"]*" data-tab="schedule"/.test(progPage) && /data-tab="schedule"/.test(progPage), '');
+r = await hit('/api/events/2/sessions?date=2027-07-28', { d: 20, delhi: true });
+check('the first day: the published session, never the draft', r.status === 200 && JSON.stringify((r.json || []).map((s) => s.id)) === '[902]', r.status + ' ' + r.text.slice(0, 160));
+r = await hit('/api/events/2/sessions/tracks', { d: 20, delhi: true });
+check('the track filter leaves a draft\'s track out', JSON.stringify(r.json) === JSON.stringify(['Government', 'Startups']), r.text);
+r = await hit('/api/events/2/sessions');
+check('while the app is open, the programme shows before signing in, as Mumbai\'s did', r.status === 200 && (r.json || []).length === 2, r.status);
+r = await hit('/api/sessions/902/questions', { d: 20, delhi: true });
+check('a Delhi session\'s questions are named for Delhi, and "scan to ask" opens the Delhi app', r.status === 200 && r.json?.session?.event_name === 'Bharat AI Innovation Delhi' && r.json?.session?.ask_url === 'https://bharataiinnovation.com/app/delhi?action=ask&session=902', r.text.slice(0, 200));
+r = await hit('/api/sessions/902/questions', { d: 20, delhi: true, method: 'POST', body: { body: 'How will the states buy AI?' } });
+check('a Delhi pass holder asks a question there', r.status === 201, r.status + ' ' + r.text.slice(0, 120));
+r = await hit('/api/sessions/902/questions', { as: 2, method: 'POST', body: { body: 'A question from Mumbai' } });
+check('a Mumbai sign-in cannot ask in a Delhi session', r.status === 403, r.status + ' ' + r.text.slice(0, 120));
+check("Delhi has Mumbai's four halls, by the same names (the organiser, 7 Dec 2026)", appJs.includes("{ key: 'Homi J. Bhabha Hall', short: 'Bhabha Hall'") && appJs.includes("{ key: 'Aryabhata Theatre',") && appJs.includes("let selectedHall = 'Homi J. Bhabha Hall';"), '');
+check('the app code: Delhi\'s two days, its own agenda and calendar file, and no Mumbai sale on a session', appJs.includes("IS_DELHI ? '2027-07-28' : '2026-11-20'") && appJs.includes("{ val:'2027-07-29', label:'Day 2 · 29 Jul 2027' }") && appJs.includes("IS_DELHI ? 'bhai_agenda_2' : 'bhai_agenda'") && appJs.includes("'Bharat Mandapam, New Delhi' : 'World Trade Center, Mumbai'") && appJs.includes("if (IS_DELHI) return '';") && appJs.includes("DELHI_PROGRAMME ? ['dashboard', 'schedule',"), '');
 
 // ---- Mumbai's own sign-in is unchanged ----
 mail = [];
@@ -334,6 +374,12 @@ r = await hit('/api/admin/delhi/app', { admin: true, method: 'POST', body: { ope
 check('Admin closes it again', r.json?.open === false && rows("SELECT value FROM app_settings WHERE key = 'delhi_app'")[0]?.value === 'off');
 r = await hit('/api/events/2/attendees', { d: 20, delhi: true });
 check('closed again: a pass holder already signed in is out of the directory', r.status === 404, r.status);
+r = await hit('/app/delhi');
+check('closed with a programme: its tab shows only after signing in (only the team can)', /<html lang="en" data-event="2" data-closed="1" data-programme="1">/.test(r.text) && (r.text.match(/class="nav-btn auth-gated hidden[^"]*" data-tab="schedule"/g) || []).length === 2, r.text.slice(0, 120));
+r = await hit('/api/events/2/sessions', { d: 20, delhi: true });
+check('closed: a pass holder cannot read the programme yet', r.status === 404, r.status);
+r = await hit('/api/events/2/sessions', { d: 23, delhi: true });
+check('closed: the team can', r.status === 200 && (r.json || []).length === 2, r.status + ' ' + r.text.slice(0, 100));
 
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);
