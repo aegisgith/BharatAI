@@ -35,15 +35,17 @@ const DB = {
         state.sqls.push({ sql, args });
         if (/^SELECT id FROM workshops? ?(_seats)? LIMIT 1$/.test(flat) || /^SELECT id FROM workshop_seats LIMIT 1$/.test(flat)) { if (!state.ready) throw new Error('no such table'); return null; }
         if (/^SELECT value FROM app_settings WHERE key = \?$/.test(flat)) return args[0] in state.settings ? { value: state.settings[args[0]] } : null;
-        if (/^SELECT workshop_id FROM workshop_seats WHERE event_id = 1 AND attendee_id = \?$/.test(flat)) { const s = state.seats.find(x => x.attendee_id === args[0]); return s ? { workshop_id: s.workshop_id } : null; }
-        if (/^SELECT w\.title FROM workshop_seats s JOIN workshops w/.test(flat)) { const s = state.seats.find(x => x.attendee_id === Number(args[0])); const w = s && state.workshops.find(x => x.id === s.workshop_id); return w ? { title: w.title } : null; }
+        // Each statement names its event since 7 Dec 2026 (Delhi has workshops too); these seats are Mumbai's.
+        if (/^SELECT workshop_id FROM workshop_seats WHERE event_id = \? AND attendee_id = \?$/.test(flat)) { const s = args[0] === 1 && state.seats.find(x => x.attendee_id === args[1]); return s ? { workshop_id: s.workshop_id } : null; }
+        if (/^SELECT w\.title FROM workshop_seats s JOIN workshops w/.test(flat)) { const s = state.seats.find(x => x.attendee_id === Number(args[args.length - 1])); const w = s && state.workshops.find(x => x.id === s.workshop_id); return w ? { title: w.title } : null; }
+        if (/^SELECT event_id FROM workshops WHERE id = \?$/.test(flat)) { const w = state.workshops.find(x => x.id === Number(args[0])); return w ? { event_id: w.event_id } : null; }
         if (/FROM attendees WHERE id = \?$/.test(flat)) { const a = state.attendees[Number(args[0])]; return a ? { ...a } : null; }
         return null;
       },
       async all() {
         state.sqls.push({ sql, args });
-        if (/FROM workshops w WHERE w\.event_id = 1 ORDER BY/.test(flat)) {
-          return { results: state.workshops.map(w => ({ ...w, taken: taken(w.id, -1) })).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id) };
+        if (/FROM workshops w WHERE w\.event_id = \? ORDER BY/.test(flat)) {
+          return { results: state.workshops.filter(w => w.event_id === args[0]).map(w => ({ ...w, taken: taken(w.id, -1) })).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id) };
         }
         if (/FROM workshop_seats s JOIN attendees a ON a\.id = s\.attendee_id/.test(flat)) {
           return { results: state.seats.map(s => ({ ...state.attendees[s.attendee_id], workshop_id: s.workshop_id, chosen_by: s.chosen_by, updated_at: s.updated_at })) };
@@ -58,23 +60,23 @@ const DB = {
       async run() {
         state.sqls.push({ sql, args });
         if (/^INSERT INTO workshop_seats/.test(flat)) {
-          const [aid, wid, by] = args;
-          const w = state.workshops.find(x => x.id === wid && x.event_id === 1);
+          const [ev, aid, wid, by] = args;
+          const w = state.workshops.find(x => x.id === wid && x.event_id === ev);
           if (!w || taken(wid, aid) >= w.capacity) return { meta: { changes: 0 } };
           const mine = state.seats.find(s => s.attendee_id === aid);
           if (mine) Object.assign(mine, { workshop_id: wid, chosen_by: by, updated_at: nowSql() });
           else state.seats.push({ attendee_id: aid, workshop_id: wid, chosen_by: by, updated_at: nowSql() });
           return { meta: { changes: 1 } };
         }
-        if (/^DELETE FROM workshop_seats WHERE event_id = 1 AND attendee_id = \?$/.test(flat)) {
-          const n = state.seats.length; state.seats = state.seats.filter(s => s.attendee_id !== args[0]); return { meta: { changes: n - state.seats.length } };
+        if (/^DELETE FROM workshop_seats WHERE event_id = \? AND attendee_id = \?$/.test(flat)) {
+          const n = state.seats.length; state.seats = state.seats.filter(s => args[0] !== 1 || s.attendee_id !== args[1]); return { meta: { changes: n - state.seats.length } };
         }
         if (/^UPDATE workshops SET starts_at = \?/.test(flat)) {
           const w = state.workshops.find(x => x.id === args[5]);
           if (w) Object.assign(w, { starts_at: args[0], ends_at: args[1], room: args[2], capacity: args[3], is_open: args[4] });
           return { meta: { changes: w ? 1 : 0 } };
         }
-        if (/^INSERT INTO app_settings .*'workshop_choice_closes'/.test(flat)) { state.settings.workshop_choice_closes = args[0]; return { meta: { changes: 1 } }; }
+        if (/^INSERT INTO app_settings \(key, value, updated_at\) VALUES \(\?, \?/.test(flat)) { state.settings[args[0]] = args[1]; return { meta: { changes: 1 } }; }
         if (/^INSERT INTO admin_audit/.test(flat)) { state.audits.push({ actor: args[0], action: args[2], entity_id: args[4], detail: args[5] }); return { meta: { changes: 1 } }; }
         return { meta: { changes: 0 } };
       },

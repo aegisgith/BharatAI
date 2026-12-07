@@ -901,10 +901,11 @@ app.get('/marketplace/listing/:id', (c) => {
 // are (below), and each checks that the sign-in is a Delhi one (requireSignedIn with an event,
 // wrongEvent). Until the organiser opens the app (Admin -> Delhi 2027 -> The Delhi app) only the
 // organising team gets past this line; signing in decides for itself (delhiAppLetsIn).
-// Registering, the exhibition, the counts and the glimpse stay shut. The programme opens with the
-// app (7 Dec 2026): sessions published in Admin -> Conference only, never a draft (draftFilterSql).
+// Registering, booths, the counts and the glimpse stay shut. The programme opens with the app
+// (7 Dec 2026): sessions published in Admin -> Conference only, never a draft (draftFilterSql).
+// So does the exhibitor list: a confirmed Delhi stand, while the exhibitor list is switched on.
 const DELHI_APP_ROUTES = new Set(['attendees/login', 'attendees/send-magic-link', 'attendees', 'suggested-attendees', 'speakers', 'attendee-filters', 'announcements',
-  'sessions', 'sessions/tracks'])
+  'sessions', 'sessions/tracks', 'exhibitors', 'exhibitors/categories'])
 app.use('/api/events/2/*', async (c, next) => {
   if (isAdminRequest(c)) return next()
   const rest = c.req.path.replace(/^\/api\/events\/2\/?/, '').replace(/\/+$/, '')
@@ -6839,7 +6840,7 @@ function financeHTML(me: any): string {
 // head: extra tags for <head> (the scan page loads its QR decoder there).
 function staffShell(title: string, inner: string, script: string, head: string = ''): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${title} - Bharat AI Innovation 2026</title>
+<title>${title} - Bharat AI Innovation</title>
 <meta name="theme-color" content="#0a0e1f">
 <link rel="manifest" href="/staff.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-desk-192.png">
@@ -7021,11 +7022,20 @@ function staffScanHTML(me: any): string {
      quick(m);
      return false;
    }
+   // A list kept for an event that is over is never used (7 Dec 2026): a phone kept from Mumbai or
+   // the summit, offline on Delhi's morning, would pass that event's people. A list from before
+   // this change has no days and is used as before.
+   function rosterUsable(){
+     if(!roster||!roster.people) return false;
+     if(!roster.days||!roster.days.length) return true;
+     var today=new Date(Date.now()+19800000).toISOString().slice(0,10);
+     return today<=roster.days[roster.days.length-1];
+   }
    function note(){
      var n=document.getElementById('qn'); if(!n) return;
      var parts=[];
      if(queue.length) parts.push(queue.length+' check-in'+(queue.length===1?'':'s')+' saved on this phone, waiting for the internet.');
-     if(roster&&roster.people&&roster.people.length) parts.push('Ready to work without internet ('+roster.people.length+' passes saved).');
+     if(rosterUsable()&&roster.people.length) parts.push('Ready to work without internet ('+roster.people.length+' passes saved).');
      n.textContent=parts.join(' ');
    }
    function saveQueue(){ try{ localStorage.setItem('desk_queue',JSON.stringify(queue)); }catch(err){} note(); }
@@ -7100,7 +7110,7 @@ function staffScanHTML(me: any): string {
    // list the pass was NOT checked, said in red, as before.
    async function offline(m){
      var tok=m[1], id=tok.split('.')[0], p=null, i;
-     if(roster&&roster.people){ for(i=0;i<roster.people.length;i++){ if(String(roster.people[i][0])===id){ p=roster.people[i]; break; } } }
+     if(rosterUsable()){ for(i=0;i<roster.people.length;i++){ if(String(roster.people[i][0])===id){ p=roster.people[i]; break; } } }
      if(!p||!(window.crypto&&crypto.subtle)){
        if(navigator.onLine===false){ stopCam(); notChecked(); } else leave(m);
        return;
@@ -7449,7 +7459,7 @@ app.get('/verify/:token', async (c) => {
   // The workshop door scans the same pass: it says which workshop, if any.
   try {
     if (await workshopsReady(c)) {
-      const ws = await c.env.DB.prepare('SELECT w.title FROM workshop_seats s JOIN workshops w ON w.id = s.workshop_id WHERE s.event_id = 1 AND s.attendee_id = ?').bind(id).first() as any
+      const ws = await c.env.DB.prepare('SELECT w.title FROM workshop_seats s JOIN workshops w ON w.id = s.workshop_id WHERE s.event_id = ? AND s.attendee_id = ?').bind(Number(a.event_id) || 1, id).first() as any
       if (ws) a.workshop_title = ws.title
     }
   } catch { /* the check-in screen matters more */ }
@@ -7548,7 +7558,10 @@ app.post('/api/staff/scan', async (c) => {
   if (!a) return c.json({ state: 'invalid' })
   const photo = String(a.avatar_url || '').trim()
   const person: any = { name: a.name, company: a.company || '', job_title: a.job_title || '', pass: a.badge_type || 'Visitor Pass', photo, photo_flagged: !!a.photo_flagged_at && !photo }
-  const otherEvent = otherEventPass(a)
+  // A check-in that waited on a phone with no internet (body.at) is judged on the day it was made.
+  const ms = Number(body.at)
+  const at = Number.isFinite(ms) && ms > Date.now() - 36 * 3600000 && ms < Date.now() + 300000 ? new Date(ms) : undefined
+  const otherEvent = otherEventPass(a, istDate(at ? at.toISOString() : undefined))
   if (otherEvent) return c.json({ state: 'other_event', note: otherEvent, ...person })
   if (Number(a.main_event ?? 1) === 0) return c.json({ state: 'panel_only', ...person })
   if (['pending', 'refunded'].includes(String(a.payment_status || '').trim().toLowerCase())) return c.json({ state: 'payment_pending', ...person })
@@ -7561,7 +7574,7 @@ app.post('/api/staff/scan', async (c) => {
   }
   try {
     if (await workshopsReady(c)) {
-      const ws = await c.env.DB.prepare('SELECT w.title FROM workshop_seats s JOIN workshops w ON w.id = s.workshop_id WHERE s.event_id = 1 AND s.attendee_id = ?').bind(id).first() as any
+      const ws = await c.env.DB.prepare('SELECT w.title FROM workshop_seats s JOIN workshops w ON w.id = s.workshop_id WHERE s.event_id = ? AND s.attendee_id = ?').bind(Number(a.event_id) || 1, id).first() as any
       if (ws) person.workshop = ws.title
     }
   } catch { /* the check-in matters more */ }
@@ -7569,8 +7582,6 @@ app.post('/api/staff/scan', async (c) => {
     const mc = await summitMasterclassSeats(c, id)
     if (mc) { person.workshop = mc; person.workshop_label = 'Masterclass' }
   }
-  const ms = Number(body.at)
-  const at = Number.isFinite(ms) && ms > Date.now() - 36 * 3600000 && ms < Date.now() + 300000 ? new Date(ms) : undefined
   const st = await checkinState(c, a, istDate(at ? at.toISOString() : undefined))
   person.earlier = st.earlier.map(dayLabel)
   if (st.today) {
@@ -7590,12 +7601,15 @@ app.get('/api/staff/roster', async (c) => {
   if (!who) return c.json({ error: 'Badge desk sign-in required' }, 401)
   c.header('Cache-Control', 'no-store')
   const secret = passTokenSecret(c)
-  if (!secret) return c.json({ day: istDate(), at: Date.now(), people: [] })
+  const ev = deskEventFor(istDate())
+  const days = [...(EVENT_DAYS[ev] || [])].sort()
+  if (!secret) return c.json({ day: istDate(), at: Date.now(), event: ev, days, people: [] })
   const enc = new TextEncoder()
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('')
-  // The day's own event (EVENT_DAYS), Mumbai's on any other day as before.
-  const { results } = await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? ORDER BY id').bind(eventOfDay(istDate()) || 1).all() as any
+  // The day's own event (EVENT_DAYS); on any other day the next to start (deskEventFor, 7 Dec 2026:
+  // it was Mumbai's, so a phone set up the day before Delhi saved Mumbai's people).
+  const { results } = await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? ORDER BY id').bind(ev).all() as any
   const people: any[] = []
   for (const a of (results || [])) {
     const token = a.id + '.' + hex(await crypto.subtle.sign('HMAC', key, enc.encode('pass:' + a.id))).slice(0, 24)
@@ -7604,7 +7618,7 @@ app.get('/api/staff/roster', async (c) => {
     const state = Number(a.main_event ?? 1) === 0 ? 2 : ['pending', 'refunded'].includes(String(a.payment_status || '').trim().toLowerCase()) ? 1 : entryWaitlisted(a) ? 3 : 0
     people.push([a.id, a.name, a.badge_type || 'Visitor Pass', state, h])
   }
-  return c.json({ day: istDate(), at: Date.now(), people })
+  return c.json({ day: istDate(), at: Date.now(), event: ev, days, people })
 })
 
 app.post('/api/verify/:token/checkin', async (c) => {
@@ -7978,10 +7992,10 @@ function verifyPageHTML(o: any): string {
          ${o.staff ? `<button onclick="location.href='/staff/scan'">Scan another pass</button>` : ''}</div>`
     : !o.staff
     ? `<div class="card"><p class="muted">Badge desk staff only.</p>
-         <p class="muted" style="margin-top:6px;">Sign in with your desk account to see the holder's details and check them in. You stay signed in for three days, so you only do this once.</p>
+         <p class="muted" style="margin-top:6px;">Sign in with your desk account to see the holder's details and check them in. You stay signed in through the event, so you only do this once.</p>
          <button onclick="signIn()">Staff sign in</button>
          <p class="muted" style="margin-top:18px;"><strong>Exhibitor at a booth?</strong> To save this visitor as your lead, open the event app on this phone, sign in with the email on your exhibitor pass and tap Scan a badge.</p>
-         <button onclick="location.href='/app'" style="background:#243056;">Open the event app</button></div>`
+         <button onclick="location.href='${Number(a.event_id) === 2 ? '/app/delhi' : '/app'}'" style="background:#243056;">Open the event app</button></div>`
     : `<div class="card">
          ${(photoFlagged && !hasPassPhoto && a.flagged_avatar_url) ? `<img class="photo flagged" src="${esc(a.flagged_avatar_url)}" alt="">
               <p class="nophoto">Flagged by ${esc(a.photo_flagged_by || 'the desk')} ${esc(istStamp(a.photo_flagged_at))} &mdash; did not match</p>` : ''}
@@ -10008,6 +10022,15 @@ const humanList = (xs: string[]): string =>
 const WORKSHOP_TIERS = ['Premium Delegate Pass', 'VIP Pass', 'Student Pass']
 const WORKSHOP_SWITCH_CLOSES_DEFAULT = '2026-11-18 23:59'
 const WORKSHOP_FEW_LEFT = 20
+// Delhi 2027 (event 2) has workshops of its own in the same two tables (7 Dec 2026, the organiser:
+// "go ahead build"). A Premium Delegate or VIP Pass includes one (the Delhi pass page); Delhi has
+// no Student Pass, and none of Mumbai's 20 Nov opening to Delegate and Expo passes. Its own
+// cut-off (workshop_choice_closes_2, two days before the event unless Admin sets it). A Delhi
+// workshop is in the app only while it is open for choosing (is_open), so one still being written
+// in Admin is not seen; a seat someone already holds stays in view if its workshop closes.
+const DELHI_WORKSHOP_TIERS = ['Premium Delegate Pass', 'VIP Pass']
+const DELHI_WORKSHOP_SWITCH_CLOSES_DEFAULT = '2027-07-26 23:59'
+const workshopEvent = (v: unknown): number => Number(v) === DELHI_EVENT_ID ? DELHI_EVENT_ID : 1
 
 let _workshopsTable = false
 async function workshopsReady(c: any): Promise<boolean> {
@@ -10026,9 +10049,10 @@ const istWallClock = (v: unknown): number => {
   return m ? Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+05:30`) : NaN
 }
 
-async function workshopSwitchCloses(c: any): Promise<string> {
-  const v = (await settingValue(c, 'workshop_choice_closes')).trim()
-  return Number.isFinite(istWallClock(v)) ? v : WORKSHOP_SWITCH_CLOSES_DEFAULT
+async function workshopSwitchCloses(c: any, ev: number = 1): Promise<string> {
+  const delhi = ev === DELHI_EVENT_ID
+  const v = (await settingValue(c, delhi ? 'workshop_choice_closes_2' : 'workshop_choice_closes')).trim()
+  return Number.isFinite(istWallClock(v)) ? v : delhi ? DELHI_WORKSHOP_SWITCH_CLOSES_DEFAULT : WORKSHOP_SWITCH_CLOSES_DEFAULT
 }
 
 // A workshop in this pass: the tiers, or a Delegate Pass given one on 16 Nov 2026
@@ -10043,19 +10067,24 @@ const WORKSHOP_OPEN_PASSES = ['Delegate Pass', 'Expo Pass']
 const WORKSHOP_OPEN_FROM = Date.parse('2026-11-20T17:00:00Z')
 function workshopEntitlement(a: any): { ok: boolean; why: string } {
   if (!a) return { ok: false, why: 'signin' }
+  if (Number(a.event_id) === DELHI_EVENT_ID) {
+    if (!DELHI_WORKSHOP_TIERS.includes(String(a.badge_type || ''))) return { ok: false, why: 'tier' }
+    if (['pending', 'refunded'].includes(String(a.payment_status || '').trim().toLowerCase())) return { ok: false, why: 'unpaid' }
+    return { ok: true, why: '' }
+  }
   const openToPass = WORKSHOP_OPEN_PASSES.includes(String(a.badge_type || '')) && Date.now() >= WORKSHOP_OPEN_FROM
   if (!workshopInPass(a) && !openToPass) return { ok: false, why: 'tier' }
   if (['pending', 'refunded'].includes(String(a.payment_status || '').trim().toLowerCase())) return { ok: false, why: 'unpaid' }
   return { ok: true, why: '' }
 }
 
-async function workshopList(c: any) {
+async function workshopList(c: any, ev: number = 1) {
   const { results } = await c.env.DB.prepare(
     `SELECT w.id, w.slug, w.title, w.speaker, w.summary, w.starts_at, w.ends_at, w.room, w.capacity, w.is_open,
             (SELECT COUNT(*) FROM workshop_seats s WHERE s.workshop_id = w.id) AS taken,
             (SELECT COUNT(*) FROM workshop_seats s JOIN attendees a ON a.id = s.attendee_id WHERE s.workshop_id = w.id AND a.badge_type = 'Student Pass') AS student_taken
-       FROM workshops w WHERE w.event_id = 1 ORDER BY w.sort_order, w.id`
-  ).all() as any
+       FROM workshops w WHERE w.event_id = ? ORDER BY w.sort_order, w.id`
+  ).bind(ev).all() as any
   const now = Date.now()
   return ((results || []) as any[]).map(w => {
     const capacity = Number(w.capacity) || 0
@@ -10073,33 +10102,35 @@ async function workshopList(c: any) {
   })
 }
 
-async function workshopSeatOf(c: any, attendeeId: number): Promise<number | null> {
-  const r = await c.env.DB.prepare('SELECT workshop_id FROM workshop_seats WHERE event_id = 1 AND attendee_id = ?').bind(attendeeId).first() as any
+async function workshopSeatOf(c: any, attendeeId: number, ev: number = 1): Promise<number | null> {
+  const r = await c.env.DB.prepare('SELECT workshop_id FROM workshop_seats WHERE event_id = ? AND attendee_id = ?').bind(ev, attendeeId).first() as any
   return r ? Number(r.workshop_id) : null
 }
 
 // One statement: the seat is written only while the workshop has room, counting
 // everyone but this person, so a switch never counts them twice. D1 runs a
 // statement whole, so the last seat goes to exactly one person.
-async function takeWorkshopSeat(c: any, attendeeId: number, workshopId: number, by: string): Promise<boolean> {
+async function takeWorkshopSeat(c: any, attendeeId: number, workshopId: number, by: string, ev: number = 1): Promise<boolean> {
   const r = await c.env.DB.prepare(
     `INSERT INTO workshop_seats (event_id, attendee_id, workshop_id, chosen_by)
-     SELECT 1, ?, ?, ?
+     SELECT ?, ?, ?, ?
       WHERE (SELECT COUNT(*) FROM workshop_seats WHERE workshop_id = ? AND attendee_id <> ?)
-          < (SELECT capacity FROM workshops WHERE id = ? AND event_id = 1)
+          < (SELECT capacity FROM workshops WHERE id = ? AND event_id = ?)
      ON CONFLICT(event_id, attendee_id) DO UPDATE SET workshop_id = excluded.workshop_id, chosen_by = excluded.chosen_by, updated_at = datetime('now')`
-  ).bind(attendeeId, workshopId, by, workshopId, attendeeId, workshopId).run() as any
+  ).bind(ev, attendeeId, workshopId, by, workshopId, attendeeId, workshopId, ev).run() as any
   return Number(r?.meta?.changes || 0) > 0
 }
 
 // What the app is told: no seat counts, only whether a workshop is full or nearly.
-async function workshopState(c: any, me: any) {
+async function workshopState(c: any, me: any, ev: number = 1) {
   const ent = workshopEntitlement(me)
-  const closes = await workshopSwitchCloses(c)
-  const mineNow = me ? await workshopSeatOf(c, Number(me.id)) : null
+  const closes = await workshopSwitchCloses(c, ev)
+  const mineNow = me ? await workshopSeatOf(c, Number(me.id), ev) : null
   // A Student Pass sees the seats its share has left (the seat they hold counts as theirs).
   const student = String(me?.badge_type || '') === 'Student Pass'
-  const workshops = (await workshopList(c)).map(w => {
+  // Delhi's app lists a workshop only while it is open for choosing, or the person's own.
+  const listed = (await workshopList(c, ev)).filter(w => ev !== DELHI_EVENT_ID || w.is_open || w.id === mineNow)
+  const workshops = listed.map(w => {
     const left = student && mineNow !== w.id ? w.student_left : w.left
     return {
       id: w.id, slug: w.slug, title: w.title, speaker: w.speaker, summary: w.summary,
@@ -10117,7 +10148,14 @@ app.get('/api/workshops', async (c) => {
   c.header('Cache-Control', 'no-store')
   if (!(await workshopsReady(c))) return c.json({ ready: false, workshops: [] })
   const id = await verifyAttendeeSession(c)
-  const me = id ? await c.env.DB.prepare('SELECT id, badge_type, payment_status FROM attendees WHERE id = ?').bind(id).first() : null
+  const me = id ? await c.env.DB.prepare('SELECT id, event_id, badge_type, payment_status, role FROM attendees WHERE id = ?').bind(id).first() as any : null
+  // From the Delhi app (X-Bhai-Event: 2): Delhi's workshops and the Delhi person, and while the
+  // app is closed only for the team (delhiAppLetsIn), like every other Delhi app route.
+  if (requestAppEvent(c) === DELHI_EVENT_ID) {
+    const mine = me && Number(me.event_id) === DELHI_EVENT_ID ? me : null
+    if (!(await delhiAppLetsIn(c, mine))) return c.json({ ready: false, workshops: [] })
+    return c.json(await workshopState(c, mine, DELHI_EVENT_ID))
+  }
   return c.json(await workshopState(c, me))
 })
 
@@ -10126,92 +10164,100 @@ app.post('/api/workshops/choose', async (c) => {
   if (!(await workshopsReady(c))) return c.json({ error: 'Workshop seats open soon. Please try again later.' }, 503)
   const id = await verifyAttendeeSession(c)
   if (!id) return c.json({ error: 'Please sign in again to choose your workshop.' }, 401)
-  const me = await c.env.DB.prepare('SELECT id, name, badge_type, payment_status FROM attendees WHERE id = ?').bind(id).first() as any
+  const me = await c.env.DB.prepare('SELECT id, event_id, name, badge_type, payment_status, role FROM attendees WHERE id = ?').bind(id).first() as any
+  // The Delhi app chooses among Delhi's workshops, for a Delhi pass, once the app lets them in.
+  const ev = requestAppEvent(c) === DELHI_EVENT_ID ? DELHI_EVENT_ID : 1
+  if (ev === DELHI_EVENT_ID && (!me || Number(me.event_id) !== DELHI_EVENT_ID || !(await delhiAppLetsIn(c, me)))) {
+    return c.json({ error: 'Please sign in again to choose your workshop.' }, 401)
+  }
+  const passes = ev === DELHI_EVENT_ID ? 'A workshop seat comes with the Premium Delegate and VIP passes.' : 'A workshop seat comes with the Student, Premium Delegate and VIP passes.'
   const ent = workshopEntitlement(me)
   if (!ent.ok) {
     // "Book this seat" on a pass without a workshop: kept for the team (Admin ->
     // Workshops, routes/workshop-reminder.ts), and the app shows which passes have one.
     if (ent.why === 'tier') {
       const tried = await c.req.json().catch(() => ({})) as any
-      await noteWorkshopTry(c, me, Number(tried.workshop_id))
-      return c.json({ error: 'A workshop seat comes with the Student, Premium Delegate and VIP passes.', need_pass: true }, 403)
+      if (ev !== DELHI_EVENT_ID) await noteWorkshopTry(c, me, Number(tried.workshop_id))
+      return c.json({ error: passes, need_pass: true }, 403)
     }
     return c.json({ error: ent.why === 'unpaid'
       ? 'Your ' + me.badge_type + ' is not paid yet. You can choose your workshop the moment the payment goes through.'
-      : 'A workshop seat comes with the Student, Premium Delegate and VIP passes.' }, 403)
+      : passes }, 403)
   }
   const body = await c.req.json().catch(() => ({})) as any
   const wid = Number(body.workshop_id)
-  const w = (await workshopList(c)).find(x => x.id === wid)
+  const w = (await workshopList(c, ev)).find(x => x.id === wid)
   if (!w) return c.json({ error: 'That is not a workshop you can choose.' }, 400)
-  const mine = await workshopSeatOf(c, id)
-  if (mine === wid) return c.json(await workshopState(c, me))
-  if (!w.open) return c.json({ error: 'Seats for this workshop are closed.', ...(await workshopState(c, me)) }, 409)
+  const mine = await workshopSeatOf(c, id, ev)
+  if (mine === wid) return c.json(await workshopState(c, me, ev))
+  if (!w.open) return c.json({ error: 'Seats for this workshop are closed.', ...(await workshopState(c, me, ev)) }, 409)
   // Half of each workshop stays for Premium Delegate and VIP (STUDENT_WORKSHOP_SHARE).
   if (String(me.badge_type || '') === 'Student Pass' && w.student_left <= 0) {
-    return c.json({ error: 'The student seats in this workshop are taken. Another workshop may still have room.', ...(await workshopState(c, me)) }, 409)
+    return c.json({ error: 'The student seats in this workshop are taken. Another workshop may still have room.', ...(await workshopState(c, me, ev)) }, 409)
   }
-  if (mine !== null && Date.now() >= istWallClock(await workshopSwitchCloses(c))) {
-    return c.json({ error: 'Workshop choices are fixed now. Write to info@bharataiinnovation.com if you need to change yours.', ...(await workshopState(c, me)) }, 409)
+  if (mine !== null && Date.now() >= istWallClock(await workshopSwitchCloses(c, ev))) {
+    return c.json({ error: 'Workshop choices are fixed now. Write to info@bharataiinnovation.com if you need to change yours.', ...(await workshopState(c, me, ev)) }, 409)
   }
-  if (!(await takeWorkshopSeat(c, id, wid, 'attendee'))) {
-    return c.json({ error: 'That workshop has just filled up. Another one may still have seats.', ...(await workshopState(c, me)) }, 409)
+  if (!(await takeWorkshopSeat(c, id, wid, 'attendee', ev))) {
+    return c.json({ error: 'That workshop has just filled up. Another one may still have seats.', ...(await workshopState(c, me, ev)) }, 409)
   }
   try {
     await audit(c, mine === null ? 'workshop.seat-taken' : 'workshop.seat-switched', 'attendee', String(id),
-      { workshop_id: wid, from: mine }, { actor: String(me.name || 'attendee').slice(0, 40), kind: 'attendee' })
+      { workshop_id: wid, from: mine, event_id: ev }, { actor: String(me.name || 'attendee').slice(0, 40), kind: 'attendee' })
   } catch { /* the seat is taken; the log line is not worth failing it */ }
-  return c.json(await workshopState(c, me))
+  return c.json(await workshopState(c, me, ev))
 })
 
 // Admin: every workshop with its numbers, who sits where, and who has paid for a
 // seat and not taken one yet (they are the ones to chase).
 app.get('/api/admin/workshops', async (c) => {
   if (!(await workshopsReady(c))) return c.json({ ready: false, workshops: [], seats: [], unchosen: [] })
+  // Admin's event tab: Delhi 2027 asks with ?event=2 (7 Dec 2026); anything else is Mumbai's.
+  const ev = workshopEvent(c.req.query('event'))
   const seats = ((await c.env.DB.prepare(
     `SELECT s.workshop_id, s.chosen_by, s.updated_at, a.id, a.name, a.email, a.mobile, a.company, a.job_title, a.badge_type
        FROM workshop_seats s JOIN attendees a ON a.id = s.attendee_id
-      WHERE s.event_id = 1 ORDER BY s.workshop_id, s.updated_at`
-  ).all()).results || [])
-  const tiers = workshopTiers()
+      WHERE s.event_id = ? ORDER BY s.workshop_id, s.updated_at`
+  ).bind(ev).all()).results || [])
+  const tiers = ev === DELHI_EVENT_ID ? DELHI_WORKSHOP_TIERS : workshopTiers()
   const marks = tiers.map(() => '?').join(', ')
   const unchosen = ((await c.env.DB.prepare(
     `SELECT a.id, a.name, a.email, a.mobile, a.company, a.badge_type FROM attendees a
-      WHERE a.event_id = 1 AND (a.badge_type IN (${marks}) OR ${workshopBonusSql('a.')})
+      WHERE a.event_id = ? AND (a.badge_type IN (${marks})${ev === DELHI_EVENT_ID ? '' : ' OR ' + workshopBonusSql('a.')})
         AND LOWER(COALESCE(a.payment_status, '')) NOT IN ('pending', 'refunded')
-        AND a.id NOT IN (SELECT attendee_id FROM workshop_seats WHERE event_id = 1)
+        AND a.id NOT IN (SELECT attendee_id FROM workshop_seats WHERE event_id = ?)
       ORDER BY a.name`
-  ).bind(...tiers).all()).results || [])
+  ).bind(ev, ...tiers, ev).all()).results || [])
   // Whether the app gives each seat holder the workshop certificate (23 Nov 2026, so the
   // organisers can see and preview it here). The same rule as
   // GET /api/attendees/:id/certificate-eligibility: a check-in at the venue on the
   // workshop's day, and the workshop over. The preview in this screen asks that endpoint
   // for the person; this mark is the list's quick read of it.
   try {
-    const list = await workshopList(c)
-    const ev = await c.env.DB.prepare('SELECT end_date FROM events WHERE id = 1').first() as any
+    const list = await workshopList(c, ev)
+    const evRow = await c.env.DB.prepare('SELECT end_date FROM events WHERE id = ?').bind(ev).first() as any
     const thereIds = new Set<string>()
     if (await checkinsReady(c)) {
       for (const r of ((await c.env.DB.prepare(
         `SELECT s.attendee_id FROM workshop_seats s JOIN workshops w ON w.id = s.workshop_id
-          WHERE s.event_id = 1 AND EXISTS (SELECT 1 FROM checkins k WHERE k.attendee_id = s.attendee_id AND k.day = substr(w.starts_at, 1, 10))`
-      ).all()).results || []) as any[]) thereIds.add(String(r.attendee_id))
+          WHERE s.event_id = ? AND EXISTS (SELECT 1 FROM checkins k WHERE k.attendee_id = s.attendee_id AND k.day = substr(w.starts_at, 1, 10))`
+      ).bind(ev).all()).results || []) as any[]) thereIds.add(String(r.attendee_id))
     }
     const firstIn = new Map<string, string>()
     for (const r of ((await c.env.DB.prepare(
-      'SELECT a.id, a.checked_in_at FROM workshop_seats s JOIN attendees a ON a.id = s.attendee_id WHERE s.event_id = 1 AND a.checked_in_at IS NOT NULL'
-    ).all()).results || []) as any[]) firstIn.set(String(r.id), String(r.checked_in_at))
+      'SELECT a.id, a.checked_in_at FROM workshop_seats s JOIN attendees a ON a.id = s.attendee_id WHERE s.event_id = ? AND a.checked_in_at IS NOT NULL'
+    ).bind(ev).all()).results || []) as any[]) firstIn.set(String(r.id), String(r.checked_in_at))
     for (const s of seats as any[]) {
       const w = list.find((x: any) => x.id === s.workshop_id) as any
       const day = String((w && w.starts_at) || '').slice(0, 10)
-      const over = workshopIsOver(w, ev && ev.end_date)
+      const over = workshopIsOver(w, evRow && evRow.end_date)
       const fi = firstIn.get(String(s.id))
       const there = day ? (thereIds.has(String(s.id)) || (!!fi && istDate(fi) === day)) : !!fi
       s.cert = !over ? 'not_over' : there ? 'ready' : 'not_there'
       s.cert_day = day || null
     }
   } catch { /* the list still loads; the marks are left off */ }
-  return c.json({ ready: true, switch_closes: await workshopSwitchCloses(c), workshops: await workshopList(c), seats, unchosen })
+  return c.json({ ready: true, event: ev, switch_closes: await workshopSwitchCloses(c, ev), workshops: await workshopList(c, ev), seats, unchosen })
 })
 
 // Is the workshop over, in India time? Its end time; with none, the day after its day;
@@ -10228,9 +10274,14 @@ function workshopIsOver(w: any, eventEnd?: any): boolean {
 app.post('/api/admin/workshops/:id', async (c) => {
   if (!(await workshopsReady(c))) return c.json({ error: 'Run migration 0049 first.' }, 503)
   const wid = Number(c.req.param('id'))
-  const w = (await workshopList(c)).find(x => x.id === wid)
+  const row = await c.env.DB.prepare('SELECT event_id FROM workshops WHERE id = ?').bind(wid).first() as any
+  const ev = workshopEvent(row && row.event_id)
+  const w = row ? (await workshopList(c, ev)).find(x => x.id === wid) : null
   if (!w) return c.json({ error: 'No such workshop.' }, 404)
   const b = await c.req.json().catch(() => ({})) as any
+  // Its words, when sent (Delhi's workshops are written here, 7 Dec 2026; Mumbai's screen sends none).
+  const words = (['title', 'speaker', 'summary'] as const).filter(k => typeof b[k] === 'string')
+  if (words.includes('title') && !String(b.title).trim()) return c.json({ error: 'Give the workshop a title.' }, 400)
   const when = (v: unknown) => String(v ?? '').trim()
   const starts = when(b.starts_at), ends = when(b.ends_at)
   for (const v of [starts, ends]) {
@@ -10239,9 +10290,51 @@ app.post('/api/admin/workshops/:id', async (c) => {
   const capacity = Math.floor(Number(b.capacity))
   if (!Number.isFinite(capacity) || capacity < 1 || capacity > 5000) return c.json({ error: 'Seats must be a number from 1 to 5000.' }, 400)
   if (capacity < w.taken) return c.json({ error: w.taken + ' seats are already taken, so the limit cannot go below that. Move people first.' }, 400)
-  await c.env.DB.prepare('UPDATE workshops SET starts_at = ?, ends_at = ?, room = ?, capacity = ?, is_open = ? WHERE id = ? AND event_id = 1')
-    .bind(starts || null, ends || null, String(b.room ?? '').trim().slice(0, 120) || null, capacity, b.is_open ? 1 : 0, wid).run()
-  try { await audit(c, 'workshop.updated', 'workshop', String(wid), { starts_at: starts, ends_at: ends, room: b.room, capacity, is_open: !!b.is_open }) } catch { /* logged best effort */ }
+  await c.env.DB.prepare('UPDATE workshops SET starts_at = ?, ends_at = ?, room = ?, capacity = ?, is_open = ? WHERE id = ? AND event_id = ?')
+    .bind(starts || null, ends || null, String(b.room ?? '').trim().slice(0, 120) || null, capacity, b.is_open ? 1 : 0, wid, ev).run()
+  for (const k of words) {
+    const v = String(b[k]).trim().slice(0, k === 'summary' ? 1000 : 300)
+    await c.env.DB.prepare(`UPDATE workshops SET ${k} = ? WHERE id = ? AND event_id = ?`).bind(v || null, wid, ev).run()
+  }
+  try { await audit(c, 'workshop.updated', 'workshop', String(wid), { event_id: ev, starts_at: starts, ends_at: ends, room: b.room, capacity, is_open: !!b.is_open, words }) } catch { /* logged best effort */ }
+  return c.json({ ok: true })
+})
+
+// Admin: a new workshop (7 Dec 2026, for Delhi 2027: Mumbai's came from migration 0049). It is
+// made closed, so the app does not show it until "Open for choosing" is ticked and saved.
+app.post('/api/admin/workshops', async (c) => {
+  if (!(await workshopsReady(c))) return c.json({ error: 'Run migration 0049 first.' }, 503)
+  const b = await c.req.json().catch(() => ({})) as any
+  const ev = workshopEvent(b.event)
+  const title = String(b.title ?? '').trim().slice(0, 300)
+  if (!title) return c.json({ error: 'Give the workshop a title.' }, 400)
+  const starts = String(b.starts_at ?? '').trim(), ends = String(b.ends_at ?? '').trim()
+  for (const v of [starts, ends]) {
+    if (v && !Number.isFinite(istWallClock(v))) return c.json({ error: 'Write times as 2027-07-28 14:00 (IST), or leave them empty for "to be announced".' }, 400)
+  }
+  const capacity = Math.floor(Number(b.capacity))
+  if (!Number.isFinite(capacity) || capacity < 1 || capacity > 5000) return c.json({ error: 'Seats must be a number from 1 to 5000.' }, 400)
+  const slug = (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'workshop') + '-' + Date.now().toString(36)
+  const r = await c.env.DB.prepare(
+    `INSERT INTO workshops (event_id, slug, title, speaker, summary, starts_at, ends_at, room, capacity, is_open, sort_order)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM workshops WHERE event_id = ?))`
+  ).bind(ev, slug, title, String(b.speaker ?? '').trim().slice(0, 300) || null, String(b.summary ?? '').trim().slice(0, 1000) || null,
+    starts || null, ends || null, String(b.room ?? '').trim().slice(0, 120) || null, capacity, ev).run() as any
+  const id = Number(r?.meta?.last_row_id || 0)
+  try { await audit(c, 'workshop.created', 'workshop', String(id), { event_id: ev, title, capacity }) } catch { /* best effort */ }
+  return c.json({ ok: true, id })
+})
+
+// Admin: take away a workshop nobody holds a seat in (a mistake, or one that will not run).
+app.post('/api/admin/workshops/:id/remove', async (c) => {
+  if (!(await workshopsReady(c))) return c.json({ error: 'Run migration 0049 first.' }, 503)
+  const wid = Number(c.req.param('id'))
+  const w = await c.env.DB.prepare('SELECT id, event_id, title FROM workshops WHERE id = ?').bind(wid).first() as any
+  if (!w) return c.json({ error: 'No such workshop.' }, 404)
+  const n = Number(((await c.env.DB.prepare('SELECT COUNT(*) AS n FROM workshop_seats WHERE workshop_id = ?').bind(wid).first()) as any)?.n || 0)
+  if (n > 0) return c.json({ error: n + (n === 1 ? ' person holds' : ' people hold') + ' a seat in it. Move them to another workshop first.' }, 409)
+  await c.env.DB.prepare('DELETE FROM workshops WHERE id = ?').bind(wid).run()
+  try { await audit(c, 'workshop.removed', 'workshop', String(wid), { event_id: Number(w.event_id), title: String(w.title || '') }) } catch { /* best effort */ }
   return c.json({ ok: true })
 })
 
@@ -10250,17 +10343,19 @@ app.post('/api/admin/workshop-seat', async (c) => {
   if (!(await workshopsReady(c))) return c.json({ error: 'Run migration 0049 first.' }, 503)
   const b = await c.req.json().catch(() => ({})) as any
   const aid = Number(b.attendee_id)
-  const a = await c.env.DB.prepare('SELECT id, name FROM attendees WHERE id = ?').bind(aid).first() as any
+  const a = await c.env.DB.prepare('SELECT id, name, event_id FROM attendees WHERE id = ?').bind(aid).first() as any
   if (!a) return c.json({ error: 'No such attendee.' }, 404)
+  // A Delhi pass sits in a Delhi workshop, a Mumbai pass in a Mumbai one (7 Dec 2026).
+  const ev = workshopEvent(a.event_id)
   const who = adminActor(c)
   if (b.workshop_id === null || b.workshop_id === 'none') {
-    await c.env.DB.prepare('DELETE FROM workshop_seats WHERE event_id = 1 AND attendee_id = ?').bind(aid).run()
+    await c.env.DB.prepare('DELETE FROM workshop_seats WHERE event_id = ? AND attendee_id = ?').bind(ev, aid).run()
     try { await audit(c, 'workshop.seat-removed', 'attendee', String(aid), {}) } catch { /* best effort */ }
     return c.json({ ok: true })
   }
   const wid = Number(b.workshop_id)
-  if (!(await workshopList(c)).some(x => x.id === wid)) return c.json({ error: 'No such workshop.' }, 404)
-  if (!(await takeWorkshopSeat(c, aid, wid, ('admin:' + who.actor).slice(0, 60)))) {
+  if (!(await workshopList(c, ev)).some(x => x.id === wid)) return c.json({ error: 'No such workshop.' }, 404)
+  if (!(await takeWorkshopSeat(c, aid, wid, ('admin:' + who.actor).slice(0, 60), ev))) {
     return c.json({ error: 'That workshop is full. Raise its seats first.' }, 409)
   }
   try { await audit(c, 'workshop.seat-assigned', 'attendee', String(aid), { workshop_id: wid }) } catch { /* best effort */ }
@@ -10270,12 +10365,14 @@ app.post('/api/admin/workshop-seat', async (c) => {
 // Admin: until when a seat may be switched.
 app.post('/api/admin/workshop-settings', async (c) => {
   const b = await c.req.json().catch(() => ({})) as any
+  const ev = workshopEvent(b.event)
+  const key = ev === DELHI_EVENT_ID ? 'workshop_choice_closes_2' : 'workshop_choice_closes'
   const v = String(b.switch_closes ?? '').trim()
-  if (!Number.isFinite(istWallClock(v))) return c.json({ error: 'Write the cut-off as 2026-11-18 23:59 (IST).' }, 400)
+  if (!Number.isFinite(istWallClock(v))) return c.json({ error: 'Write the cut-off as ' + (ev === DELHI_EVENT_ID ? DELHI_WORKSHOP_SWITCH_CLOSES_DEFAULT : WORKSHOP_SWITCH_CLOSES_DEFAULT) + ' (IST).' }, 400)
   await c.env.DB.prepare(
-    "INSERT INTO app_settings (key, value, updated_at) VALUES ('workshop_choice_closes', ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
-  ).bind(v).run()
-  try { await audit(c, 'workshop.cutoff-set', 'setting', 'workshop_choice_closes', { value: v }) } catch { /* best effort */ }
+    "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
+  ).bind(key, v).run()
+  try { await audit(c, 'workshop.cutoff-set', 'setting', key, { value: v }) } catch { /* best effort */ }
   return c.json({ ok: true, switch_closes: v })
 })
 
@@ -11145,6 +11242,18 @@ async function delhiAppOpen(c: any): Promise<boolean> {
 async function delhiProgrammePublished(c: any): Promise<boolean> {
   return !!(await c.env.DB.prepare('SELECT 1 AS y FROM sessions WHERE event_id = ?' + (await draftFilterSql(c)) + ' LIMIT 1').bind(DELHI_EVENT_ID).first().catch(() => null))
 }
+// The exhibitor list is in Delhi's app once a Delhi stand is confirmed (Admin -> Booths, Delhi's
+// floor) while the exhibitor list is switched on (the same switch as Mumbai's, Admin -> AI
+// Marketplace), 7 Dec 2026.
+async function delhiExhibitorsShown(c: any): Promise<boolean> {
+  if (String((await netSetting(c, EXHIBITOR_DIRECTORY_KEY).catch(() => '')) || '') !== '1') return false
+  return !!(await c.env.DB.prepare('SELECT 1 AS y FROM exhibitors WHERE event_id = ? AND ' + DIRECTORY_SHOWN_SQL + ' LIMIT 1').bind(DELHI_EVENT_ID).first().catch(() => null))
+}
+// Its Workshops tab, once one Delhi workshop is open for choosing (Admin -> Workshop Seats on
+// the Delhi tab), 7 Dec 2026.
+async function delhiWorkshopsShown(c: any): Promise<boolean> {
+  return !!(await c.env.DB.prepare('SELECT 1 AS y FROM workshops WHERE event_id = ? AND is_open = 1 LIMIT 1').bind(DELHI_EVENT_ID).first().catch(() => null))
+}
 const delhiTeamRow = (a: any): boolean => !!a && (String(a.badge_type || '') === 'Organiser' || /organi/i.test(String(a.role || '')))
 async function delhiAppLetsIn(c: any, a: any): Promise<boolean> {
   return delhiTeamRow(a) || (await delhiAppOpen(c))
@@ -11261,6 +11370,19 @@ const deskRef = (id: any, ev: any): string =>
 const eventOfDay = (day: string): number | null => {
   for (const ev of Object.keys(EVENT_DAYS)) if (EVENT_DAYS[Number(ev)].includes(day)) return Number(ev)
   return null
+}
+// The event a desk phone saves its list for (7 Dec 2026, for Delhi): the day's own event; on any
+// other day the next event to start, so a phone set up the day before Delhi saves Delhi's list;
+// after the last event, Mumbai's as before.
+function deskEventFor(day: string = istDate()): number {
+  const own = eventOfDay(day)
+  if (own) return own
+  let next = 0, first = ''
+  for (const ev of Object.keys(EVENT_DAYS)) {
+    const d = [...EVENT_DAYS[Number(ev)]].sort()[0] || ''
+    if (d > day && (!first || d < first)) { next = Number(ev); first = d }
+  }
+  return next || 1
 }
 function otherEventPass(a: any, day: string = istDate()): string | null {
   const owner = eventOfDay(day)
@@ -12567,9 +12689,11 @@ app.get('/api/events/:id/exhibitors/categories', async (c) => {
   // real read on who has bought. It closes with the directory it filters.
   if (!(await exhibitorDirectoryVisible(c))) return exhibitorDirectoryHidden(c)
   const eventId = c.req.param('id')
-  const { results } = await c.env.DB.prepare(
-    'SELECT DISTINCT category FROM exhibitors WHERE event_id = ? ORDER BY category'
-  ).bind(eventId).all()
+  // Only the categories of exhibitors the list shows (7 Dec 2026): a stand on hold is no one's business.
+  const q = 'SELECT DISTINCT category FROM exhibitors WHERE event_id = ?'
+  let results: any[]
+  try { results = ((await c.env.DB.prepare(q + (isAdminRequest(c) ? '' : ' AND ' + DIRECTORY_SHOWN_SQL) + ' ORDER BY category').bind(eventId).all()).results || []) as any[] }
+  catch { results = ((await c.env.DB.prepare(q + ' ORDER BY category').bind(eventId).all()).results || []) as any[] }
   return c.json(results.map((r: any) => r.category))
 })
 
@@ -32483,9 +32607,12 @@ const appEventFor = (c: any): number => {
 // organiser opens it (Admin -> Delhi 2027 -> The Delhi app); closed, it says when it opens and
 // lets the organising team sign in to look it over.
 app.get('/app/delhi', async (c) => {
-  let open = false, programme = false
-  try { open = await delhiAppOpen(c); programme = await delhiProgrammePublished(c) } catch { /* no database (check-inline-js): closed */ }
-  return c.html(mainPageHTML(DELHI_EVENT_ID, { open, programme }))
+  let open = false, programme = false, exhibitors = false, workshops = false
+  try {
+    open = await delhiAppOpen(c); programme = await delhiProgrammePublished(c)
+    exhibitors = await delhiExhibitorsShown(c); workshops = await delhiWorkshopsShown(c)
+  } catch { /* no database (check-inline-js): closed */ }
+  return c.html(mainPageHTML(DELHI_EVENT_ID, { open, programme, exhibitors, workshops }))
 })
 
 // GET /app.js and /admin.js: each page's own client code (mainPageScript, below
@@ -32527,7 +32654,8 @@ const pageScriptHeaders = (c: any, page: 'app' | 'admin') => {
 app.get('/app.js', (c) => c.body(pageScript('app').text, 200, pageScriptHeaders(c, 'app')))
 app.get('/admin.js', (c) => c.body(pageScript('admin').text, 200, pageScriptHeaders(c, 'admin')))
 
-function mainPageHTML(ev: number = 1, opts: { open?: boolean; programme?: boolean } = {}): string {
+type DelhiAppParts = { open?: boolean; programme?: boolean; exhibitors?: boolean; workshops?: boolean }
+function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
   // After Mumbai (organiser, 23 Nov 2026: "change app to Delhi 2027 and say Mumbai is over"):
   // the front screen thanks Mumbai and sells Delhi, Register points to Delhi. Off while
   // MUMBAI_SALES_OPEN=1 (the pre-event suites), see mumbaiIsOver().
@@ -35412,7 +35540,7 @@ ${after ? `                <a href="/delhi-exhibit?from=app" class="px-4 py-2 ro
 
 </body>
 </html>`
-  return ev === SUMMIT_EVENT_ID ? summitAppHTML(html) : ev === DELHI_EVENT_ID ? delhiAppHTML(html, !!opts.open, !!opts.programme) : html
+  return ev === SUMMIT_EVENT_ID ? summitAppHTML(html) : ev === DELHI_EVENT_ID ? delhiAppHTML(html, opts) : html
 }
 
 /* Delhi 2027's app (event 2, 6 Dec 2026; the organiser: "start working on" Delhi's app). As the
@@ -35420,7 +35548,9 @@ ${after ? `                <a href="/delhi-exhibit?from=app" class="px-4 py-2 ro
  * words, dates and front screen replace Mumbai's, and CSS hides what Delhi does not have yet (the
  * schedule, workshops, the exhibition, boardrooms, certificates, Mumbai's cards). The schedule shows
  * once a session of Delhi's programme is published (programme, 7 Dec 2026): to everyone while the app
- * is open, and only after signing in while it is closed (the team). It is at
+ * is open, and only after signing in while it is closed (the team). The exhibitor list likewise, once
+ * a Delhi stand is confirmed (exhibitors), without Mumbai's floor plan or booth sales; and the
+ * Workshops tab once a Delhi workshop is open for choosing (workshops), without Mumbai's pages. It is at
  * /app/delhi on Mumbai's own domain, so its sign-in is a cookie of its own (bai_session_2, see
  * sessionCookieName) and the page asks for it: the script at the top of <head> adds
  * X-Bhai-Event: 2 to every request the page makes, before any other script runs. The phone keeps
@@ -35431,13 +35561,37 @@ const DELHI_FETCH_SHIM = "(function(){try{var f=window.fetch;if(!f)return;window
   "if((u.charAt(0)==='/'&&u.charAt(1)!=='/')||u.indexOf(location.origin+'/')===0){o=Object.assign({},o||{});" +
   "var h=new Headers(o.headers||(typeof i!=='string'&&i&&i.headers)||undefined);h.set('X-Bhai-Event','2');o.headers=h;}}catch(e){}" +
   "return f.call(this,i,o);};}catch(e){}})();"
-function delhiAppHTML(html: string, open: boolean, programme: boolean = false): string {
+function delhiAppHTML(html: string, parts: DelhiAppParts = {}): string {
+  const open = !!parts.open, programme = !!parts.programme, exhibitors = !!parts.exhibitors, workshops = !!parts.workshops
   const swap = (a: string | RegExp, b: string) => {
     const before = html
     html = typeof a === 'string' ? html.split(a).join(b) : html.replace(a, b)
     if (html === before) console.warn('delhiAppHTML: nothing to swap for', String(a).slice(0, 60))
   }
-  swap('<html lang="en">', `<html lang="en" data-event="2"${open ? '' : ' data-closed="1"'}${programme ? ' data-programme="1"' : ''}>`)
+  swap('<html lang="en">', `<html lang="en" data-event="2"${open ? '' : ' data-closed="1"'}${programme ? ' data-programme="1"' : ''}${exhibitors ? ' data-exhibitors="1"' : ''}${workshops ? ' data-workshops="1"' : ''}>`)
+  swap('Explore booths, book your exhibition space, and connect with exhibitors', 'Who is exhibiting at Bharat Mandapam on 28 and 29 July 2027')
+  if (exhibitors) {
+    // Mumbai's app reaches its exhibitors from Home's cards; Delhi's gets a button in both bars,
+    // before AI Market. Closed, it shows once signed in (the team).
+    const gate = open ? '' : 'auth-gated hidden '
+    swap('<a href="/marketplace" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-medium text-orange-400/80',
+      `<button class="nav-btn ${open ? 'flex ' : gate}flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-medium text-gray-400 hover:text-white transition-all" data-tab="exhibition" onclick="switchTab('exhibition')"><i class="fas fa-store text-base"></i><span>Exhibitors</span></button>
+          <a href="/marketplace" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-medium text-orange-400/80`)
+    swap('<a href="/marketplace" class="px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all no-underline">AI Market</a>',
+      `<button class="nav-btn ${gate}px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all" data-tab="exhibition" onclick="switchTab('exhibition')">Exhibitors</button>
+            <a href="/marketplace" class="px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all no-underline">AI Market</a>`)
+  }
+  if (workshops) {
+    swap('Intensive hands-on workshops led by industry experts. Code alongside practitioners, work on real projects, and earn completion certificates.',
+      'Hands-on workshops at Bharat Mandapam on 28 and 29 July 2027. A seat in one comes with the Premium Delegate and VIP passes.')
+    if (!open) {
+      // Closed, only the team signs in: the tab appears once signed in, as the programme's does.
+      swap('<button class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-medium text-gray-400 hover:text-white transition-all" data-tab="workshops"',
+        '<button class="nav-btn auth-gated hidden flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-medium text-gray-400 hover:text-white transition-all" data-tab="workshops"')
+      swap('<button class="nav-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all" data-tab="workshops"',
+        '<button class="nav-btn auth-gated hidden px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all" data-tab="workshops"')
+    }
+  }
   swap('20-21 Nov 2026 &middot; World Trade Center, Mumbai &middot; tap &#9734; to build your personal agenda', '28-29 July 2027 &middot; Bharat Mandapam, New Delhi &middot; tap &#9734; to build your personal agenda')
   if (programme && !open) {
     // Closed, only the team signs in: the programme's tab appears once signed in (updateNavForAuth).
@@ -35446,9 +35600,8 @@ function delhiAppHTML(html: string, open: boolean, programme: boolean = false): 
     swap('<button class="nav-btn ap-nav-long px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all" data-tab="schedule"',
       '<button class="nav-btn auth-gated hidden ap-nav-long px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all" data-tab="schedule"')
   }
-  const programmeBtn = programme
-    ? `<button type="button" onclick="switchTab('schedule')" class="ap-btn ap-btn-ghost flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-gray-300 transition" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.35);min-height:46px;">The programme</button>`
-    : ''
+  const ghost = (tab: string, label: string) => `<button type="button" onclick="switchTab('${tab}')" class="ap-btn ap-btn-ghost flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-gray-300 transition" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.35);min-height:46px;">${label}</button>`
+  const programmeBtn = (programme ? ghost('schedule', 'The programme') : '') + (exhibitors ? ghost('exhibition', 'Exhibitors') : '')
   swap(/<head>/, '<head>\n  <script>' + DELHI_FETCH_SHIM + '</script>')
   swap(/<title>[\s\S]*?<meta name="twitter:image:alt"[^>]*>/, `<title>Bharat AI Innovation Delhi 2027 &mdash; the Delhi app</title>
   <meta name="description" content="The Bharat AI Innovation Delhi 2027 app: see who is coming, ask to connect, message people, agree a time to meet and keep your entry pass on your phone. 28-29 July 2027, Bharat Mandapam, New Delhi.">
@@ -35546,10 +35699,12 @@ function delhiAppHTML(html: string, open: boolean, programme: boolean = false): 
   swap('</head>', `<style>
     /* Bharat AI Innovation Delhi 2027 (event 2): see delhiAppHTML(). */
     html[data-event="2"] #tab-dashboard > :not(#hero-band):not(#pass-card-cta):not(#app-phone-wrap):not(#dash-match-rail):not(#goal-card):not(#profile-complete-card):not(#waiting-card):not(#net-plus-home),
-    html[data-event="2"]:not([data-programme="1"]) [data-tab="schedule"], html[data-event="2"] [data-tab="workshops"], html[data-event="2"] [data-tab="exhibition"],
+    html[data-event="2"]:not([data-programme="1"]) [data-tab="schedule"], html[data-event="2"]:not([data-workshops="1"]) [data-tab="workshops"], html[data-event="2"]:not([data-exhibitors="1"]) [data-tab="exhibition"],
+    html[data-event="2"] #tab-workshops > div:last-child > :not(#ws-panel),
+    html[data-event="2"] [data-exh-tab="booth-catalog"], html[data-event="2"] [data-exh-tab="my-requests"], html[data-event="2"] div:has(> #floor-plan),
     html[data-event="2"] #auth-tab-register, html[data-event="2"] #register-form,
     html[data-event="2"] #pcc-upgrade, html[data-event="2"] #pcc-upgrade-btn,
-    html[data-event="2"] #pcc-guarantee-btn, html[data-event="2"] #pcc-expo-btn, html[data-event="2"] #pcc-workshop,
+    html[data-event="2"] #pcc-guarantee-btn, html[data-event="2"] #pcc-expo-btn, html[data-event="2"]:not([data-workshops="1"]) #pcc-workshop,
     html[data-event="2"] #my-quick-actions, html[data-event="2"] #my-booths-list, html[data-event="2"] div:has(> #my-booths-list),
     html[data-event="2"] #tab-myprofile [onclick="switchTab('exhibition')"],
     html[data-event="2"] #cert-btn, html[data-event="2"] #ws-cert-btn { display: none !important; }
@@ -35687,7 +35842,11 @@ function mainPageScript(): string {
     // Delhi's programme is a tab once a session of it is published in Admin, Conference (the page
     // says so with data-programme, 7 Dec 2026); the drafts copied from Mumbai never show.
     const DELHI_PROGRAMME = IS_DELHI && document.documentElement.getAttribute('data-programme') === '1';
-    const DELHI_TABS = DELHI_PROGRAMME ? ['dashboard', 'schedule', 'networking', 'inbox', 'myprofile'] : ['dashboard', 'networking', 'inbox', 'myprofile'];
+    // Its exhibitor list likewise, once a Delhi stand is confirmed (data-exhibitors).
+    const DELHI_EXHIBITORS = IS_DELHI && document.documentElement.getAttribute('data-exhibitors') === '1';
+    // And its workshops, once one is open for choosing (data-workshops).
+    const DELHI_WORKSHOPS = IS_DELHI && document.documentElement.getAttribute('data-workshops') === '1';
+    const DELHI_TABS = ['dashboard'].concat(DELHI_PROGRAMME ? ['schedule'] : [], ['networking'], DELHI_WORKSHOPS ? ['workshops'] : [], DELHI_EXHIBITORS ? ['exhibition'] : [], ['inbox', 'myprofile']);
     // The phone keeps Delhi's sign-in apart from Mumbai's, as the server keeps the cookies apart.
     const USER_KEY = IS_DELHI ? 'agba_user_2' : 'agba_user';
     const SUMMIT_TABS = ['dashboard', 'networking', 'exhibition', 'inbox', 'myprofile'];
@@ -38183,6 +38342,14 @@ function mainPageScript(): string {
         head = 'Your workshop seat';
         sub = 'You can choose your workshop the moment your payment goes through.';
         cta = '<button type="button" onclick="payPendingPass()" class="px-5 rounded-xl text-xs font-semibold" style="min-height:44px;color:#fff;background:linear-gradient(135deg,#FF6B00,#FF8C38);">Pay now</button>';
+      } else if (IS_DELHI) {
+        // Delhi (7 Dec 2026): a seat comes with the Premium Delegate and VIP passes, sold on
+        // /delhi-register. The app has no move-up for Delhi, and none of Mumbai's prices.
+        head = 'Hands-on workshops';
+        sub = 'A seat in one workshop comes with the Premium Delegate and VIP passes.' + (currentUser
+          ? ' To move up from your pass, write to <a href="mailto:info@bharataiinnovation.com" class="underline" style="color:' + teal + ';">info@bharataiinnovation.com</a>.'
+          : '');
+        if (!currentUser) cta = '<a href="/delhi-register?source=delhi-app-workshops" class="inline-flex items-center px-5 rounded-xl text-xs font-semibold no-underline" style="min-height:44px;color:#fff;background:' + teal + ';">See the Delhi passes</a>';
       } else if (currentUser) {
         // Signed in on a pass without a workshop: the workshops first, and the passes
         // that include one on the sheet that opens from Book this seat.
@@ -38214,7 +38381,7 @@ function mainPageScript(): string {
           else if (w.full) btn = '';
           else if (mine && !s.can_switch) btn = '';
           else btn = '<button type="button" onclick="wsTake(' + Number(w.id) + ', this)" class="px-4 rounded-xl text-xs font-semibold" style="min-height:44px;color:#fff;background:' + teal + ';">' + (mine ? 'Switch to this one' : 'Take this seat') + '</button>';
-        } else if (currentUser && s.why === 'tier') {
+        } else if (currentUser && s.why === 'tier' && !IS_DELHI) {
           if (!w.open) btn = '<span class="text-xs text-gray-500">Closed</span>';
           else if (!w.full) btn = '<button type="button" onclick="wsTake(' + Number(w.id) + ', this)" class="px-4 rounded-xl text-xs font-semibold" style="min-height:44px;color:#fff;background:' + teal + ';">Book this seat</button>';
         }
@@ -40202,8 +40369,9 @@ function mainPageScript(): string {
 
     async function loadExhibitors() {
       if (IS_SUMMIT) { loadSummitCompanies(); return; }
-      // Not awaited: the exhibitor list should not wait on the hall image.
-      renderAppFloorPlan();
+      // Not awaited: the exhibitor list should not wait on the hall image. Delhi's app has no
+      // floor plan yet (its stands are sold on /delhi-exhibit).
+      if (!IS_DELHI) renderAppFloorPlan();
       const search = document.getElementById('exhibitor-search')?.value || '';
       try {
         const [exhibitors, categories] = await Promise.all([
@@ -40255,7 +40423,9 @@ function mainPageScript(): string {
           </div>
         \`}).join('') || ((selectedExhibitorCategory || search)
           ? '<div class="text-center text-gray-500 py-12 col-span-full"><i class="fas fa-search text-4xl mb-3 block opacity-40"></i><p>No exhibitors match that filter.</p><button onclick="clearExhibitorFilters()" class="mt-3 text-primary-400 text-xs hover:underline font-medium">Clear filters</button></div>'
-          : '<div class="glass rounded-2xl p-8 text-center col-span-full"><i class="fas fa-store text-4xl mb-3 block text-primary-400 opacity-60"></i><p class="font-semibold">Exhibitor list not published yet</p><p class="text-sm text-gray-500 mt-1 max-w-sm mx-auto">Booths are still being allocated. Confirmed exhibitors and their stand numbers appear here as they are signed.</p><button onclick="goBoothCatalog()" class="mt-4 px-4 py-2 rounded-xl text-sm bg-primary-600 hover:bg-primary-500 text-white transition">Book a booth</button></div>');
+          : '<div class="glass rounded-2xl p-8 text-center col-span-full"><i class="fas fa-store text-4xl mb-3 block text-primary-400 opacity-60"></i><p class="font-semibold">Exhibitor list not published yet</p><p class="text-sm text-gray-500 mt-1 max-w-sm mx-auto">Booths are still being allocated. Confirmed exhibitors and their stand numbers appear here as they are signed.</p>' + (IS_DELHI
+            ? '<a href="/delhi-exhibit?from=delhi-app" class="inline-block mt-4 px-4 py-2 rounded-xl text-sm bg-primary-600 hover:bg-primary-500 text-white transition no-underline">Book a booth in Delhi</a>'
+            : '<button onclick="goBoothCatalog()" class="mt-4 px-4 py-2 rounded-xl text-sm bg-primary-600 hover:bg-primary-500 text-white transition">Book a booth</button>') + '</div>');
       } catch(e) { console.error('Exhibitors error:', e); }
     }
 
@@ -45374,7 +45544,7 @@ function adminPageHTML(): string {
   <script src="/admin.js?v=${adminScriptVersion()}"></script>
   <script src="/js/admin-shell.js?v=20261124"></script>
   <script src="/static/exhibitor-media.js?v=20261118b"></script>
-  <script src="/static/workshop-reminder.js?v=2026111503"></script>
+  <script src="/static/workshop-reminder.js?v=2026120701"></script>
 </body>
 </html>`
 }
@@ -45858,7 +46028,7 @@ function adminPageScript(): string {
       document.querySelector('[data-section="'+sec+'"]').classList.add('sidebar-active');
       document.querySelector('[data-section="'+sec+'"]').classList.remove('text-gray-400');
       document.querySelectorAll('.section-content').forEach(s => s.classList.add('hidden'));
-      if (EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0 && !((sec === 'media' || sec === 'workshops' || sec === 'after') && EID === 3)) {
+      if (EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0 && !((sec === 'media' || sec === 'workshops' || sec === 'after') && EID === 3) && !(sec === 'workshops' && EID === 2)) {
         var mh = document.getElementById('section-' + sec);
         var label = ((document.querySelector('[data-section="' + sec + '"]') || {}).textContent || 'This screen').replace(/\\s+/g, ' ').trim().replace(/\\s*\\d+$/, '');
         if (mh) { mh.classList.remove('hidden'); mh.innerHTML = eventPointer(sec, label) || mumbaiOnlyNotice(label); }
@@ -46513,11 +46683,14 @@ function adminPageScript(): string {
       var blob = new Blob([lines.join(NL) + NL], { type: 'text/csv;charset=utf-8' });
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ai-agent-summit-masterclasses.csv'; document.body.appendChild(a); a.click(); a.remove();
     }
+    // Delhi 2027's tab (7 Dec 2026): its own workshops, written here. A new one is made closed,
+    // so the Delhi app shows it only once "Open for choosing" is ticked and saved.
     async function loadAdminWorkshops() {
       if (EID === 3) return loadSummitMasterclasses();
+      var DW = EID === 2;
       var el = document.getElementById('section-workshops');
       try {
-        var d = await api.get('/api/admin/workshops');
+        var d = await api.get('/api/admin/workshops' + (DW ? '?event=2' : ''));
         var bad = bodyError(d) || (d && Array.isArray(d.workshops) ? null : 'Workshops came back in an unexpected shape.');
         if (bad) { sectionError(el, 'workshop seats', { message: bad }, 'loadAdminWorkshops()'); return; }
         _adminWs = d;
@@ -46540,28 +46713,34 @@ function adminPageScript(): string {
               '<td class="py-2 pr-3 text-gray-400">' + deskEsc(p.company || '') + '</td>' +
               '<td class="py-2 pr-3 text-gray-400">' + deskEsc(p.email || '') + '</td>' +
               '<td class="py-2 pr-3 text-gray-400">' + deskEsc(p.badge_type || '') + '</td>' +
-              '<td class="py-2 pr-3 whitespace-nowrap">' + adminCertMark(p) + '</td>' +
+              (DW ? '' : '<td class="py-2 pr-3 whitespace-nowrap">' + adminCertMark(p) + '</td>') +
               '<td class="py-2"><select onchange="adminWsAssign(' + Number(p.id) + ', this.value)" class="px-2 py-1 rounded-lg text-xs"><option value="">Move or remove</option>' + options(w.id) + '<option value="none">Remove the seat</option></select></td>' +
             '</tr>';
-          }).join('') || '<tr><td colspan="6" class="py-3 text-gray-500">Nobody has taken a seat yet.</td></tr>';
+          }).join('') || '<tr><td colspan="' + (DW ? 5 : 6) + '" class="py-3 text-gray-500">Nobody has taken a seat yet.</td></tr>';
           return '<div class="glass rounded-2xl p-5 mb-5">' +
             '<div class="flex flex-wrap items-start justify-between gap-3 mb-4">' +
               '<div class="min-w-0"><h3 class="font-bold text-base">' + deskEsc(w.title) + '</h3><p class="text-xs text-gray-400">' + deskEsc(w.speaker) + '</p></div>' +
               '<div class="flex flex-wrap items-center gap-2">' +
-                '<button onclick="adminCertSample(' + Number(w.id) + ')" class="px-3 py-1 rounded-full text-xs font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30"><i class="fas fa-award mr-1.5"></i>Preview certificate</button>' +
+                (DW ? (w.taken ? '' : '<button onclick="adminWsRemove(' + Number(w.id) + ')" class="px-3 py-1 rounded-full text-xs font-semibold bg-red-500/15 text-red-300 hover:bg-red-500/25">Remove</button>')
+                  : '<button onclick="adminCertSample(' + Number(w.id) + ')" class="px-3 py-1 rounded-full text-xs font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30"><i class="fas fa-award mr-1.5"></i>Preview certificate</button>') +
                 '<span class="px-3 py-1 rounded-full text-xs font-semibold ' + (w.left > 0 ? 'bg-green-500/15 text-green-300' : 'bg-red-500/15 text-red-300') + '">' + w.taken + ' of ' + w.capacity + ' seats taken</span>' +
               '</div>' +
             '</div>' +
+            (DW ? '<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3 text-xs text-gray-400">' +
+              '<label>Title<input id="ws-title-' + w.id + '" value="' + deskEsc(w.title || '') + '" class="' + inputCls + '"></label>' +
+              '<label>Led by<input id="ws-speaker-' + w.id + '" value="' + deskEsc(w.speaker || '') + '" placeholder="Name, organisation" class="' + inputCls + '"></label>' +
+              '<label class="md:col-span-2">What they will do (one or two lines)<input id="ws-summary-' + w.id + '" value="' + deskEsc(w.summary || '') + '" class="' + inputCls + '"></label>' +
+            '</div>' : '') +
             '<div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-3 text-xs text-gray-400">' +
-              '<label>Starts (IST)<input id="ws-start-' + w.id + '" value="' + deskEsc(w.starts_at || '') + '" placeholder="e.g. 2026-11-21 14:00" class="' + inputCls + '"></label>' +
-              '<label>Ends (IST)<input id="ws-end-' + w.id + '" value="' + deskEsc(w.ends_at || '') + '" placeholder="e.g. 2026-11-21 15:00" class="' + inputCls + '"></label>' +
+              '<label>Starts (IST)<input id="ws-start-' + w.id + '" value="' + deskEsc(w.starts_at || '') + '" placeholder="e.g. ' + (DW ? '2027-07-28 14:00' : '2026-11-21 14:00') + '" class="' + inputCls + '"></label>' +
+              '<label>Ends (IST)<input id="ws-end-' + w.id + '" value="' + deskEsc(w.ends_at || '') + '" placeholder="e.g. ' + (DW ? '2027-07-28 15:30' : '2026-11-21 15:00') + '" class="' + inputCls + '"></label>' +
               '<label>Room<input id="ws-room-' + w.id + '" value="' + deskEsc(w.room || '') + '" placeholder="To be announced" class="' + inputCls + '"></label>' +
               '<label>Seats<input id="ws-cap-' + w.id + '" type="number" min="' + Math.max(1, w.taken) + '" value="' + w.capacity + '" class="' + inputCls + '"></label>' +
               '<label class="flex items-center gap-2 pt-5"><input id="ws-open-' + w.id + '" type="checkbox"' + (w.is_open ? ' checked' : '') + '> Open for choosing</label>' +
             '</div>' +
-            '<button onclick="adminWsSave(' + w.id + ')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30">Save slot and seats</button>' +
-            '<p class="text-[11px] text-gray-500 mt-2">Leave the times empty and the app says &ldquo;Day and time to be announced&rdquo;.</p>' +
-            '<div class="overflow-x-auto mt-4"><table class="w-full text-xs"><thead><tr class="text-left text-gray-500 border-b border-white/10"><th class="py-2 pr-3 font-medium">Name</th><th class="py-2 pr-3 font-medium">Organisation</th><th class="py-2 pr-3 font-medium">Email</th><th class="py-2 pr-3 font-medium">Pass</th><th class="py-2 pr-3 font-medium">Certificate</th><th class="py-2 font-medium"></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+            '<button onclick="adminWsSave(' + w.id + ')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30">' + (DW ? 'Save workshop' : 'Save slot and seats') + '</button>' +
+            '<p class="text-[11px] text-gray-500 mt-2">Leave the times empty and the app says &ldquo;Day and time to be announced&rdquo;.' + (DW ? ' The Delhi app shows this workshop only while &ldquo;Open for choosing&rdquo; is ticked.' : '') + '</p>' +
+            '<div class="overflow-x-auto mt-4"><table class="w-full text-xs"><thead><tr class="text-left text-gray-500 border-b border-white/10"><th class="py-2 pr-3 font-medium">Name</th><th class="py-2 pr-3 font-medium">Organisation</th><th class="py-2 pr-3 font-medium">Email</th><th class="py-2 pr-3 font-medium">Pass</th>' + (DW ? '' : '<th class="py-2 pr-3 font-medium">Certificate</th>') + '<th class="py-2 font-medium"></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
           '</div>';
         }).join('');
         var waiting = d.unchosen.map(function (p) {
@@ -46571,38 +46750,82 @@ function adminPageScript(): string {
             '<select onchange="adminWsAssign(' + Number(p.id) + ', this.value)" class="px-2 py-1 rounded-lg text-xs"><option value="">Give a seat in</option>' + options(null) + '</select>' +
           '</div>';
         }).join('') || '<p class="text-gray-500 text-sm py-2">Everyone who has paid for a seat has chosen one.</p>';
+        var addForm = !DW ? '' : '<div class="glass rounded-2xl p-5 mb-5">' +
+            '<h3 class="font-bold text-base mb-1">Add a Delhi workshop</h3>' +
+            '<p class="text-xs text-gray-400 mb-3">A seat in one comes with the Delhi Premium Delegate and VIP passes. A new workshop starts closed: fill it in, then tick &ldquo;Open for choosing&rdquo; and save, and it appears in the Delhi app.</p>' +
+            '<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3 text-xs text-gray-400">' +
+              '<label>Title<input id="ws-new-title" class="' + inputCls + '"></label>' +
+              '<label>Led by<input id="ws-new-speaker" placeholder="Name, organisation" class="' + inputCls + '"></label>' +
+              '<label class="md:col-span-2">What they will do (one or two lines)<input id="ws-new-summary" class="' + inputCls + '"></label>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3 text-xs text-gray-400">' +
+              '<label>Starts (IST)<input id="ws-new-start" placeholder="e.g. 2027-07-28 14:00" class="' + inputCls + '"></label>' +
+              '<label>Ends (IST)<input id="ws-new-end" placeholder="e.g. 2027-07-28 15:30" class="' + inputCls + '"></label>' +
+              '<label>Room<input id="ws-new-room" placeholder="To be announced" class="' + inputCls + '"></label>' +
+              '<label>Seats<input id="ws-new-cap" type="number" min="1" value="100" class="' + inputCls + '"></label>' +
+            '</div>' +
+            '<button onclick="adminWsAdd()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30">Add workshop</button>' +
+          '</div>';
+        if (DW && !d.workshops.length) cards = '<div class="glass rounded-2xl p-5 mb-5 text-sm text-gray-400">No Delhi workshops yet. Add the first one above.</div>';
         el.innerHTML =
+          addForm +
           '<div class="glass rounded-2xl p-5 mb-5 flex flex-wrap items-end gap-3">' +
             '<label class="text-xs text-gray-400">Seats can be switched until (IST)<input id="ws-closes" value="' + deskEsc(d.switch_closes) + '" class="' + inputCls + '" style="min-width:180px;"></label>' +
             '<button onclick="adminWsCloses()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30">Save cut-off</button>' +
             '<button onclick="adminWsCsv()" class="px-4 py-2 rounded-lg text-xs font-semibold glass text-gray-300 hover:bg-white/10 ml-auto"><i class="fas fa-download mr-1.5"></i>Download CSV</button>' +
           '</div>' +
-          adminCertSummary(d.seats) +
+          (DW ? '' : adminCertSummary(d.seats)) +
           cards +
           '<div class="glass rounded-2xl p-5"><h3 class="font-bold text-base mb-1">Paid for a seat, not chosen yet (' + d.unchosen.length + ')</h3>' +
             '<p class="text-xs text-gray-400 mb-3">Premium Delegate and VIP passes that are paid. They choose in the app; you can also place them here.</p>' + waiting + '</div>';
       } catch (e) { sectionError(el, 'workshop seats', e, 'loadAdminWorkshops()'); }
     }
+    // api.post throws on an error reply, so each answer is caught here and said (7 Dec 2026: an
+    // empty title or a full workshop failed without a word).
+    async function adminWsPost(u, body) {
+      try { return await api.post(u, body); }
+      catch (e) { toast((e && e.message) || 'That did not save. Please try again.', 'error'); return null; }
+    }
     async function adminWsSave(id) {
       var v = function (k) { var x = document.getElementById(k + id); return x ? x.value : ''; };
-      var res = await api.post('/api/admin/workshops/' + id, {
+      var body = {
         starts_at: v('ws-start-'), ends_at: v('ws-end-'), room: v('ws-room-'), capacity: Number(v('ws-cap-')),
         is_open: !!(document.getElementById('ws-open-' + id) || {}).checked,
-      });
-      if (res && res.error) { toast(res.error, 'error'); return; }
+      };
+      if (document.getElementById('ws-title-' + id)) { body.title = v('ws-title-'); body.speaker = v('ws-speaker-'); body.summary = v('ws-summary-'); }
+      var res = await adminWsPost('/api/admin/workshops/' + id, body);
+      if (!res) return;
       toast('Workshop saved');
+      loadAdminWorkshops();
+    }
+    async function adminWsAdd() {
+      var v = function (k) { var x = document.getElementById('ws-new-' + k); return x ? x.value : ''; };
+      var res = await adminWsPost('/api/admin/workshops', {
+        event: EID, title: v('title'), speaker: v('speaker'), summary: v('summary'),
+        starts_at: v('start'), ends_at: v('end'), room: v('room'), capacity: Number(v('cap')),
+      });
+      if (!res) return;
+      toast('Workshop added. Tick Open for choosing and save when it is ready for the app.');
+      loadAdminWorkshops();
+    }
+    async function adminWsRemove(id) {
+      var w = ((_adminWs && _adminWs.workshops) || []).filter(function (x) { return x.id === id; })[0];
+      if (!confirm('Remove the workshop ' + (w ? w.title : '') + '? Nobody holds a seat in it. This cannot be undone.')) return;
+      var res = await adminWsPost('/api/admin/workshops/' + id + '/remove', {});
+      if (!res) return;
+      toast('Workshop removed');
       loadAdminWorkshops();
     }
     async function adminWsAssign(attendeeId, value) {
       if (!value) return;
-      var res = await api.post('/api/admin/workshop-seat', { attendee_id: attendeeId, workshop_id: value === 'none' ? null : Number(value) });
-      if (res && res.error) { toast(res.error, 'error'); loadAdminWorkshops(); return; }
+      var res = await adminWsPost('/api/admin/workshop-seat', { attendee_id: attendeeId, workshop_id: value === 'none' ? null : Number(value) });
+      if (!res) { loadAdminWorkshops(); return; }
       toast(value === 'none' ? 'Seat removed' : 'Seat given');
       loadAdminWorkshops();
     }
     async function adminWsCloses() {
-      var res = await api.post('/api/admin/workshop-settings', { switch_closes: (document.getElementById('ws-closes') || {}).value || '' });
-      if (res && res.error) { toast(res.error, 'error'); return; }
+      var res = await adminWsPost('/api/admin/workshop-settings', { event: EID, switch_closes: (document.getElementById('ws-closes') || {}).value || '' });
+      if (!res) return;
       toast('Cut-off saved');
       loadAdminWorkshops();
     }
@@ -46617,7 +46840,7 @@ function adminPageScript(): string {
       d.unchosen.forEach(function (p) { lines.push(['NOT CHOSEN YET', p.name, p.email, p.mobile, p.company, '', p.badge_type, '', ''].map(cell).join(',')); });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([lines.join('\\n')], { type: 'text/csv' }));
-      a.download = 'workshop-seats.csv';
+      a.download = EID === 2 ? 'workshop-seats-delhi-2027.csv' : 'workshop-seats.csv';
       document.body.appendChild(a); a.click(); a.remove();
     }
 

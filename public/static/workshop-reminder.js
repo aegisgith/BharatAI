@@ -343,6 +343,9 @@
     if (!host || typeof _adminWs === 'undefined' || !_adminWs || !_adminWs.ready) return;
     var old = $('wsr-panel');
     if (old) old.remove();
+    // These emails are Mumbai's (every statement in routes/workshop-reminder.ts is event 1), so
+    // the panel is not drawn on the Delhi 2027 tab (7 Dec 2026), where it would offer them.
+    if (Number(_adminWs.event || 1) !== 1) return;
     var box = document.createElement('div');
     box.id = 'wsr-panel';
     box.className = 'glass rounded-2xl p-5 mb-5';

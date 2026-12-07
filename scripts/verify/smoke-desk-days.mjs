@@ -206,6 +206,7 @@ r = await login('fin1');
 check('sign-in: a finance account still lasts three days', r.status === 200 && near(r.exp, nowS() + 3 * 86400) && near(r.maxAge, 3 * 86400), r.sc);
 r = await rawHit('GET', '/staff/scan', undefined, { Cookie: staffTok(deskId, nowS() + 2 * 86400) });
 check('sign-in: a desk phone on an old three-day sign-in is carried through the event when it opens the scanner', r.status === 200 && r.exp === DAY_AFTER && /until 22 Nov\./.test(r.text), r.sc);
+check('the scanner never uses a saved list kept for an event that is over (7 Dec 2026, for Delhi)', /function rosterUsable\(\)/.test(r.text) && /if\(rosterUsable\(\)\)\{ for\(i=0;i<roster\.people\.length;i\+\+\)/.test(r.text) && /return today<=roster\.days\[roster\.days\.length-1\];/.test(r.text), '');
 r = await rawHit('GET', '/staff/scan', undefined, { Cookie: staffTok(finId, nowS() + 86400) });
 check('sign-in: finance is sent to its own page and is not carried', r.status === 302 && /\/finance$/.test(r.location) && !r.sc, r.status + ' ' + r.location + ' ' + r.sc);
 r = await rawHit('GET', '/staff/scan', undefined, { Cookie: 'bhai_staff=' + deskId + '.' + (DAY_AFTER + 300 * 86400) + '.' + longCookie.split('.')[2] });

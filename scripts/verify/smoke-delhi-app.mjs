@@ -22,7 +22,9 @@
 //  - Delhi's programme (7 Dec 2026): a draft never shows, takes no questions and gives out no
 //    title; one published session puts the schedule in the app, with Delhi's days, its own agenda
 //    and calendar file, and the same four halls as Mumbai; closed, only the team sees it; "scan to
-//    ask" opens the Delhi app.
+//    ask" opens the Delhi app;
+//  - Delhi's exhibitor list (7 Dec 2026): a confirmed Delhi stand while the list is switched on,
+//    never one on hold or Mumbai's, no floor plan or booth sales; closed, only the team sees it.
 // Run after `npm run build`:  node scripts/verify/smoke-delhi-app.mjs
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -41,6 +43,8 @@ db.run("INSERT INTO events (id, title, start_date, end_date) VALUES (2, 'Bharat 
 // Admin -> Conference's halls and drafts (0054) and the questions (0060), for Delhi's programme.
 db.exec(readFileSync(new URL('../../migrations/0054_conference_manager.sql', import.meta.url), 'utf8'));
 db.exec(readFileSync(new URL('../../migrations/0060_session_questions.sql', import.meta.url), 'utf8'));
+// The booking sheet's table (0050), which decides with a confirmed stand who the exhibitor list shows.
+db.exec(readFileSync(new URL('../../migrations/0050_exhibitor_team.sql', import.meta.url), 'utf8'));
 for (const [k, v] of [['inv_legal_name', 'Aegis Knowledge Trust'], ['inv_gstin', '27AAATA1234B1Z5'], ['inv_state', 'Maharashtra'], ['inv_state_code', '27']]) db.run('INSERT INTO app_settings (key, value) VALUES (?, ?)', [k, v]);
 const clean = (a) => a.map(v => (v === undefined ? null : typeof v === 'boolean' ? Number(v) : v));
 const rows = (sql, args = []) => { const st = db.prepare(sql); st.bind(args); const out = []; while (st.step()) out.push(st.getAsObject()); st.free(); return out; };
@@ -122,7 +126,7 @@ check('Delhi title, canonical and its own manifest', /<title>Bharat AI Innovatio
 check('the front screen is Delhi\'s: dates, venue, "opens closer to the event" while closed', /28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi/.test(page) && /The Delhi app opens closer to the event/.test(page) && /Organising team\?/.test(page), '');
 check('no Mumbai date or venue left where it shows: loading screen, sign-in box, footer', !/>Bharat AI Innovation 2026</.test(page) && !/<p>20&ndash;21 November 2026, World Trade Center Mumbai<\/p>/.test(page) && !/Thank you, Mumbai/.test(page), '');
 check('meetings are offered on 28 and 29 July only', /<option value="2027-07-28">Wed 28 Jul<\/option><option value="2027-07-29">Thu 29 Jul<\/option>/.test(page) && !/<option value="2026-11-20">/.test(page), '');
-check('the schedule (until a session is published), workshops, exhibition and registering are hidden', /html\[data-event="2"\]:not\(\[data-programme="1"\]\) \[data-tab="schedule"\], html\[data-event="2"\] \[data-tab="workshops"\], html\[data-event="2"\] \[data-tab="exhibition"\]/.test(page) && /html\[data-event="2"\] #auth-tab-register/.test(page), '');
+check('the schedule (until a session is published), workshops (until one is open), exhibition (until a stand is confirmed) and registering are hidden', /html\[data-event="2"\]:not\(\[data-programme="1"\]\) \[data-tab="schedule"\], html\[data-event="2"\]:not\(\[data-workshops="1"\]\) \[data-tab="workshops"\], html\[data-event="2"\]:not\(\[data-exhibitors="1"\]\) \[data-tab="exhibition"\]/.test(page) && /html\[data-event="2"\] #auth-tab-register/.test(page), '');
 check('the logo opens the Delhi app, and the Mumbai group offer is not on it', !/<a href="\/app" class="flex items-center/.test(page) && /<a href="\/app\/delhi" class="flex items-center/.test(page) && !/Bringing a colleague? Five passes go for the price of four/.test(page), '');
 const appJs = (await hit('/app.js')).text;
 check('"Invite a colleague" invites to Delhi from the Delhi app (and to the summit from the summit app)', /IS_DELHI \? 'I am going to Bharat AI Innovation Delhi 2027 at Bharat Mandapam/.test(appJs) && /delhi-register\?source=delhi-app-invite/.test(appJs) && /IS_SUMMIT \? 'I am going to the AI Agent Summit 2027/.test(appJs), '');
@@ -317,7 +321,7 @@ const mumbaiOrder = rows('SELECT * FROM payment_orders WHERE attendee_id = 2 ORD
 check('Mumbai stays closed for sale, as before (or, with MUMBAI_SALES_OPEN, a Mumbai order, never a Delhi one)', process.env.MUMBAI_SALES_OPEN === '1' ? (r.status === 201 && !!mumbaiOrder && Number(mumbaiOrder.event_id || 1) === 1) : (r.status === 410 || r.status === 409), r.status + ' ' + r.text.slice(0, 100));
 
 // ---- the event 2 allowlist ----
-for (const path of ['/api/events/2/registered-count', '/api/events/2/glimpse', '/api/events/2/stats', '/api/events/2/exhibitors', '/api/events/2/sessions/rooms']) {
+for (const path of ['/api/events/2/registered-count', '/api/events/2/glimpse', '/api/events/2/stats', '/api/events/2/booths', '/api/events/2/sessions/rooms']) {
   r = await hit(path, { d: 20, delhi: true });
   check(path + ' stays shut', r.status === 404, r.status);
 }
@@ -357,7 +361,86 @@ check('a Delhi pass holder asks a question there', r.status === 201, r.status + 
 r = await hit('/api/sessions/902/questions', { as: 2, method: 'POST', body: { body: 'A question from Mumbai' } });
 check('a Mumbai sign-in cannot ask in a Delhi session', r.status === 403, r.status + ' ' + r.text.slice(0, 120));
 check("Delhi has Mumbai's four halls, by the same names (the organiser, 7 Dec 2026)", appJs.includes("{ key: 'Homi J. Bhabha Hall', short: 'Bhabha Hall'") && appJs.includes("{ key: 'Aryabhata Theatre',") && appJs.includes("let selectedHall = 'Homi J. Bhabha Hall';"), '');
-check('the app code: Delhi\'s two days, its own agenda and calendar file, and no Mumbai sale on a session', appJs.includes("IS_DELHI ? '2027-07-28' : '2026-11-20'") && appJs.includes("{ val:'2027-07-29', label:'Day 2 · 29 Jul 2027' }") && appJs.includes("IS_DELHI ? 'bhai_agenda_2' : 'bhai_agenda'") && appJs.includes("'Bharat Mandapam, New Delhi' : 'World Trade Center, Mumbai'") && appJs.includes("if (IS_DELHI) return '';") && appJs.includes("DELHI_PROGRAMME ? ['dashboard', 'schedule',"), '');
+check('the app code: Delhi\'s two days, its own agenda and calendar file, and no Mumbai sale on a session', appJs.includes("IS_DELHI ? '2027-07-28' : '2026-11-20'") && appJs.includes("{ val:'2027-07-29', label:'Day 2 · 29 Jul 2027' }") && appJs.includes("IS_DELHI ? 'bhai_agenda_2' : 'bhai_agenda'") && appJs.includes("'Bharat Mandapam, New Delhi' : 'World Trade Center, Mumbai'") && appJs.includes("if (IS_DELHI) return '';") && appJs.includes("DELHI_PROGRAMME ? ['schedule'] : []"), '');
+
+// ---- Delhi's exhibitor list (7 Dec 2026): a confirmed Delhi stand, while the list is switched on ----
+db.run("INSERT INTO app_settings (key, value) VALUES ('exhibitor_directory_public', '1')");
+r = await hit('/app/delhi');
+check('no confirmed Delhi stand: no Exhibitors tab', !/data-exhibitors/.test(r.text.slice(0, 400)) && !/data-tab="exhibition" onclick/.test(r.text), r.text.slice(0, 120));
+db.run("INSERT INTO exhibitors (id, event_id, company_name, category, booth_size, description) VALUES (501, 2, 'Delhi Robotics', 'Robotics', 'premium', 'Robots for factories'), (502, 2, 'Held Stand Co', 'Secret Sector', 'standard', ''), (503, 1, 'Mumbai Only Ltd', 'Fintech', 'standard', '')");
+db.run("INSERT INTO booths (id, event_id, code, type_key, name, sqm) VALUES (61, 2, 'D1', 'premium', 'Premium Booth', 18), (62, 2, 'D2', 'standard', 'Standard Booth', 9)");
+db.run("INSERT INTO booth_allocations (event_id, booth_id, exhibitor_id, company_name, status) VALUES (2, 61, 501, 'Delhi Robotics', 'confirmed'), (2, 62, 502, 'Held Stand Co', 'held')");
+r = await hit('/app/delhi');
+const exhPage = r.text;
+check('a confirmed Delhi stand: the page says so, with Exhibitors in both bars and on the front screen', /<html lang="en" data-event="2" data-programme="1" data-exhibitors="1">/.test(exhPage) && (exhPage.match(/data-tab="exhibition" onclick="switchTab\('exhibition'\)"/g) || []).length === 2 && /onclick="switchTab\('exhibition'\)"[^>]*>Exhibitors</.test(exhPage), exhPage.slice(0, 140));
+check('...in Delhi\'s words, without Mumbai\'s floor plan, booth catalogue or requests', /Who is exhibiting at Bharat Mandapam on 28 and 29 July 2027/.test(exhPage) && !/Explore booths, book your exhibition space/.test(exhPage) && /html\[data-event="2"\] \[data-exh-tab="booth-catalog"\], html\[data-event="2"\] \[data-exh-tab="my-requests"\], html\[data-event="2"\] div:has\(> #floor-plan\)/.test(exhPage), '');
+r = await hit('/api/events/2/exhibitors', { d: 20, delhi: true });
+check('the list: the confirmed Delhi stand only (not one on hold, not Mumbai\'s)', r.status === 200 && JSON.stringify((r.json || []).map((e) => e.id)) === '[501]', r.status + ' ' + r.text.slice(0, 160));
+r = await hit('/api/events/2/exhibitors/categories', { d: 20, delhi: true });
+check('its categories name only what the list shows', JSON.stringify(r.json) === JSON.stringify(['Robotics']), r.text);
+r = await hit('/api/exhibitors/501/visit', { d: 20, delhi: true, method: 'POST', body: { attendee_id: 20, event_id: 2, interested: true } });
+check('Visit Booth shares a Delhi pass holder\'s details with a Delhi exhibitor', r.status === 201 && rows('SELECT event_id FROM booth_visits WHERE exhibitor_id = 501 AND attendee_id = 20')[0]?.event_id === 2, r.status + ' ' + r.text.slice(0, 120));
+check('the app code: no floor plan for Delhi, and its empty list books a booth in Delhi', appJs.includes('if (!IS_DELHI) renderAppFloorPlan();') && appJs.includes('/delhi-exhibit?from=delhi-app') && appJs.includes("DELHI_EXHIBITORS ? ['exhibition'] : []"), '');
+db.run("UPDATE app_settings SET value = '0' WHERE key = 'exhibitor_directory_public'");
+r = await hit('/app/delhi');
+check('the exhibitor list switched off: no Exhibitors tab', !/data-exhibitors/.test(r.text.slice(0, 400)), r.text.slice(0, 120));
+r = await hit('/api/events/2/exhibitors', { d: 20, delhi: true });
+check('...and an empty list', r.status === 200 && Array.isArray(r.json) && r.json.length === 0, r.text.slice(0, 100));
+db.run("UPDATE app_settings SET value = '1' WHERE key = 'exhibitor_directory_public'");
+
+// ---- Delhi's workshops (7 Dec 2026): written in Admin on the Delhi tab, in the app once one is open ----
+db.run("INSERT INTO workshops (id, event_id, slug, title, speaker, capacity, is_open, sort_order) VALUES (1, 1, 'cxo-guide', 'Mumbai CXO workshop', 'Dr. V', 100, 1, 1)");
+db.run("INSERT INTO attendees (id, event_id, name, email, badge_type, payment_status) VALUES (25, 2, 'Pia Pending', 'pia@example.com', 'Premium Delegate Pass', 'pending')");
+r = await hit('/api/admin/workshops', { admin: true, method: 'POST', body: { event: 2, title: 'Agents in production', speaker: 'Asha Rao, Delhi AI Lab', summary: 'Build one live.', starts_at: '2027-07-28 14:00', ends_at: '2027-07-28 15:30', room: 'Raman Theatre', capacity: 2 } });
+const wsId = Number(r.json?.id || 0);
+const wsRow = () => rows('SELECT event_id, is_open, title FROM workshops WHERE id = ?', [wsId])[0] || {};
+check('Admin adds a Delhi workshop, made closed', r.status === 200 && wsId > 1 && wsRow().event_id === 2 && wsRow().is_open === 0, r.status + ' ' + r.text.slice(0, 120));
+r = await hit('/api/admin/workshops', { admin: true, method: 'POST', body: { event: 2, title: '  ', capacity: 10 } });
+check('...a workshop needs a title', r.status === 400, r.status);
+r = await hit('/app/delhi');
+check('a closed Delhi workshop: no Workshops tab', !/data-workshops/.test(r.text.slice(0, 400)), r.text.slice(0, 120));
+r = await hit('/api/workshops', { d: 21, delhi: true });
+check('...and the app is not offered it', r.status === 200 && r.json?.ready === true && (r.json.workshops || []).length === 0, r.text.slice(0, 160));
+r = await hit('/api/admin/workshops/' + wsId, { admin: true, method: 'POST', body: { starts_at: '2027-07-28 14:00', ends_at: '2027-07-28 15:30', room: 'Raman Theatre', capacity: 2, is_open: true, title: 'Agents in production, hands-on', speaker: 'Asha Rao', summary: 'Build one live.' } });
+check('Admin opens it and edits its words', r.status === 200 && wsRow().is_open === 1 && wsRow().title === 'Agents in production, hands-on', r.status + ' ' + r.text.slice(0, 120));
+r = await hit('/app/delhi');
+const wsPage = r.text;
+check('one open: the page says so, Workshops in both bars, in Delhi\'s words, without Mumbai\'s workshop pages', /data-exhibitors="1" data-workshops="1">/.test(wsPage.slice(0, 400)) && (wsPage.match(/data-tab="workshops" onclick="switchTab\('workshops'\)"/g) || []).length === 2 && /Hands-on workshops at Bharat Mandapam on 28 and 29 July 2027/.test(wsPage) && wsPage.includes('html[data-event="2"] #tab-workshops > div:last-child > :not(#ws-panel)') && wsPage.includes('html[data-event="2"]:not([data-workshops="1"]) #pcc-workshop'), wsPage.slice(0, 160));
+check('the app code: a Workshops tab for Delhi, and no Mumbai move-up or price on it', appJs.includes("DELHI_WORKSHOPS ? ['workshops'] : []") && appJs.includes('/delhi-register?source=delhi-app-workshops') && appJs.includes("s.why === 'tier' && !IS_DELHI"), '');
+r = await hit('/api/workshops', { d: 21, delhi: true });
+check('a Delhi VIP Pass is offered Delhi\'s workshop, not Mumbai\'s, with Delhi\'s cut-off', r.json?.entitled === true && JSON.stringify((r.json.workshops || []).map((w) => w.id)) === JSON.stringify([wsId]) && r.json.switch_closes === '2027-07-26 23:59', r.text.slice(0, 200));
+r = await hit('/api/workshops/choose', { d: 21, delhi: true, method: 'POST', body: { workshop_id: 1 } });
+check('...cannot take a seat in Mumbai\'s', r.status === 400, r.status + ' ' + r.text.slice(0, 100));
+r = await hit('/api/workshops/choose', { d: 21, delhi: true, method: 'POST', body: { workshop_id: wsId } });
+check('...takes a seat in Delhi\'s', r.status === 200 && r.json?.mine === wsId && rows('SELECT event_id FROM workshop_seats WHERE attendee_id = 21')[0]?.event_id === 2, r.status + ' ' + r.text.slice(0, 120));
+r = await hit('/api/workshops/choose', { d: 20, delhi: true, method: 'POST', body: { workshop_id: wsId } });
+check('a Delhi Delegate Pass is told which Delhi passes include one (no Student Pass)', r.status === 403 && r.json?.error === 'A workshop seat comes with the Premium Delegate and VIP passes.', r.status + ' ' + r.text.slice(0, 120));
+r = await hit('/api/workshops', { d: 25, delhi: true });
+check('an unpaid Delhi Premium Delegate Pass chooses once it is paid', r.json?.entitled === false && r.json?.why === 'unpaid', r.text.slice(0, 120));
+r = await hit('/api/workshops', { delhi: true });
+check('signed out in the open Delhi app: Delhi\'s workshop, nothing to book', r.json?.entitled === false && r.json?.why === 'signin' && (r.json.workshops || []).length === 1, r.text.slice(0, 120));
+r = await hit('/api/workshops', { as: 2 });
+check('Mumbai\'s app still gets Mumbai\'s workshops only', r.status === 200 && JSON.stringify((r.json?.workshops || []).map((w) => w.id)) === '[1]', r.text.slice(0, 120));
+r = await hit('/api/admin/workshops?event=2', { admin: true });
+check('Admin on the Delhi tab: the Delhi workshop and its seat, nobody from Mumbai', r.json?.event === 2 && (r.json.workshops || []).length === 1 && JSON.stringify((r.json.seats || []).map((s) => s.id)) === '[21]' && (r.json.unchosen || []).length === 0, r.text.slice(0, 200));
+r = await hit('/api/admin/workshops', { admin: true });
+check('...and Mumbai\'s tab is still Mumbai\'s', r.json?.event === 1 && JSON.stringify((r.json.workshops || []).map((w) => w.id)) === '[1]', r.text.slice(0, 120));
+r = await hit('/api/admin/workshop-seat', { admin: true, method: 'POST', body: { attendee_id: 21, workshop_id: 1 } });
+check('Admin cannot seat a Delhi pass in a Mumbai workshop', r.status === 404, r.status);
+r = await hit('/api/admin/workshop-settings', { admin: true, method: 'POST', body: { event: 2, switch_closes: '2027-07-20 23:59' } });
+check('Delhi\'s cut-off is its own, Mumbai\'s untouched', r.status === 200 && rows("SELECT value FROM app_settings WHERE key = 'workshop_choice_closes_2'")[0]?.value === '2027-07-20 23:59' && !rows("SELECT value FROM app_settings WHERE key = 'workshop_choice_closes'").length, r.text.slice(0, 100));
+// Mumbai's "Email about workshops" panel (every statement event 1) is not drawn on the Delhi tab.
+const adminHtml = (await hit('/admin')).text;
+check('Admin: Mumbai\'s workshop emails panel stays off the Delhi tab', /if \(Number\(_adminWs\.event \|\| 1\) !== 1\) return;/.test(readFileSync(new URL('../../public/static/workshop-reminder.js', import.meta.url), 'utf8')) && /workshop-reminder\.js\?v=2026120701/.test(adminHtml || ''), '');
+r = await hit('/api/admin/workshops/' + wsId + '/remove', { admin: true, method: 'POST', body: {} });
+check('a workshop someone holds a seat in cannot be removed', r.status === 409, r.status);
+r = await hit('/api/admin/workshop-seat', { admin: true, method: 'POST', body: { attendee_id: 21, workshop_id: 'none' } });
+check('Admin takes the Delhi seat away', r.status === 200 && !rows('SELECT 1 FROM workshop_seats WHERE attendee_id = 21').length, r.status);
+r = await hit('/api/admin/workshops/' + wsId + '/remove', { admin: true, method: 'POST', body: {} });
+check('...then the workshop can be removed', r.status === 200 && !rows('SELECT 1 FROM workshops WHERE id = ?', [wsId]).length, r.status + ' ' + r.text.slice(0, 100));
+db.run('DELETE FROM attendees WHERE id = 25');
+// One open Delhi workshop stays for the closed-app checks below.
+db.run("INSERT INTO workshops (event_id, slug, title, capacity, is_open, sort_order) VALUES (2, 'delhi-open', 'Delhi open workshop', 50, 1, 1)");
 
 // ---- Mumbai's own sign-in is unchanged ----
 mail = [];
@@ -375,9 +458,15 @@ check('Admin closes it again', r.json?.open === false && rows("SELECT value FROM
 r = await hit('/api/events/2/attendees', { d: 20, delhi: true });
 check('closed again: a pass holder already signed in is out of the directory', r.status === 404, r.status);
 r = await hit('/app/delhi');
-check('closed with a programme: its tab shows only after signing in (only the team can)', /<html lang="en" data-event="2" data-closed="1" data-programme="1">/.test(r.text) && (r.text.match(/class="nav-btn auth-gated hidden[^"]*" data-tab="schedule"/g) || []).length === 2, r.text.slice(0, 120));
+check('closed with a programme, exhibitors and workshops: their tabs show only after signing in (only the team can)', /<html lang="en" data-event="2" data-closed="1" data-programme="1" data-exhibitors="1" data-workshops="1">/.test(r.text) && (r.text.match(/class="nav-btn auth-gated hidden[^"]*" data-tab="workshops"/g) || []).length === 2 && (r.text.match(/class="nav-btn auth-gated hidden[^"]*" data-tab="schedule"/g) || []).length === 2 && (r.text.match(/class="nav-btn auth-gated hidden[^"]*" data-tab="exhibition"/g) || []).length === 2, r.text.slice(0, 120));
+r = await hit('/api/events/2/exhibitors', { d: 20, delhi: true });
+check('closed: a pass holder cannot read the exhibitor list yet', r.status === 404, r.status);
 r = await hit('/api/events/2/sessions', { d: 20, delhi: true });
 check('closed: a pass holder cannot read the programme yet', r.status === 404, r.status);
+r = await hit('/api/workshops', { d: 20, delhi: true });
+check('closed: a pass holder is not offered Delhi\'s workshops yet', r.status === 200 && r.json?.ready === false, r.text.slice(0, 100));
+r = await hit('/api/workshops', { d: 23, delhi: true });
+check('closed: the team sees them', r.json?.ready === true && (r.json.workshops || []).length === 1, r.text.slice(0, 100));
 r = await hit('/api/events/2/sessions', { d: 23, delhi: true });
 check('closed: the team can', r.status === 200 && (r.json || []).length === 2, r.status + ' ' + r.text.slice(0, 100));
 

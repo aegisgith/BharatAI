@@ -40,8 +40,9 @@ def find(pattern):
 # The tables the statements touch besides 0049's own, as production has them.
 db.executescript("""
 CREATE TABLE attendees (id INTEGER PRIMARY KEY, event_id INTEGER, name TEXT, email TEXT, mobile TEXT, company TEXT,
-  job_title TEXT, badge_type TEXT, payment_status TEXT);
+  job_title TEXT, badge_type TEXT, payment_status TEXT, checked_in_at TEXT);
 CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT);
+CREATE TABLE checkins (id INTEGER PRIMARY KEY, event_id INTEGER, attendee_id INTEGER, day TEXT, at TEXT, by_name TEXT);
 """)
 migration = open(os.path.join(repo, 'migrations', '0049_workshop_seats.sql'), encoding='utf-8').read()
 db.executescript(migration)
@@ -53,13 +54,13 @@ check('0049 applies twice and seeds the two workshops once, 100 seats, time to b
 check('the CXO title keeps its typographic apostrophe', '’' in rows[0]['title'], rows[0]['title'])
 
 TAKE = find(r'^INSERT INTO workshop_seats')
-LIST = find(r'FROM workshops w WHERE w\.event_id = 1 ORDER BY')
-MINE = find(r'^SELECT workshop_id FROM workshop_seats WHERE event_id = 1 AND attendee_id = \?$')
-SEATS = find(r'FROM workshop_seats s JOIN attendees a ON a\.id = s\.attendee_id')
+LIST = find(r'FROM workshops w WHERE w\.event_id = \? ORDER BY')
+MINE = find(r'^SELECT workshop_id FROM workshop_seats WHERE event_id = \? AND attendee_id = \?$')
+SEATS = find(r'^SELECT s\.workshop_id, s\.chosen_by.*FROM workshop_seats s JOIN attendees a ON a\.id = s\.attendee_id')
 UNCHOSEN = find(r'AND a\.id NOT IN \(SELECT attendee_id FROM workshop_seats')
 UPDATE = find(r'^UPDATE workshops SET starts_at = \?')
-DELETE = find(r'^DELETE FROM workshop_seats WHERE event_id = 1 AND attendee_id = \?$')
-CUTOFF = find(r"^INSERT INTO app_settings .*'workshop_choice_closes'")
+DELETE = find(r'^DELETE FROM workshop_seats WHERE event_id = \? AND attendee_id = \?$')
+CUTOFF = find(r'^INSERT INTO app_settings \(key, value, updated_at\) VALUES \(\?, \?')
 DOOR = find(r'^SELECT w\.title FROM workshop_seats s JOIN workshops w')
 
 people = [
@@ -73,12 +74,13 @@ for p in people:
 w1, w2 = [r['id'] for r in db.execute('SELECT id FROM workshops ORDER BY sort_order')]
 
 
-def take(aid, wid, by='attendee'):
-    return db.execute(TAKE, (aid, wid, by, wid, aid, wid)).rowcount
+# Every statement names its event since 7 Dec 2026 (Delhi 2027 has workshops of its own).
+def take(aid, wid, by='attendee', ev=1):
+    return db.execute(TAKE, (ev, aid, wid, by, wid, aid, wid, ev)).rowcount
 
 
-def seat(aid):
-    r = db.execute(MINE, (aid,)).fetchone()
+def seat(aid, ev=1):
+    r = db.execute(MINE, (ev, aid)).fetchone()
     return r['workshop_id'] if r else None
 
 
@@ -86,7 +88,7 @@ def taken(wid):
     return db.execute('SELECT COUNT(*) FROM workshop_seats WHERE workshop_id = ?', (wid,)).fetchone()[0]
 
 
-db.execute(UPDATE, (None, None, None, 2, 1, w1))
+db.execute(UPDATE, (None, None, None, 2, 1, w1, 1))
 check('admin can set a workshop to 2 seats', db.execute('SELECT capacity FROM workshops WHERE id = ?', (w1,)).fetchone()[0] == 2)
 check('the first seat is taken', take(1, w1) == 1 and seat(1) == w1)
 check('the second seat is taken', take(2, w1) == 1 and seat(2) == w1)
@@ -102,31 +104,36 @@ check('an admin placement records who did it', take(7, w2, 'admin:organiser') ==
 check('a seat in another event is a different seat', db.execute(
     "INSERT INTO workshop_seats (event_id, attendee_id, workshop_id) VALUES (2, 1, ?)", (w1,)).rowcount == 1 and seat(1) == w2)
 db.execute('DELETE FROM workshop_seats WHERE event_id = 2')
+dw = db.execute("INSERT INTO workshops (event_id, slug, title, capacity, is_open) VALUES (2, 'delhi-ws', 'Delhi workshop', 5, 1)").lastrowid
+check('a Delhi pass takes a seat in a Delhi workshop, and not in a Mumbai one', take(6, dw, ev=2) == 1 and seat(6, ev=2) == dw
+      and take(6, w2, ev=2) == 0 and seat(6, ev=2) == dw)
+db.execute('DELETE FROM workshop_seats WHERE event_id = 2')
 
-listed = {r['id']: dict(r) for r in db.execute(LIST).fetchall()}
+listed = {r['id']: dict(r) for r in db.execute(LIST, (1,)).fetchall()}
+check('the Mumbai list does not carry the Delhi workshop', dw not in listed, list(listed))
 check('the list counts the seats taken per workshop', listed[w1]['taken'] == 2 and listed[w2]['taken'] == 2, listed)
 
-roster = [dict(r) for r in db.execute(SEATS).fetchall()]
+roster = [dict(r) for r in db.execute(SEATS, (1,)).fetchall()]
 check('the admin roster joins each seat to its person', sorted((r['name'], r['workshop_id']) for r in roster)
       == sorted([('Asha', w2), ('Bela', w1), ('Chitra', w1), ('Gita', w2)]), roster)
 
-TIERS = ['Premium Delegate Pass', 'VIP Pass']
-waiting = [r['name'] for r in db.execute(UNCHOSEN, TIERS).fetchall()]
+TIERS = ['Premium Delegate Pass', 'VIP Pass', 'Student Pass'][:UNCHOSEN.count('?') - 2]
+waiting = [r['name'] for r in db.execute(UNCHOSEN, [1] + TIERS + [1]).fetchall()]
 check('not chosen yet: paid or unset Premium/VIP in event 1 only; not pending, refunded, Delegate or event 2',
       waiting == ['Hari'], waiting)
 
-check('the door scan finds the title', db.execute(DOOR, (3,)).fetchone()[0].startswith('Data Science'))
-check('and nothing for someone without a seat', db.execute(DOOR, (5,)).fetchone() is None)
+check('the door scan finds the title', db.execute(DOOR, (1, 3)).fetchone()[0].startswith('Data Science'))
+check('and nothing for someone without a seat', db.execute(DOOR, (1, 5)).fetchone() is None)
 
-db.execute(DELETE, (2,))
+db.execute(DELETE, (1, 2))
 check('admin removes a seat', seat(2) is None and taken(w1) == 1)
 
-db.execute(CUTOFF, ('2026-11-18 23:59',))
-db.execute(CUTOFF, ('2026-11-19 10:00',))
+db.execute(CUTOFF, ('workshop_choice_closes', '2026-11-18 23:59'))
+db.execute(CUTOFF, ('workshop_choice_closes', '2026-11-19 10:00'))
 check('the cut-off is written, and a second write replaces it',
       db.execute("SELECT value FROM app_settings WHERE key = 'workshop_choice_closes'").fetchone()[0] == '2026-11-19 10:00')
 
-db.execute(UPDATE, ('2026-11-21 14:00', '2026-11-21 15:00', 'Kalam Theatre', 100, 0, w2))
+db.execute(UPDATE, ('2026-11-21 14:00', '2026-11-21 15:00', 'Kalam Theatre', 100, 0, w2, 1))
 r = db.execute('SELECT starts_at, ends_at, room, capacity, is_open FROM workshops WHERE id = ?', (w2,)).fetchone()
 check('admin sets the slot, room, seats and closes it', tuple(r) == ('2026-11-21 14:00', '2026-11-21 15:00', 'Kalam Theatre', 100, 0), tuple(r))
 

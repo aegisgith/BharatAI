@@ -281,6 +281,35 @@ r = await hit('/api/staff/scan', { admin: true, method: 'POST', body: { token: t
 check('on any other day a pass checks in as before', r.status === 200 && r.json?.state === 'ok', r.text.slice(0, 160));
 fakeNow = null;
 
+// ---- the badge desk for Delhi (7 Dec 2026): 27 to 30 July 2027 ----
+db.run("INSERT INTO attendees (id, event_id, name, email, badge_type, payment_status) VALUES (40, 2, 'Dee Delhi', 'dee@example.com', 'VIP Pass', 'paid'), (41, 2, 'Pen Delhi', 'pend@example.com', 'Delegate Pass', 'pending')");
+db.run("INSERT INTO workshops (id, event_id, slug, title, capacity, is_open) VALUES (70, 2, 'delhi-ws', 'Delhi agents workshop', 50, 1), (71, 1, 'mum-ws', 'Mumbai workshop', 50, 1)");
+db.run("INSERT INTO workshop_seats (event_id, attendee_id, workshop_id) VALUES (2, 40, 70)");
+const tDelhi = await tokenOf(40), tDelhiUnpaid = await tokenOf(41);
+fakeNow = RealDate.parse('2027-07-27T04:30:00Z'); // the day before Delhi
+r = await hit('/api/staff/roster', { admin: true });
+check('the day before Delhi, a desk phone saves Delhi\'s list, named with its two days', r.json?.event === 2 && JSON.stringify(r.json?.days) === '["2027-07-28","2027-07-29"]' && JSON.stringify((r.json?.people || []).map((p) => p[0])) === '[40,41]', r.status + ' ' + JSON.stringify({ event: r.json?.event, days: r.json?.days, ids: (r.json?.people || []).map((p) => p[0]) }));
+fakeNow = RealDate.parse('2027-07-28T04:30:00Z'); // 10:00 IST on Delhi's first day
+r = await hit('/api/staff/scan', { admin: true, method: 'POST', body: { token: tMumbai } });
+check('on 28 July a Mumbai pass is refused at the desk', r.json?.state === 'other_event' && /Bharat AI Innovation Delhi 2027/.test(r.json?.note || ''), r.text.slice(0, 160));
+r = await hit('/api/staff/scan', { admin: true, method: 'POST', body: { token: tSummit } });
+check('...and so is a summit pass', r.json?.state === 'other_event', r.text.slice(0, 160));
+r = await hit('/api/staff/scan', { admin: true, method: 'POST', body: { token: tDelhiUnpaid } });
+check('an unpaid Delhi pass is PAYMENT PENDING', r.json?.state === 'payment_pending', r.text.slice(0, 160));
+r = await hit('/api/staff/scan', { admin: true, method: 'POST', body: { token: tDelhi } });
+check('a Delhi pass checks in on 28 July, with its Delhi workshop on the card (not Mumbai\'s)', r.json?.state === 'ok' && r.json?.workshop === 'Delhi agents workshop' && !!rows('SELECT checked_in_at FROM attendees WHERE id = 40')[0]?.checked_in_at, r.text.slice(0, 200));
+r = await hit('/api/staff/roster', { admin: true });
+check('the desk list on 28 July is Delhi\'s', r.json?.event === 2 && JSON.stringify((r.json?.people || []).map((p) => p[0])) === '[40,41]' && (r.json?.people || [])[1]?.[3] === 1, JSON.stringify((r.json?.people || []).map((p) => p[0])));
+fakeNow = RealDate.parse('2027-07-29T23:00:00Z'); // 04:30 IST on 30 July, after Delhi
+r = await hit('/api/staff/scan', { admin: true, method: 'POST', body: { token: tMumbai, at: RealDate.parse('2027-07-28T12:30:00Z') } });
+check('a Mumbai pass saved on a phone with no internet on 28 July is still refused when it is sent on the 30th', r.json?.state === 'other_event', r.text.slice(0, 160));
+r = await hit('/verify/' + tDelhi);
+check('an exhibitor scanning a Delhi pass is sent to the Delhi app', /location\.href='\/app\/delhi'" style="background:#243056;">Open the event app/.test(r.text), r.status);
+fakeNow = null;
+db.run('DELETE FROM workshop_seats WHERE attendee_id IN (40, 41)');
+db.run('DELETE FROM workshops WHERE id IN (70, 71)');
+db.run('DELETE FROM attendees WHERE id IN (40, 41)');
+
 // ---- the app page by host ----
 r = await hit('/app', { host: 'https://aiagentssummit.org' });
 check('aiagentssummit.org/app is the summit app (data-event 3, its title and address)', r.status === 200 && /<html lang="en" data-event="3">/.test(r.text) && /<title>AI Agent Summit 2027/.test(r.text) && /rel="canonical" href="https:\/\/aiagentssummit\.org\/app"/.test(r.text), r.status + ' ' + r.text.slice(0, 120));
