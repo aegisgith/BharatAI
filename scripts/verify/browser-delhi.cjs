@@ -146,6 +146,17 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     for (let i = 0; i < await qs.count(); i++) await qs.nth(i).locator('summary').click();
     check('all thirteen questions open', await page.evaluate(() => { const d = [...document.querySelectorAll('.dl-faq details')]; return d.length === 13 && d.every((x) => x.open); }));
 
+    // Mumbai in 30 seconds: tapped, it opens and plays in a box; closed, the film stops (its frame is emptied)
+    await page.locator('.dl-film').scrollIntoViewIfNeeded();
+    check('the Mumbai film card shows our photo, loaded, with nothing from YouTube yet', await page.evaluate(() => { const i = document.querySelector('.dl-film img'); return i.naturalWidth > 0 && !document.querySelector('iframe'); }));
+    await page.locator('.dl-film').click();
+    await page.waitForTimeout(500);
+    const film = await page.evaluate(() => { const d = document.getElementById('dl-film-box'); const f = d.querySelector('iframe'); const r = d.querySelector('.dl-film-frame').getBoundingClientRect(); const c = d.querySelector('.dl-film-close').getBoundingClientRect(); return { open: d.open, src: f ? f.src : '', w: r.width, h: r.height, fits: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, close: c.width >= 44 && c.top >= 0 && c.right <= innerWidth }; });
+    check('tapped, the film opens in a box that fits the phone, upright, from youtube-nocookie', film.open && film.src.startsWith('https://www.youtube-nocookie.com/embed/IoHVCGPxaLY') && film.fits && film.h > film.w * 1.6 && film.close, JSON.stringify(film));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    check('closed, the film stops', await page.evaluate(() => !document.getElementById('dl-film-box').open && !document.querySelector('.dl-film-frame iframe')));
+
     // The links out and the calendar file
     const ics = await ctx.request.get(BASE + '/delhi-2027.ics');
     check('the calendar file downloads', ics.status() === 200 && (await ics.text()).includes('DTSTART;VALUE=DATE:20270728'));

@@ -321,6 +321,11 @@ for (const [a, b] of [
 // ---- before Delhi, Mumbai ----
 swap('<h2>Before Delhi, <span class="accent">Mumbai</span></h2>', '<h2>दिल्ली से पहले, <span class="accent">मुंबई</span></h2>');
 swap('<p>Bharat AI Innovation 2026 took place on 20–21 November at World Trade Center Mumbai. Here are a few moments from it.</p>', '<p>भारत एआई इनोवेशन 2026, 20–21 नवंबर को वर्ल्ड ट्रेड सेंटर मुंबई में हुआ। देखिए उसकी कुछ झलकियाँ।</p>');
+// Mumbai in 30 seconds (7 Dec 2026)
+swap('<b>Mumbai in 30 seconds</b><small>Watch the film</small>', '<b>मुंबई, 30 सेकंड में</b><small>फ़िल्म देखें</small>');
+swap('aria-label="Bharat AI Innovation Mumbai 2026 in 30 seconds">', 'aria-label="भारत एआई इनोवेशन मुंबई 2026, 30 सेकंड में">');
+swap('title="Bharat AI Innovation Mumbai 2026 in 30 seconds" allow=', 'title="भारत एआई इनोवेशन मुंबई 2026, 30 सेकंड में" allow=');
+swap('aria-label="Close the film">', 'aria-label="फ़िल्म बंद करें">');
 // Who has spoken on our stages (7 Dec 2026): names stay as written, their roles in Hindi
 swap('<h3>Who has spoken on <span class="accent">our stages</span></h3>', '<h3>हमारे मंच पर <span class="accent">कौन बोल चुका है</span></h3>');
 swap('<p class="dl-past-lead">At Bharat AI Innovation in Mumbai, and before it at Data Science Congress, the predecessor to Bharat AI Innovation.</p>', '<p class="dl-past-lead">मुंबई में भारत एआई इनोवेशन में, और उससे पहले डेटा साइंस कांग्रेस में, जो भारत एआई इनोवेशन से पहले का आयोजन है।</p>');

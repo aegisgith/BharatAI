@@ -166,6 +166,12 @@ check('every Mumbai face is someone the record shows spoke (published and in the
 const notSeen = record.not_seen.map((n) => n.replace(/^(Dr\.|Shri|Smt\.|Prof\.|Mr\.|Ms\.)\s+/i, '').toLowerCase());
 check('nobody the photos never showed is named as having spoken in Mumbai', !faces.some((f) => f.event === 'mumbai' && notSeen.includes(f.name)));
 check('the line-up asks the next speakers in and points to every past speaker', /<a href="#updates"[^>]*data-interest="speak"[^>]*>Speak in Delhi/.test(html) && html.includes('<a href="/past-speakers" class="btn btn-ghost btn-lg">See all past speakers</a>'));
+// the Mumbai film (the organiser's YouTube Short): our photo until it is asked for; nothing from YouTube loads with the page
+const mumbaiPart = html.slice(html.indexOf('id="mumbai"'), html.indexOf('id="past-speakers"'));
+check('Mumbai in 30 seconds: a card in the Mumbai section, before its photos, that works as a plain link to the Short', mumbaiPart.includes('<a class="dl-film" href="https://www.youtube.com/shorts/IoHVCGPxaLY" data-yt="IoHVCGPxaLY"') && mumbaiPart.indexOf('class="dl-film"') < mumbaiPart.indexOf('class="dl-mumbai-photos"') && mumbaiPart.includes('Mumbai in 30 seconds'));
+const filmCard = mumbaiPart.slice(mumbaiPart.indexOf('<a class="dl-film"'), mumbaiPart.indexOf('</a>', mumbaiPart.indexOf('<a class="dl-film"')));
+check('the film loads only when tapped: no iframe in the page, no YouTube picture, the poster is our own photo', !html.replace(/<script[\s\S]*?<\/script>/g, '').includes('<iframe') && !html.includes('ytimg') && filmCard.includes('src="img/gallery/mumbai-2026/hall-full-house-720.webp"'));
+check('it plays from youtube-nocookie in a box with a close button, and the search data lists the film', html.includes('<dialog class="dl-film-box" id="dl-film-box"') && html.includes('aria-label="Close the film"') && html.includes("'<iframe src=\"https://www.youtube-nocookie.com/embed/'") && graph.some((g) => g['@type'] === 'VideoObject' && g.embedUrl.endsWith('/IoHVCGPxaLY') && g.duration === 'PT32S'));
 
 // ---- the programme the organiser listed, every box with a picture ----
 const tiles = [...html.matchAll(/<li class="dl-tile[^"]*">([\s\S]*?)<\/li>/g)].map((m) => m[1]);

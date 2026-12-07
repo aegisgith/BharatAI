@@ -328,6 +328,25 @@
     .dl-mumbai-photos li { border-radius: 12px; overflow: hidden; aspect-ratio: 3 / 2; background: rgba(255,255,255,0.06); }
     .dl-mumbai-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
     @media (max-width: 640px) { .dl-mumbai-photos { grid-template-columns: 1fr 1fr; gap: 0.45rem; } .dl-mumbai-photos li { border-radius: 9px; } }
+    /* Mumbai in 30 seconds (7 Dec 2026): our own photo and a play button. The film, the organiser's
+       YouTube Short, loads only when tapped, in a box the height of the screen. */
+    .dl-mumbai .dl-film { position: relative; display: block; max-width: 1040px; margin: 0 auto 0.8rem; aspect-ratio: 21 / 9; border-radius: 16px; overflow: hidden; color: #fff; text-decoration: none; background: #0d0f1e; box-shadow: 0 18px 44px rgba(0,0,0,0.3); }
+    .dl-film img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; transition: transform 0.6s var(--ease-out); }
+    .dl-film::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,15,30,0.1) 25%, rgba(13,15,30,0.8)); }
+    .dl-film-play { position: absolute; z-index: 1; left: 50%; top: 46%; width: 76px; height: 76px; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; background: #C84F00; box-shadow: 0 0 0 9px rgba(255,255,255,0.2); transition: transform 0.25s var(--ease-out); }
+    .dl-film-play svg { margin-left: 4px; }
+    .dl-film-words { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 0.9rem 1.2rem 1.05rem; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
+    .dl-film-words b { font-family: var(--font-display); font-size: clamp(1.15rem, 2.4vw, 1.6rem); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+    .dl-film-words small { font-size: 0.86rem; color: rgba(255,255,255,0.85); }
+    .dl-film:hover img { transform: scale(1.03); }
+    .dl-film:hover .dl-film-play, .dl-film:focus-visible .dl-film-play { transform: translate(-50%, -50%) scale(1.08); }
+    .dl-mumbai .dl-film:focus-visible { outline: 3px solid var(--saffron-light); outline-offset: 4px; }
+    .dl-film-box { margin: auto; padding: 0; border: 0; background: transparent; overflow: visible; max-width: none; max-height: none; }
+    .dl-film-box::backdrop { background: rgba(8,9,20,0.88); }
+    .dl-film-frame { width: min(92vw, 48vh, 430px); aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #000; }
+    .dl-film-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+    .dl-film-close { position: absolute; z-index: 1; top: -16px; right: -16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: #0d0f1e; font-size: 1.7rem; line-height: 1; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+    @media (max-width: 640px) { .dl-mumbai .dl-film { aspect-ratio: 4 / 3; border-radius: 12px; } .dl-film-play { width: 62px; height: 62px; } .dl-film-close { top: 8px; right: 8px; } }
     @media (max-width: 480px) { .dl-mumbai-actions .btn { width: 100%; justify-content: center; } }
     .dl-mumbai .dl-mumbai-more { margin: -0.6rem auto 0; font-size: 0.95rem; }
     .dl-mumbai-more a, .dl-past-also a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,0.45); }
@@ -655,6 +674,15 @@
             <div class="reveal">
                 <h2>दिल्ली से पहले, <span class="accent">मुंबई</span></h2>
                 <p>भारत एआई इनोवेशन 2026, 20–21 नवंबर को वर्ल्ड ट्रेड सेंटर मुंबई में हुआ। देखिए उसकी कुछ झलकियाँ।</p>
+            <a class="dl-film" href="https://www.youtube.com/shorts/IoHVCGPxaLY" data-yt="IoHVCGPxaLY" target="_blank" rel="noopener">
+                <img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-full-house-720.webp" srcset="img/gallery/mumbai-2026/hall-full-house-720.webp 720w, img/gallery/mumbai-2026/hall-full-house.webp 1600w" sizes="(min-width: 1100px) 1040px, 100vw" alt="">
+                <span class="dl-film-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+                <span class="dl-film-words"><b>मुंबई, 30 सेकंड में</b><small>फ़िल्म देखें</small></span>
+            </a>
+            <dialog class="dl-film-box" id="dl-film-box" aria-label="भारत एआई इनोवेशन मुंबई 2026, 30 सेकंड में">
+                <button type="button" class="dl-film-close" aria-label="फ़िल्म बंद करें">&times;</button>
+                <div class="dl-film-frame"></div>
+            </dialog>
             <ul class="dl-mumbai-photos">
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-from-back-720.webp" alt="A packed conference hall in Mumbai seen from the back, the camera crew and the lit stage ahead"></li>
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/panel-telecom-720.webp" alt="A panel on AI in telecom, with TV cameras and a full audience in front of the stage"></li>
@@ -1427,6 +1455,23 @@
         var el = document.querySelector(sel);
         if (el) { el.setAttribute('data-sticky-key', 'k' + i); io.observe(el); }
       });
+    })();
+
+    // Mumbai in 30 seconds: the film loads only when asked for; a browser without <dialog> follows the link to YouTube.
+    (function () {
+      var link = document.querySelector('.dl-film');
+      var box = document.getElementById('dl-film-box');
+      if (!link || !box || typeof box.showModal !== 'function') return;
+      var frame = box.querySelector('.dl-film-frame');
+      link.addEventListener('click', function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
+        e.preventDefault();
+        frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + link.getAttribute('data-yt') + '?autoplay=1&playsinline=1&rel=0" title="भारत एआई इनोवेशन मुंबई 2026, 30 सेकंड में" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+        box.showModal();
+      });
+      box.querySelector('.dl-film-close').addEventListener('click', function () { box.close(); });
+      box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+      box.addEventListener('close', function () { frame.innerHTML = ''; link.focus(); });
     })();
     </script>
     <script src="js/main.js?v=20261112b"></script>
