@@ -382,6 +382,16 @@ A read-only review in four parts (sign-in, networking, profile and pass, securit
 
 - **Still the organiser's (29 Oct 2026):** the edge still holds the bare `/app.js` (~53 h old) and `/admin.js` (~30 h old) marked immutable from before they were given ten minutes. The service worker stores the bare `/app.js` as its offline copy. Purge both in Cloudflare → Caching → Configuration → Custom Purge → URL: `https://bharataiinnovation.com/app.js` and `https://bharataiinnovation.com/admin.js`. `curl -sI https://bharataiinnovation.com/app.js` then shows `max-age=600`.
 
+### Start here, Ask anything and Plan my day (8 Dec 2026)
+
+The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant, AI Plan, Exhibitors, Sessions, Connect, Products) and said "build app features". All three apps (Mumbai, Delhi, the summit) now open Home with a **Start here** panel of six tiles.
+
+- **Where:** `public/js/app-plus.js` (the panel, Ask, Plan) and `src/routes/app-plus.ts` (`POST /api/app/ask`). Bump `APP_PLUS_VERSION` in `src/index.tsx` with the script. Test: `scripts/verify/smoke-app-plus.mjs`.
+- **The panel sits right under the pass card.** The app's `orderDashboard()` moves the pass card and the blocks after it, so the script puts the panel back under the pass card every time. If it ever sits above it, a student's "Download my pass" leaves the first screen (`browser-app-redesign.cjs` catches this).
+- **A tile shows only when that app has the tab.** In Delhi, Sessions appears once the programme is published and Exhibitors while the exhibitor list is on. Products opens `/marketplace` (the app has no Market tab).
+- **Ask anything:** the phone picks the lines that match the question from what the person can already see: the programme without drafts, the stands only while `exhibitor_directory_public` is on, the speakers, and where and when. It sends at most 30 of those lines with the question. Workers AI answers from them alone and names the lines it used, which show as cards (Add to My Agenda, Open Sessions, Find this stand). A question about people offers Find people for me. Sign-in needed; 30 questions a day; the question's words are not kept. With no AI, the matching lines show instead.
+- **Plan my day** runs on the phone and sends nothing. The person picks a day, what they want from it and topics (their profile's interests are ticked first). They get talks that do not clash (topical ones first, keynotes and My Agenda kept), the gaps as stands to walk or people to meet, and lunch in place. One tap adds it all to My Agenda (`bhai_agenda`, Delhi `bhai_agenda_2`) or the phone's calendar.
+
 ## 12. Phones first: sharing and saving
 - Helpers in `mainPageHTML()`: `isTouchPhone`, `dataUrlToFile`, `canShareFile`, `copyText`, `showImageToSave`, `deliverImage`.
 - Creative: the PNG `File` is built when the card is drawn (`socialCard.file`) so the share sheet opens inside the tap; the caption is copied as it opens (LinkedIn drops shared text). Without file sharing (LinkedIn/Instagram in-app browsers): full-screen picture to press and hold, **Copy the caption**, **Open WhatsApp with the caption**. The Download button reads **Save picture** on phones.
