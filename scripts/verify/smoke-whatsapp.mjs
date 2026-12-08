@@ -5,7 +5,8 @@
 // handshake and signature; messages sent for approval (words, picture upload, button);
 // who a photos, pass or announcement send reaches and who is left out and why; the queue
 // (hours, a minute's number, the day's number, never twice); delivered, read and failed;
-// replies, the 24 hours, STOP and START; the button link; a send pausing itself.
+// replies, the 24 hours, STOP and START; the button link; a send pausing itself; a message
+// Meta took and refused later (a test followed to its end, a payment refusal stopping sends).
 // Run after `npm run build`:  node scripts/verify/smoke-whatsapp.mjs
 import { createHmac } from 'node:crypto';
 import { talksWorld, checker, ADMIN } from './talks-world.mjs';
@@ -938,6 +939,80 @@ subsData = [{ whatsapp_business_api_data: { id: APP, name: 'Ours' } }];
 subPosts = calls.filter(c => c.path === `${WABA}/subscribed_apps` && c.method === 'POST').length;
 r = await as('POST', '/api/admin/whatsapp/check', {});
 check('ours already there: not subscribed twice', r.json?.check?.webhook === 'subscribed' && calls.filter(c => c.path === `${WABA}/subscribed_apps` && c.method === 'POST').length === subPosts, '');
+
+// ---------- Meta takes a message, then refuses it later (8 Dec 2026: "if it does not send due to low credit, show the error and the reasons") ----------
+// Meta answers "taken" at once; whether it arrived, or why not, comes seconds later by the webhook.
+const one = (id) => msgs('id = ?', [id])[0] || {};
+const state = async (id) => (await as('GET', '/api/admin/whatsapp/message/' + id)).json || {};
+r = await as('POST', '/api/admin/whatsapp/test', { kind: 'pass', event: 1, to: '98200 12345' });
+const tOk = r.json?.id;
+let st = await state(tOk);
+check('a test answers with its message, and the screen can follow it: taken, not yet on the phone', r.status === 200 && tOk > 0 && st.message?.status === 'sent' && st.message?.number === r.json.to, JSON.stringify(st));
+await hooked(envelope({ statuses: [{ id: one(tOk).wamid, status: 'delivered', timestamp: now(), recipient_id: '919820012345' }] }));
+st = await state(tOk);
+check('then WhatsApp says it reached the phone, and the screen shows it with the time', st.message?.status === 'delivered' && !!st.message?.delivered_at, JSON.stringify(st));
+check('a test that reached the phone clears an earlier red note about the account', st.trouble === null, JSON.stringify(st.trouble));
+check('asking after a message that is not there is a plain 404', (await as('GET', '/api/admin/whatsapp/message/99999999')).status === 404 && (await as('GET', '/api/admin/whatsapp/message/abc')).status === 404, '');
+check('a message\'s state is the team\'s only', (await hit('GET', '/api/admin/whatsapp/message/' + tOk)).status === 401, '');
+
+r = await as('POST', '/api/admin/whatsapp/test', { kind: 'pass', event: 1, to: '98200 12345' });
+const tBad = r.json?.id;
+await hooked(envelope({ statuses: [{ id: one(tBad).wamid, status: 'failed', timestamp: now(), recipient_id: '919820012345',
+  errors: [{ code: 131042, title: 'Business eligibility payment issue', message: 'Business eligibility payment issue', error_data: { details: 'Credit line is over the limit' } }] }] }));
+st = await state(tBad);
+check('a test Meta took but could not charge for: the screen says not delivered, why, and where to fix it', r.status === 200 && st.message?.status === 'failed' && st.message?.code === 131042
+  && /credit limit/.test(st.message?.error || '') && /Payment settings/.test(st.message?.error || ''), JSON.stringify(st.message));
+let ovL = (await as('GET', '/api/admin/whatsapp')).json || {};
+check('the desk says it in red at the top: the reason, the code, that it was seen on a test', ovL.trouble?.code === 131042 && ovL.trouble?.test === true && /credit limit/.test(ovL.trouble?.words || ''), JSON.stringify(ovL.trouble));
+check('the desk lists the last tests with their state, the newest first', ovL.tests?.[0]?.id === tBad && ovL.tests[0].status === 'failed' && ovL.tests[0].code === 131042 && ovL.tests.some(x => x.id === tOk && x.status === 'delivered'), JSON.stringify(ovL.tests?.slice(0, 2)));
+
+// A send that had goneRow out, refused later for the account: nobody is lost, every send stops.
+r = await as('POST', '/api/admin/whatsapp/send', { kind: 'custom', template: custom, audience: 'list', list: 'P1, 9133300001\nP2, 9133300002\nP3, 9133300003', expect: 3 });
+const bLate = r.json?.batch;
+t = await tick();
+db.run("INSERT INTO wa_batches (event_id, kind, template, title, audience, status, total, created_by) VALUES (1, 'custom', ?, 'Another running', 'list', 'running', 0, 'test')", [custom]);
+const bOther = rows('SELECT MAX(id) AS id FROM wa_batches')[0].id;
+const lateRows = msgs('batch_id = ?', [bLate]);
+check('(the send went out, and finished)', lateRows.length === 3 && lateRows.every(x => x.status === 'sent' && x.wamid) && rows('SELECT status FROM wa_batches WHERE id = ?', [bLate])[0].status === 'done', JSON.stringify(lateRows.map(x => x.status)));
+const lostWamid = lateRows[0].wamid;
+const payFail = envelope({ statuses: [{ id: lostWamid, status: 'failed', timestamp: now(), recipient_id: lateRows[0].wa_number,
+  errors: [{ code: 131042, title: 'Business eligibility payment issue', message: 'Business eligibility payment issue' }] }] });
+await hooked(payFail);
+let lr = one(lateRows[0].id), lb = rows('SELECT status, note FROM wa_batches WHERE id = ?', [bLate])[0];
+check('refused later for payment: that person goes back in the queue with the reason, never marked lost', lr.status === 'queued' && lr.wamid === null && lr.error_code === 131042 && /credit limit/.test(lr.error), JSON.stringify(lr));
+check('the finished send opens again, stopped, with the reason, so Resume can reach them', lb.status === 'paused' && /credit limit/.test(lb.note || ''), JSON.stringify(lb));
+check('an account fault stops every running send, not just this one', rows('SELECT status, note FROM wa_batches WHERE id = ?', [bOther])[0].status === 'paused' && /credit limit/.test(rows('SELECT note FROM wa_batches WHERE id = ?', [bOther])[0].note), JSON.stringify(rows('SELECT status, note FROM wa_batches WHERE id = ?', [bOther])));
+check('the two that did arrive are left as they are', one(lateRows[1].id).status === 'sent' && one(lateRows[2].id).status === 'sent', '');
+await hooked(payFail);
+check('Meta saying it again changes nothing', one(lateRows[0].id).status === 'queued' && msgs("batch_id = ? AND status = 'queued'", [bLate]).length === 1, '');
+ovL = (await as('GET', '/api/admin/whatsapp')).json || {};
+check('the red note stays while nothing has arrived since', ovL.trouble?.code === 131042 && ovL.trouble?.test === false, JSON.stringify(ovL.trouble));
+const sbLate = sends().length;
+r = await as('POST', `/api/admin/whatsapp/batches/${bLate}/resume`, {});
+t = await tick();
+lr = one(lateRows[0].id);
+check('fixed, then Resume: that one person goes again, the reason is cleared, the send finishes', r.status === 200 && sends().slice(sbLate).length === 1 && lr.status === 'sent' && !!lr.wamid && lr.wamid !== lostWamid && lr.error === null && lr.error_code === null
+  && rows('SELECT status FROM wa_batches WHERE id = ?', [bLate])[0].status === 'done', JSON.stringify(lr));
+await hooked(envelope({ statuses: [{ id: lr.wamid, status: 'delivered', timestamp: now(), recipient_id: lr.wa_number }] }));
+check('and once a message sent after it arrives, the red note goes away by itself', (await as('GET', '/api/admin/whatsapp')).json?.trouble === null, '');
+await as('POST', `/api/admin/whatsapp/batches/${bOther}/cancel`, {});
+
+// A send the team cancelled stays cancelled: its person is marked not delivered, not queued again.
+r = await as('POST', '/api/admin/whatsapp/send', { kind: 'custom', template: custom, audience: 'list', list: 'Q1, 9133300011', expect: 1 });
+const bGone = r.json?.batch;
+t = await tick();
+db.run("UPDATE wa_batches SET status = 'cancelled' WHERE id = ?", [bGone]);
+const goneRow = msgs('batch_id = ?', [bGone])[0];
+await hooked(envelope({ statuses: [{ id: goneRow.wamid, status: 'failed', timestamp: now(), recipient_id: goneRow.wa_number, errors: [{ code: 131042, title: 'Business eligibility payment issue' }] }] }));
+check('a cancelled send is never opened again: its person is marked not delivered, with the reason', one(goneRow.id).status === 'failed' && one(goneRow.id).error_code === 131042 && rows('SELECT status FROM wa_batches WHERE id = ?', [bGone])[0].status === 'cancelled', JSON.stringify(one(goneRow.id)));
+// One person refused later for themselves (not on WhatsApp): only that message, no send stops.
+r = await as('POST', '/api/admin/whatsapp/send', { kind: 'custom', template: custom, audience: 'list', list: 'R1, 9133300021\nR2, 9133300022', expect: 2 });
+const bPerson = r.json?.batch;
+t = await tick();
+const rp = msgs('batch_id = ?', [bPerson]);
+await hooked(envelope({ statuses: [{ id: rp[0].wamid, status: 'failed', timestamp: now(), recipient_id: rp[0].wa_number, errors: [{ code: 131026, title: 'Message undeliverable' }] }] }));
+check('refused later for one person (not on WhatsApp): only that one is marked, the send is not stopped', one(rp[0].id).status === 'failed' && one(rp[0].id).error_code === 131026
+  && rows('SELECT status FROM wa_batches WHERE id = ?', [bPerson])[0].status === 'done', JSON.stringify(rows('SELECT status, note FROM wa_batches WHERE id = ?', [bPerson])));
 
 // ---------- Meta registers the number but its answer is lost (23 Nov: it took over 12 seconds) ----------
 numberStatus = 'PENDING'; loseRegister = true;

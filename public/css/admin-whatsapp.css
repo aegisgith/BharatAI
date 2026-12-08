@@ -223,3 +223,21 @@
   .wad-btn, .wad-tab, .wad-pick, .wad-filter { transition: background-color 0.15s ease, border-color 0.15s ease; }
   .wad-bar span { transition: width 0.4s ease; }
 }
+
+/* WhatsApp refused for a reason about our account (a way to pay, a lock, the key): red, on top. */
+.wad-trouble { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; background: #fef3f2; border: 1px solid #fecdca; color: #7a271a; }
+.wad-trouble > i { color: var(--wa-bad); font-size: 20px; margin-top: 2px; }
+.wad-trouble b { display: block; color: var(--wa-bad); font-size: 15px; }
+.wad-trouble p { margin: 4px 0; font-weight: 600; max-width: 82ch; }
+.wad-trouble small { color: #7a271a; max-width: 82ch; }
+
+/* What became of the test just sent, under its button. */
+.wad-testline { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 9px 12px; border-radius: 10px; background: var(--wa-soft); color: var(--wa-muted); }
+.wad-testline > i { margin-top: 3px; }
+.wad-testline-good { background: #ecfdf3; color: var(--wa-good); }
+.wad-testline-bad { background: #fef3f2; color: var(--wa-bad); }
+.wad-testline-warn { background: #fffaeb; color: #93370d; }
+.wad-tests { margin-top: 10px; }
+.wad-tests ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.wad-tests li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 13px; }
+.wad-tests li small { flex-basis: 100%; }

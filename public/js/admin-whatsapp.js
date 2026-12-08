@@ -22,6 +22,9 @@
   var inboxFilter = 'all', inboxQ = '', quickEdit = false, pickTpl = '';
   var mcpNew = null; // the key's command, shown once after it is made
   var form = null, testTo = '', checkResult = null, first = true;
+  // The last test, followed until WhatsApp says it arrived or why not (Meta takes a message
+  // at once and only tells us seconds later that, say, the payment failed).
+  var testLive = null, testTimer = null;
   try { testTo = w.localStorage.getItem('wa_test_to') || ''; } catch (e) { testTo = ''; }
 
   function esc(v) {
@@ -156,7 +159,24 @@
     var extra = d.connected ? '<p class="wad-note">Today: ' + num(d.used_today) + ' of ' + num(s.daily_limit) + ' people (WhatsApp&rsquo;s limit for our number in 24 hours). Bulk sends go between '
       + hour(s.hours_from) + ' and ' + hour(s.hours_to) + ' in India, ' + num(s.per_minute) + ' a minute.'
       + (s.sending === 'off' ? ' <b class="wad-bad">Sending is switched off in Setup.</b>' : (d.open_now ? '' : ' <b>It is outside those hours now, so bulk sends wait.</b>')) + '</p>' : '';
-    return '<div class="wad-card"><p class="wad-status">' + line + '</p>' + (d.connected || (t.sent || t.delivered || t.read) ? '<div class="wad-stats">' + tiles + '</div>' : '') + extra + '</div>';
+    return troubleHtml() + '<div class="wad-card"><p class="wad-status">' + line + '</p>' + (d.connected || (t.sent || t.delivered || t.read) ? '<div class="wad-stats">' + tiles + '</div>' : '') + extra + '</div>';
+  }
+  // WhatsApp refused a message for a reason about our account (no way to pay, a lock, the
+  // key): said in red above everything until a message sent after it reaches someone.
+  function reasonOf(x) {
+    var e = String(x.error || x.words || '') || 'WhatsApp gave no reason.';
+    return x.code && e.indexOf('WhatsApp error') < 0 ? e + ' (WhatsApp error ' + x.code + ')' : e;
+  }
+  function troubleHtml() {
+    var tr = D && D.trouble;
+    if (!tr) return '';
+    var paused = ((D && D.batches) || []).filter(function (b) { return b.status === 'paused' && b.note; }).length;
+    return '<div class="wad-trouble" role="alert"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><div>'
+      + '<b>WhatsApp is not delivering our messages.</b><p>' + esc(reasonOf(tr)) + '</p>'
+      + '<small>' + (tr.test ? 'Seen on a test' : 'Seen') + ' at ' + esc(when(tr.at)) + '. '
+      + (paused ? (paused === 1 ? 'One send is paused and nobody in it is lost. ' : paused + ' sends are paused and nobody in them is lost. ') : '')
+      + 'Once it is fixed, send yourself a test: when it arrives this note goes away'
+      + (paused ? ', then press Resume on the paused send.' : '.') + '</small></div></div>';
   }
   function hour(h) { h = Number(h); return (h % 12 === 0 ? 12 : h % 12) + (h < 12 || h === 24 ? ' am' : ' pm'); }
 
@@ -242,7 +262,11 @@
     if (!approved) blockers.push('WhatsApp has not approved this message yet (' + esc((TPL_STATUS[aud.status] || [aud.status])[0].toLowerCase()) + '). <button class="wad-link" data-act="tab" data-tab="messages">Open Messages</button> to send it for approval.');
     var days = aud.count > aud.daily_limit ? '<p class="wad-note">WhatsApp lets our number reach ' + num(aud.daily_limit) + ' people in 24 hours, so this will take about ' + aud.days + ' days. It carries on by itself each day.</p>' : '';
     var cost = '<p class="wad-note">' + esc(categoryWords(aud.category)) + '. Meta charges for each message delivered: a service message costs about 12 to 15 paise, a marketing message about 80 paise to Rs 1.10. Meta&rsquo;s bill is the true figure.</p>';
-    var canSend = D.connected && approved && aud.count > 0;
+    // While WhatsApp is refusing for a reason about our account, a send would only go into
+    // the same wall: the test still goes, and once one arrives the send unlocks by itself.
+    if (D.trouble) blockers.push('WhatsApp refused our last message for a reason about our account (in red at the top). Fix it, then send yourself a test: the send unlocks as soon as the test arrives.');
+    var canTest = D.connected && approved && aud.count > 0;
+    var canSend = canTest && !D.trouble;
     return '<div class="wad-card"><div class="wad-card-head"><h2>3. Check it, test it, send it</h2></div>'
       + '<div class="wad-review"><div>'
       + '<p class="wad-count"><b>' + num(aud.count) + '</b> ' + (aud.count === 1 ? 'person gets it' : 'people get it') + '</p>'
@@ -250,9 +274,41 @@
       + (skipped ? '<p class="wad-sub">Left out:</p>' + skipped : '') + days + cost
       + (blockers.length ? '<p class="wad-warn">' + blockers.join('<br>') + '</p>' : '')
       + '<div class="wad-test"><label class="wad-field"><span>Send a test to my own phone first</span><input type="tel" data-field="testTo" value="' + esc(testTo) + '" placeholder="98765 43210"></label>'
-      + '<button class="wad-btn" data-act="test"' + (canSend && !busy ? '' : ' disabled') + '>Send test</button></div>'
+      + '<button class="wad-btn" data-act="test"' + (canTest && !busy ? '' : ' disabled') + '>Send test</button></div>'
+      + testLineHtml() + recentTestsHtml()
       + '<div class="wad-actions"><button class="wad-btn wad-primary wad-big" data-act="send"' + (canSend && !busy ? '' : ' disabled') + '><i class="fas fa-paper-plane" aria-hidden="true"></i> Send to ' + people(aud.count) + '</button></div>'
       + '</div><div><p class="wad-sub">How it reads for ' + esc(aud.preview && aud.preview.name ? aud.preview.name : 'each person') + ':</p>' + bubble(aud.preview) + '</div></div></div>';
+  }
+
+  // Under the test button: what became of the test just sent, live.
+  function testLineHtml() {
+    var t = testLive;
+    if (!t) return '';
+    var to = esc(t.number || 'your phone');
+    if (t.status === 'failed') {
+      return '<p class="wad-testline wad-testline-bad" role="alert"><i class="fas fa-circle-xmark" aria-hidden="true"></i><span><b>' + (t.id ? 'Not delivered to ' + to : 'Not sent') + '.</b> ' + esc(reasonOf(t)) + '</span></p>';
+    }
+    if (t.status === 'read' || t.status === 'delivered') {
+      var at = when(t.status === 'read' ? t.read_at : t.delivered_at);
+      return '<p class="wad-testline wad-testline-good"><i class="fas fa-circle-check" aria-hidden="true"></i><span><b>' + (t.status === 'read' ? 'Read on ' : 'Delivered to ') + to + '</b>'
+        + (at ? ' at ' + esc(at) : '') + '. ' + (t.status === 'read' ? 'It works.' : 'Look at your phone.') + '</span></p>';
+    }
+    if (t.late) {
+      return '<p class="wad-testline wad-testline-warn"><i class="fas fa-clock" aria-hidden="true"></i><span><b>WhatsApp took the test but has not said it reached ' + to + '.</b> '
+        + 'Is that phone on and online? If it is, something may be wrong: the answer shows under &ldquo;Recent tests&rdquo; when WhatsApp sends it.</span></p>';
+    }
+    return '<p class="wad-testline" role="status"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>WhatsApp took it. Waiting to hear that it reached ' + to + '&hellip;</span></p>';
+  }
+  var TEST_STATE = { queued: 'Waiting', sending: 'Sending', sent: 'Taken by WhatsApp, not yet on the phone', delivered: 'Delivered', read: 'Read', failed: 'Not delivered' };
+  function recentTestsHtml() {
+    var list = ((D && D.tests) || []).filter(function (x) { return !testLive || x.id !== testLive.id; }).slice(0, 3);
+    if (!list.length) return '';
+    return '<div class="wad-tests"><p class="wad-sub">Recent tests</p><ul>' + list.map(function (x) {
+      var bad = x.status === 'failed';
+      return '<li><span>' + esc(x.number) + ' &middot; ' + esc(when(x.created_at)) + '</span> '
+        + chip([TEST_STATE[x.status] || x.status, bad ? 'bad' : x.status === 'read' || x.status === 'delivered' ? 'good' : 'muted'])
+        + (bad ? '<small class="wad-bad">' + esc(reasonOf(x)) + '</small>' : '') + '</li>';
+    }).join('') + '</ul></div>';
   }
 
   function batchesHtml() {
@@ -620,6 +676,38 @@
     draw();
     loadTab();
   }
+  // Asks after the last test every few seconds for 90 seconds: Meta tells us late if it
+  // did not arrive (a payment problem, a locked account). A failure also reloads the desk,
+  // so the red note at the top and the paused sends show at once.
+  function pollTest() {
+    if (testTimer) { w.clearTimeout(testTimer); testTimer = null; }
+    var mine = testLive && testLive.id;
+    if (!mine) return;
+    var step = async function () {
+      testTimer = null;
+      if (!testLive || testLive.id !== mine) return;
+      var r = null;
+      try { r = await opts.api.get('/api/admin/whatsapp/message/' + mine); } catch (e) { r = null; }
+      if (!testLive || testLive.id !== mine) return;
+      var visible = host && tab === 'send' && !form;
+      if (r && r.message) {
+        var m = r.message, was = testLive.status + '|' + testLive.error;
+        testLive = Object.assign({}, testLive, { status: m.status, error: m.error, code: m.code, delivered_at: m.delivered_at, read_at: m.read_at });
+        if (m.status === 'failed') { load(); return; }
+        // It arrived and the account is fine again: the red note goes and the send unlocks.
+        if (D && D.trouble && r.trouble === null && (m.status === 'delivered' || m.status === 'read')) { D.trouble = null; load(); }
+        else if (was !== testLive.status + '|' + testLive.error && visible) draw();
+        if (m.status === 'read') return;
+      }
+      if (Date.now() - testLive.started > 90000) {
+        if (testLive.status === 'sent' || testLive.status === 'sending' || testLive.status === 'queued') { testLive.late = true; if (visible) draw(); }
+        return;
+      }
+      testTimer = w.setTimeout(step, Date.now() - testLive.started < 20000 ? 2500 : 5000);
+    };
+    testTimer = w.setTimeout(step, 2000);
+  }
+
   async function loadTab() {
     try {
       if (tab === 'replies') { inbox = (await opts.api.get('/api/admin/whatsapp/inbox')).rows; draw(); }
@@ -694,7 +782,20 @@
     if (act === 'test') {
       testTo = val('[data-field="testTo"]').trim();
       try { w.localStorage.setItem('wa_test_to', testTo); } catch (err) { /* private window */ }
-      await work(async function () { var r = await opts.api.post('/api/admin/whatsapp/test', Object.assign(specOf(), { to: testTo })); toast('Test sent to ' + r.to + '. Look at your phone.'); });
+      await work(async function () {
+        testLive = null;
+        try {
+          var r = await opts.api.post('/api/admin/whatsapp/test', Object.assign(specOf(), { to: testTo }));
+          testLive = { id: r.id, number: r.to, status: 'sent', error: '', code: null, started: Date.now() };
+          toast('WhatsApp took the test. The line under the button says when it reaches ' + r.to + '.');
+          pollTest();
+        } catch (err) {
+          // Refused at once: the reason stays under the button, not only in a passing toast.
+          testLive = { id: 0, number: testTo, status: 'failed', error: (err && err.message) || 'WhatsApp refused it.', code: null, started: Date.now() };
+          load();
+          throw err;
+        }
+      });
       return;
     }
     if (act === 'send') {

@@ -255,7 +255,22 @@ export const ERRORS: Record<number, { words: string; stop?: boolean; soft?: bool
   132012: { words: 'WhatsApp did not accept the details for this person (their name has something unusual in it).' },
   131048: { words: 'WhatsApp is limiting how many messages our number may send. Open WhatsApp Manager and look at the number: it may have been reported.', stop: true },
   131064: { words: 'WhatsApp is limiting our number because of how its messages were classified. Open WhatsApp Manager to see why.', stop: true },
-  131042: { words: 'Meta needs a way to pay: add a card in WhatsApp Manager, under Payment settings.', stop: true },
+  // Meta's causes: no payment account, the card declined, the credit limit reached, the
+  // account deleted or suspended, no time zone or currency. retry: the people it stopped
+  // can be sent again once it is fixed.
+  131042: { words: 'Meta could not charge for this message: no card is set up, the card was declined, or the credit limit was reached. Open WhatsApp Manager, then Payment settings, and fix it.', stop: true, retry: true },
+  134011: { words: 'Meta is waiting for us to accept WhatsApp\'s payment terms. Open WhatsApp Manager and accept them.', stop: true },
+  131037: { words: 'Our number has no approved display name, so WhatsApp will not send from it. Open WhatsApp Manager, then Phone numbers.', stop: true },
+  131045: { words: 'Our number has a registration problem. Register it again in Setup, with its 6-digit PIN.', stop: true },
+  131063: { words: 'Marketing messages are switched off for our number on Meta\'s side. Open WhatsApp Manager to switch them on.', stop: true },
+  33: { words: 'Meta says our business phone number has been deleted. Open WhatsApp Manager and look at the number.', stop: true },
+  3: { words: 'The access key from Meta is not allowed to send WhatsApp messages. Give the system user the two WhatsApp permissions and make a new key.', stop: true },
+  131005: { words: 'The access key from Meta is not allowed to send WhatsApp messages. Give the system user the two WhatsApp permissions and make a new key.', stop: true },
+  130497: { words: 'Our WhatsApp account may not send to people in this person\'s country.', person: true },
+  130403: { words: 'This person is blocked on our WhatsApp number. Unblock them in WhatsApp Manager to send to them.', person: true },
+  131053: { words: 'WhatsApp could not load the picture for this message. Tell the developer: it must be a JPG or a PNG.' },
+  // From March 2027 Meta answers this, not 131049, when it holds back a marketing message.
+  131066: { words: 'WhatsApp held it back: Meta judged this marketing message, or its price, not right for this person now. Try again in a day or two.', person: true, retry: true },
   131031: { words: 'Meta has locked the WhatsApp account. Open WhatsApp Manager to see why.', stop: true },
   368: { words: 'Meta has restricted the WhatsApp account for breaking a rule. Open WhatsApp Manager to see why.', stop: true },
   133010: { words: 'Our number is not registered with WhatsApp yet. Register it once in Setup, with a 6-digit PIN.', stop: true },
@@ -272,7 +287,12 @@ export const ERRORS: Record<number, { words: string; stop?: boolean; soft?: bool
   131000: { words: 'WhatsApp had a problem of its own. It tries again by itself.', soft: true },
   131016: { words: 'WhatsApp is not available just now. It tries again by itself.', soft: true },
   131057: { words: 'The WhatsApp account is in maintenance. It tries again by itself.', soft: true },
+  2494100: { words: 'The WhatsApp account is in maintenance. It tries again by itself.', soft: true },
+  4: { words: 'Our Meta app made too many calls just now. It carries on by itself in a minute.', soft: true },
 }
+// The refusals about our account (a way to pay, a lock, the key, the number): one of these
+// stops every send, not just one message, so the desk shows it in red at the top.
+export const ACCOUNT_CODES = Object.keys(ERRORS).map(Number).filter(k => ERRORS[k].stop && !ERRORS[k].mine)
 export function errorWords(code: number, message: string): string {
   const e = ERRORS[code]
   return e ? e.words : (oneLine(message, 220) || 'WhatsApp refused this message.') + (code > 0 ? ' (WhatsApp error ' + code + ')' : '')
@@ -746,8 +766,10 @@ export async function whatsappTick(c: any, o: { budgetMs?: number } = {}): Promi
     const r = await deliver(c, cfg, row)
     if (r.ok) { out.sent++; if (bulk) { room--; used++; fails.set(row.batch_id, 0) } continue }
     if (r.stop || r.soft) {
-      // Ours to fix, or Meta's: the person goes back in the queue untouched.
-      await run(c, "UPDATE wa_messages SET status = 'queued', updated_at = datetime('now') WHERE id = ? AND status = 'sending'", row.id)
+      // Ours to fix, or Meta's: the person goes back in the queue. A stop keeps its reason on
+      // the row, so the desk can say in red what is wrong; the next real send clears it.
+      if (r.stop && bulk) await run(c, "UPDATE wa_messages SET status = 'queued', error = ?, error_code = ?, updated_at = datetime('now') WHERE id = ? AND status = 'sending'", r.words, r.code || null, row.id)
+      else await run(c, "UPDATE wa_messages SET status = 'queued', updated_at = datetime('now') WHERE id = ? AND status = 'sending'", row.id)
       if (r.stop) {
         if (bulk) await pauseBatches(c, r.words, r.mine ? Number(row.batch_id) : null)
         else await failRow(c, row.id, r.words, r.code)
@@ -1365,8 +1387,27 @@ async function applyStatus(c: any, s: any) {
   else if (st === 'failed') {
     const e = (s.errors || [])[0] || {}
     const code = Number(e.code || 0)
+    const words = errorWords(code, e?.error_data?.details || e.message || e.title || '')
+    // Meta took the message, then refused it for a reason that is ours or the account's (no
+    // way to pay, a locked account, a paused message). As when Meta refuses at once: the
+    // person goes back in the queue of their send, that send stops with the reason, and an
+    // account fault stops every running send. Resume once it is fixed; nobody is lost.
+    const ex = ERRORS[code]
+    if (ex?.stop) {
+      const row = await one(c, `SELECT m.id, m.batch_id, b.status AS batch_status FROM wa_messages m LEFT JOIN wa_batches b ON b.id = m.batch_id
+         WHERE m.wamid = ? AND m.status NOT IN ('delivered', 'read')`, id).catch(() => null)
+      if (!ex.mine) await pauseBatches(c, words, null)
+      if (row && row.batch_id != null && row.batch_status !== 'cancelled') {
+        await run(c, "UPDATE wa_messages SET status = 'queued', wamid = NULL, sent_at = NULL, error = ?, error_code = ?, updated_at = datetime('now') WHERE id = ? AND status NOT IN ('delivered', 'read')",
+          words, code, row.id)
+        // A send that had finished opens again, paused, so Resume can reach this person.
+        await run(c, "UPDATE wa_batches SET status = 'paused', note = ?, finished_at = NULL WHERE id = ? AND status IN ('running', 'paused', 'done')", words, row.batch_id)
+        await note(c, 'whatsapp.paused', Number(row.batch_id), { code, why: words, late: 1 })
+        return
+      }
+    }
     await run(c, "UPDATE wa_messages SET status = CASE WHEN status IN ('delivered', 'read') THEN status ELSE 'failed' END, error = ?, error_code = ?, updated_at = datetime('now') WHERE wamid = ?",
-      errorWords(code, e?.error_data?.details || e.message || e.title || ''), code || null, id)
+      words, code || null, id)
   }
 }
 async function setStopped(c: any, number: string, on: boolean, by: string) {
@@ -1484,6 +1525,30 @@ function quickReplies(cfg: Cfg): { title: string; text: string }[] {
   } catch { return [] }
 }
 
+// The newest refusal about our account (no way to pay, a lock, the key, the number) in the
+// last 14 days, unless a message sent after it has reached someone: then it is fixed.
+async function accountTrouble(c: any): Promise<{ words: string; code: number; at: string; test: boolean } | null> {
+  try {
+    const r = await one(c, `SELECT id, error, error_code, updated_at, test FROM wa_messages WHERE direction = 'out' AND error_code IN (${ACCOUNT_CODES.map(() => '?').join(',')})
+       AND updated_at > datetime('now', '-14 days') ORDER BY updated_at DESC, id DESC LIMIT 1`, ...ACCOUNT_CODES)
+    if (!r) return null
+    // After it: a newer message, sent at or after the refusal (times are to the second).
+    const since = await one(c, "SELECT 1 AS y FROM wa_messages WHERE direction = 'out' AND status IN ('delivered', 'read') AND id > ? AND sent_at >= ? LIMIT 1", r.id, r.updated_at)
+    if (since) return null
+    return { words: String(r.error || errorWords(Number(r.error_code), '')), code: Number(r.error_code), at: String(r.updated_at), test: !!Number(r.test) }
+  } catch { return null }
+}
+// One message's state, for the screen to follow a test until WhatsApp says it arrived.
+function messageState(r: any) {
+  return { id: Number(r.id), number: shownNumber(String(r.wa_number || '')), status: String(r.status || ''), error: String(r.error || ''), code: Number(r.error_code || 0) || null,
+    template: String(r.template || ''), created_at: r.created_at || '', sent_at: r.sent_at || '', delivered_at: r.delivered_at || '', read_at: r.read_at || '' }
+}
+async function recentTests(c: any) {
+  try {
+    return (await all(c, "SELECT id, wa_number, status, error, error_code, template, created_at, sent_at, delivered_at, read_at FROM wa_messages WHERE direction = 'out' AND test = 1 ORDER BY id DESC LIMIT 5")).map(messageState)
+  } catch { return [] }
+}
+
 async function overview(c: any) {
   const cfg = await loadCfg(c)
   const isReady = await ready(c)
@@ -1531,7 +1596,7 @@ async function overview(c: any) {
     after.set(Number(r.batch_id), a)
   }
   return { ...base, templates: shapeTemplates(tpls), used_today: await usedToday(c), unread: Number(unread?.n || 0), events, quick: quickReplies(cfg), said_yes: Number(saidYes?.n || 0),
-    totals: { ...sum, taps },
+    totals: { ...sum, taps }, trouble: await accountTrouble(c), tests: await recentTests(c),
     batches: batches.map(b => {
       const counts: Record<string, number> = {}
       let t = 0
@@ -1871,6 +1936,17 @@ function refuseSend(cfg: Cfg, row: any): string {
   return ''
 }
 
+// One message's state. The screen asks every few seconds after a test, because Meta says
+// "taken" at once and only later whether it arrived or why not (a payment problem, a lock).
+wa.get('/api/admin/whatsapp/message/:id', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  if (!(await ready(c))) return notReady(c)
+  const id = Number(c.req.param('id'))
+  const r = Number.isInteger(id) && id > 0 ? await one(c, "SELECT id, wa_number, status, error, error_code, template, created_at, sent_at, delivered_at, read_at FROM wa_messages WHERE id = ? AND direction = 'out'", id) : null
+  if (!r) return c.json({ error: 'That message is not in the list.' }, 404)
+  return c.json({ message: messageState(r), trouble: await accountTrouble(c) })
+})
+
 // One message to a number the organiser types: their own phone, to see it before a send.
 wa.post('/api/admin/whatsapp/test', async (c) => {
   if (!(await ready(c))) return notReady(c)
@@ -1891,9 +1967,9 @@ wa.post('/api/admin/whatsapp/test', async (c) => {
     p = { attendee_id: null, person: '', name: 'Asha', number: to, params: s.tpl.samples, image: s.tpl.imageUrl ? SITE + s.tpl.imageUrl : '', target: s.tpl.buttonUrl || SITE, text: fill(s.tpl.text, s.tpl.samples) }
   }
   const sent = await sendNow(c, cfg, rowFor({ ...p, number: to, signin: undefined, target: p.signin ? SITE + '/app' : p.target }, s.spec, s.tpl, actorOf(c), { test: 1, attendee_id: null }))
-  if (!sent.ok) return c.json({ error: sent.error }, 502)
+  if (!sent.ok) return c.json({ error: sent.error, id: sent.id }, 502)
   await note(c, 'whatsapp.test', sent.id, { kind: s.spec.kind, template: s.tpl.name })
-  return c.json({ success: true, to: shownNumber(to), as: p.name })
+  return c.json({ success: true, to: shownNumber(to), as: p.name, id: sent.id })
 })
 
 // The send. `expect` is the number the screen showed: if the list has changed since,
