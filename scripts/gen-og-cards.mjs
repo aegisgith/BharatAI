@@ -113,11 +113,13 @@ export const CARDS = {
   },
   'past-speakers': {
     path: '/past-speakers',
-    label: 'Data Science Congress archive',
+    // 8 Dec 2026: the page holds Mumbai 2026 and Data Science Congress (203 people); the
+    // pill is the next edition's, so "this one" is Delhi.
+    label: 'Past speakers',
     headline: 'The stage before this one',
     accent: 'this one',
-    sub: "91+ leaders who have shaped India's data science and AI conversation, from Union Ministers to chief data scientists.",
-    chips: ['91+ past speakers', 'Data Science Congress'],
+    sub: "200+ people who have spoken on our stages, from Union Ministers and the world's AI pioneers to chief data scientists.",
+    chips: ['Mumbai 2026', 'Data Science Congress'],
   },
   'campus-series': {
     path: '/campus-series',
