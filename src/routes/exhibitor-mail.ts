@@ -1,0 +1,901 @@
+import { Hono } from 'hono'
+import { titledName } from '../lib/greet'
+
+// ==================== EXHIBITORS EMAIL ATTENDEES (8 Dec 2026) ====================
+//
+// The organiser, 8 Dec 2026: IDFC FIRST Bank (and every other exhibitor) should reach the
+// startups and other attendees from "their account", "we can limit no of emails they can
+// send", then "we should provide interface where they can send emails to selected
+// contacts". Asked what the industry does, the answer was: never hand a partner the list;
+// let them message people through the platform with the addresses hidden, with a cap, and
+// let anyone stop it in one tap. That is what this is.
+//
+// The exhibitor dashboard, Email attendees (public/static/exhibitor-mail.js):
+//  - choose people of its own edition by name, job title, company, "I am a" (startups
+//    first), sector and city, or its own booth leads. Never an email address or a number;
+//  - write a subject, a message, an optional button with a link, and its own name;
+//  - we send it from our address (register@) with the writer's name on it ("Priya Menon
+//    from IDFC FIRST Bank via Bharat AI Innovation"), and Reply-To an address the writer
+//    picks: the account's own, or another one confirmed with a 6-digit code sent to it
+//    (exh_mail_reply), so nobody can point replies at someone else's inbox. An attendee's
+//    address reaches the exhibitor only if the attendee replies.
+// Sending from the exhibitor's own Gmail or Outlook was asked for next; it needs Google's
+// and Microsoft's app checks and each company's IT to allow it (a bank will not), so the
+// organiser chose this instead, 8 Dec 2026: "send using register@ ... with their name ...
+// and they can select the reply address to their own email id".
+// The limits:
+//  - a company's emails go out at most DAY_MAX a day (exh_mail_day; the organiser, 8 Dec:
+//    "can not send more than 20 email per day"); a bigger email goes out over several days;
+//  - a company may email EXH_LIMIT people in an edition (app_settings exh_mail_limit for
+//    everyone, exh_mail_limit:<company key> for one company, set in Admin);
+//  - one person gets at most PERSON_WEEK such emails in seven days from all companies
+//    together (exh_mail_person_week), and the same company at most once in SAME_COMPANY_DAYS;
+//  - nobody who unsubscribed, said no to updates, stopped this company or all exhibitors,
+//    registered for a campus panel only, has no email, or is on the organising team, or on
+//    the company's own team;
+//  - the organisers read every email first (Admin -> Exhibitor emails, exh_mail_review
+//    'on' by default) and approve it or send it back with a note.
+// Sending: the minute clock (exhibitorMailTick in /api/cron/tick), TICK_BATCH a minute,
+// 9 am to 9 pm in India. Each person is checked again just before their email goes.
+// Every email ends with "Stop emails from <company>" and "Stop all exhibitor emails"
+// (/exh-mail/stop, signed per person; List-Unsubscribe with one-click POST too).
+//
+// The company key: the lowest exhibitors.id with the same company name in the event, so a
+// company with several rows (IDFC FIRST Bank has ten) has one limit, one stop list and one
+// history whichever of its accounts signs in. Tables: migration 0073_exhibitor_mail.sql.
+
+type Ex = { id: number; company_name: string; booth: string; event_id: number; by: string }
+type Hooks = {
+  exhibitor?: (c: any) => Promise<{ signedIn: boolean; ex: Ex | null }>
+  audit?: (c: any, action: string, entity?: string, entityId?: any, detail?: any, actorOverride?: { actor: string; kind: string }) => Promise<void>
+  emailHeader?: (title: string, subtitle: string) => string
+  // One Elastic Email transactional call (index.tsx: the key, elasticFetch). ok:false with
+  // fatal:true means our own setup is wrong (no key), transient:true that the service is busy
+  // or out of reach; either way the clock puts the person back and stops until next minute.
+  elastic?: (c: any, payload: any) => Promise<{ ok: boolean; error?: string; fatal?: boolean; transient?: boolean }>
+  sender?: (c: any) => Promise<{ email: string; name: string }>
+  secret?: (c: any) => string
+  // A note to the organisers' inbox (index.tsx teamNetAlert).
+  teamAlert?: (c: any, subject: string, rows: [string, string][], link: string) => Promise<void>
+  // An ordinary email from us (index.tsx sendAdminEmail), for approved / sent back.
+  notify?: (c: any, to: string, subject: string, html: string) => Promise<any>
+  adminActor?: (c: any) => string
+}
+let hooks: Hooks = {}
+export function configureExhibitorMail(h: Hooks) { hooks = { ...hooks, ...h } }
+
+const xm = new Hono<{ Bindings: any }>()
+export default xm
+
+const SITE = 'https://bharataiinnovation.com'
+export const EXH_LIMIT = 50            // people a company may email in an edition, unless Admin says more
+export const PERSON_WEEK = 2           // exhibitor emails one person may get in 7 days, all companies together
+export const SAME_COMPANY_DAYS = 30    // the same company to the same person: once in this many days
+export const PER_EMAIL_MAX = 500       // people in one email
+export const TEST_PER_DAY = 10         // "Send me a test", per company per day
+export const TICK_BATCH = 20           // emails a minute from the clock
+export const DAY_MAX = 20              // emails a company's emails may reach in a day (India time), unless Admin says otherwise
+export const CODES_PER_DAY = 5         // reply-address codes a company may ask for in a day
+export const CODE_TRIES = 5            // wrong codes before a new one must be asked for
+export const CODE_MINUTES = 30         // how long a code works
+export const PAGE = 40                 // people per page on the dashboard
+const SUBJECT_MAX = 120, BODY_MIN = 30, BODY_MAX = 3000, LINK_MAX = 300, LABEL_MAX = 40, NAME_MAX = 80, TITLE_MAX = 100
+const STUCK_MINUTES = 15
+
+const EVENT_NAMES: Record<number, string> = {
+  1: 'Bharat AI Innovation 2026 in Mumbai',
+  2: 'Bharat AI Innovation 2027 in New Delhi',
+}
+const eventName = (ev: number) => EVENT_NAMES[ev] || 'Bharat AI Innovation'
+
+// "I am a ..." (attendees.attendee_type, 0063). A startup is also anyone whose sector is
+// "Startup / Early stage", because the question is newer than most registrations.
+export const WHO: Record<string, string> = {
+  startup: 'Startups',
+  corporate: 'Business professionals',
+  government: 'Government',
+  faculty: 'Teachers',
+  student: 'Students',
+  media: 'Media',
+}
+const STARTUP_SECTOR = 'Startup / Early stage'
+
+const one = async (c: any, sql: string, ...args: any[]) => (await c.env.DB.prepare(sql).bind(...args).first()) as any
+const all = async (c: any, sql: string, ...args: any[]) => (((await c.env.DB.prepare(sql).bind(...args).all()) as any).results || []) as any[]
+const run = (c: any, sql: string, ...args: any[]) => c.env.DB.prepare(sql).bind(...args).run()
+const escH = (v: any) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const line = (v: unknown, max: number) => String(v ?? '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
+const ints = (v: unknown): number[] => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(n => Number.isInteger(n) && n > 0))]
+const inList = (xs: number[]) => xs.length ? xs.join(',') : '0'
+const nowIso = () => new Date(Date.now()).toISOString().replace('T', ' ').slice(0, 19)
+const isoAgo = (ms: number) => new Date(Date.now() - ms).toISOString().replace('T', ' ').slice(0, 19)
+// Midnight in India today, as a UTC time like sent_at, and today's date in India.
+export const istDayStart = () => {
+  const t = Date.now() + 330 * 60000
+  return new Date(t - (t % 86400000) - 330 * 60000).toISOString().replace('T', ' ').slice(0, 19)
+}
+const istDate = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10)
+const EMAIL_RE = /^[^\s@<>"',;:\\]+@[^\s@<>"',;:\\]+\.[a-z]{2,}$/i
+const normEmail = (v: unknown) => String(v ?? '').trim().toLowerCase().slice(0, 200)
+
+async function setting(c: any, key: string): Promise<string> {
+  try { return String((await one(c, 'SELECT value FROM app_settings WHERE key = ?', key))?.value ?? '') } catch { return '' }
+}
+async function putSetting(c: any, key: string, value: string) {
+  await run(c, 'INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value)
+}
+const numSetting = async (c: any, key: string, dflt: number, min: number, max: number) => {
+  const s = (await setting(c, key)).trim()
+  const n = Number(s)
+  return s !== '' && Number.isInteger(n) && n >= min && n <= max ? n : dflt
+}
+export const reviewOn = async (c: any) => (await setting(c, 'exh_mail_review')) !== 'off'
+const personWeek = (c: any) => numSetting(c, 'exh_mail_person_week', PERSON_WEEK, 1, 20)
+const defaultLimit = (c: any) => numSetting(c, 'exh_mail_limit', EXH_LIMIT, 0, 100000)
+export const dayLimit = (c: any) => numSetting(c, 'exh_mail_day', DAY_MAX, 1, 500)
+async function limitFor(c: any, key: number): Promise<number> {
+  const own = await setting(c, 'exh_mail_limit:' + key)
+  const n = Number(own)
+  return own !== '' && Number.isInteger(n) && n >= 0 && n <= 100000 ? n : defaultLimit(c)
+}
+
+// The tables exist (0073 ran).
+async function ready(c: any): Promise<boolean> {
+  try {
+    await one(c, 'SELECT id, reply_to FROM exh_mail LIMIT 1')
+    await one(c, 'SELECT attendee_id FROM exh_mail_stop LIMIT 1')
+    await one(c, 'SELECT email FROM exh_mail_reply LIMIT 1')
+    return true
+  } catch { return false }
+}
+const NOT_READY = 'Email attendees is not switched on yet. The Bharat AI Innovation team has been told.'
+
+// ---------- the company ----------
+
+export async function companyKey(c: any, ev: number, name: string, fallback: number): Promise<number> {
+  try {
+    const r = await one(c, 'SELECT MIN(id) AS k FROM exhibitors WHERE event_id = ? AND lower(trim(company_name)) = lower(trim(?))', ev, name)
+    return Number(r?.k) || fallback
+  } catch { return fallback }
+}
+async function companyIds(c: any, ev: number, name: string, key: number): Promise<number[]> {
+  try {
+    const ids = (await all(c, 'SELECT id FROM exhibitors WHERE event_id = ? AND lower(trim(company_name)) = lower(trim(?))', ev, name)).map(r => Number(r.id))
+    return ids.length ? ids : [key]
+  } catch { return [key] }
+}
+async function teamIds(c: any, exIds: number[]): Promise<number[]> {
+  try {
+    return (await all(c, `SELECT attendee_id FROM exhibitor_team WHERE attendee_id IS NOT NULL AND exhibitor_id IN (${inList(exIds)})`)).map(r => Number(r.attendee_id)).filter(Boolean)
+  } catch { return [] }
+}
+async function leadIds(c: any, exIds: number[]): Promise<number[]> {
+  const out = new Set<number>()
+  try { for (const r of await all(c, `SELECT attendee_id FROM exhibitor_leads WHERE exhibitor_id IN (${inList(exIds)})`)) out.add(Number(r.attendee_id)) } catch { /* before 0051 */ }
+  try { for (const r of await all(c, `SELECT attendee_id FROM booth_visits WHERE exhibitor_id IN (${inList(exIds)})`)) out.add(Number(r.attendee_id)) } catch { /* no visits table */ }
+  return [...out].filter(Boolean)
+}
+
+type Co = { ex: Ex; key: number; ids: number[]; event: number; company: string }
+// The signed-in dashboard account's company, or the answer to send back.
+async function companyOf(c: any): Promise<{ co: Co | null; res: Response | null }> {
+  const who = hooks.exhibitor ? await hooks.exhibitor(c).catch(() => ({ signedIn: false, ex: null })) : { signedIn: false, ex: null }
+  if (!who.signedIn) return { co: null, res: c.json({ error: 'Please sign in again.' }, 401) }
+  if (!who.ex) return { co: null, res: c.json({ eligible: false }) }
+  const ex = who.ex
+  const event = Number(ex.event_id) || 1
+  const key = await companyKey(c, event, ex.company_name, Number(ex.id))
+  const ids = await companyIds(c, event, ex.company_name, key)
+  return { co: { ex, key, ids, event, company: String(ex.company_name || '').trim() }, res: null }
+}
+
+async function usedBy(c: any, co: { key: number; event: number }): Promise<number> {
+  const r = await one(c, "SELECT COUNT(*) AS n FROM exh_mail_to WHERE event_id = ? AND exhibitor_id = ? AND status IN ('queued', 'sending', 'sent')", co.event, co.key)
+  return Number(r?.n) || 0
+}
+// Emails of this company that went out today (India time), and those still to go.
+async function sentToday(c: any, key: number): Promise<number> {
+  const r = await one(c, "SELECT COUNT(*) AS n FROM exh_mail_to WHERE exhibitor_id = ? AND status IN ('sending', 'sent') AND sent_at >= ?", key, istDayStart())
+  return Number(r?.n) || 0
+}
+async function stillToGo(c: any, key: number): Promise<number> {
+  const r = await one(c, "SELECT COUNT(*) AS n FROM exh_mail_to t JOIN exh_mail m ON m.id = t.mail_id WHERE t.exhibitor_id = ? AND t.status = 'queued' AND m.status IN ('review', 'sending')", key)
+  return Number(r?.n) || 0
+}
+
+// ---------- where replies go ----------
+
+// The account's own address, then every other address the company confirmed with a code.
+async function replyOptions(c: any, co: Co): Promise<string[]> {
+  const mine = normEmail(co.ex.by)
+  const out = EMAIL_RE.test(mine) ? [mine] : []
+  try {
+    for (const r of await all(c, 'SELECT email FROM exh_mail_reply WHERE exhibitor_id = ? AND verified_at IS NOT NULL ORDER BY verified_at, email', co.key)) {
+      const e = normEmail(r.email)
+      if (e && !out.includes(e)) out.push(e)
+    }
+  } catch { /* before 0073 */ }
+  return out
+}
+async function pickReply(c: any, co: Co, asked: unknown): Promise<{ email: string; error: string }> {
+  const options = await replyOptions(c, co)
+  const want = normEmail(asked)
+  if (!want) return options[0] ? { email: options[0], error: '' } : { email: '', error: 'Please add an email address for replies first.' }
+  if (options.includes(want)) return { email: want, error: '' }
+  return { email: '', error: 'Please confirm that reply address first: we email it a 6-digit code.' }
+}
+const sixDigits = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 1000000).padStart(6, '0') }
+
+// ---------- who may be emailed ----------
+
+// The people of an edition this company may email at all. Ids are numbers we checked,
+// written into the SQL; nothing from a request is put in it.
+function audienceSql(co: Co, team: number[]): string {
+  return `a.event_id = ${co.event}
+    AND COALESCE(a.main_event, 1) = 1
+    AND a.email IS NOT NULL AND TRIM(a.email) <> '' AND a.email NOT LIKE '%@no-email.invalid'
+    AND a.unsubscribed_at IS NULL AND (a.marketing_consent IS NULL OR a.marketing_consent = 1)
+    AND COALESCE(a.badge_type, '') <> 'Organiser'
+    AND lower(COALESCE(a.role, '')) NOT IN ('organizer', 'organiser', 'admin', 'staff')
+    AND a.id NOT IN (SELECT attendee_id FROM exh_mail_stop WHERE exhibitor_id IN (0, ${co.key}))
+    AND a.id NOT IN (${inList(team)})`
+}
+// When this company last emailed the person (queued or sent) within SAME_COMPANY_DAYS.
+function recentSql(co: Co): string {
+  return `(SELECT MAX(COALESCE(t.sent_at, m.created_at)) FROM exh_mail_to t JOIN exh_mail m ON m.id = t.mail_id
+    WHERE t.attendee_id = a.id AND t.exhibitor_id = ${co.key} AND t.status IN ('queued', 'sending', 'sent')
+      AND (t.status <> 'sent' OR t.sent_at > datetime('now', '-${SAME_COMPANY_DAYS} days')))`
+}
+
+type Filters = { q: string; who: string; sector: string; city: string; leads: boolean }
+function readFilters(src: any): Filters {
+  return {
+    q: line(src?.q, 80).toLowerCase(),
+    who: Object.prototype.hasOwnProperty.call(WHO, String(src?.who || '')) ? String(src.who) : '',
+    sector: line(src?.sector, 80),
+    city: line(src?.city, 60).toLowerCase(),
+    leads: src?.leads === true || src?.leads === '1' || src?.leads === 'true',
+  }
+}
+function filterSql(f: Filters, leads: number[]): { sql: string; args: any[] } {
+  const parts: string[] = [], args: any[] = []
+  if (f.q) {
+    parts.push("(lower(a.name) LIKE ? OR lower(COALESCE(a.job_title, '')) LIKE ? OR lower(COALESCE(a.company, '')) LIKE ?)")
+    const like = '%' + f.q.replace(/[%_]/g, '') + '%'
+    args.push(like, like, like)
+  }
+  if (f.who === 'startup') { parts.push("(a.attendee_type = 'startup' OR a.industry = ?)"); args.push(STARTUP_SECTOR) }
+  else if (f.who) { parts.push('a.attendee_type = ?'); args.push(f.who) }
+  if (f.sector) { parts.push('a.industry = ?'); args.push(f.sector) }
+  if (f.city) { parts.push("lower(COALESCE(a.city, '')) LIKE ?"); args.push('%' + f.city.replace(/[%_]/g, '') + '%') }
+  if (f.leads) parts.push(`a.id IN (${inList(leads)})`)
+  return { sql: parts.length ? ' AND ' + parts.join(' AND ') : '', args }
+}
+
+const personOut = (r: any, leads: Set<number>) => ({
+  id: Number(r.id), name: String(r.name || ''), job_title: String(r.job_title || ''), company: String(r.company || ''),
+  who: WHO[String(r.attendee_type || '')] ? String(r.attendee_type) : (r.industry === STARTUP_SECTOR ? 'startup' : ''),
+  sector: String(r.industry || ''), city: String(r.city || ''),
+  photo: /^\/api\/uploads\//.test(String(r.avatar_url || '')) ? String(r.avatar_url) : '',
+  lead: leads.has(Number(r.id)),
+  emailed: r.recent ? String(r.recent).slice(0, 10) : '',
+})
+
+// ---------- the email ----------
+
+export type Draft = { subject: string; body: string; link_url: string; link_label: string; sign_name: string; sign_title: string }
+export function readDraft(b: any): { draft: Draft; error: string } {
+  const subject = line(b?.subject, 1000)
+  const body = String(b?.body ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+  const link = String(b?.link_url ?? '').trim()
+  const label = line(b?.link_label, 200)
+  const sign_name = line(b?.sign_name, 200)
+  const sign_title = line(b?.sign_title, 300)
+  const draft: Draft = { subject, body, link_url: link, link_label: label || (link ? 'Find out more' : ''), sign_name, sign_title }
+  if (subject.length < 5) return { draft, error: 'Please write a subject (at least 5 letters).' }
+  if (subject.length > SUBJECT_MAX) return { draft, error: `Please keep the subject under ${SUBJECT_MAX} letters.` }
+  if (body.length < BODY_MIN) return { draft, error: `Please write your message (at least ${BODY_MIN} letters).` }
+  if (body.length > BODY_MAX) return { draft, error: `Please keep the message under ${BODY_MAX} letters.` }
+  if (link) {
+    let u: URL | null = null
+    try { u = new URL(link) } catch { u = null }
+    if (!u || u.protocol !== 'https:' || !u.hostname.includes('.') || link.length > LINK_MAX) return { draft, error: 'The link must be a full web address starting with https://' }
+    draft.link_url = u.toString()
+  }
+  if (label.length > LABEL_MAX) return { draft, error: `Please keep the button words under ${LABEL_MAX} letters.` }
+  if (sign_name.length < 2) return { draft, error: 'Please write your name, so people know who the email is from.' }
+  if (sign_name.length > NAME_MAX) return { draft, error: `Please keep your name under ${NAME_MAX} letters.` }
+  if (sign_title.length > TITLE_MAX) return { draft, error: `Please keep your job title under ${TITLE_MAX} letters.` }
+  return { draft, error: '' }
+}
+
+// A name for a From header: no quotes, brackets, commas or line breaks.
+const headerName = (s: string) => String(s || '').replace(/["<>,;:\\()\[\]@\r\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 70)
+// "Priya Menon from IDFC FIRST Bank via Bharat AI Innovation": the writer first, as the
+// organiser asked; the company and our name after it, because the address is ours.
+export function fromName(m: { sign_name?: string; company: string }): string {
+  const who = headerName(m.sign_name || '').slice(0, 40)
+  const co = headerName(m.company).slice(0, 50)
+  return (who ? who + ' from ' : '') + co + ' via Bharat AI Innovation'
+}
+
+function paragraphs(text: string): string {
+  return text.split(/\n{2,}/).map(p =>
+    `<p style="font-size:15px;line-height:1.65;margin:0 0 14px">${escH(p).replace(/\n/g, '<br>')}</p>`).join('')
+}
+
+export function exhMailHTML(o: { header: string; company: string; event: number; name: string; draft: Draft; stopOne: string; stopAll: string }): string {
+  const d = o.draft
+  const n = titledName(o.name)
+  const greet = n ? `Dear ${n},` : 'Hello,'
+  let host = ''
+  try { host = d.link_url ? new URL(d.link_url).hostname.replace(/^www\./, '') : '' } catch { host = '' }
+  const button = d.link_url
+    ? `<p style="margin:6px 0 4px;text-align:center"><a href="${escH(d.link_url)}" style="display:inline-block;padding:13px 26px;background:#C84F00;color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:15px">${escH(d.link_label || 'Find out more')}</a></p>
+       <p style="margin:0 0 18px;text-align:center;font-size:12px;color:#6b7280">Opens ${escH(host)}</p>`
+    : ''
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;background:#f6f7fb;padding:24px 12px;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e2140">
+  <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e7e9f5">
+    ${o.header}
+    <div style="padding:26px 26px 8px">
+      <p style="margin:0 0 18px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#6b7280">A message from <strong style="color:#1e2140">${escH(o.company)}</strong></p>
+      <p style="font-size:15px;line-height:1.65;margin:0 0 14px">${escH(greet)}</p>
+      ${paragraphs(d.body)}
+      ${button}
+      <p style="font-size:15px;line-height:1.65;margin:8px 0 4px">${escH(d.sign_name)}</p>
+      <p style="font-size:14px;line-height:1.5;margin:0 0 18px;color:#555">${escH([d.sign_title, o.company].filter(Boolean).join(', '))}</p>
+      <p style="font-size:13px;line-height:1.6;margin:0 0 22px;padding:12px 14px;background:#f6f7fb;border-radius:10px;color:#444">Reply to this email to write to ${escH(d.sign_name)} at ${escH(o.company)} directly.</p>
+    </div>
+    <div style="padding:16px 26px 22px;border-top:1px solid #eef0f6">
+      <p style="margin:0;font-size:11px;line-height:1.6;color:#888">${escH(o.company)} sent this through Bharat AI Innovation to people who registered for ${escH(eventName(o.event))}. We have not given ${escH(o.company)} your email address: they see it only if you reply.<br>
+      <a href="${escH(o.stopOne)}" style="color:#888">Stop emails from ${escH(o.company)}</a> &middot; <a href="${escH(o.stopAll)}" style="color:#888">Stop all exhibitor emails</a></p>
+    </div>
+  </div>
+</body></html>`
+}
+
+async function hmac(secret: string, text: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text))
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32)
+}
+const stopSecret = (c: any) => (hooks.secret ? hooks.secret(c) : '') || String(c.env?.SESSION_SECRET || c.env?.ADMIN_SECRET || '') || 'exh-mail'
+export async function stopSig(c: any, attendeeId: number, key: number) { return hmac(stopSecret(c), `exhstop:${attendeeId}:${key}`) }
+async function stopUrl(c: any, attendeeId: number, key: number) {
+  return `${SITE}/exh-mail/stop?a=${attendeeId}&x=${key}&t=${await stopSig(c, attendeeId, key)}`
+}
+
+function headerFor(co: { company: string; event: number }) {
+  return hooks.emailHeader ? hooks.emailHeader(escH(co.company), escH('A message sent through ' + eventName(co.event).replace(/ in .*/, ''))) : ''
+}
+
+async function buildMail(c: any, m: any, person: { id: number; name: string }) {
+  const draft: Draft = { subject: m.subject, body: m.body, link_url: m.link_url, link_label: m.link_label, sign_name: m.sign_name, sign_title: m.sign_title }
+  const co = { company: String(m.company), event: Number(m.event_id) }
+  const stopOne = await stopUrl(c, person.id, Number(m.exhibitor_id))
+  const stopAll = await stopUrl(c, person.id, 0)
+  const html = exhMailHTML({ header: headerFor(co), company: co.company, event: co.event, name: person.name, draft, stopOne, stopAll })
+  return { subject: m.subject, html, stopAll }
+}
+
+async function sendOne(c: any, m: any, to: string, person: { id: number; name: string }, subjectPrefix = '') {
+  if (!hooks.elastic) return { ok: false, fatal: true, error: 'Email is not set up.' }
+  const own = hooks.sender ? await hooks.sender(c) : { email: 'register@bharataiinnovation.com', name: 'Bharat AI Innovation' }
+  const built = await buildMail(c, m, person)
+  const oneClick = built.stopAll
+  return hooks.elastic(c, {
+    Recipients: { To: [to] },
+    Content: {
+      Body: [{ ContentType: 'HTML', Content: built.html, Charset: 'utf-8' }],
+      From: `${fromName(m)} <${own.email}>`,
+      ReplyTo: String(m.reply_to || m.sent_by),
+      Subject: subjectPrefix + built.subject,
+      Headers: { 'List-Unsubscribe': `<${oneClick}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    },
+    Options: { TrackClicks: false, TrackOpens: false },
+  })
+}
+
+// ---------- the dashboard ----------
+
+xm.get('/api/mp/dashboard/mail', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const { co, res } = await companyOf(c)
+  if (!co) return res!
+  if (!(await ready(c))) return c.json({ eligible: true, ready: false, message: NOT_READY, company: co.company })
+  const limit = await limitFor(c, co.key)
+  const used = await usedBy(c, co)
+  const mails = await all(c, `SELECT m.id, m.subject, m.status, m.review_note, m.total, m.created_at, m.finished_at, m.sign_name, m.sent_by, m.reply_to,
+      SUM(CASE WHEN t.status = 'sent' THEN 1 ELSE 0 END) AS sent,
+      SUM(CASE WHEN t.status IN ('queued', 'sending') THEN 1 ELSE 0 END) AS waiting,
+      SUM(CASE WHEN t.status IN ('skipped', 'failed') THEN 1 ELSE 0 END) AS not_sent
+    FROM exh_mail m LEFT JOIN exh_mail_to t ON t.mail_id = m.id
+    WHERE m.event_id = ? AND m.exhibitor_id = ? GROUP BY m.id ORDER BY m.id DESC LIMIT 50`, co.event, co.key)
+  let sectors: string[] = []
+  try {
+    sectors = (await all(c, `SELECT a.industry AS s FROM attendees a WHERE a.event_id = ? AND TRIM(COALESCE(a.industry, '')) <> '' GROUP BY a.industry HAVING COUNT(*) >= 3 ORDER BY a.industry LIMIT 40`, co.event)).map(r => String(r.s))
+  } catch { sectors = [] }
+  const own = hooks.sender ? await hooks.sender(c).catch(() => null) : null
+  return c.json({
+    eligible: true, ready: true, company: co.company, event: eventName(co.event),
+    limit, used, left: Math.max(0, limit - used), review: await reviewOn(c), reply_to: String(co.ex.by || ''),
+    reply_options: await replyOptions(c, co), from_email: own?.email || 'register@bharataiinnovation.com',
+    day_limit: await dayLimit(c), sent_today: await sentToday(c, co.key), still_to_go: await stillToGo(c, co.key),
+    person_week: await personWeek(c), same_company_days: SAME_COMPANY_DAYS, per_email_max: PER_EMAIL_MAX,
+    who: Object.entries(WHO).map(([k, label]) => ({ key: k, label })), sectors,
+    mails: mails.map(m => ({ ...m, sent: Number(m.sent) || 0, waiting: Number(m.waiting) || 0, not_sent: Number(m.not_sent) || 0 })),
+  })
+})
+
+xm.get('/api/mp/dashboard/mail/people', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const { co, res } = await companyOf(c)
+  if (!co) return res!
+  if (!(await ready(c))) return c.json({ error: NOT_READY }, 503)
+  const f = readFilters(c.req.query())
+  const offset = Math.max(0, Math.min(100000, Number(c.req.query('offset')) || 0))
+  const team = await teamIds(c, co.ids)
+  const leads = await leadIds(c, co.ids)
+  const w = filterSql(f, leads)
+  const rows = await all(c, `SELECT a.id, a.name, a.job_title, a.company, a.attendee_type, a.industry, a.city, a.avatar_url, ${recentSql(co)} AS recent
+    FROM attendees a WHERE ${audienceSql(co, team)}${w.sql}
+    ORDER BY CASE WHEN a.id IN (${inList(leads)}) THEN 0 ELSE 1 END, a.name COLLATE NOCASE, a.id LIMIT ${PAGE + 1} OFFSET ${offset}`, ...w.args)
+  const leadSet = new Set(leads)
+  return c.json({ people: rows.slice(0, PAGE).map(r => personOut(r, leadSet)), more: rows.length > PAGE, next: offset + PAGE })
+})
+
+// "Choose everyone who matches": their ids, up to what the company has left. No count of
+// the whole audience is ever given (the registration count is withheld).
+xm.post('/api/mp/dashboard/mail/match', async (c) => {
+  const { co, res } = await companyOf(c)
+  if (!co) return res!
+  if (!(await ready(c))) return c.json({ error: NOT_READY }, 503)
+  const b = await c.req.json().catch(() => ({})) as any
+  const f = readFilters(b)
+  const left = Math.max(0, (await limitFor(c, co.key)) - (await usedBy(c, co)))
+  const cap = Math.min(left, PER_EMAIL_MAX, Math.max(1, Number(b?.max) || PER_EMAIL_MAX))
+  if (!cap) return c.json({ ids: [], left })
+  const team = await teamIds(c, co.ids)
+  const leads = await leadIds(c, co.ids)
+  const w = filterSql(f, leads)
+  const rows = await all(c, `SELECT a.id FROM attendees a WHERE ${audienceSql(co, team)}${w.sql} AND ${recentSql(co)} IS NULL
+    ORDER BY CASE WHEN a.id IN (${inList(leads)}) THEN 0 ELSE 1 END, a.name COLLATE NOCASE, a.id LIMIT ${cap}`, ...w.args)
+  return c.json({ ids: rows.map(r => Number(r.id)), left })
+})
+
+// What the email looks like, to an example person.
+xm.post('/api/mp/dashboard/mail/preview', async (c) => {
+  const { co, res } = await companyOf(c)
+  if (!co) return res!
+  const b = await c.req.json().catch(() => ({})) as any
+  const { draft, error } = readDraft(b)
+  const reply = await pickReply(c, co, b?.reply_to)
+  const own = hooks.sender ? await hooks.sender(c).catch(() => null) : null
+  const html = exhMailHTML({ header: headerFor(co), company: co.company, event: co.event, name: 'Asha Rao', draft, stopOne: '#', stopAll: '#' })
+  return c.json({ subject: draft.subject, html, warning: error || reply.error,
+    from: fromName({ sign_name: draft.sign_name, company: co.company }), from_email: own?.email || 'register@bharataiinnovation.com',
+    reply_to: reply.email || normEmail(b?.reply_to) })
+})
+
+// A copy to the signed-in account's own address, not counted.
+xm.post('/api/mp/dashboard/mail/test', async (c) => {
+  const { co, res } = await companyOf(c)
+  if (!co) return res!
+  if (!(await ready(c))) return c.json({ error: NOT_READY }, 503)
+  const b = await c.req.json().catch(() => ({})) as any
+  const { draft, error } = readDraft(b)
+  if (error) return c.json({ error }, 400)
+  const reply = await pickReply(c, co, b?.reply_to)
+  if (reply.error) return c.json({ error: reply.error }, 400)
+  const to = normEmail(co.ex.by)
+  if (!EMAIL_RE.test(to)) return c.json({ error: 'Your account has no email address to send a test to.' }, 400)
+  const today = await one(c, "SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'exh_mail.test' AND entity_id = ? AND created_at > ?", String(co.key), isoAgo(86400000)).catch(() => ({ n: 0 }))
+  if ((Number(today?.n) || 0) >= TEST_PER_DAY) return c.json({ error: `That is ${TEST_PER_DAY} tests today. Please try again tomorrow.` }, 429)
+  const m = { ...draft, company: co.company, event_id: co.event, exhibitor_id: co.key, sent_by: to, reply_to: reply.email }
+  const r = await sendOne(c, m, to, { id: 0, name: draft.sign_name }, '[Test] ')
+  if (!r.ok) return c.json({ error: 'The test could not be sent: ' + (r.error || 'unknown error') }, 502)
+  if (hooks.audit) await hooks.audit(c, 'exh_mail.test', 'exhibitor', co.key, { to, subject: draft.subject }, { actor: co.company, kind: 'exhibitor' })
+  return c.json({ ok: true, to })
+})
+
+xm.post('/api/mp/dashboard/mail', async (c) => {
+  const { co, res } = await companyOf(c)
+  if (!co) return res!
+  if (!(await ready(c))) return c.json({ error: NOT_READY }, 503)
+  const b = await c.req.json().catch(() => ({})) as any
+  const { draft, error } = readDraft(b)
+  if (error) return c.json({ error }, 400)
+  const reply = await pickReply(c, co, b?.reply_to)
+  if (reply.error) return c.json({ error: reply.error }, 400)
+  const asked = ints(b?.to)
+  if (!asked.length) return c.json({ error: 'Please choose who to send it to.' }, 400)
+  if (asked.length > PER_EMAIL_MAX) return c.json({ error: `One email can go to at most ${PER_EMAIL_MAX} people. Please choose fewer.` }, 400)
+  const limit = await limitFor(c, co.key)
+  const left = Math.max(0, limit - (await usedBy(c, co)))
+  if (!left) return c.json({ error: `You have emailed ${limit} people, your limit for this event. To send more, write to register@bharataiinnovation.com.` }, 409)
+  if (asked.length > left) return c.json({ error: `You can email ${left} more ${left === 1 ? 'person' : 'people'}. Please choose ${left} or fewer.`, left }, 409)
+
+  // Who of those may be emailed now, checked here, not trusted from the page.
+  const team = await teamIds(c, co.ids)
+  const week = await personWeek(c)
+  const ok: number[] = []
+  let recent = 0, full = 0, gone = 0
+  for (let i = 0; i < asked.length; i += 100) {
+    const part = asked.slice(i, i + 100)
+    const rows = await all(c, `SELECT a.id, ${recentSql(co)} AS recent,
+        (SELECT COUNT(*) FROM exh_mail_to w WHERE w.attendee_id = a.id AND w.status = 'sent' AND w.sent_at > datetime('now', '-7 days')) AS week
+      FROM attendees a WHERE a.id IN (${inList(part)}) AND ${audienceSql(co, team)}`)
+    const byId = new Map(rows.map(r => [Number(r.id), r]))
+    for (const id of part) {
+      const r = byId.get(id)
+      if (!r) { gone++; continue }
+      if (r.recent) { recent++; continue }
+      if (Number(r.week) >= week) { full++; continue }
+      ok.push(id)
+    }
+  }
+  const left_out = { emailed_recently: recent, enough_this_week: full, not_available: gone }
+  if (!ok.length) return c.json({ error: 'None of the people you chose can be emailed now: you emailed them recently, they had enough emails this week, or they have asked not to get these emails.', left_out }, 409)
+
+  const review = await reviewOn(c)
+  const ins = await run(c, `INSERT INTO exh_mail (event_id, exhibitor_id, company, sent_by, reply_to, sign_name, sign_title, subject, body, link_url, link_label, status, total)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    co.event, co.key, co.company, normEmail(co.ex.by), reply.email, draft.sign_name, draft.sign_title, draft.subject, draft.body, draft.link_url, draft.link_label,
+    review ? 'review' : 'sending', ok.length)
+  const mailId = Number(ins?.meta?.last_row_id)
+  if (!mailId) return c.json({ error: 'The email could not be saved. Please try again.' }, 500)
+  const stmts = ok.map(id => c.env.DB.prepare('INSERT OR IGNORE INTO exh_mail_to (mail_id, event_id, exhibitor_id, attendee_id) VALUES (?, ?, ?, ?)').bind(mailId, co.event, co.key, id))
+  for (let i = 0; i < stmts.length; i += 50) await c.env.DB.batch(stmts.slice(i, i + 50))
+  // Two sends at the same moment cannot pass the limit together: whoever went over gives way.
+  if ((await usedBy(c, co)) > limit) {
+    await run(c, "UPDATE exh_mail_to SET status = 'cancelled', reason = 'Over the limit' WHERE mail_id = ?", mailId)
+    await run(c, "UPDATE exh_mail SET status = 'cancelled', finished_at = ? WHERE id = ?", nowIso(), mailId)
+    return c.json({ error: 'That would go over your limit. Please refresh the page and choose again.' }, 409)
+  }
+  if (hooks.audit) await hooks.audit(c, 'exh_mail.submit', 'exh_mail', mailId, { company: co.company, key: co.key, people: ok.length, subject: draft.subject, left_out }, { actor: co.company, kind: 'exhibitor' })
+  if (review && hooks.teamAlert) {
+    await hooks.teamAlert(c, `${co.company} wants to email ${ok.length} ${ok.length === 1 ? 'attendee' : 'attendees'}`,
+      [['Company', co.company], ['Written by', `${draft.sign_name} (${co.ex.by})`], ['Replies to', reply.email], ['Subject', draft.subject], ['People', String(ok.length)], ['Where', 'Admin, Exhibitor emails: read it, then Approve or Send back']],
+      SITE + '/admin')
+  }
+  const perDay = await dayLimit(c)
+  return c.json({ ok: true, mail: { id: mailId, status: review ? 'review' : 'sending', total: ok.length }, left_out, left: left - ok.length,
+    day_limit: perDay, days: Math.max(1, Math.ceil((await stillToGo(c, co.key)) / perDay)) })
+})
+
+// Another address for replies: we email it a 6-digit code, and it can be chosen once the
+// code is typed in. The company's own sign-in address needs no code.
+function codeMail(company: string, code: string): string {
+  const header = hooks.emailHeader ? hooks.emailHeader('Your code', escH(company)) : ''
+  return `<!DOCTYPE html><html><body style="margin:0;background:#f6f7fb;padding:24px 12px;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e2140">
+  <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e7e9f5">${header}
+  <div style="padding:26px 26px 8px">
+  <p style="font-size:15px;line-height:1.65;margin:0 0 14px">Hello,</p>
+  <p style="font-size:15px;line-height:1.65;margin:0 0 14px">Someone at <strong>${escH(company)}</strong> wants replies to their emails to Bharat AI Innovation attendees to come to this address. To allow it, type this code on the dashboard:</p>
+  <p style="font-size:32px;letter-spacing:.3em;font-weight:800;text-align:center;margin:8px 0 18px">${escH(code)}</p>
+  <p style="font-size:14px;line-height:1.6;margin:0 0 14px;color:#555">It works for ${CODE_MINUTES} minutes. If you did not ask for this, ignore this email: nothing changes.</p>
+  <p style="margin:0 0 24px;font-size:14px;color:#555">Team Bharat AI Innovation</p></div></div></body></html>`
+}
+
+xm.post('/api/mp/dashboard/mail/reply-to', async (c) => {
+  const { co, res } = await companyOf(c)
+  if (!co) return res!
+  if (!(await ready(c))) return c.json({ error: NOT_READY }, 503)
+  const b = await c.req.json().catch(() => ({})) as any
+  const email = normEmail(b?.email)
+  if (!EMAIL_RE.test(email)) return c.json({ error: 'Please write a full email address, like name@company.com.' }, 400)
+  if (/@no-email\.invalid$/.test(email)) return c.json({ error: 'Please write a real email address.' }, 400)
+  if ((await replyOptions(c, co)).includes(email)) return c.json({ ok: true, verified: true, email, reply_options: await replyOptions(c, co) })
+  const today = istDate()
+  const day = await one(c, 'SELECT COALESCE(SUM(codes_today), 0) AS n FROM exh_mail_reply WHERE exhibitor_id = ? AND codes_day = ?', co.key, today)
+  if ((Number(day?.n) || 0) >= CODES_PER_DAY) return c.json({ error: `That is ${CODES_PER_DAY} codes today. Please try again tomorrow.` }, 429)
+  const row = await one(c, 'SELECT * FROM exh_mail_reply WHERE exhibitor_id = ? AND email = ?', co.key, email)
+  if (row?.code_sent_at && String(row.code_sent_at) > isoAgo(60000)) return c.json({ error: 'We sent a code a moment ago. Please look in that inbox, or ask again in a minute.' }, 429)
+  if (!hooks.notify) return c.json({ error: 'Email is not set up.' }, 503)
+  const code = sixDigits()
+  const hash = await hmac(stopSecret(c), `exhreply:${co.key}:${email}:${code}`)
+  const sent: any = await hooks.notify(c, email, `Your code for replies: ${code}`, codeMail(co.company, code)).catch((e: any) => ({ ok: false, error: String(e?.message || e) }))
+  if (!sent || sent.ok === false) return c.json({ error: 'The code could not be sent' + (sent?.error ? ': ' + sent.error : '.') }, 502)
+  await run(c, `INSERT INTO exh_mail_reply (exhibitor_id, email, code_hash, code_sent_at, code_tries, codes_day, codes_today, added_by)
+      VALUES (?, ?, ?, ?, 0, ?, 1, ?)
+    ON CONFLICT(exhibitor_id, email) DO UPDATE SET code_hash = excluded.code_hash, code_sent_at = excluded.code_sent_at, code_tries = 0,
+      codes_today = CASE WHEN exh_mail_reply.codes_day = excluded.codes_day THEN exh_mail_reply.codes_today + 1 ELSE 1 END,
+      codes_day = excluded.codes_day, added_by = excluded.added_by`,
+    co.key, email, hash, nowIso(), today, normEmail(co.ex.by))
+  if (hooks.audit) await hooks.audit(c, 'exh_mail.reply_code', 'exhibitor', co.key, { email, by: co.ex.by }, { actor: co.company, kind: 'exhibitor' })
+  return c.json({ ok: true, sent: true, email, minutes: CODE_MINUTES })
+})
+
+xm.post('/api/mp/dashboard/mail/reply-to/verify', async (c) => {
+  const { co, res } = await companyOf(c)
+  if (!co) return res!
+  if (!(await ready(c))) return c.json({ error: NOT_READY }, 503)
+  const b = await c.req.json().catch(() => ({})) as any
+  const email = normEmail(b?.email)
+  const code = String(b?.code ?? '').replace(/\D/g, '')
+  if (!EMAIL_RE.test(email)) return c.json({ error: 'Please write a full email address, like name@company.com.' }, 400)
+  if (!/^\d{6}$/.test(code)) return c.json({ error: 'Please type the 6-digit code from the email.' }, 400)
+  const row = await one(c, 'SELECT * FROM exh_mail_reply WHERE exhibitor_id = ? AND email = ?', co.key, email)
+  if (row?.verified_at) return c.json({ ok: true, verified: true, email, reply_options: await replyOptions(c, co) })
+  if (!row || !row.code_hash) return c.json({ error: 'Please ask for a code first.' }, 400)
+  if ((Number(row.code_tries) || 0) >= CODE_TRIES) return c.json({ error: 'That was too many wrong codes. Please ask for a new code.' }, 429)
+  if (!row.code_sent_at || String(row.code_sent_at) < isoAgo(CODE_MINUTES * 60000)) return c.json({ error: 'That code has run out. Please ask for a new one.' }, 400)
+  if (await hmac(stopSecret(c), `exhreply:${co.key}:${email}:${code}`) !== row.code_hash) {
+    await run(c, 'UPDATE exh_mail_reply SET code_tries = code_tries + 1 WHERE exhibitor_id = ? AND email = ?', co.key, email)
+    return c.json({ error: 'That code is not right. Please check the email and try again.' }, 400)
+  }
+  await run(c, "UPDATE exh_mail_reply SET verified_at = ?, code_hash = '', code_tries = 0 WHERE exhibitor_id = ? AND email = ?", nowIso(), co.key, email)
+  if (hooks.audit) await hooks.audit(c, 'exh_mail.reply_confirmed', 'exhibitor', co.key, { email, by: co.ex.by }, { actor: co.company, kind: 'exhibitor' })
+  return c.json({ ok: true, verified: true, email, reply_options: await replyOptions(c, co) })
+})
+
+xm.get('/api/mp/dashboard/mail/:id', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const { co, res } = await companyOf(c)
+  if (!co) return res!
+  if (!(await ready(c))) return c.json({ error: NOT_READY }, 503)
+  const m = await one(c, 'SELECT * FROM exh_mail WHERE id = ? AND event_id = ? AND exhibitor_id = ?', Number(c.req.param('id')) || 0, co.event, co.key)
+  if (!m) return c.json({ error: 'Email not found.' }, 404)
+  const people = await all(c, `SELECT a.name, a.job_title, a.company, t.status, t.reason, t.sent_at FROM exh_mail_to t JOIN attendees a ON a.id = t.attendee_id
+    WHERE t.mail_id = ? ORDER BY a.name COLLATE NOCASE LIMIT 600`, m.id)
+  const built = exhMailHTML({ header: headerFor(co), company: co.company, event: co.event, name: 'Asha Rao', draft: m, stopOne: '#', stopAll: '#' })
+  return c.json({ mail: m, people, html: built })
+})
+
+xm.post('/api/mp/dashboard/mail/:id/cancel', async (c) => {
+  const { co, res } = await companyOf(c)
+  if (!co) return res!
+  if (!(await ready(c))) return c.json({ error: NOT_READY }, 503)
+  const m = await one(c, 'SELECT * FROM exh_mail WHERE id = ? AND event_id = ? AND exhibitor_id = ?', Number(c.req.param('id')) || 0, co.event, co.key)
+  if (!m) return c.json({ error: 'Email not found.' }, 404)
+  if (!['review', 'sending'].includes(String(m.status))) return c.json({ error: 'This email can no longer be stopped.' }, 409)
+  await run(c, "UPDATE exh_mail_to SET status = 'cancelled', reason = 'Stopped by you' WHERE mail_id = ? AND status = 'queued'", m.id)
+  await run(c, "UPDATE exh_mail SET status = 'cancelled', finished_at = ? WHERE id = ?", nowIso(), m.id)
+  if (hooks.audit) await hooks.audit(c, 'exh_mail.cancel', 'exh_mail', m.id, { by: co.ex.by }, { actor: co.company, kind: 'exhibitor' })
+  return c.json({ ok: true })
+})
+
+// ---------- the "stop" links ----------
+
+async function stopTarget(c: any): Promise<{ a: number; x: number; company: string } | null> {
+  const a = Number(c.req.query('a')), x = Number(c.req.query('x')), t = String(c.req.query('t') || '')
+  if (!Number.isInteger(a) || a < 1 || !Number.isInteger(x) || x < 0 || !/^[0-9a-f]{32}$/.test(t)) return null
+  if (t !== await stopSig(c, a, x)) return null
+  let company = ''
+  if (x) { try { company = String((await one(c, 'SELECT company_name FROM exhibitors WHERE id = ?', x))?.company_name || '') } catch { company = '' } }
+  return { a, x, company }
+}
+function stopPage(title: string, inner: string, status = 200, c?: any) {
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>${escH(title)} | Bharat AI Innovation</title>
+<style>body{margin:0;background:#f6f7fb;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e2140}
+.box{max-width:520px;margin:48px auto;padding:28px 24px;background:#fff;border:1px solid #e7e9f5;border-radius:16px}
+h1{font-size:22px;margin:0 0 12px}p{font-size:16px;line-height:1.6;margin:0 0 16px}
+button{width:100%;min-height:48px;margin:0 0 10px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;background:#C84F00;color:#fff}
+button.alt{background:#fff;color:#1e2140;border:1px solid #d6daea}a{color:#C84F00}img{height:36px;margin:0 0 18px}</style></head>
+<body><div class="box"><img src="/images/logo-nav.webp" alt="Bharat AI Innovation">${inner}</div></body></html>`
+  return c ? c.html(html, status) : new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+}
+const BAD_LINK = '<h1>This link does not work</h1><p>It may have been copied only in part. To stop these emails, write to <a href="mailto:register@bharataiinnovation.com">register@bharataiinnovation.com</a> and we will do it for you.</p>'
+
+xm.get('/exh-mail/stop', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const t = await stopTarget(c)
+  if (!t) return stopPage('Stop emails', BAD_LINK, 400, c)
+  // A mail scanner opens links: nothing changes until a button is pressed.
+  const thisOne = t.x && t.company
+    ? `<form method="post" action="/exh-mail/stop?a=${t.a}&x=${t.x}&t=${await stopSig(c, t.a, t.x)}"><button type="submit">Stop emails from ${escH(t.company)}</button></form>` : ''
+  const every = `<form method="post" action="/exh-mail/stop?a=${t.a}&x=0&t=${await stopSig(c, t.a, 0)}"><button type="submit" class="${thisOne ? 'alt' : ''}">Stop all exhibitor emails</button></form>`
+  return stopPage('Stop emails', `<h1>Stop these emails?</h1><p>${thisOne ? `Choose whether to stop emails from ${escH(t.company)} only, or from every exhibitor.` : 'You will get no more emails from exhibitors through Bharat AI Innovation.'} Emails about your own pass and the event still arrive.</p>${thisOne}${every}`, 200, c)
+})
+xm.post('/exh-mail/stop', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const t = await stopTarget(c)
+  if (!t) return stopPage('Stop emails', BAD_LINK, 400, c)
+  if (!(await ready(c))) return stopPage('Stop emails', BAD_LINK, 503, c)
+  await run(c, 'INSERT OR IGNORE INTO exh_mail_stop (attendee_id, exhibitor_id) VALUES (?, ?)', t.a, t.x)
+  // Anything of theirs still waiting to go is dropped.
+  await run(c, `UPDATE exh_mail_to SET status = 'skipped', reason = 'Asked to stop' WHERE attendee_id = ? AND status = 'queued'${t.x ? ' AND exhibitor_id = ' + t.x : ''}`, t.a)
+  if (hooks.audit) await hooks.audit(c, 'exh_mail.stop', 'attendee', t.a, { exhibitor: t.x }, { actor: 'attendee ' + t.a, kind: 'attendee' })
+  return stopPage('Stopped', `<h1>Done</h1><p>${t.x && t.company ? `You will not get emails from ${escH(t.company)} through Bharat AI Innovation again.` : 'You will not get emails from exhibitors through Bharat AI Innovation again.'}</p><p>Emails about your own pass and the event still arrive. <a href="${SITE}">Back to Bharat AI Innovation</a></p>`, 200, c)
+})
+
+// ---------- the minute clock ----------
+
+const istHour = () => { const d = new Date(Date.now() + 330 * 60000); return d.getUTCHours() + d.getUTCMinutes() / 60 }
+export const sendingHours = () => { const h = istHour(); return h >= 9 && h < 21 }
+
+export async function exhibitorMailTick(c: any, o: { budgetMs?: number; force?: boolean } = {}): Promise<any> {
+  if (!(await ready(c))) return { ready: false }
+  if (!o.force && !sendingHours()) return { waiting: 'outside 9 am to 9 pm in India' }
+  const until = Date.now() + (o.budgetMs || 15000)
+  // A row claimed by a run that died is never sent twice: it is marked and left.
+  await run(c, `UPDATE exh_mail_to SET status = 'failed', reason = 'Interrupted while sending; not sent again' WHERE status = 'sending' AND sent_at < datetime('now', '-${STUCK_MINUTES} minutes')`)
+  const week = await personWeek(c)
+  // DAY_MAX a day for each company (India time). A company that has had its day is left out
+  // of the query, so its waiting emails never hold up another company's.
+  const perDay = await dayLimit(c)
+  const today = new Map<number, number>((await all(c, "SELECT exhibitor_id, COUNT(*) AS n FROM exh_mail_to WHERE status IN ('sending', 'sent') AND sent_at >= ? GROUP BY exhibitor_id", istDayStart()))
+    .map(r => [Number(r.exhibitor_id), Number(r.n) || 0]))
+  const done = [...today].filter(([, n]) => n >= perDay).map(([k]) => k)
+  const rows = await all(c, `SELECT t.id AS tid, t.attendee_id, m.* FROM exh_mail_to t JOIN exh_mail m ON m.id = t.mail_id
+    WHERE t.status = 'queued' AND m.status = 'sending' AND t.exhibitor_id NOT IN (${inList(done)}) ORDER BY t.id LIMIT ${TICK_BATCH}`)
+  let sent = 0, skipped = 0, failed = 0, error = '', later = 0
+  for (const r of rows) {
+    if (Date.now() > until) break
+    const key = Number(r.exhibitor_id)
+    if ((today.get(key) || 0) >= perDay) { later++; continue }
+    const claim = await run(c, "UPDATE exh_mail_to SET status = 'sending', sent_at = ? WHERE id = ? AND status = 'queued'", nowIso(), r.tid)
+    if (claim?.meta?.changes !== 1) continue
+    const a = await one(c, 'SELECT id, name, email, unsubscribed_at, marketing_consent, main_event FROM attendees WHERE id = ?', r.attendee_id)
+    const skip = async (why: string) => { skipped++; await run(c, "UPDATE exh_mail_to SET status = 'skipped', reason = ?, sent_at = NULL WHERE id = ?", why, r.tid) }
+    if (!a || !a.email || /@no-email\.invalid$/i.test(String(a.email))) { await skip('No email address'); continue }
+    // NULL consent means never asked (they stay in, as for every event email); only a 0 is a no.
+    if (a.unsubscribed_at || (a.marketing_consent != null && Number(a.marketing_consent) === 0)) { await skip('Asked not to get these emails'); continue }
+    const stop = await one(c, 'SELECT 1 AS x FROM exh_mail_stop WHERE attendee_id = ? AND exhibitor_id IN (0, ?)', a.id, r.exhibitor_id)
+    if (stop) { await skip('Asked to stop'); continue }
+    const got = await one(c, "SELECT COUNT(*) AS n FROM exh_mail_to WHERE attendee_id = ? AND status = 'sent' AND sent_at > datetime('now', '-7 days')", a.id)
+    if ((Number(got?.n) || 0) >= week) { await skip('Had enough emails from exhibitors this week'); continue }
+    const res = await sendOne(c, r, String(a.email).trim(), { id: Number(a.id), name: String(a.name || '') }).catch((e: any) => ({ ok: false, error: String(e?.message || e) }))
+    if (res.ok) { sent++; today.set(key, (today.get(key) || 0) + 1); await run(c, "UPDATE exh_mail_to SET status = 'sent', sent_at = ? WHERE id = ?", nowIso(), r.tid); continue }
+    if ((res as any).fatal || (res as any).transient) {
+      await run(c, "UPDATE exh_mail_to SET status = 'queued', sent_at = NULL WHERE id = ?", r.tid)
+      error = res.error || 'Email is not set up'
+      break
+    }
+    failed++
+    await run(c, "UPDATE exh_mail_to SET status = 'failed', reason = ? WHERE id = ?", String(res.error || 'Could not send').slice(0, 200), r.tid)
+  }
+  // An email with nobody left to send to is finished.
+  await run(c, `UPDATE exh_mail SET status = 'sent', finished_at = ? WHERE status = 'sending'
+    AND NOT EXISTS (SELECT 1 FROM exh_mail_to t WHERE t.mail_id = exh_mail.id AND t.status IN ('queued', 'sending'))`, nowIso())
+  return { sent, skipped, failed, ...(done.length || later ? { waiting_for_tomorrow: true } : {}), ...(error ? { error } : {}) }
+}
+
+// ---------- the organisers: Admin -> Exhibitor emails ----------
+
+const actorOf = (c: any) => (hooks.adminActor ? hooks.adminActor(c) : 'admin')
+
+xm.get('/api/admin/exh-mail', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  if (!(await ready(c))) return c.json({ ready: false, message: 'Run migration 0073_exhibitor_mail.sql to switch this on.' })
+  const mails = await all(c, `SELECT m.id, m.event_id, m.exhibitor_id, m.company, m.sent_by, m.reply_to, m.sign_name, m.sign_title, m.subject, m.status, m.review_note, m.reviewed_by, m.reviewed_at, m.total, m.created_at, m.finished_at,
+      SUM(CASE WHEN t.status = 'sent' THEN 1 ELSE 0 END) AS sent,
+      SUM(CASE WHEN t.status IN ('queued', 'sending') THEN 1 ELSE 0 END) AS waiting,
+      SUM(CASE WHEN t.status IN ('skipped', 'failed') THEN 1 ELSE 0 END) AS not_sent
+    FROM exh_mail m LEFT JOIN exh_mail_to t ON t.mail_id = m.id
+    GROUP BY m.id ORDER BY CASE WHEN m.status = 'review' THEN 0 ELSE 1 END, m.id DESC LIMIT 80`)
+  const companies = await all(c, `SELECT MIN(e.id) AS key, MAX(e.company_name) AS company, e.event_id,
+      (SELECT COUNT(*) FROM mp_companies mc WHERE mc.exhibitor_id IN (SELECT id FROM exhibitors e2 WHERE e2.event_id = e.event_id AND lower(trim(e2.company_name)) = lower(trim(e.company_name)))) AS accounts
+    FROM exhibitors e WHERE TRIM(COALESCE(e.company_name, '')) <> '' GROUP BY e.event_id, lower(trim(e.company_name)) ORDER BY e.event_id, lower(trim(e.company_name)) LIMIT 400`)
+  const usedRows = await all(c, "SELECT event_id, exhibitor_id, COUNT(*) AS n FROM exh_mail_to WHERE status IN ('queued', 'sending', 'sent') GROUP BY event_id, exhibitor_id")
+  const used = new Map(usedRows.map(r => [r.event_id + ':' + r.exhibitor_id, Number(r.n) || 0]))
+  const own = new Map((await all(c, "SELECT key, value FROM app_settings WHERE key LIKE 'exh_mail_limit:%'")).map(r => [Number(String(r.key).split(':')[1]), String(r.value)]))
+  const dflt = await defaultLimit(c)
+  return c.json({
+    ready: true, review: await reviewOn(c), limit: dflt, person_week: await personWeek(c), same_company_days: SAME_COMPANY_DAYS,
+    day_limit: await dayLimit(c), sending_now: sendingHours(),
+    mails: mails.map(m => ({ ...m, event: eventName(Number(m.event_id)), sent: Number(m.sent) || 0, waiting: Number(m.waiting) || 0, not_sent: Number(m.not_sent) || 0 })),
+    companies: companies.map(r => {
+      const k = Number(r.key)
+      const set = own.has(k) && own.get(k) !== '' ? Number(own.get(k)) : null
+      return { key: k, company: String(r.company || ''), event_id: Number(r.event_id), event: eventName(Number(r.event_id)), accounts: Number(r.accounts) || 0,
+        limit: set == null ? dflt : set, custom: set != null, used: used.get(r.event_id + ':' + k) || 0 }
+    }),
+  })
+})
+
+xm.get('/api/admin/exh-mail/:id', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  if (!(await ready(c))) return c.json({ error: 'Not switched on yet.' }, 503)
+  const m = await one(c, 'SELECT * FROM exh_mail WHERE id = ?', Number(c.req.param('id')) || 0)
+  if (!m) return c.json({ error: 'Email not found.' }, 404)
+  const people = await all(c, `SELECT a.id, a.name, a.job_title, a.company, a.attendee_type, a.industry, a.city, t.status, t.reason, t.sent_at
+    FROM exh_mail_to t JOIN attendees a ON a.id = t.attendee_id WHERE t.mail_id = ? ORDER BY a.name COLLATE NOCASE LIMIT 600`, m.id)
+  const first = people[0]
+  const html = exhMailHTML({ header: headerFor({ company: m.company, event: Number(m.event_id) }), company: m.company, event: Number(m.event_id), name: first ? String(first.name) : 'Asha Rao', draft: m, stopOne: '#', stopAll: '#' })
+  const own = hooks.sender ? await hooks.sender(c).catch(() => null) : null
+  return c.json({ mail: { ...m, event: eventName(Number(m.event_id)), from: fromName(m), from_email: own?.email || 'register@bharataiinnovation.com', reply_to: m.reply_to || m.sent_by }, people, html })
+})
+
+function exhibitorNote(m: any, approved: boolean, note: string, perDay = DAY_MAX) {
+  const header = hooks.emailHeader ? hooks.emailHeader(approved ? 'Your email is on its way' : 'Your email needs a change', escH(m.company)) : ''
+  const total = Number(m.total) || 0
+  const pace = total > perDay
+    ? `Up to ${perDay} go out each day, from 9 am to 9 pm, so it reaches everyone over about ${Math.ceil(total / perDay)} days.`
+    : 'It goes out between 9 am and 9 pm.'
+  const body = approved
+    ? `<p style="font-size:15px;line-height:1.65;margin:0 0 14px">We have read your email <strong>${escH(m.subject)}</strong> and it is going out to the ${escH(String(total))} ${total === 1 ? 'person' : 'people'} you chose. ${escH(pace)} Replies come straight to you at ${escH(m.reply_to || m.sent_by)}.</p>`
+    : `<p style="font-size:15px;line-height:1.65;margin:0 0 14px">We have read your email <strong>${escH(m.subject)}</strong> and could not send it as it is. Nothing went out, and it does not count against your limit.</p>
+       ${note ? `<p style="font-size:15px;line-height:1.65;margin:0 0 14px;padding:12px 14px;background:#fff7ed;border-radius:10px">${escH(note)}</p>` : ''}
+       <p style="font-size:15px;line-height:1.65;margin:0 0 14px">Please change it and send it again from your dashboard.</p>`
+  return `<!DOCTYPE html><html><body style="margin:0;background:#f6f7fb;padding:24px 12px;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e2140">
+  <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e7e9f5">${header}
+  <div style="padding:26px 26px 8px"><p style="font-size:15px;line-height:1.65;margin:0 0 14px">${escH(titledName(m.sign_name) ? 'Dear ' + titledName(m.sign_name) + ',' : 'Hello,')}</p>${body}
+  <p style="margin:0 0 20px;text-align:center"><a href="${SITE}/marketplace/dashboard#mail" style="display:inline-block;padding:12px 24px;background:#C84F00;color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:15px">Open Email attendees</a></p>
+  <p style="margin:0 0 24px;font-size:14px;color:#555">Team Bharat AI Innovation</p></div></div></body></html>`
+}
+
+xm.post('/api/admin/exh-mail/:id/approve', async (c) => {
+  if (!(await ready(c))) return c.json({ error: 'Not switched on yet.' }, 503)
+  const m = await one(c, 'SELECT * FROM exh_mail WHERE id = ?', Number(c.req.param('id')) || 0)
+  if (!m) return c.json({ error: 'Email not found.' }, 404)
+  if (m.status !== 'review') return c.json({ error: 'This email is not waiting for review any more.' }, 409)
+  const who = actorOf(c)
+  const r = await run(c, "UPDATE exh_mail SET status = 'sending', reviewed_by = ?, reviewed_at = ? WHERE id = ? AND status = 'review'", who, nowIso(), m.id)
+  if (r?.meta?.changes !== 1) return c.json({ error: 'Someone else has just answered this one.' }, 409)
+  if (hooks.audit) await hooks.audit(c, 'exh_mail.approve', 'exh_mail', m.id, { company: m.company, people: m.total })
+  if (hooks.notify) await hooks.notify(c, m.sent_by, 'Your email to attendees is on its way', exhibitorNote(m, true, '', await dayLimit(c))).catch(() => null)
+  return c.json({ ok: true, sending_now: sendingHours() })
+})
+
+xm.post('/api/admin/exh-mail/:id/reject', async (c) => {
+  if (!(await ready(c))) return c.json({ error: 'Not switched on yet.' }, 503)
+  const m = await one(c, 'SELECT * FROM exh_mail WHERE id = ?', Number(c.req.param('id')) || 0)
+  if (!m) return c.json({ error: 'Email not found.' }, 404)
+  if (m.status !== 'review') return c.json({ error: 'This email is not waiting for review any more.' }, 409)
+  const note = String(((await c.req.json().catch(() => ({}))) as any)?.note ?? '').trim().slice(0, 1000)
+  if (note.length < 5) return c.json({ error: 'Please say what to change, so the exhibitor can fix it.' }, 400)
+  const who = actorOf(c)
+  const r = await run(c, "UPDATE exh_mail SET status = 'rejected', review_note = ?, reviewed_by = ?, reviewed_at = ?, finished_at = ? WHERE id = ? AND status = 'review'", note, who, nowIso(), nowIso(), m.id)
+  if (r?.meta?.changes !== 1) return c.json({ error: 'Someone else has just answered this one.' }, 409)
+  await run(c, "UPDATE exh_mail_to SET status = 'cancelled', reason = 'Sent back by the organisers' WHERE mail_id = ? AND status = 'queued'", m.id)
+  if (hooks.audit) await hooks.audit(c, 'exh_mail.reject', 'exh_mail', m.id, { company: m.company, note })
+  if (hooks.notify) await hooks.notify(c, m.sent_by, 'Your email to attendees needs a change', exhibitorNote(m, false, note)).catch(() => null)
+  return c.json({ ok: true })
+})
+
+// Stop an email that is going out (the organisers' brake).
+xm.post('/api/admin/exh-mail/:id/stop', async (c) => {
+  if (!(await ready(c))) return c.json({ error: 'Not switched on yet.' }, 503)
+  const m = await one(c, 'SELECT * FROM exh_mail WHERE id = ?', Number(c.req.param('id')) || 0)
+  if (!m) return c.json({ error: 'Email not found.' }, 404)
+  if (!['review', 'sending'].includes(String(m.status))) return c.json({ error: 'This email has finished.' }, 409)
+  await run(c, "UPDATE exh_mail_to SET status = 'cancelled', reason = 'Stopped by the organisers' WHERE mail_id = ? AND status = 'queued'", m.id)
+  await run(c, "UPDATE exh_mail SET status = 'cancelled', reviewed_by = ?, finished_at = ? WHERE id = ?", actorOf(c), nowIso(), m.id)
+  if (hooks.audit) await hooks.audit(c, 'exh_mail.stop_sending', 'exh_mail', m.id, { company: m.company })
+  return c.json({ ok: true })
+})
+
+xm.put('/api/admin/exh-mail/settings', async (c) => {
+  if (!(await ready(c))) return c.json({ error: 'Not switched on yet.' }, 503)
+  const b = await c.req.json().catch(() => ({})) as any
+  const changed: any = {}
+  if (b.review !== undefined) { await putSetting(c, 'exh_mail_review', b.review ? 'on' : 'off'); changed.review = !!b.review }
+  if (b.limit !== undefined) {
+    const n = Number(b.limit)
+    if (!Number.isInteger(n) || n < 0 || n > 100000) return c.json({ error: 'The limit must be a whole number from 0.' }, 400)
+    await putSetting(c, 'exh_mail_limit', String(n)); changed.limit = n
+  }
+  if (b.person_week !== undefined) {
+    const n = Number(b.person_week)
+    if (!Number.isInteger(n) || n < 1 || n > 20) return c.json({ error: 'Emails a person may get in a week: a whole number from 1 to 20.' }, 400)
+    await putSetting(c, 'exh_mail_person_week', String(n)); changed.person_week = n
+  }
+  if (b.day_limit !== undefined) {
+    const n = Number(b.day_limit)
+    if (!Number.isInteger(n) || n < 1 || n > 500) return c.json({ error: 'Emails a company may send in a day: a whole number from 1 to 500.' }, 400)
+    await putSetting(c, 'exh_mail_day', String(n)); changed.day_limit = n
+  }
+  if (hooks.audit) await hooks.audit(c, 'exh_mail.settings', 'app_settings', null, changed)
+  return c.json({ ok: true, ...changed })
+})
+
+xm.put('/api/admin/exh-mail/limit', async (c) => {
+  if (!(await ready(c))) return c.json({ error: 'Not switched on yet.' }, 503)
+  const b = await c.req.json().catch(() => ({})) as any
+  const key = Number(b.key)
+  if (!Number.isInteger(key) || key < 1) return c.json({ error: 'Unknown company.' }, 400)
+  const ex = await one(c, 'SELECT id, company_name FROM exhibitors WHERE id = ?', key)
+  if (!ex) return c.json({ error: 'Unknown company.' }, 404)
+  if (b.limit === null || b.limit === '') {
+    await run(c, 'DELETE FROM app_settings WHERE key = ?', 'exh_mail_limit:' + key)
+  } else {
+    const n = Number(b.limit)
+    if (!Number.isInteger(n) || n < 0 || n > 100000) return c.json({ error: 'The limit must be a whole number from 0.' }, 400)
+    await putSetting(c, 'exh_mail_limit:' + key, String(n))
+  }
+  if (hooks.audit) await hooks.audit(c, 'exh_mail.limit', 'exhibitor', key, { company: ex.company_name, limit: b.limit === '' ? null : b.limit })
+  return c.json({ ok: true, limit: await limitFor(c, key) })
+})

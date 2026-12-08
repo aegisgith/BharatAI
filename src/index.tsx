@@ -22,6 +22,7 @@ import eventWeek, { configureEventWeek, eventWeekAudienceRows } from './routes/e
 import entrySlots, { configureEntrySlots, entrySlotAudienceRows, entryReofferAudienceRows, satOpenAudienceRows, inSlot as entryInSlot, satWindow } from './routes/entry-slots'
 import workshopReminder, { configureWorkshopReminder, autoWorkshopReminders, noteWorkshopTry, isWorkshopBonus, workshopBonusSql, saturdayWorkshopReminders, saturdayWorkshopOpenInvites } from './routes/workshop-reminder'
 import teamGuests, { configureTeamGuests, isNoEmail, NO_EMAIL_SQL, NO_EMAIL_ERROR } from './routes/team-guests'
+import exhibitorMail, { configureExhibitorMail, exhibitorMailTick } from './routes/exhibitor-mail'
 import talkSelf, { configureTalkSelf, talkDetailsLink } from './routes/talk-self'
 import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-media'
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
@@ -593,6 +594,28 @@ configureTeamGuests({ me: (c: any) => verifyAttendeeSession(c), mobileHolder: (c
   // 19 Nov 2026: exhibitors give Visitor Passes from /marketplace/dashboard the same way.
   exhibitor: (c: any) => guestExhibitorOf(c) })
 app.route('/', teamGuests)
+// Exhibitors email attendees (8 Dec 2026): Email attendees on /marketplace/dashboard, read and
+// approved in Admin -> Exhibitor emails, sent by the minute clock under the company's name with
+// Reply-To the exhibitor; an address is never shown to an exhibitor; a limit per company.
+// routes/exhibitor-mail.ts, migration 0073. Lambdas, because some of these are declared further down.
+configureExhibitorMail({ exhibitor: (c: any) => guestExhibitorOf(c), audit, emailHeader: emailBrandHeader,
+  elastic: async (c: any, payload: any) => {
+    const key = await elasticKey(c)
+    if (!key) return { ok: false, fatal: true, error: 'Email service is not configured (no API key in Settings).' }
+    try {
+      const res = await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-ElasticEmail-ApiKey': key }, body: JSON.stringify(payload) })
+      const b = await res.json().catch(() => ({})) as any
+      if (res.ok) return { ok: true }
+      return { ok: false, transient: res.status >= 500 || res.status === 429, error: b?.Error || ('Email service returned HTTP ' + res.status) }
+    } catch (e: any) { return { ok: false, transient: true, error: e?.message || 'Could not reach the email service.' } }
+  },
+  sender: (c: any) => ownSender(c),
+  secret: (c: any) => attendeeSessionSecret(c) || String(c.env?.ADMIN_SECRET || ''),
+  teamAlert: (c: any, s: string, rows: [string, string][], link: string) => teamNetAlert(c, s, rows, link),
+  notify: (c: any, to: string, s: string, h: string) => sendAdminEmail(c, to, s, h, { unsubscribe: false }),
+  adminActor: (c: any) => adminActor(c).actor })
+app.route('/', exhibitorMail)
 
 // Who an admin email may be sent from (13 Nov 2026): the event's own address, or one of
 // the organising team (Organiser pass) on our own domain; lib/senders.ts has the rules.
@@ -18775,8 +18798,10 @@ app.post('/api/cron/tick', async (c) => {
     : null
   // WhatsApp messages waiting to go (routes/whatsapp.ts): a few a minute, 9 am to 9 pm in India.
   const whatsappSends = await whatsappTick(c, { budgetMs: 12000 }).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
+  // Exhibitors' emails to attendees that the organisers approved (routes/exhibitor-mail.ts), 9 am to 9 pm in India.
+  const exhibitorMailSends = await exhibitorMailTick(c, { budgetMs: 12000 }).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   const out = await tickMailJobs(c, Number(body.max_seconds) || 0, true)
-  return c.json({ ...out, whatsapp: whatsappSends, campaigns: await tickCampaigns(c), meeting_reminders: meetingReminders, meeting_nudges: meetingNudges, waiting_summary: waitingSummary, net_followups: netFollowups, pay_reminders: payReminders, delhi_pay_reminders: delhiPayReminders, help_mail: helpMail, notify_mail: notifyMail, networking_mail: netMail, inquiry_digest: inquiryDigestRun, talk_requests: talkRequests, talk_sessions: talkSessions, workshop_mail: workshopMail, sat_reminders: satReminders })
+  return c.json({ ...out, whatsapp: whatsappSends, exhibitor_mail: exhibitorMailSends, campaigns: await tickCampaigns(c), meeting_reminders: meetingReminders, meeting_nudges: meetingNudges, waiting_summary: waitingSummary, net_followups: netFollowups, pay_reminders: payReminders, delhi_pay_reminders: delhiPayReminders, help_mail: helpMail, notify_mail: notifyMail, networking_mail: netMail, inquiry_digest: inquiryDigestRun, talk_requests: talkRequests, talk_sessions: talkSessions, workshop_mail: workshopMail, sat_reminders: satReminders })
 })
 
 // The admin page's view and its own ticking while it is open.
@@ -45390,6 +45415,9 @@ function adminPageHTML(): string {
       <button onclick="switchSection('boothleads')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="boothleads" title="Booth Leads: who can scan at each booth, their leads, and the scanning guide">
         <i class="fas fa-id-card w-5 text-center shrink-0"></i><span class="sidebar-label">Booth Leads</span>
       </button>
+      <button onclick="switchSection('exhmail')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="exhmail" title="Exhibitor emails: read what exhibitors want to send to attendees, approve it or send it back, and set the limit for each company">
+        <i class="fas fa-paper-plane w-5 text-center shrink-0"></i><span class="sidebar-label">Exhibitor emails</span>
+      </button>
       <a href="/marketplace/admin" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all no-underline" title="AI Marketplace: review company listings">
         <i class="fas fa-robot w-5 text-center shrink-0"></i><span class="sidebar-label">AI Marketplace <span id="mp-pending-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300" title="Listings waiting for review"></span></span>
       </a>
@@ -45519,6 +45547,7 @@ function adminPageHTML(): string {
       <div id="section-after" class="section-content hidden"></div>
       <div id="section-whatsapp" class="section-content hidden"></div>
       <div id="section-boothleads" class="section-content hidden"></div>
+      <div id="section-exhmail" class="section-content hidden"></div>
       <div id="section-liveqa" class="section-content hidden"></div>
       <div id="section-delhi2027" class="section-content hidden"></div>
       <div id="section-agentsummit" class="section-content hidden"></div>
@@ -46045,8 +46074,8 @@ function adminPageScript(): string {
       }
       document.getElementById('section-'+sec).classList.remove('hidden');
 
-      const titles = { agentsummit:'AI Agent Summit 2027', overview:'Overview', workshops:'Workshop Seats', attendees:'Attendee Management', sessions:'Conference', exhibitors:'Exhibitor Management', 'booth-requests':'Booth Requests', 'floor-plan':'Floor Plan', sponsorship:'Sponsorship & Branding', awards:'Awards Management', announcements:'Announcement Management', innovation:'Innovation Talk & Showcase', 'startup-pitch':'Startup Pitch Management', inquiries:'Inquiry Management', submissions:'Submissions', media:'Media & Influencer Pass', payments:'Payments & Invoices', 'badge-desk':'Badge Desk', analytics:'Analytics & Reports', rooms:'Boardrooms', after:'After the Event', whatsapp:'WhatsApp', liveqa:'Live Q&A', delhi2027:'Delhi 2027', boothleads:'Booth Leads', settings:'Settings' };
-      const subtitles = { agentsummit:'Event 3, Friday 16 April 2027: passes, payments, showcase applications and partners', overview:'Real-time event management dashboard', workshops:'Who sits where, who has not chosen yet, and each workshop slot and seat limit', attendees:'Manage all registered attendees', sessions:'The programme by day and hall, the speakers, the halls, and announcing who speaks when', exhibitors:'Manage exhibition booths', 'booth-requests':'Review and manage booth booking requests', 'floor-plan':'Which of the 93 stands are sold, held and still on the market', sponsorship:'Everything the show sells that is not floor space — and the combined revenue picture', awards:'Manage award categories and nominees', announcements:'Create and manage live feed announcements', innovation:'Manage innovation talk and showcase schedule', 'startup-pitch':'Manage startup pitches and investor panel', inquiries:'View and manage all incoming inquiries', submissions:'Logos, photos and team lists that clients sent by email', media:'Requests from journalists and creators: read the answers, then approve and issue the pass, or decline', payments:'Payments taken online, payments to confirm, and GST invoices', 'badge-desk':'Event-day check-in and the staff accounts that scan passes', analytics:'Deep dive into event engagement metrics', rooms:'Who has which WTC boardroom, hour by hour, across both event days', after:'The feedback survey for everyone who came, and each exhibitor’s results', whatsapp:'Photos, passes and announcements sent from our own WhatsApp number, and the replies', liveqa:'Questions from the room in every session, and the links for moderators and the hall screen', delhi2027:'Partner and discount codes for Delhi passes, and what each has sold', boothleads:'Who can scan at each booth, their leads, and the scanning guide', settings:'Configure email, API keys and app settings' };
+      const titles = { exhmail:'Exhibitor emails', agentsummit:'AI Agent Summit 2027', overview:'Overview', workshops:'Workshop Seats', attendees:'Attendee Management', sessions:'Conference', exhibitors:'Exhibitor Management', 'booth-requests':'Booth Requests', 'floor-plan':'Floor Plan', sponsorship:'Sponsorship & Branding', awards:'Awards Management', announcements:'Announcement Management', innovation:'Innovation Talk & Showcase', 'startup-pitch':'Startup Pitch Management', inquiries:'Inquiry Management', submissions:'Submissions', media:'Media & Influencer Pass', payments:'Payments & Invoices', 'badge-desk':'Badge Desk', analytics:'Analytics & Reports', rooms:'Boardrooms', after:'After the Event', whatsapp:'WhatsApp', liveqa:'Live Q&A', delhi2027:'Delhi 2027', boothleads:'Booth Leads', settings:'Settings' };
+      const subtitles = { exhmail:'What exhibitors want to send to attendees: read it, approve it or send it back, and set each company limit', agentsummit:'Event 3, Friday 16 April 2027: passes, payments, showcase applications and partners', overview:'Real-time event management dashboard', workshops:'Who sits where, who has not chosen yet, and each workshop slot and seat limit', attendees:'Manage all registered attendees', sessions:'The programme by day and hall, the speakers, the halls, and announcing who speaks when', exhibitors:'Manage exhibition booths', 'booth-requests':'Review and manage booth booking requests', 'floor-plan':'Which of the 93 stands are sold, held and still on the market', sponsorship:'Everything the show sells that is not floor space — and the combined revenue picture', awards:'Manage award categories and nominees', announcements:'Create and manage live feed announcements', innovation:'Manage innovation talk and showcase schedule', 'startup-pitch':'Manage startup pitches and investor panel', inquiries:'View and manage all incoming inquiries', submissions:'Logos, photos and team lists that clients sent by email', media:'Requests from journalists and creators: read the answers, then approve and issue the pass, or decline', payments:'Payments taken online, payments to confirm, and GST invoices', 'badge-desk':'Event-day check-in and the staff accounts that scan passes', analytics:'Deep dive into event engagement metrics', rooms:'Who has which WTC boardroom, hour by hour, across both event days', after:'The feedback survey for everyone who came, and each exhibitor’s results', whatsapp:'Photos, passes and announcements sent from our own WhatsApp number, and the replies', liveqa:'Questions from the room in every session, and the links for moderators and the hall screen', delhi2027:'Partner and discount codes for Delhi passes, and what each has sold', boothleads:'Who can scan at each booth, their leads, and the scanning guide', settings:'Configure email, API keys and app settings' };
       document.getElementById('page-title').textContent = titles[sec] || sec;
       document.getElementById('page-subtitle').textContent = subtitles[sec] || '';
 
@@ -46173,6 +46202,7 @@ function adminPageScript(): string {
         case 'after': loadAdminAfter(); break;
         case 'whatsapp': loadAdminWhatsapp(); break;
         case 'boothleads': loadAdminBoothLeads(); break;
+        case 'exhmail': loadAdminExhMail(); break;
         case 'liveqa': loadAdminLiveQa(); break;
         case 'delhi2027': loadAdminDelhi(); break;
         case 'agentsummit': loadAdminSummit(); break;
@@ -46434,6 +46464,32 @@ function adminPageScript(): string {
         catch (err) { sectionError(host, 'boothleads', { message: err.message }, 'loadAdminBoothLeads()'); return; }
       }
       await window.LeadsDesk.mount(host, { api: api, toast: toast });
+    }
+    // Exhibitor emails (8 Dec 2026): what exhibitors want to send to attendees, read and
+    // approved here, and the limit for each company, in /js/admin-exhmail.js (one global,
+    // ExhMailDesk, its styles inside). Bump EXHMAIL_DESK_VERSION on any change to it.
+    var EXHMAIL_DESK_VERSION = '20261208';
+    var exhMailDeskAsset = null;
+    function exhMailDeskLoad() {
+      if (window.ExhMailDesk) return Promise.resolve();
+      if (exhMailDeskAsset) return exhMailDeskAsset;
+      exhMailDeskAsset = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = '/js/admin-exhmail.js?v=' + EXHMAIL_DESK_VERSION;
+        s.onload = function () { if (window.ExhMailDesk) resolve(); else reject(new Error('The Exhibitor emails screen did not start.')); };
+        s.onerror = function () { s.remove(); reject(new Error('The Exhibitor emails screen could not be downloaded. Check the connection and press Try again.')); };
+        document.head.appendChild(s);
+      }).catch(function (err) { exhMailDeskAsset = null; throw err; });
+      return exhMailDeskAsset;
+    }
+    async function loadAdminExhMail() {
+      var host = document.getElementById('section-exhmail');
+      if (!window.ExhMailDesk) {
+        if (!host.firstChild) host.innerHTML = '<div class="text-center py-12 text-gray-500">Loading...</div>';
+        try { await exhMailDeskLoad(); }
+        catch (err) { sectionError(host, 'exhmail', { message: err.message }, 'loadAdminExhMail()'); return; }
+      }
+      await window.ExhMailDesk.mount(host, { api: api, toast: toast });
     }
     // Live Q&A: every session's questions and the moderator links, in /js/admin-qa.js
     // (one global, QaDesk) with its own stylesheet, loaded the first time the section

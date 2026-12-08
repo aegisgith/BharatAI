@@ -1,0 +1,314 @@
+// Exhibitors email attendees (8 Dec 2026, src/routes/exhibitor-mail.ts, migration 0073).
+// The organiser: IDFC FIRST Bank and the other exhibitors reach attendees "in their account",
+// "we can limit no of emails they can send", "interface where they can send emails to selected
+// contacts". On the built worker with real SQLite and the production schema (login-world.mjs):
+//  - only a signed-in exhibitor account; the same company on two rows is one company (one
+//    limit, one history); a plain company gets { eligible: false }; an app sign-in is not enough;
+//  - before 0073 runs: the tab says not switched on, nothing is written;
+//  - the list never carries an address; it leaves out the unsubscribed, "no" to updates, panel
+//    only, the team, mobile-only guests, the company's own team, the other edition; filters work;
+//  - the draft rules; preview; a test to the account, not counted;
+//  - From carries the writer's name ("Priya Menon from IDFC FIRST Bank via Bharat AI
+//    Innovation"); Reply-To the account, or another address only once a 6-digit code emailed
+//    to it is typed in (wrong codes, too many codes, another company cannot use it);
+//  - 20 a day for a company (here 2): the rest goes the next day, and a company at its day
+//    limit holds nobody else up;
+//  - the limit (default and per company), the same company once in 30 days, the week's cap;
+//  - review: waits, the team is told; approve -> the clock sends under the company's name from
+//    our address, Reply-To the exhibitor, a greeting with the title, the stop links; send back
+//    with a note -> nothing sent, not counted; the exhibitor's own Stop;
+//  - the stop links: signed, a GET changes nothing, POST stops one company or all;
+//  - review off; an interrupted send is never sent twice; Admin needs the admin key.
+// Run after `npm run build`:  node scripts/verify/smoke-exhibitor-mail.mjs
+import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { makeWorld, checker, ADMIN, CRON } from './login-world.mjs';
+const { check, fails } = checker();
+
+// The clock sends 9 am to 9 pm in India: pin "now" to noon IST today for the worker.
+const realNow = Date.now;
+const noon = new Date(); noon.setUTCHours(6, 30, 0, 0);
+let shift = noon.getTime() - realNow();
+Date.now = () => realNow() + shift;
+
+const MP = 'smoke-mp';
+const W = await makeWorld({ extraEnv: { MP_SESSION_SECRET: MP } });
+const { hit, q, as, db, sent } = W;
+const mpAs = (id) => ({ Cookie: 'mp_session=' + id + '.' + crypto.createHmac('sha256', MP).update(String(id)).digest('hex') });
+
+// ---- seed ----
+db.run("INSERT INTO events (id, title, start_date, end_date) VALUES (2, 'Bharat AI Delhi', '2027-07-28', '2027-07-29')");
+db.run('ALTER TABLE attendees ADD COLUMN attendee_type TEXT');
+db.run('CREATE TABLE exhibitor_team (id INTEGER PRIMARY KEY AUTOINCREMENT, exhibitor_id INTEGER, event_id INTEGER, attendee_id INTEGER)');
+db.run('CREATE TABLE exhibitor_leads (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER, exhibitor_id INTEGER, attendee_id INTEGER)');
+const exhibitor = (id, name, ev = 1) => db.run('INSERT INTO exhibitors (id, event_id, company_name, contact_email) VALUES (?, ?, ?, ?)', [id, ev, name, 'spoc' + id + '@ex.test']);
+const account = (id, name, exId, email) => db.run("INSERT INTO mp_companies (id, company_name, email, password_hash, exhibitor_id) VALUES (?, ?, ?, '', ?)", [id, name, email || 'acct' + id + '@ex.test', exId]);
+exhibitor(1, 'IDFC FIRST Bank'); exhibitor(2, 'IDFC FIRST Bank'); exhibitor(3, 'Other AI'); exhibitor(4, 'Delhi Co', 2);
+account(10, 'IDFC FIRST Bank', 2, 'priya@idfc.test'); account(11, 'IDFC FIRST Bank', 1, 'raj@idfc.test');
+account(12, 'Other AI', 3, 'sam@other.test'); account(13, 'Delhi Co', 4); account(19, 'Just A Company', null);
+const person = (id, o = {}) => {
+  const r = { id, event_id: 1, name: 'Person ' + id, email: 'p' + id + '@example.com', badge_type: 'Visitor Pass', payment_status: 'paid', main_event: 1, ...o };
+  const k = Object.keys(r);
+  db.run(`INSERT INTO attendees (${k.join(', ')}) VALUES (${k.map(() => '?').join(', ')})`, k.map(x => r[x]));
+  return id;
+};
+const ASHA = person(501, { name: 'Asha Rao', attendee_type: 'startup', industry: 'Software & SaaS', city: 'Mumbai', job_title: 'Founder', company: 'Rao Labs' });
+const RAVI = person(502, { name: 'Ravi Kumar', industry: 'Startup / Early stage', city: 'Bengaluru' });
+const MEENA = person(503, { name: 'Meena Shah', attendee_type: 'corporate', city: 'Pune', job_title: 'CTO', company: 'Shah Steel' });
+person(504, { name: 'Unsub Person', unsubscribed_at: '2026-11-01 10:00:00' });
+person(505, { name: 'Said No', marketing_consent: 0 });
+person(506, { name: 'Panel Only', main_event: 0 });
+person(507, { name: 'Anita Team', badge_type: 'Organiser', email: 'anita.r@bharataiinnovation.com' });
+person(508, { name: 'Mobile Guest', email: 'wa919812345678@no-email.invalid' });
+const OWN = person(509, { name: 'Idfc Staffer' });
+const LEAD = person(510, { name: 'Lead Person', attendee_type: 'corporate' });
+const DELHI = person(511, { name: 'Delhi Person', event_id: 2 });
+const KAVITA = person(512, { name: 'Dr. Kavita Shah', attendee_type: 'startup' });
+const NEHA = person(513, { name: 'Neha Joshi', attendee_type: 'startup' });
+db.run('INSERT INTO exhibitor_team (exhibitor_id, event_id, attendee_id) VALUES (2, 1, ?)', [OWN]);
+db.run('INSERT INTO exhibitor_leads (event_id, exhibitor_id, attendee_id) VALUES (1, 1, ?)', [LEAD]);
+const BASE = '/api/mp/dashboard/mail';
+const ourMail = () => sent.filter(p => / via Bharat AI Innovation </.test(p?.Content?.From || ''));
+const toOf = (p) => (p?.Recipients?.To || [])[0];
+const draft = (o = {}) => ({ subject: 'Banking made for AI startups', body: 'We run a banking programme for AI startups: an account in a day and credit lines that grow with you.', link_url: 'https://www.idfcfirstbank.com/startups', link_label: 'See the offer', sign_name: 'Priya Menon', sign_title: 'Head, Startup Banking', ...o });
+
+// ---- who may, and before 0073 ----
+let r = await hit('GET', BASE);
+check('nobody signed in: 401', r.status === 401, r.status);
+r = await hit('GET', BASE, undefined, mpAs(19));
+check('a company with no exhibitor: not eligible, so no tab', r.status === 200 && r.json?.eligible === false, r.text);
+r = await hit('GET', BASE, undefined, as(ASHA));
+check('an app sign-in does not open it', r.status === 401, r.status);
+r = await hit('GET', BASE, undefined, mpAs(10));
+check('before 0073: eligible, not switched on yet', r.status === 200 && r.json?.eligible === true && r.json.ready === false && /not switched on/.test(r.json.message || ''), r.text);
+r = await hit('POST', BASE, { ...draft(), to: [ASHA] }, mpAs(10));
+check('and nothing can be sent', r.status === 503, r.status);
+r = await hit('GET', '/api/admin/exh-mail', undefined, ADMIN);
+check('Admin says how to switch it on', r.status === 200 && r.json?.ready === false && /0073/.test(r.json.message || ''), r.text);
+
+db.exec(readFileSync(new URL('../../migrations/0073_exhibitor_mail.sql', import.meta.url), 'utf8'));
+
+// ---- the overview ----
+r = await hit('GET', BASE, undefined, mpAs(10));
+const o = r.json || {};
+check('the company, its edition, the default limit 50, review on, replies to the account', r.status === 200 && o.ready === true && o.company === 'IDFC FIRST Bank' && o.limit === 50 && o.used === 0 && o.left === 50 && o.review === true && o.reply_to === 'priya@idfc.test' && /Mumbai/.test(o.event), r.text);
+check('20 a day, none today; replies can go to the account; it goes from our address', o.day_limit === 20 && o.sent_today === 0 && o.still_to_go === 0 && JSON.stringify(o.reply_options) === '["priya@idfc.test"]' && /@bharataiinnovation\.com$/.test(o.from_email || ''), r.text);
+check('the "who" choices start with Startups', (o.who || [])[0]?.key === 'startup' && (o.who || [])[0]?.label === 'Startups', JSON.stringify(o.who));
+
+// ---- the list ----
+r = await hit('GET', BASE + '/people', undefined, mpAs(10));
+const ids = (r.json?.people || []).map(p => p.id);
+check('the list: people of the edition who may be emailed', r.status === 200 && [ASHA, RAVI, MEENA, LEAD, KAVITA, NEHA].every(i => ids.includes(i)), JSON.stringify(ids));
+check('never the unsubscribed, a "no", panel only, the team, a mobile-only guest, their own team, Delhi', [504, 505, 506, 507, 508, OWN, DELHI].every(i => !ids.includes(i)), JSON.stringify(ids));
+check('no address or number anywhere in it', !/@|mobile|"email"/.test(r.text), r.text.slice(0, 200));
+check('their booth lead comes first, marked', ids[0] === LEAD && r.json.people[0].lead === true, JSON.stringify(r.json?.people?.[0]));
+check('no count of the audience', !('total' in (r.json || {})) && !('count' in (r.json || {})), Object.keys(r.json || {}).join(','));
+const pick = async (query) => ((await hit('GET', BASE + '/people?' + query, undefined, mpAs(10))).json?.people || []).map(p => p.id).sort();
+check('Startups: "I am a startup founder" or the startup sector', JSON.stringify(await pick('who=startup')) === JSON.stringify([ASHA, RAVI, KAVITA, NEHA].sort()), JSON.stringify(await pick('who=startup')));
+check('search by name, job or company', JSON.stringify(await pick('q=shah%20steel')) === JSON.stringify([MEENA]), JSON.stringify(await pick('q=shah%20steel')));
+check('city', JSON.stringify(await pick('city=pune')) === JSON.stringify([MEENA]));
+check('only their leads', JSON.stringify(await pick('leads=1')) === JSON.stringify([LEAD]));
+r = await hit('GET', BASE + '/people', undefined, mpAs(13));
+check('a Delhi exhibitor sees Delhi registrants only', JSON.stringify((r.json?.people || []).map(p => p.id)) === JSON.stringify([DELHI]), r.text);
+r = await hit('POST', BASE + '/match', { who: 'startup' }, mpAs(10));
+check('"everyone who matches" gives their ids, up to the limit', r.status === 200 && r.json.ids.length === 4 && r.json.left === 50, r.text);
+
+// ---- the draft ----
+const bad = async (o, re, label) => { const x = await hit('POST', BASE + '/test', draft(o), mpAs(10)); check(label, x.status === 400 && re.test(x.json?.error || ''), x.status + ' ' + x.text); };
+await bad({ subject: 'Hi' }, /subject/, 'a subject is needed');
+await bad({ body: 'Too short.' }, /message/, 'a message of some length');
+await bad({ link_url: 'http://idfc.test/x' }, /https/, 'a link must be https');
+await bad({ link_url: 'javascript:alert(1)' }, /https/, 'never javascript:');
+await bad({ sign_name: '' }, /your name/, 'the sender\'s name is needed');
+r = await hit('POST', BASE + '/preview', draft(), mpAs(10));
+check('preview: from the writer at the company via us, replies to the account, greeting, button, stop words', r.status === 200 && r.json.from === 'Priya Menon from IDFC FIRST Bank via Bharat AI Innovation' && r.json.reply_to === 'priya@idfc.test'
+  && /Dear Asha,/.test(r.json.html) && /See the offer/.test(r.json.html) && /Opens idfcfirstbank\.com/.test(r.json.html) && /Stop emails from IDFC FIRST Bank/.test(r.json.html), r.text.slice(0, 300));
+r = await hit('POST', BASE + '/preview', draft({ body: '<script>alert(1)</script> and enough words to be long enough here.' }), mpAs(10));
+check('what they type is shown as text, never as HTML', !/<script>/.test(r.json?.html || '') && /&lt;script&gt;/.test(r.json?.html || ''));
+const before = sent.length;
+r = await hit('POST', BASE + '/test', draft(), mpAs(10));
+const t = sent[sent.length - 1];
+check('a test goes to the account only, marked [Test], replies to them', r.status === 200 && sent.length === before + 1 && toOf(t) === 'priya@idfc.test' && t.Content.Subject === '[Test] Banking made for AI startups' && t.Content.ReplyTo === 'priya@idfc.test', JSON.stringify(t?.Content?.Subject));
+r = await hit('GET', BASE, undefined, mpAs(10));
+check('and it is not counted', r.json?.used === 0, r.text);
+
+// ---- where replies go ----
+const codeMails = () => sent.filter(p => /^Your code for replies: \d{6}$/.test(p?.Content?.Subject || ''));
+const codeFor = (email) => ((codeMails().filter(p => toOf(p) === email).pop()?.Content?.Subject || '').match(/(\d{6})$/) || [])[1];
+const NEW = 'priya.menon@idfc.test';
+r = await hit('POST', BASE + '/reply-to', { email: 'not an address' }, mpAs(10));
+check('a reply address must be a full address', r.status === 400 && /full email address/.test(r.json?.error || ''), r.text);
+r = await hit('POST', BASE + '/reply-to', { email: 'Priya@IDFC.test' }, mpAs(10));
+check('the account\'s own address needs no code', r.status === 200 && r.json.verified === true && codeMails().length === 0, r.text);
+r = await hit('POST', BASE + '/test', { ...draft(), reply_to: NEW }, mpAs(10));
+check('an address not yet confirmed cannot be used for a test', r.status === 400 && /confirm/.test(r.json?.error || ''), r.text);
+r = await hit('POST', BASE, { ...draft(), to: [ASHA], reply_to: NEW }, mpAs(10));
+check('or for an email', r.status === 400 && /confirm/.test(r.json?.error || ''), r.text);
+r = await hit('POST', BASE + '/preview', { ...draft(), reply_to: NEW }, mpAs(10));
+check('the preview says so', r.status === 200 && /confirm/.test(r.json?.warning || ''), r.text.slice(0, 200));
+r = await hit('POST', BASE + '/reply-to', { email: 'Priya.Menon@IDFC.test' }, mpAs(10));
+check('another address: a code is emailed to it (and only to it)', r.status === 200 && r.json.sent === true && r.json.email === NEW && codeMails().length === 1 && toOf(codeMails()[0]) === NEW && /IDFC FIRST Bank/.test(codeMails()[0].Content.Body[0].Content), r.text);
+const hashRow = q('SELECT code_hash FROM exh_mail_reply WHERE email = ?', NEW)[0] || {};
+check('the code is kept only as a hash', String(hashRow.code_hash || '').length === 32 && !String(hashRow.code_hash).includes(codeFor(NEW)), JSON.stringify(hashRow));
+r = await hit('POST', BASE + '/reply-to', { email: NEW }, mpAs(10));
+check('asking again at once: wait a minute', r.status === 429 && codeMails().length === 1, r.text);
+const wrong = String((Number(codeFor(NEW)) + 1) % 1000000).padStart(6, '0');
+r = await hit('POST', BASE + '/reply-to/verify', { email: NEW, code: wrong }, mpAs(10));
+check('a wrong code is refused', r.status === 400 && /not right/.test(r.json?.error || ''), r.text);
+r = await hit('POST', BASE + '/reply-to/verify', { email: NEW, code: codeFor(NEW) }, mpAs(12));
+check('another company cannot use the code', r.status === 400, r.text);
+r = await hit('POST', BASE + '/reply-to/verify', { email: NEW, code: codeFor(NEW) }, mpAs(10));
+check('the right code confirms it; both addresses can be chosen', r.status === 200 && r.json.verified === true && JSON.stringify(r.json.reply_options) === JSON.stringify(['priya@idfc.test', NEW]), r.text);
+r = await hit('GET', BASE, undefined, mpAs(11));
+check('the company\'s other account can choose it too, its own address first', JSON.stringify(r.json?.reply_options) === JSON.stringify(['raj@idfc.test', NEW]), JSON.stringify(r.json?.reply_options));
+r = await hit('POST', BASE + '/test', { ...draft({ subject: 'Other AI test' }), reply_to: NEW }, mpAs(12));
+check('another company cannot send with it', r.status === 400, r.text);
+const X = 'x@idfc.test';
+await hit('POST', BASE + '/reply-to', { email: X }, mpAs(10));
+for (let i = 0; i < 5; i++) await hit('POST', BASE + '/reply-to/verify', { email: X, code: String((Number(codeFor(X)) + 1 + i) % 1000000).padStart(6, '0') }, mpAs(10));
+r = await hit('POST', BASE + '/reply-to/verify', { email: X, code: codeFor(X) }, mpAs(10));
+check('after five wrong codes even the right one needs a new code', r.status === 429 && /new code/.test(r.json?.error || ''), r.text);
+for (const e of ['a1@idfc.test', 'a2@idfc.test', 'a3@idfc.test']) await hit('POST', BASE + '/reply-to', { email: e }, mpAs(10));
+r = await hit('POST', BASE + '/reply-to', { email: 'a4@idfc.test' }, mpAs(10));
+check('five codes a day for a company', r.status === 429 && /5 codes today/.test(r.json?.error || '') && codeMails().length === 5, r.text);
+
+// ---- sending to people: review ----
+const alerts = () => sent.filter(p => /wants to email/.test(p?.Content?.Subject || ''));
+r = await hit('POST', BASE, { ...draft(), to: [ASHA, RAVI, KAVITA, 504, 99999, DELHI], reply_to: NEW }, mpAs(10));
+const m1 = r.json?.mail;
+check('sent for review: only the three who may be emailed', r.status === 200 && m1?.status === 'review' && m1.total === 3 && r.json.left_out.not_available === 3 && r.json.left === 47, r.text);
+check('the team is told, once', alerts().length === 1 && /IDFC FIRST Bank wants to email 3 attendees/.test(alerts()[0].Content.Subject), JSON.stringify(alerts().map(a => a.Content.Subject)));
+check('the log names the company', W.rows('exh_mail.submit', m1?.id).some(x => x.actor === 'IDFC FIRST Bank' && x.actor_kind === 'exhibitor'));
+r = await hit('GET', BASE, undefined, mpAs(11));
+check('the company\'s other account (other row) sees the same email and the same count', r.json?.used === 3 && r.json.mails?.[0]?.id === m1?.id, r.text);
+r = await hit('GET', BASE + '/' + m1.id, undefined, mpAs(12));
+check('another company cannot open it', r.status === 404);
+r = await hit('POST', BASE + '/' + m1.id + '/cancel', {}, mpAs(12));
+check('or stop it', r.status === 404);
+r = await hit('POST', BASE, { ...draft(), to: [ASHA] }, mpAs(11));
+check('the same company to the same person again: refused (once in 30 days)', r.status === 409 && r.json.left_out.emailed_recently === 1, r.text);
+r = await hit('GET', BASE + '/people', undefined, mpAs(10));
+check('and the list shows them as emailed', (r.json?.people || []).find(p => p.id === ASHA)?.emailed?.length === 10, JSON.stringify((r.json?.people || []).find(p => p.id === ASHA)));
+
+const tick = () => hit('POST', '/api/cron/tick', {}, CRON);
+let n0 = ourMail().length;
+r = await tick();
+check('nothing goes before it is approved', ourMail().length === n0 && r.json?.exhibitor_mail?.sent === 0, JSON.stringify(r.json?.exhibitor_mail));
+
+// ---- the limit ----
+r = await hit('PUT', '/api/admin/exh-mail/limit', { key: 1, limit: 4 }, ADMIN);
+check('Admin sets IDFC\'s limit (its key is its first row)', r.status === 200 && r.json.limit === 4, r.text);
+r = await hit('POST', BASE, { ...draft(), to: [MEENA, LEAD] }, mpAs(10));
+check('over the limit: refused, says how many are left', r.status === 409 && r.json.left === 1 && /1 more person/.test(r.json.error), r.text);
+r = await hit('PUT', '/api/admin/exh-mail/limit', { key: 1, limit: 500 }, ADMIN);
+check('raised to 500', r.json?.limit === 500);
+
+// ---- approve and send ----
+r = await hit('POST', '/api/admin/exh-mail/' + m1.id + '/approve', {}, ADMIN);
+check('approved', r.status === 200 && r.json.ok === true, r.text);
+check('the exhibitor is told it is on its way', sent.some(p => toOf(p) === 'priya@idfc.test' && /on its way/.test(p.Content.Subject)));
+r = await hit('POST', '/api/admin/exh-mail/' + m1.id + '/approve', {}, ADMIN);
+check('approving twice does nothing', r.status === 409);
+n0 = ourMail().length;
+r = await tick();
+const got = ourMail().slice(n0);
+check('the clock sends all three', r.json?.exhibitor_mail?.sent === 3 && got.length === 3, JSON.stringify(r.json?.exhibitor_mail));
+const kav = got.find(p => toOf(p) === 'p512@example.com');
+check('each to its own person, from our address with the writer\'s name, replies to the confirmed address', got.every(p => /^Priya Menon from IDFC FIRST Bank via Bharat AI Innovation <[^>]+@bharataiinnovation\.com>$/.test(p.Content.From) && p.Content.ReplyTo === NEW && p.Recipients.To.length === 1 && !p.Recipients.BCC), JSON.stringify(got.map(p => [p.Content.From, p.Content.ReplyTo])));
+check('the greeting keeps the title', /Dear Dr\. Kavita,/.test(kav?.Content?.Body?.[0]?.Content || ''), (kav?.Content?.Body?.[0]?.Content || '').slice(0, 100));
+const html = kav?.Content?.Body?.[0]?.Content || '';
+const stopAll = (kav?.Content?.Headers?.['List-Unsubscribe'] || '').replace(/^<|>$/g, '');
+check('one-click stop of all exhibitor emails in the headers, and both stop links in the email', /\/exh-mail\/stop\?a=512&x=0&t=[0-9a-f]{32}$/.test(stopAll) && kav.Content.Headers['List-Unsubscribe-Post'] === 'List-Unsubscribe=One-Click' && /a=512&amp;x=1&amp;t=/.test(html), stopAll);
+check('no other attendee\'s address in any of them', got.every(p => !/p50[0-9]@|p51[0-9]@/.test((p.Content.Body[0].Content || '').replace(toOf(p), ''))));
+r = await hit('GET', BASE, undefined, mpAs(10));
+check('the email shows as sent to 3', r.json?.mails?.[0]?.status === 'sent' && r.json.mails[0].sent === 3 && r.json.used === 3, JSON.stringify(r.json?.mails?.[0]));
+
+// ---- the week's cap, across companies ----
+r = await hit('PUT', '/api/admin/exh-mail/settings', { person_week: 1, review: false }, ADMIN);
+check('Admin: one exhibitor email a person a week, review off', r.status === 200 && r.json.person_week === 1 && r.json.review === false, r.text);
+r = await hit('POST', BASE, { ...draft({ subject: 'Other AI says hello' }), to: [RAVI, MEENA] }, mpAs(12));
+check('another company: Ravi had his one this week, so only Meena; review off goes straight out', r.status === 200 && r.json.mail.total === 1 && r.json.left_out.enough_this_week === 1 && r.json.mail.status === 'sending', r.text);
+n0 = ourMail().length; await tick();
+check('and it is sent at once, from Other AI', ourMail().length === n0 + 1 && toOf(ourMail()[n0]) === 'p503@example.com' && /^Priya Menon from Other AI via/.test(ourMail()[n0].Content.From) && ourMail()[n0].Content.ReplyTo === 'sam@other.test');
+await hit('PUT', '/api/admin/exh-mail/settings', { person_week: 2, review: true }, ADMIN);
+
+// ---- the stop links ----
+const sig = (a, x) => (html.match(new RegExp('a=' + a + '&amp;x=' + x + '&amp;t=([0-9a-f]{32})')) || [])[1];
+r = await hit('GET', '/exh-mail/stop?a=512&x=1&t=' + sig(512, 1));
+check('a stop link opens a page with two buttons and changes nothing', r.status === 200 && /Stop emails from IDFC FIRST Bank/.test(r.text) && /Stop all exhibitor emails/.test(r.text) && q('SELECT COUNT(*) AS n FROM exh_mail_stop')[0].n === 0, r.status);
+r = await hit('GET', '/exh-mail/stop?a=513&x=1&t=' + sig(512, 1));
+check('a link signed for someone else does not work', r.status === 400);
+r = await hit('POST', '/exh-mail/stop?a=512&x=1&t=' + sig(512, 1));
+check('stop IDFC only', r.status === 200 && /not get emails from IDFC FIRST Bank/.test(r.text) && q('SELECT * FROM exh_mail_stop WHERE attendee_id = 512 AND exhibitor_id = 1').length === 1);
+r = await hit('POST', stopAll.replace(/^https:\/\/[^/]+/, ''));
+check('one-click stop of all exhibitors (as a mailbox does it)', r.status === 200 && q('SELECT * FROM exh_mail_stop WHERE attendee_id = 512 AND exhibitor_id = 0').length === 1);
+r = await hit('GET', BASE + '/people?who=startup', undefined, mpAs(12));
+check('and nobody lists them any more', !(r.json?.people || []).some(p => p.id === KAVITA), r.text);
+
+// ---- send back with a note ----
+r = await hit('POST', BASE, { ...draft({ subject: 'Second note to Neha' }), to: [NEHA] }, mpAs(10));
+const m2 = r.json?.mail;
+check('waits for review again', m2?.status === 'review', r.text);
+r = await hit('POST', '/api/admin/exh-mail/' + m2.id + '/reject', { note: '' }, ADMIN);
+check('sending back needs a note', r.status === 400);
+r = await hit('POST', '/api/admin/exh-mail/' + m2.id + '/reject', { note: 'Please take out the rate of interest.' }, ADMIN);
+check('sent back', r.status === 200);
+check('the exhibitor gets the note', sent.some(p => toOf(p) === 'priya@idfc.test' && /needs a change/.test(p.Content.Subject) && /rate of interest/.test(p.Content.Body[0].Content)));
+n0 = ourMail().length; await tick();
+check('nothing went to Neha', ourMail().length === n0);
+r = await hit('GET', BASE, undefined, mpAs(10));
+check('and it does not count', r.json?.used === 3 && r.json.mails[0].status === 'rejected' && r.json.mails[0].review_note === 'Please take out the rate of interest.', JSON.stringify(r.json?.mails?.[0]));
+
+// ---- the exhibitor stops its own ----
+r = await hit('POST', BASE, { ...draft({ subject: 'Third try' }), to: [NEHA] }, mpAs(10));
+const m3 = r.json?.mail;
+check('Neha can be chosen again after a sent-back email', r.status === 200 && m3?.total === 1, r.text);
+r = await hit('POST', BASE + '/' + m3.id + '/cancel', {}, mpAs(10));
+check('the exhibitor stops it', r.status === 200 && q('SELECT status FROM exh_mail WHERE id = ?', m3.id)[0].status === 'cancelled');
+r = await hit('POST', '/api/admin/exh-mail/' + m3.id + '/approve', {}, ADMIN);
+check('and it cannot be approved after', r.status === 409);
+
+// ---- an interrupted send is never sent twice ----
+r = await hit('POST', BASE, { ...draft({ subject: 'Fourth' }), to: [NEHA] }, mpAs(10));
+const m4 = r.json?.mail;
+await hit('POST', '/api/admin/exh-mail/' + m4.id + '/approve', {}, ADMIN);
+db.run("UPDATE exh_mail_to SET status = 'sending', sent_at = datetime('now', '-20 minutes') WHERE mail_id = ?", [m4.id]);
+n0 = ourMail().length; await tick();
+check('a row left half-sent is marked, not sent again', ourMail().length === n0 && q('SELECT status FROM exh_mail_to WHERE mail_id = ?', m4.id)[0].status === 'failed');
+
+// ---- Admin ----
+r = await hit('GET', '/api/admin/exh-mail');
+check('Admin needs the admin key', r.status === 401);
+r = await hit('GET', '/api/admin/exh-mail', undefined, ADMIN);
+const idfc = (r.json?.companies || []).find(x => x.key === 1);
+check('Admin: IDFC once (two rows), two accounts, its limit and use', r.status === 200 && idfc && idfc.accounts === 2 && idfc.limit === 500 && idfc.custom === true && idfc.used === 3 && !(r.json.companies || []).some(x => x.key === 2), JSON.stringify(idfc));
+r = await hit('GET', '/api/admin/exh-mail/' + m1.id, undefined, ADMIN);
+check('Admin reads an email with who it went to, from whom and where replies go', r.status === 200 && r.json.people.length === 3 && /Banking made for AI startups/.test(r.json.mail.subject) && r.json.mail.from === 'Priya Menon from IDFC FIRST Bank via Bharat AI Innovation' && r.json.mail.reply_to === NEW, r.text.slice(0, 200));
+
+// ---- 20 a day for a company (here 2), the next day ----
+shift += 86400000;
+r = await hit('PUT', '/api/admin/exh-mail/settings', { day_limit: 2, review: false }, ADMIN);
+check('Admin sets emails a company may send in a day', r.status === 200 && r.json.day_limit === 2, r.text);
+r = await hit('PUT', '/api/admin/exh-mail/settings', { day_limit: 0 }, ADMIN);
+check('never 0', r.status === 400, r.text);
+const fresh = [520, 521, 522, 523, 524].map(i => person(i, { name: 'Fresh ' + i, attendee_type: 'startup' }));
+r = await hit('POST', BASE, { ...draft({ subject: 'Other AI to three' }), to: fresh.slice(0, 3) }, mpAs(12));
+check('three people at two a day: about two days', r.status === 200 && r.json.mail.total === 3 && r.json.days === 2 && r.json.day_limit === 2, r.text);
+r = await hit('POST', BASE, { ...draft({ subject: 'IDFC to one' }), to: [fresh[3]] }, mpAs(10));
+check('IDFC sends one at the same time', r.status === 200 && r.json.mail.status === 'sending', r.text);
+n0 = ourMail().length; r = await tick();
+const batch = ourMail().slice(n0);
+check('the clock sends two for Other AI and IDFC\'s one: a company at its day limit holds nobody up', batch.filter(p => /from Other AI/.test(p.Content.From)).length === 2 && batch.some(p => toOf(p) === 'p523@example.com') && batch.length === 3 && r.json?.exhibitor_mail?.waiting_for_tomorrow === true, JSON.stringify(r.json?.exhibitor_mail));
+r = await hit('POST', BASE, { ...draft({ subject: 'IDFC to one more' }), to: [fresh[4]] }, mpAs(10));
+n0 = ourMail().length; r = await tick();
+check('a minute later: nothing more for Other AI, IDFC\'s second goes', ourMail().length === n0 + 1 && toOf(ourMail()[n0]) === 'p524@example.com', JSON.stringify(r.json?.exhibitor_mail));
+r = await hit('GET', BASE, undefined, mpAs(12));
+check('Other AI\'s dashboard: 2 today, 1 still to go', r.json?.sent_today === 2 && r.json.still_to_go === 1 && r.json.day_limit === 2 && r.json.mails?.[0]?.status === 'sending' && r.json.mails[0].waiting === 1, JSON.stringify([r.json?.sent_today, r.json?.still_to_go, r.json?.mails?.[0]]));
+shift += 86400000;
+n0 = ourMail().length; r = await tick();
+check('the next day the last one goes and the email is finished', ourMail().length === n0 + 1 && /from Other AI/.test(ourMail()[n0].Content.From) && q("SELECT status FROM exh_mail WHERE subject = 'Other AI to three'")[0].status === 'sent', JSON.stringify(r.json?.exhibitor_mail));
+await hit('PUT', '/api/admin/exh-mail/settings', { day_limit: 20, review: true }, ADMIN);
+
+Date.now = realNow;
+console.log(fails() ? `\n${fails()} FAILED` : '\nall passed');
+process.exit(fails() ? 1 : 0);

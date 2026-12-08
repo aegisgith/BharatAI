@@ -1,0 +1,249 @@
+/* Admin, Exhibitor emails (8 Dec 2026).
+ *
+ * Exhibitors and partners (IDFC FIRST Bank and every company with a dashboard) write one
+ * email to people they choose on their dashboard (Email attendees). Here the organisers
+ * read each one, with who it goes to, and approve it or send it back with a note; stop one
+ * that is going out; switch the reading off; and set how many people each company may
+ * email in an edition, and how many such emails one person may get in a week.
+ * The server is src/routes/exhibitor-mail.ts (/api/admin/exh-mail...).
+ *
+ * The admin page loads this file the first time the section opens and calls
+ * ExhMailDesk.mount(element, { api, toast }). One global, ExhMailDesk. Styles inside.
+ */
+(function (w) {
+  'use strict';
+
+  var opts = null, host = null, data = null, open = 0, detail = null, query = '', busy = false;
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function toast(msg, type) { if (opts && opts.toast) opts.toast(esc(msg), type || 'success'); }
+  function plural(n, one, many) { return Number(n || 0).toLocaleString('en-IN') + ' ' + (Number(n) === 1 ? one : many); }
+  function when(d) {
+    var s = String(d || '').trim(); if (!s) return '';
+    var t = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s.replace(' ', 'T') : s.replace(' ', 'T') + 'Z');
+    return isNaN(t) ? s : t.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function style() {
+    if (document.getElementById('xmd-css')) return;
+    var s = document.createElement('style');
+    s.id = 'xmd-css';
+    s.textContent = [
+      '.xmd{--ink:#1e2140;--muted:#5b6178;--line:#e3e6ef;--soft:#f6f7fb;--accent:#c84f00;color:var(--ink);font-size:14px;line-height:1.45;display:grid;gap:14px}',
+      '.xmd *,.xmd *::before,.xmd *::after{box-sizing:border-box}',
+      '.xmd button,.xmd input,.xmd textarea{font:inherit}',
+      '.xmd-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}',
+      '.xmd-card h2{margin:0 0 6px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px}',
+      '.xmd-card h2 i{color:var(--accent)}',
+      '.xmd-lead{margin:0 0 12px;color:var(--muted);max-width:90ch}',
+      '.xmd-warn{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#fffaeb;color:#93370d;font-weight:600}',
+      '.xmd-sub{color:var(--muted);font-size:12.5px}',
+      '.xmd-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:8px 0 12px}',
+      '.xmd-set label{display:grid;gap:4px;font-weight:700;font-size:13px}',
+      '.xmd-set input[type=number]{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;max-width:140px}',
+      '.xmd-toggle{display:flex !important;align-items:center;gap:8px;font-weight:700}',
+      '.xmd-toggle input{width:18px;height:18px}',
+      '.xmd-btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;margin:0 6px 6px 0}',
+      '.xmd-btn:disabled{opacity:.55;cursor:default}',
+      '.xmd-go{background:var(--accent);border-color:var(--accent);color:#fff}',
+      '.xmd-no{color:#b42318;border-color:#f3c2bd}',
+      '.xmd-mail{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 10px;background:#fff}',
+      '.xmd-mail.is-review{border-color:#f5c26b;background:#fffcf5}',
+      '.xmd-mail h3{margin:0 0 4px;font-size:15px;font-weight:800;overflow-wrap:anywhere}',
+      '.xmd-mail p{margin:2px 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}',
+      '.xmd-state{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;margin-right:6px}',
+      '.xmd-state--review{background:#fff4d6;color:#7a5600}.xmd-state--sending{background:#e6f0ff;color:#1b4fa0}',
+      '.xmd-state--sent{background:#e7f6ec;color:#17663a}.xmd-state--rejected{background:#fde8e8;color:#9b1c1c}.xmd-state--cancelled{background:#f1f3f9;color:#5a6080}',
+      '.xmd-detail{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}',
+      '@media (min-width:1100px){.xmd-detail{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}',
+      '.xmd-frame{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--soft)}',
+      '.xmd-frame-head{padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}',
+      '.xmd-frame iframe{display:block;width:100%;height:620px;border:0}',
+      '.xmd-who{max-height:680px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:0;list-style:none}',
+      '.xmd-who li{padding:7px 0;border-bottom:1px solid #eef0f6;font-size:13px}',
+      '.xmd-note{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:10px;margin:8px 0}',
+      '.xmd-table{width:100%;border-collapse:collapse;font-size:13px}',
+      '.xmd-table th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:8px;border-bottom:1px solid var(--line)}',
+      '.xmd-table td{padding:8px;border-bottom:1px solid #eef0f6;vertical-align:middle}',
+      '.xmd-table input{width:90px;min-height:32px;padding:0 8px;border:1px solid var(--line);border-radius:8px;font-variant-numeric:tabular-nums}',
+      '.xmd-search{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;min-width:240px;margin:0 0 10px}',
+      '.xmd-scroll{overflow-x:auto}',
+    ].join('');
+    document.head.appendChild(s);
+  }
+
+  var STATES = { review: 'Waiting for you', sending: 'Going out', sent: 'Sent', rejected: 'Sent back', cancelled: 'Stopped' };
+
+  function mailCard(m) {
+    var st = String(m.status);
+    var progress = st === 'review' ? 'To ' + plural(m.total, 'person', 'people')
+      : 'Sent to ' + Number(m.sent).toLocaleString('en-IN') + ' of ' + plural(m.total, 'person', 'people') + (m.not_sent ? ', ' + Number(m.not_sent).toLocaleString('en-IN') + ' not sent' : '') + (m.waiting ? ', ' + Number(m.waiting).toLocaleString('en-IN') + ' waiting' : '');
+    var acts = '<button type="button" class="xmd-btn" data-act="read" data-id="' + m.id + '">' + (open === m.id ? 'Close' : 'Read it and see who') + '</button>';
+    if (st === 'review') acts += '<button type="button" class="xmd-btn xmd-go" data-act="approve" data-id="' + m.id + '"' + (busy ? ' disabled' : '') + '>Approve and send</button>'
+      + '<button type="button" class="xmd-btn xmd-no" data-act="back" data-id="' + m.id + '"' + (busy ? ' disabled' : '') + '>Send back with a note</button>';
+    if (st === 'sending') acts += '<button type="button" class="xmd-btn xmd-no" data-act="stop" data-id="' + m.id + '"' + (busy ? ' disabled' : '') + '>Stop sending</button>';
+    return '<div class="xmd-mail' + (st === 'review' ? ' is-review' : '') + '">'
+      + '<h3>' + esc(m.subject) + '</h3>'
+      + '<p><span class="xmd-state xmd-state--' + esc(st) + '">' + esc(STATES[st] || st) + '</span><b>' + esc(m.company) + '</b> &middot; ' + esc(m.event) + '</p>'
+      + '<p>By ' + esc(m.sign_name) + (m.sign_title ? ', ' + esc(m.sign_title) : '') + ' (' + esc(m.sent_by) + ') &middot; ' + esc(when(m.created_at)) + '</p>'
+      + (m.reply_to && m.reply_to !== m.sent_by ? '<p>Replies to ' + esc(m.reply_to) + ' (confirmed with a code)</p>' : '')
+      + '<p>' + esc(progress) + (m.reviewed_by ? ' &middot; ' + (st === 'rejected' ? 'sent back' : 'approved') + ' by ' + esc(m.reviewed_by) : '') + '</p>'
+      + (st === 'rejected' && m.review_note ? '<p>Note: ' + esc(m.review_note) + '</p>' : '')
+      + '<div style="margin-top:8px">' + acts + '</div>'
+      + (open === m.id ? '<div id="xmd-open">' + drawDetail() + '</div>' : '')
+      + '</div>';
+  }
+
+  function drawDetail() {
+    if (!detail) return '<p class="xmd-sub" style="margin-top:10px">Loading...</p>';
+    var m = detail.mail || {};
+    var WORD = { queued: 'waiting', sending: 'going out', sent: 'sent', skipped: 'not sent', failed: 'not sent', cancelled: 'not sent' };
+    var who = (detail.people || []).map(function (p) {
+      return '<li><b>' + esc(p.name) + '</b>' + (p.job_title || p.company ? ', ' + esc([p.job_title, p.company].filter(Boolean).join(', ')) : '')
+        + '<div class="xmd-sub">' + esc([p.industry, p.city].filter(Boolean).join(' · ')) + (p.status ? ' · ' + esc(WORD[p.status] || p.status) : '') + (p.reason ? ' (' + esc(p.reason) + ')' : '') + '</div></li>';
+    }).join('');
+    return '<div class="xmd-detail">'
+      + '<div class="xmd-frame"><div class="xmd-frame-head"><b>From:</b> ' + esc(m.from) + ' &lt;' + esc(m.from_email || 'our address') + '&gt;<br><b>Replies to:</b> ' + esc(m.reply_to || m.sent_by) + '<br><b>Subject:</b> ' + esc(m.subject)
+      + (m.link_url ? '<br><b>Button goes to:</b> ' + esc(m.link_url) : '') + '</div><iframe title="The email" sandbox=""></iframe></div>'
+      + '<div><p class="xmd-sub" style="margin:0 0 6px">' + plural((detail.people || []).length, 'person', 'people') + ' (shown with the first person&rsquo;s name in the email)</p><ul class="xmd-who">' + who + '</ul></div>'
+      + '</div>'
+      + (m.status === 'review' ? '<div id="xmd-back" hidden><textarea class="xmd-note" id="xmd-note" maxlength="1000" placeholder="What should they change? They get this note by email."></textarea><button type="button" class="xmd-btn xmd-no" data-act="back-send" data-id="' + m.id + '">Send it back</button></div>' : '');
+  }
+
+  function draw() {
+    var d = data || {};
+    if (!d.ready) {
+      host.innerHTML = '<div class="xmd"><div class="xmd-card"><h2><i class="fas fa-paper-plane" aria-hidden="true"></i> Exhibitor emails</h2><p class="xmd-warn">' + esc(d.message || 'Not switched on yet.') + '</p><p class="xmd-lead">Run in your terminal:<br><code>npx wrangler d1 execute bharatai-production --remote --file=./migrations/0073_exhibitor_mail.sql</code></p><button type="button" class="xmd-btn" data-act="reload">Check again</button></div></div>';
+      return;
+    }
+    var mails = d.mails || [];
+    var waiting = mails.filter(function (m) { return m.status === 'review'; });
+    var others = mails.filter(function (m) { return m.status !== 'review'; });
+    var q = query.toLowerCase();
+    var cos = (d.companies || []).filter(function (r) { return !q || String(r.company).toLowerCase().indexOf(q) >= 0; });
+    var head = '<div class="xmd-card"><h2><i class="fas fa-paper-plane" aria-hidden="true"></i> Exhibitor emails</h2>'
+      + '<p class="xmd-lead">Exhibitors and partners choose attendees on their dashboard (Email attendees) and write one email. We send it from our address with the writer&rsquo;s name on it (&ldquo;Priya Menon from IDFC FIRST Bank via Bharat AI Innovation&rdquo;); replies go straight to an address they choose, confirmed with a code if it is not their sign-in address. They never see an attendee&rsquo;s address. Nobody gets one who unsubscribed, said no to updates, stopped that company or all exhibitors, registered for a campus panel only, or is on the organising team.</p>'
+      + (d.sending_now ? '' : '<p class="xmd-warn">Emails go out from 9 am to 9 pm in India. Anything approved now starts at 9 am.</p>')
+      + '<div class="xmd-set">'
+      + '<label class="xmd-toggle"><input type="checkbox" id="xmd-review"' + (d.review ? ' checked' : '') + '> Read each email before it goes</label>'
+      + '<label>People one company may email per event<input type="number" id="xmd-limit" min="0" step="1" value="' + Number(d.limit) + '"><span class="xmd-sub">Unless set for the company below</span></label>'
+      + '<label>Emails one company may send in a day<input type="number" id="xmd-day" min="1" max="500" step="1" value="' + Number(d.day_limit || 20) + '"><span class="xmd-sub">India time, 9 am to 9 pm. A bigger email goes out over several days</span></label>'
+      + '<label>Exhibitor emails one person may get in a week<input type="number" id="xmd-week" min="1" max="20" step="1" value="' + Number(d.person_week) + '"><span class="xmd-sub">All companies together. The same company: once in ' + Number(d.same_company_days || 30) + ' days</span></label>'
+      + '</div><button type="button" class="xmd-btn xmd-go" data-act="save-settings"' + (busy ? ' disabled' : '') + '>Save</button><button type="button" class="xmd-btn" data-act="reload">Refresh</button></div>';
+    var wait = '<div class="xmd-card"><h2><i class="fas fa-inbox" aria-hidden="true"></i> Waiting for you (' + waiting.length + ')</h2>'
+      + (waiting.length ? waiting.map(mailCard).join('') : '<p class="xmd-sub">Nothing to read.</p>') + '</div>';
+    var rest = '<div class="xmd-card"><h2><i class="fas fa-clock" aria-hidden="true"></i> Sent and earlier</h2>'
+      + (others.length ? others.map(mailCard).join('') : '<p class="xmd-sub">None yet.</p>') + '</div>';
+    var limits = '<div class="xmd-card"><h2><i class="fas fa-sliders-h" aria-hidden="true"></i> Limit for each company</h2>'
+      + '<p class="xmd-lead">How many people a company may email in its event, counted once per person per email. Emails sent back or stopped before they went do not count. Leave a box empty for the default (' + Number(d.limit) + ').</p>'
+      + '<input type="search" class="xmd-search" id="xmd-q" placeholder="Search company" aria-label="Search company" value="' + esc(query) + '">'
+      + '<div class="xmd-scroll"><table class="xmd-table"><thead><tr><th>Company</th><th>Event</th><th>Dashboard accounts</th><th>Used</th><th>Limit</th><th></th></tr></thead><tbody>'
+      + cos.map(function (r) {
+        return '<tr><td><b>' + esc(r.company) + '</b></td><td>' + esc(r.event) + '</td><td>' + Number(r.accounts) + '</td><td>' + Number(r.used).toLocaleString('en-IN') + '</td>'
+          + '<td><input type="number" min="0" step="1" data-limit="' + r.key + '" value="' + (r.custom ? Number(r.limit) : '') + '" placeholder="' + Number(d.limit) + '" aria-label="Limit for ' + esc(r.company) + '"></td>'
+          + '<td><button type="button" class="xmd-btn" data-act="save-limit" data-key="' + r.key + '">Save</button></td></tr>';
+      }).join('')
+      + '</tbody></table></div></div>';
+    host.innerHTML = '<div class="xmd">' + head + wait + rest + limits + '</div>';
+    paintFrame();
+  }
+
+  function paintFrame() {
+    var f = host.querySelector('#xmd-open iframe');
+    if (f && detail && detail.html) f.srcdoc = detail.html;
+  }
+
+  async function load() {
+    try { data = await opts.api.get('/api/admin/exh-mail'); }
+    catch (err) { host.innerHTML = '<div class="xmd"><div class="xmd-card"><p class="xmd-warn">Could not load: ' + esc(err.message) + '</p><button type="button" class="xmd-btn" data-act="reload">Try again</button></div></div>'; return; }
+    draw();
+  }
+
+  async function read(id) {
+    if (open === id) { open = 0; detail = null; draw(); return; }
+    open = id; detail = null; draw();
+    try { detail = await opts.api.get('/api/admin/exh-mail/' + id); }
+    catch (err) { toast(err.message || 'It did not load.', 'error'); open = 0; }
+    draw();
+  }
+
+  async function act(fn, done) {
+    if (busy) return;
+    busy = true; draw();
+    try { var r = await fn(); if (done) toast(typeof done === 'function' ? done(r) : done); }
+    catch (err) { toast(err.message || 'That did not work.', 'error'); }
+    busy = false;
+    if (open) { try { detail = await opts.api.get('/api/admin/exh-mail/' + open); } catch (_) { open = 0; detail = null; } }
+    await load();
+  }
+
+  function onClick(e) {
+    var b = e.target.closest('[data-act]');
+    if (!b || !host.contains(b)) return;
+    var a = b.getAttribute('data-act'), id = Number(b.getAttribute('data-id')) || 0;
+    var m = (data && data.mails || []).filter(function (x) { return x.id === id; })[0];
+    if (a === 'reload') { load(); return; }
+    if (a === 'read') { read(id); return; }
+    if (a === 'approve') {
+      if (!window.confirm('Send "' + (m ? m.subject : '') + '" from ' + (m ? m.company : '') + ' to ' + plural(m ? m.total : 0, 'person', 'people') + '?')) return;
+      act(function () { return opts.api.post('/api/admin/exh-mail/' + id + '/approve', {}); },
+        function (r) { return (r && r.sending_now ? 'Approved. It is going out now' : 'Approved. It goes out from 9 am') + ', up to ' + Number(data && data.day_limit || 20) + ' a day for this company.'; });
+      return;
+    }
+    if (a === 'back') {
+      if (open !== id) { read(id).then(function () { var x = document.getElementById('xmd-back'); if (x) { x.hidden = false; var n = document.getElementById('xmd-note'); if (n) n.focus(); } }); return; }
+      var box = document.getElementById('xmd-back'); if (box) { box.hidden = false; var n = document.getElementById('xmd-note'); if (n) n.focus(); }
+      return;
+    }
+    if (a === 'back-send') {
+      var note = (document.getElementById('xmd-note') || {}).value || '';
+      if (note.trim().length < 5) { toast('Please write what they should change.', 'error'); return; }
+      act(function () { return opts.api.post('/api/admin/exh-mail/' + id + '/reject', { note: note.trim() }); }, 'Sent back. They have your note by email.');
+      return;
+    }
+    if (a === 'stop') {
+      if (!window.confirm('Stop sending "' + (m ? m.subject : '') + '"? Anyone it has not reached yet will not get it.')) return;
+      act(function () { return opts.api.post('/api/admin/exh-mail/' + id + '/stop', {}); }, 'Stopped.');
+      return;
+    }
+    if (a === 'save-settings') {
+      var body = { review: !!(document.getElementById('xmd-review') || {}).checked,
+        limit: Number((document.getElementById('xmd-limit') || {}).value),
+        day_limit: Number((document.getElementById('xmd-day') || {}).value),
+        person_week: Number((document.getElementById('xmd-week') || {}).value) };
+      act(function () { return opts.api.put('/api/admin/exh-mail/settings', body); }, 'Saved.');
+      return;
+    }
+    if (a === 'save-limit') {
+      var key = Number(b.getAttribute('data-key'));
+      var inp = host.querySelector('[data-limit="' + key + '"]');
+      var v = inp ? String(inp.value).trim() : '';
+      act(function () { return opts.api.put('/api/admin/exh-mail/limit', { key: key, limit: v === '' ? null : Number(v) }); },
+        function (r) { return 'Saved: ' + plural(r && r.limit, 'person', 'people') + '.'; });
+    }
+  }
+  function onInput(e) {
+    if (e.target.id !== 'xmd-q') return;
+    query = e.target.value;
+    var pos = e.target.selectionStart;
+    draw();
+    var q = document.getElementById('xmd-q'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (_) {} }
+  }
+
+  w.ExhMailDesk = {
+    mount: async function (el, o) {
+      opts = o; style();
+      if (host !== el) {
+        host = el;
+        host.addEventListener('click', onClick);
+        host.addEventListener('input', onInput);
+      }
+      if (!host.firstChild || !data) host.innerHTML = '<div class="text-center py-12 text-gray-500">Loading...</div>';
+      await load();
+    },
+  };
+})(window);

@@ -690,6 +690,7 @@ export function marketplaceDashboardPageHTML(): string {
       <button class="dash-sidebar-item hidden" data-section="team" id="dash-nav-team"><i class="fas fa-users"></i> Your Team</button>
       <button class="dash-sidebar-item hidden" data-section="guests" id="dash-nav-guests"><i class="fas fa-ticket-alt"></i> Visitor passes</button>
       <button class="dash-sidebar-item hidden" data-section="leads" id="dash-nav-leads"><i class="fas fa-qrcode"></i> Leads</button>
+      <button class="dash-sidebar-item hidden" data-section="mail" id="dash-nav-mail"><i class="fas fa-paper-plane"></i> Email attendees</button>
       <button class="dash-sidebar-item hidden" data-section="photos" id="dash-nav-photos"><i class="fas fa-images"></i> Photos</button>
       <button class="dash-sidebar-item hidden" data-section="branding" id="dash-nav-branding"><i class="fas fa-store"></i> Booth Branding</button>
       <button class="dash-sidebar-item hidden" data-section="connect" id="dash-nav-connect"><i class="fas fa-handshake"></i> Bharat AI Connect</button>
@@ -832,6 +833,14 @@ export function marketplaceDashboardPageHTML(): string {
         </div>
       </div>
       <div id="leads-list" class="team-list"></div>
+    </section>
+
+    <!-- Email attendees (8 Dec 2026): choose people of the edition and send them one email from register@ with the
+         writer's name; addresses never shown, replies go to an address they choose; 20 a day; read by the organisers first.
+         public/static/exhibitor-mail.js, the server src/routes/exhibitor-mail.ts -->
+    <section id="section-mail" class="dash-section hidden">
+      <div class="dash-section-header"><h2><i class="fas fa-paper-plane mr-2"></i>Email attendees</h2></div>
+      <div id="xm-root"></div>
     </section>
 
     <!-- Booth photos (23 Nov 2026): the event photos their company's name or logo is in (booth, banner, screen, their talk slide),
@@ -995,6 +1004,7 @@ export function marketplaceDashboardPageHTML(): string {
   <script src="/static/team-guest.js?v=20261119"></script>
   <script src="/static/marketplace-dashboard.js?v=14"></script>
   <script src="/static/booth-photos.js?v=20261124"></script>
+  <script src="/static/exhibitor-mail.js?v=20261208"></script>
 </body>
 </html>`
 }
