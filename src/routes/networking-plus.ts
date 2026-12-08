@@ -104,6 +104,11 @@ async function whoAmI(c: any): Promise<{ id: number; ev: number; name: string; j
 async function summitShut(c: any, me: { id: number; ev: number }): Promise<string> {
   return H.viewerGated(me.ev) && !(await H.appOk(c, me.ev, me.id)) ? H.noApp(me.ev) : ''
 }
+// For routes/app-plus.ts (Ask anything, 8 Dec 2026): the same signed-in check, the same
+// "is the app open to them" rule and the same audit as the networking routes.
+export const netWhoAmI = (c: any) => whoAmI(c)
+export const netAppShut = (c: any, me: { id: number; ev: number }) => summitShut(c, me)
+export const netAudit = (c: any, action: string, entity?: string, entityId?: any, detail?: any, actor?: { actor: string; kind: string }) => H.audit(c, action, entity, entityId, detail, actor)
 
 // ==================== BLOCK ====================
 export const NET_BLOCKED_SENTENCE = 'This person is not taking requests.'

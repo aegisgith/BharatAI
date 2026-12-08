@@ -28,6 +28,7 @@ import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
 import networkingPlus, { configureNetworkingPlus, netBlocked, netBlockClause, netBlockedSet, NET_BLOCKED_SENTENCE, pendingCapProblem, assignZoneTable, hereTodayClause, hostedClause, autoNetFollowups, hostedBuyerIds, setHostedBuyer } from './routes/networking-plus'
+import appPlus from './routes/app-plus'
 import agentSummit, { SUMMIT_MAIL_MARK, summitMasterclassSeats, summitJoinOffer, summitJoinLink, summitExhibitorFor, summitOnOwnTeam, summitBoothLeadRows, summitLeadsGuideTo, summitLeadsGuideMail, summitSubmissionWorld, summitSubmissionLogo, summitSubmissionLogoUndo, summitSubmissionTeam, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
@@ -12531,6 +12532,8 @@ app.get('/api/admin/events/:id/networking', async (c) => {
 // email after an event: routes/networking-plus.ts. Configured here, below the constants it
 // is handed, so none is read before it is set. The app's side is public/js/net-plus.js.
 const NET_PLUS_VERSION = '20261206b'
+// public/js/app-plus.js (Start here, Ask anything, Plan my day, 8 Dec 2026): bump with it.
+const APP_PLUS_VERSION = '20261208a'
 configureNetworkingPlus({
   audit,
   me: (c: any) => verifyAttendeeSession(c),
@@ -12563,6 +12566,8 @@ configureNetworkingPlus({
   goals: NETWORKING_GOALS,
 })
 app.route('/', networkingPlus)
+// Ask anything (8 Dec 2026): routes/app-plus.ts; Plan my day and Start here are public/js/app-plus.js.
+app.route('/', appPlus)
 // Networking request alerts on WhatsApp (6 Dec 2026): Admin -> WhatsApp -> Automatic, "Someone
 // asked to connect or meet", off until Meta approves the message and the team switches it on.
 configureWhatsapp({
@@ -35367,6 +35372,7 @@ ${after ? `                <a href="/delhi-exhibit?from=app" class="px-4 py-2 ro
 
   <script src="/app.js?v=${appScriptVersion()}"></script>
   <script src="/js/net-plus.js?v=${NET_PLUS_VERSION}" defer></script>
+  <script src="/js/app-plus.js?v=${APP_PLUS_VERSION}" defer></script>
   <script>
     // Register the service worker for install + offline resilience at the venue.
     if ('serviceWorker' in navigator) {
@@ -35698,7 +35704,7 @@ function delhiAppHTML(html: string, parts: DelhiAppParts = {}): string {
         </div>`)
   swap('</head>', `<style>
     /* Bharat AI Innovation Delhi 2027 (event 2): see delhiAppHTML(). */
-    html[data-event="2"] #tab-dashboard > :not(#hero-band):not(#pass-card-cta):not(#app-phone-wrap):not(#dash-match-rail):not(#goal-card):not(#profile-complete-card):not(#waiting-card):not(#net-plus-home),
+    html[data-event="2"] #tab-dashboard > :not(#hero-band):not(#pass-card-cta):not(#app-phone-wrap):not(#dash-match-rail):not(#goal-card):not(#profile-complete-card):not(#waiting-card):not(#net-plus-home):not(#app-plus-home),
     html[data-event="2"]:not([data-programme="1"]) [data-tab="schedule"], html[data-event="2"]:not([data-workshops="1"]) [data-tab="workshops"], html[data-event="2"]:not([data-exhibitors="1"]) [data-tab="exhibition"],
     html[data-event="2"] #tab-workshops > div:last-child > :not(#ws-panel),
     html[data-event="2"] [data-exh-tab="booth-catalog"], html[data-event="2"] [data-exh-tab="my-requests"], html[data-event="2"] div:has(> #floor-plan),
@@ -35763,7 +35769,7 @@ function summitAppHTML(html: string): string {
     '&copy; 2027 AI Agent Summit. Organised by Aegis Knowledge Trust, the team behind Bharat AI Innovation.')
   swap('</head>', `<style>
     /* AI Agent Summit 2027 (event 3): see summitAppHTML(). */
-    html[data-event="3"] #tab-dashboard > :not(#summit-home):not(#pass-card-cta):not(#dash-match-rail):not(#goal-card):not(#profile-complete-card):not(#waiting-card):not(#net-plus-home),
+    html[data-event="3"] #tab-dashboard > :not(#summit-home):not(#pass-card-cta):not(#dash-match-rail):not(#goal-card):not(#profile-complete-card):not(#waiting-card):not(#net-plus-home):not(#app-plus-home),
     html[data-event="3"] [data-tab="schedule"], html[data-event="3"] [data-tab="workshops"],
     html[data-event="3"] #auth-tab-register, html[data-event="3"] #register-form,
     html[data-event="3"] #pcc-upgrade, html[data-event="3"] #pcc-upgrade-btn,
