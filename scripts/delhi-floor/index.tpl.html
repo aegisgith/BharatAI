@@ -100,6 +100,7 @@ button,input{font:inherit;color:inherit}
 #snd{position:absolute;left:14px;top:14px;z-index:2;min-height:44px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;border-radius:10px}
 #snd[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 #snd[hidden]{display:none}
+#when[hidden]{display:none}
 .p-img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:10px;margin:0 0 12px;background:var(--soft)}
 .band{padding:clamp(28px,4vw,56px) 0}
 .band h2{font-size:clamp(26px,3vw,34px);margin-bottom:8px}
@@ -160,6 +161,10 @@ button,input{font:inherit;color:inherit}
       <button type="button" id="m-explore" aria-pressed="false">Explore</button>
       <button type="button" id="m-walk" aria-pressed="false">Walk</button>
       <button type="button" id="m-plan" aria-pressed="false">2D plan</button>
+    </div>
+    <div class="seg" id="when" role="group" aria-label="Day or evening">
+      <button type="button" id="t-day" aria-pressed="true">Day</button>
+      <button type="button" id="t-eve" aria-pressed="false">Cocktail evening</button>
     </div>
     <form id="findf" role="search">
       <label for="find" class="sr" style="position:absolute;left:-9999px">Find a booth or room</label>

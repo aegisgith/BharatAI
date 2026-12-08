@@ -18,6 +18,11 @@ const SMALL = COARSE || Math.min(screen.width, screen.height) < 700;
 const FONT = 'Manrope, system-ui, sans-serif';
 const FONTB = '"Space Grotesk", Manrope, system-ui, sans-serif';
 const HWALL = 8.5, EYE = 1.65;
+// the cocktail evening (?evening; see buildEvening). The website keeps it off (data-evening="off") until the organiser says.
+const QS = new URLSearchParams(location.search);
+const EVE_OFF = ST.dataset.evening === 'off';
+const EVE = !EVE_OFF && (QS.has('evening') || (ST.dataset.evening === '1' && !QS.has('day')));
+let EVEDROP = false;   // while the booths and rooms are built for the evening, most of the day's people stay away
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = n => '₹' + Number(n).toLocaleString('en-IN');
@@ -45,6 +50,10 @@ booths.forEach((b, i) => { b.i = i; byCode[b.c] = b; b.status = 'available'; });
 const zones = D.zones;
 const zById = {};
 zones.forEach(z => { zById[z.id] = z; });
+if (EVE) {
+  Object.assign(zById.CAFE, { n: 'Cocktail evening', cap: 'Bar, DJ and dance floor', d: 'In the evening the café becomes a cocktail bar round the column, with a DJ, a lit dance floor and tall tables under string lights.' });
+  D.banners.forEach(b => { if (b[0] === 'Café') b[0] = 'Cocktail evening'; });
+}
 const SIDES = { N: [0, 0, -1], S: [0, 0, 1], W: [-1, 0, 0], E: [1, 0, 0] };
 const OPP = { N: 'S', S: 'N', W: 'E', E: 'W' };
 
@@ -646,7 +655,7 @@ function outfit() {
     } else if (from === 'southAsian' && r > .82) {
       const k = pick(KURTA);
       Object.assign(o, { top: k, arm: k, fore: k, kurta: k, legs: pick(['#ffffff', '#f3ead7']), shoe: pick(['#3b2414', '#8a5a2b']) });
-    } else if (r < (from === 'southAsian' ? .52 : .68)) suit();
+    } else if (r < (from === 'southAsian' ? (EVE ? .74 : .52) : (EVE ? .86 : .68))) suit();
     else casual();
     return o;
   }
@@ -664,9 +673,9 @@ function outfit() {
   }
   // Western business dress: a trouser suit, a skirt suit or dress to the knee, or a blouse and trousers
   const w = rnd(), tights = rnd() < .5 ? skin : '#2b2427';
-  if (w < .38) { const c = pick(WSUIT); Object.assign(o, { top: c, arm: c, fore: c, front: pick(BLOUSE), legs: rnd() < .7 ? c : pick(PANTS) }); }
-  else if (w < .7) {
-    const dress = rnd() < .5, c = dress ? pick(DRESS) : pick(WSUIT), sk = dress ? c : (rnd() < .7 ? c : pick(['#16181d', '#1f2a44', '#5a5f6b']));
+  if (w < (EVE ? .26 : .38)) { const c = pick(WSUIT); Object.assign(o, { top: c, arm: c, fore: c, front: pick(BLOUSE), legs: rnd() < .7 ? c : pick(PANTS) }); }
+  else if (w < (EVE ? .84 : .7)) {
+    const dress = rnd() < (EVE ? .75 : .5), c = dress ? pick(DRESS) : pick(WSUIT), sk = dress ? c : (rnd() < .7 ? c : pick(['#16181d', '#1f2a44', '#5a5f6b']));
     Object.assign(o, { top: c, arm: c, fore: dress && rnd() < .5 ? skin : c, front: dress ? null : pick(BLOUSE), kurta: sk, legs: tights });
   } else { const t = pick(WTOP.concat(BLOUSE)); Object.assign(o, { top: t, arm: t, fore: rnd() < .5 ? skin : t, legs: pick(['#16181d', '#1f2a44', '#c8b79a', '#f4f6f8', '#5a5f6b']) }); }
   return o;
@@ -685,6 +694,7 @@ const faceTo = (dx, dz) => Math.atan2(-dx, -dz);
 const ARMS = [[.06, .18, .06, .18], [.06, .18, .06, .18], [.28, 1.15, .28, 1.15], [.06, .2, .32, 1.45], [.3, 1.3, .06, .2], [.1, .5, .1, .5]];
 function person(x, z, rot, seated, opt) {
   const p = Object.assign({ x, z, rot: rot || 0, seat: !!seated, y0: 0, o: null, arms: seated ? [.42, .95, .42, .95] : pick(ARMS), yaw: seated ? (rnd() - .5) * .3 : (rnd() - .5) * .6 }, opt || {});
+  if (EVEDROP && !p.eve && (seated || rnd() > .2)) return p;
   if (!p.o) p.o = outfit();
   people.push(p); return p;
 }
@@ -1081,7 +1091,8 @@ function buildRooms() {
   const sp = zById.SPK; furnG.box(sp.x + .6, 0, sp.y + 2, sp.x + 3.4, .45, sp.y + 2.8, C('#2b2e35')); furnG.box(sp.x + .6, 0, sp.y + 5, sp.x + 3.4, .45, sp.y + 5.8, C('#2b2e35'));
   const bo = zById.BOH; for (let k = 0; k < 6; k++) furnG.box(bo.x + .5 + k * 1.4, 0, bo.y + .5, bo.x + 1.5 + k * 1.4, .9 + (k % 3) * .4, bo.y + 1.5, C('#b08a5a'));
 
-  // Café round the column
+  // Café round the column; in the evening, the bar, the DJ and the dance floor (buildEvening)
+  if (EVE) buildEvening(g); else {
   const cf = zById.CAFE, CF = D.cafe;
   g.box(cf.x + .02, 0, cf.y + .02, cf.x + cf.w - .02, .03, cf.y + cf.h - .02, C('#b48a5f'));
   const [qx, qy, qw, qh] = CF.counter; g.box(qx, 0, qy, qx + qw, 1.1, qy + qh, C('#6b4423')); g.box(qx - .06, 1.1, qy - .06, qx + qw + .06, 1.16, qy + qh + .06, WHITE);
@@ -1090,6 +1101,7 @@ function buildRooms() {
     furnG.box(t[0] - .36, 1.02, t[1] - .36, t[0] + .36, 1.06, t[1] + .36, WHITE); furnG.box(t[0] - .04, 0, t[1] - .04, t[0] + .04, 1.02, t[1] + .04, C('#9aa0a6'));
     const k = rnd(); if (k < .7) { person(t[0] - .65, t[1] + (rnd() - .5) * .3, faceTo(1, 0), false, { arms: ARMS[2] }); if (k < .45) person(t[0] + .65, t[1], faceTo(-1, 0), false, { arms: ARMS[3] }); }
   });
+  }
 
   // Government AI Showcase: a printed spine wall and six plots
   const gv = zById.GOV;
@@ -1189,7 +1201,7 @@ function buildChairs() {
 
 // ------------------------------------------------------------------ people
 const RIG = { hip: .92, sh: 1.39, th: .44, sn: .41, ua: .29, fa: .25 };
-const PARTS = ['pelvis', 'torso', 'neck', 'head', 'hair', 'long', 'skirt', 'kurta', 'front', 'tie', 'badge', 'lan', 'drape', 'thigh', 'shin', 'shoe', 'uarm', 'farm', 'hand', 'tray', 'phone'];
+const PARTS = ['pelvis', 'torso', 'neck', 'head', 'hair', 'long', 'skirt', 'kurta', 'front', 'tie', 'badge', 'lan', 'drape', 'thigh', 'shin', 'shoe', 'uarm', 'farm', 'hand', 'tray', 'phone', 'glass'];
 const BM = {}, WEND = {};
 function lathe(pts, sz) { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), 10); g.scale(1, 1, sz); return g; }
 function bodyGeos() {
@@ -1218,6 +1230,7 @@ function bodyGeos() {
   G.hand = new THREE.SphereGeometry(.043, 6, 4).scale(.75, 1.2, .55).translate(0, -RIG.fa - .045, 0);
   G.tray = cyl(.17, .17, .015, 18).translate(.21, 1.15, -.36);
   G.phone = new THREE.BoxGeometry(.075, .15, .012).rotateX(-.35).translate(.225, 1.2, -.4);
+  G.glass = glassGeo();
   return G;
 }
 function partsOf(p) {
@@ -1232,6 +1245,7 @@ function partsOf(p) {
   if (!o.staff) L.push('badge', 'lan');
   if (p.tray) L.push('tray');
   if (p.phone) L.push('phone');
+  if (p.glass) L.push('glass');
   return L;
 }
 function partColor(p, k) {
@@ -1248,10 +1262,11 @@ function partColor(p, k) {
     case 'badge': return '#ffffff';
     case 'tray': return '#c9ccd1';
     case 'phone': return '#111317';
+    case 'glass': return p.drink || '#f0a030';
     default: return o[k === 'lan' ? 'lan' : k];
   }
 }
-const _B = new THREE.Matrix4(), _U = new THREE.Matrix4(), _A = new THREE.Matrix4(), _T = new THREE.Matrix4(), _R = new THREE.Matrix4();
+const _G = new THREE.Matrix4(), _B = new THREE.Matrix4(), _U = new THREE.Matrix4(), _A = new THREE.Matrix4(), _T = new THREE.Matrix4(), _R = new THREE.Matrix4();
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 const BODYK = ['pelvis', 'torso', 'neck', 'skirt', 'kurta', 'front', 'tie', 'badge', 'lan', 'drape', 'tray', 'phone'];
 function put(p, k, i, M) { const s = p.slots[k]; if (s && s[i] !== undefined) BM[k].setMatrixAt(s[i], M); }
@@ -1274,6 +1289,7 @@ function rig(p, bob, th, kn, ua, fa) {
     put(p, 'uarm', i, _A);
     _A.multiply(_T.makeTranslation(0, -RIG.ua, 0)).multiply(_R.makeRotationX(fa[i]));
     put(p, 'farm', i, _A); put(p, 'hand', i, _A);
+    if (i && p.glass) { _v.set(0, -RIG.fa - .045, 0).applyMatrix4(_A); _v.y -= .07 * sc; _G.compose(_v, _q, _s.set(sc, sc, sc)); put(p, 'glass', 0, _G); }   // held upright
   }
 }
 const Z2 = [0, 0], SIT_T = [1.35, 1.35], SIT_K = [-1.35, -1.35];
@@ -1289,9 +1305,9 @@ function addWalker(ax, c, a, b, sp, opt) {
 }
 function buildPeople() {
   // visitors in the aisles: singles, pairs and threes talking, and others walking the avenues
-  const blocked = (x, z) => blockedAt(x, z, .45) || inRoom(x, z);
+  const blocked = (x, z) => blockedAt(x, z, .45) || inRoom(x, z) || (EVE && inCafe(x, z));
   let tries = 0, placed = 0;
-  const want = SMALL ? 110 : 230;
+  const want = EVE ? (SMALL ? 24 : 56) : SMALL ? 110 : 230;
   while (placed < want && tries++ < 9000) {
     const x = 1 + rnd() * 88, z = 4 + rnd() * 74;
     if (!inHall(x, z) || blocked(x, z)) continue;
@@ -1302,12 +1318,12 @@ function buildPeople() {
       if (k < .14 && inHall(cx, cz) && !blocked(cx, cz)) { person(cx, cz, faceTo((x + bx) / 2 - cx, (z + bz) / 2 - cz)); placed++; }
     } else { person(x, z, rnd() * 6.28); placed++; }
   }
-  for (let k = 0; k < 13; k++) {
+  for (let k = 0; k < (EVE ? 6 : 13); k++) {
     const x = -9 + rnd() * 5, z = 12 + rnd() * 56, a = rnd() * 6.28;
     person(x, z, faceTo(Math.cos(a), Math.sin(a))); person(x + Math.cos(a) * .7, z + Math.sin(a) * .7, faceTo(-Math.cos(a), -Math.sin(a)));
   }
   const lanes = [[0, 34.5, 1.5, 86], [0, 48.5, 1.5, 85], [1, 22.5, 13, 70], [1, 47, 13, 70], [1, 60.5, 13, 70], [1, 72.5, 13, 70]];
-  const nW = SMALL ? 30 : 72;
+  const nW = EVE ? (SMALL ? 10 : 24) : SMALL ? 30 : 72;
   for (let i = 0; i < nW; i++) { const L = lanes[i % lanes.length]; addWalker(L[0], L[1] + (rnd() - .5) * 1.7, L[2], L[3], (rnd() < .5 ? -1 : 1) * (.85 + rnd() * .45)); }
 
   const all = walkers.map(w => w.p).concat(people), count = {};
@@ -1322,7 +1338,7 @@ function buildPeople() {
   PARTS.forEach(k => {
     if (!count[k]) return;
     const m = new THREE.InstancedMesh(G[k], mat, count[k]);
-    m.frustumCulled = false; m.castShadow = !SMALL && !['badge', 'lan', 'front', 'tie', 'tray', 'hand', 'neck'].includes(k);
+    m.frustumCulled = false; m.castShadow = !SMALL && !['badge', 'lan', 'front', 'tie', 'tray', 'hand', 'neck', 'glass'].includes(k);
     BM[k] = m; scene.add(m);
   });
   all.forEach(p => Object.keys(p.slots).forEach(k => p.slots[k].forEach(i => BM[k].setColorAt(i, col.set(partColor(p, k))))));
@@ -1333,6 +1349,7 @@ function buildPeople() {
 const TH = [0, 0], KN = [0, 0], UA = [0, 0], FA = [0, 0];
 function poseWalkers(dt) {
   for (const w of walkers) {
+    if (w.dance) { poseDancer(w); continue; }
     if (!RM) { w.t += w.sp * dt; if (w.t > w.b) { w.t = w.b; w.sp = -w.sp; } if (w.t < w.a) { w.t = w.a; w.sp = -w.sp; } }
     const p = w.p, fwd = w.sp > 0 ? 1 : -1;
     p.x = w.ax ? w.c : w.t; p.z = w.ax ? w.t : w.c; p.rot = w.ax ? faceTo(0, fwd) : faceTo(fwd, 0);
@@ -1353,6 +1370,291 @@ function updateWalkers(dt) {
   }
 }
 
+// ------------------------------------------------------------------ the cocktail evening
+// The organiser, 9 Dec 2026: "3d walk through for cocktail evening at place of cafe and dj playing music".
+// The same floor at night (?evening): the café becomes a lit bar round the column, with a DJ on a riser
+// under moving lights, a dance floor that changes with the beat, tall tables and string lights. The crowd
+// follows the same rules as by day: international, at least half women, mostly Western evening dress.
+const EV = {
+  bpm: 122,
+  riser: [40.3, 38.9, 2.5, 5.2],     // x, z, width, depth
+  floor: [34.7, 38.4, 5.0, 6.2],     // the dance floor
+  truss: 39.9,
+  tables: [[25.6, 37.6], [27.8, 37.6], [25.6, 40], [27.8, 40], [25.6, 42.4], [27.8, 42.4], [25.6, 44.8], [27.8, 44.8], [30.3, 45.2], [32.9, 45.2], [36.9, 46.0], [36.9, 37.0]],
+  lanes: [36.55, 46.45],             // where the waiters walk
+  solid: [], beat: 0,
+};
+const DRINKS = ['#f0a030', '#e85a8a', '#c8e07a', '#f6e7b0', '#8a1f2b', '#dfe8f0', '#ff7a45', '#f4d35e'];
+const BOTTLE = ['#3d6b2a', '#7a4a14', '#d9e6ee', '#5a1f1f', '#c8a24a', '#2a4a7a', '#e8e2c8'];
+const UPL = ['#ff8a2a', '#3f63ff', '#9b4dff', '#ff8a2a', '#2fc6c0', '#3f63ff'];
+const BEAMC = ['#7b5cff', '#ff4fa3', '#3fa9ff', '#ffb347', '#38e0c8'].map(c => new THREE.Color(c));
+const EVS = { led: null, lg: null, fl: null, fg: null, heads: [], last: 0, q: -1, still: false };
+const _ev = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
+const inCafe = (x, z) => { const c = zById.CAFE; return x > c.x - .3 && x < c.x + c.w + .3 && z > c.y - .3 && z < c.y + c.h + .3; };
+const GLASS = [[0, 0], [.03, 0], [.03, .006], [.006, .014], [.005, .085], [.022, .095], [.042, .15], [.04, .152], [0, .13]];
+const glassGeo = () => new THREE.LatheGeometry(GLASS.map(p => new THREE.Vector2(p[0], p[1])), 8);
+
+function buildEvening(g) {
+  const cf = zById.CAFE, [qx, qy, qw, qh] = D.cafe.counter;
+  const col = D.columns.find(c => c[0] > qx && c[2] < qx + qw && c[1] > qy && c[3] < qy + qh) || [30.66, 39.89, 31.84, 41.09];
+  g.box(cf.x + .02, 0, cf.y + .02, cf.x + cf.w - .02, .03, cf.y + cf.h - .02, C('#3b2a1f'));
+
+  // the bar: four counters round the column, lit amber from inside, a black top; bottles lit on the column
+  const t = .6, BAR = C('#17181d');
+  [[qx, qy, qx + qw, qy + t], [qx, qy + qh - t, qx + qw, qy + qh], [qx, qy + t, qx + t, qy + qh - t], [qx + qw - t, qy + t, qx + qw, qy + qh - t]].forEach(r => {
+    furnG.box(r[0], 0, r[1], r[2], 1.05, r[3], BAR);
+    furnG.box(r[0] - .05, 1.05, r[1] - .05, r[2] + .05, 1.1, r[3] + .05, C('#0d0e12'));
+  });
+  const AMB = C('#ffae4d'), SAF = C('#ff6a00');
+  [[qx, qy - .012, qx + qw, qy], [qx, qy + qh, qx + qw, qy + qh + .012], [qx - .012, qy, qx, qy + qh], [qx + qw, qy, qx + qw + .012, qy + qh]].forEach(r => {
+    glowG.box(r[0], .14, r[1], r[2], .98, r[3], AMB);
+    glowG.box(r[0], .03, r[1], r[2], .08, r[3], SAF);
+  });
+  glowG.box(col[0] - .012, 1.2, col[1] - .012, col[2] + .012, 2.75, col[3] + .012, C('#ffe2b8'));
+  [1.42, 1.88, 2.34].forEach(y => {
+    furnG.box(col[0] - .2, y, col[1] - .2, col[2] + .2, y + .03, col[3] + .2, C('#0d0e12'));
+    const side = (x0, z0, x1, z1) => { for (let k = 0; k < 7; k++) { const u = (k + .5) / 7, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u, c = pick(BOTTLE);
+      prop(new THREE.CylinderGeometry(.033, .033, .2, 8), c, x, y + .13, z); prop(new THREE.CylinderGeometry(.011, .015, .08, 6), c, x, y + .27, z); } };
+    side(col[0] - .1, col[1] - .1, col[2] + .1, col[1] - .1); side(col[0] - .1, col[3] + .1, col[2] + .1, col[3] + .1);
+    side(col[0] - .1, col[1], col[0] - .1, col[3]); side(col[2] + .1, col[1], col[2] + .1, col[3]);
+  });
+  for (let k = 0; k < 16; k++) {                                   // glasses waiting on the bar top
+    const s = k % 4, u = .12 + rnd() * .76, x = s < 2 ? qx + u * qw : (s === 2 ? qx + .25 : qx + qw - .25), z = s < 2 ? (s ? qy + qh - .25 : qy + .25) : qy + u * qh;
+    prop(glassGeo(), pick(DRINKS), x, 1.1, z);
+  }
+  // the bar's name hangs round the column
+  const sx0 = qx + .35, sx1 = qx + qw - .35, sz0 = qy + .35, sz1 = qy + qh - .35, sb = new GB(), st = boardTex('Cocktail bar', 2.9, .55, '#10165a', '#ffffff');
+  g.box(sx0, 3.3, sz0, sx1, 3.9, sz1, C('#10165a'));
+  sb.face((sx0 + sx1) / 2, sz0, [0, 0, -1], sx1 - sx0 - .08, 3.32, 3.88, [0, 0, 1, 1], WHITE, .01);
+  sb.face((sx0 + sx1) / 2, sz1, [0, 0, 1], sx1 - sx0 - .08, 3.32, 3.88, [0, 0, 1, 1], WHITE, .01);
+  sb.face(sx0, (sz0 + sz1) / 2, [-1, 0, 0], sz1 - sz0 - .08, 3.32, 3.88, [0, 0, 1, 1], WHITE, .01);
+  sb.face(sx1, (sz0 + sz1) / 2, [1, 0, 0], sz1 - sz0 - .08, 3.32, 3.88, [0, 0, 1, 1], WHITE, .01);
+  scene.add(sb.mesh(new THREE.MeshBasicMaterial({ map: st, toneMapped: false })));
+  // a bartender on each side, inside the ring
+  [[(qx + t + col[0]) / 2, (col[1] + col[3]) / 2, -1, 0], [(col[2] + qx + qw - t) / 2, (col[1] + col[3]) / 2 - .3, 1, 0],
+   [(col[0] + col[2]) / 2 + .2, (col[3] + qy + qh - t) / 2, 0, 1], [(col[0] + col[2]) / 2 - .25, (qy + t + col[1]) / 2, 0, -1]].forEach((b, i) =>
+    person(b[0], b[1], faceTo(b[2], b[3]), false, { o: staffOutfit(i % 2 === 0), arms: [.3, 1.2, .3, 1.3], yaw: (rnd() - .5) * .4, eve: 1 }));
+
+  // the DJ: a riser, a desk printed with the logo, decks and a mixer, an LED wall behind, speakers either side
+  const [rx, rz, rw, rd] = EV.riser;
+  furnG.box(rx, 0, rz, rx + rw, .45, rz + rd, C('#141519'));
+  glowG.box(rx - .015, .36, rz, rx, .42, rz + rd, C('#7b5cff'));
+  EV.solid.push([rx, rz, rx + rw, rz + rd]);
+  const dx0 = rx + .3, dz0 = rz + 1.25, dz1 = rz + rd - 1.25, dzm = (dz0 + dz1) / 2;
+  furnG.box(dx0, .45, dz0, dx0 + .62, 1.42, dz1, C('#0f1014'));
+  const df = new GB(); df.face(dx0, dzm, [-1, 0, 0], dz1 - dz0 - .06, .5, 1.36, [0, 0, 1, 1], WHITE, .008);
+  scene.add(df.mesh(new THREE.MeshBasicMaterial({ map: ledBand(1024, 330, ['#logo']), toneMapped: false, color: '#d6d6d6' })));
+  [dz0 + .45, dz1 - .45].forEach(z => { prop(new THREE.CylinderGeometry(.16, .16, .03, 20), '#1b1c20', dx0 + .31, 1.44, z); prop(new THREE.CylinderGeometry(.13, .13, .005, 20), '#3a3c44', dx0 + .31, 1.458, z); });
+  prop(new THREE.BoxGeometry(.32, .05, .36), '#24262c', dx0 + .31, 1.445, dzm);
+  glowG.box(dx0 + .2, 1.47, dzm - .12, dx0 + .42, 1.475, dzm + .12, C('#38e0c8'));
+  const lx = rx + rw - .12, lw = rd - .2, lz = rz + rd / 2;
+  furnG.box(lx, .45, rz + .1, lx + .1, 3.85, rz + rd - .1, C('#0b0b0e'));
+  {
+    const [c, x] = cv(1024, 688); EVS.lg = x; EVS.led = tex(c);
+    const lf = new GB(); lf.face(lx, lz, [-1, 0, 0], lw - .1, .5, 3.8, [0, 0, 1, 1], WHITE, .01);
+    scene.add(lf.mesh(new THREE.MeshBasicMaterial({ map: EVS.led, toneMapped: false })));
+  }
+  [rz - .95, rz + rd + .2].forEach(z0 => {
+    furnG.box(rx + .1, 0, z0, rx + .85, 2.1, z0 + .75, C('#111216'));
+    [[.5, .17], [1.1, .17], [1.62, .09]].forEach(([y, r]) => prop(new THREE.CylinderGeometry(r, r * .8, .03, 18).rotateZ(Math.PI / 2), '#2b2d33', rx + .09, y, z0 + .375));
+    EV.solid.push([rx + .1, z0, rx + .85, z0 + .75]);
+  });
+
+  // a lighting truss over the dance floor: four moving heads, their beams sweeping in the haze
+  const tx = EV.truss, tz0 = rz - .5, tz1 = rz + rd + .5, TR = C('#9a9da3');
+  [tz0, tz1].forEach(z => { furnG.box(tx - .14, 0, z - .14, tx + .14, 4.45, z + .14, TR); EV.solid.push([tx - .2, z - .2, tx + .2, z + .2]); });
+  furnG.box(tx - .14, 4.2, tz0 - .14, tx + .14, 4.48, tz1 + .14, TR);
+  const amap = (() => { const [c, x] = cv(4, 128), gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#fff'); gr.addColorStop(.7, '#444'); gr.addColorStop(1, '#111'); x.fillStyle = gr; x.fillRect(0, 0, 4, 128); return new THREE.CanvasTexture(c); })();
+  const beam = new THREE.ConeGeometry(.95, 5.4, 24, 1, true); beam.translate(0, -2.7, 0);
+  for (let k = 0; k < 4; k++) {
+    const z = rz + .6 + k * (rd - 1.2) / 3;
+    furnG.box(tx - .12, 3.88, z - .12, tx + .12, 4.2, z + .12, C('#0b0b0e'));
+    const m = new THREE.Mesh(beam, new THREE.MeshBasicMaterial({ color: BEAMC[k], alphaMap: amap, transparent: true, opacity: .14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    m.position.set(tx, 3.86, z); m.renderOrder = 2; m.frustumCulled = false; scene.add(m);
+    const h = { m, sp: null };
+    if (k !== 1 && (!SMALL || k === 0)) { const s = new THREE.SpotLight(BEAMC[k], 70, 16, .36, .55, 1.4); s.position.copy(m.position); scene.add(s, s.target); h.sp = s; }
+    EVS.heads.push(h);
+  }
+
+  // the dance floor: lit tiles that change with the beat
+  const [fx, fz, fw, fd] = EV.floor;
+  furnG.box(fx - .06, 0, fz - .06, fx + fw + .06, .032, fz + fd + .06, C('#0b0b0e'));
+  {
+    const [c, x] = cv(320, 384); EVS.fg = x; EVS.fl = tex(c);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(fw, fd).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: EVS.fl, toneMapped: false, color: '#bdbdbd' }));
+    m.position.set(fx + fw / 2, .036, fz + fd / 2); scene.add(m);
+  }
+
+  // warm light over the bar and the tables
+  const warm = (x, y, z, i, d) => { const l = new THREE.PointLight('#ffc27a', i, d, 1.5); l.position.set(x, y, z); scene.add(l); };
+  warm((qx + qw / 2), 3.0, qy + qh / 2, 34, 12);
+  warm(26.7, 3.4, 41.2, 26, 11);
+  if (!SMALL) { warm(31.6, 3.4, 45.6, 14, 8); const p = new THREE.PointLight('#7b5cff', 18, 9, 1.5); p.position.set(lx - 1.2, 2.2, lz); scene.add(p); }
+
+  // string lights from poles along both long sides
+  const bulbs = [], wires = [], za = cf.y + .08, zb = cf.y + cf.h - .08, zm = (za + zb) / 2, hl = (zb - za) / 2;
+  [25.0, 27.5, 30.0, 32.5, 35.0, 37.5].forEach(x => {
+    [za, zb].forEach(z => { furnG.box(x - .03, 0, z - .03, x + .03, 4.62, z + .03, C('#1b1c20')); EV.solid.push([x - .1, z - .1, x + .1, z + .1]); });
+    const pts = [];
+    for (let z = za; z <= zb + .001; z += .42) { const u = (z - zm) / hl, y = 4.58 - .8 * (1 - u * u); pts.push(new THREE.Vector3(x, y, z)); bulbs.push([x, y - .07, z]); }
+    wires.push(pts);
+  });
+  const M = new THREE.Matrix4();
+  const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd08a', toneMapped: false }), bulbs.length);
+  const hm = new THREE.InstancedMesh(new THREE.SphereGeometry(.16, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), bulbs.length);
+  bulbs.forEach((b, i) => { M.makeTranslation(b[0], b[1], b[2]); bm.setMatrixAt(i, M); hm.setMatrixAt(i, M); });
+  hm.renderOrder = 2; scene.add(bm, hm);
+  const wm = new THREE.LineBasicMaterial({ color: '#262626' });
+  wires.forEach(p => scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), wm)));
+
+  // tall tables in stretch covers lit from below, a tea light and drinks on each
+  const cover = [[.3, 0], [.31, .015], [.2, .2], [.075, .55], [.14, .85], [.37, 1.07], [.37, 1.1], [0, 1.1]], covers = [];
+  EV.tables.forEach((tb, i) => {
+    const geo = new THREE.LatheGeometry(cover.map(p => new THREE.Vector2(p[0], p[1])), 20).toNonIndexed(), pos = geo.attributes.position, n = pos.count, a = new Float32Array(n * 3);
+    const c0 = C(UPL[i % UPL.length]), c1 = c0.clone().lerp(WHITE, .6).multiplyScalar(.9), cc = new THREE.Color();
+    for (let v = 0; v < n; v++) { cc.copy(c0).lerp(c1, Math.pow(Math.min(1, pos.getY(v) / 1.1), .7)); a[v * 3] = cc.r; a[v * 3 + 1] = cc.g; a[v * 3 + 2] = cc.b; }
+    geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); geo.translate(tb[0], 0, tb[1]); covers.push(geo);
+    glowG.box(tb[0] - .03, 1.1, tb[1] - .03, tb[0] + .03, 1.15, tb[1] + .03, C('#ffcf7a'));
+    for (let k = 0; k < 2 + (i % 2); k++) { const an = k * 2.1 + i; prop(glassGeo(), pick(DRINKS), tb[0] + Math.cos(an) * .2, 1.1, tb[1] + Math.sin(an) * .2); }
+  });
+  {
+    const n = covers.reduce((s, q) => s + q.attributes.position.count, 0), out = new THREE.BufferGeometry();
+    ['position', 'color'].forEach(k => { const a = new Float32Array(n * 3); let o = 0; covers.forEach(q => { a.set(q.attributes[k].array, o); o += q.attributes[k].array.length; }); out.setAttribute(k, new THREE.BufferAttribute(a, 3)); });
+    scene.add(new THREE.Mesh(out, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+  }
+
+  // the guests: round the tables, at the bar, in small groups, and dancing
+  const spots = [], keep = EV.solid.concat([[qx, qy, qx + qw, qy + qh], [fx - .3, fz - .3, fx + fw + .3, fz + fd + .3]], EV.tables.map(tb => [tb[0] - .45, tb[1] - .45, tb[0] + .45, tb[1] + .45]));
+  const free = (x, z, r, inner) => x > cf.x + .3 && x < cf.x + cf.w - .3 && z > cf.y + .3 && z < cf.y + cf.h - .3 && !spots.some(s => (s[0] - x) ** 2 + (s[1] - z) ** 2 < r * r) &&
+    !(inner ? EV.solid : keep).some(o => x > o[0] - .22 && x < o[2] + .22 && z > o[1] - .22 && z < o[3] + .22);
+  const guest = (x, z, rot, pg) => {
+    spots.push([x, z]);
+    const gl = rnd() < (pg === undefined ? .8 : pg);
+    return person(x, z, rot, false, { eve: 1, glass: gl, drink: pick(DRINKS), arms: gl ? [rnd() < .5 ? .06 : .28, rnd() < .5 ? .2 : 1.1, .3, 1.38] : pick(ARMS), yaw: (rnd() - .5) * .6 });
+  };
+  EV.tables.forEach(tb => {
+    const n = 2 + Math.floor(rnd() * 3), a0 = rnd() * 6.28;
+    for (let k = 0; k < n; k++) { const a = a0 + k * 6.28 / n + (rnd() - .5) * .4, x = tb[0] + Math.cos(a) * .64, z = tb[1] + Math.sin(a) * .64; if (free(x, z, .5, true)) guest(x, z, faceTo(tb[0] - x, tb[1] - z)); }
+  });
+  const atBar = (x0, z0, x1, z1, fxd, fzd) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(L / .62); for (let k = 0; k < n; k++) { if (rnd() > .75) continue; const u = (k + .5) / n, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u; if (free(x, z, .5, true)) guest(x, z, faceTo(fxd, fzd) + (rnd() - .5) * .5, .55); } };
+  atBar(qx + .2, qy - .42, qx + qw - .2, qy - .42, 0, 1); atBar(qx + .2, qy + qh + .42, qx + qw - .2, qy + qh + .42, 0, -1);
+  atBar(qx - .42, qy + .2, qx - .42, qy + qh - .2, 1, 0); atBar(qx + qw + .42, qy + .2, qx + qw + .42, qy + qh - .2, -1, 0);
+  for (let tries = 0, groups = 0; groups < (SMALL ? 8 : 15) && tries < 900; tries++) {
+    const x = cf.x + .6 + rnd() * (cf.w - 1.2), z = cf.y + .6 + rnd() * (cf.h - 1.2);
+    if (x > fx - .4 || EV.lanes.some(l => Math.abs(z - l) < .5) || !free(x, z, .9)) continue;
+    const a = rnd() * 6.28, bx = x + Math.cos(a) * .72, bz = z + Math.sin(a) * .72;
+    if (EV.lanes.some(l => Math.abs(bz - l) < .5) || !free(bx, bz, .5)) continue;
+    guest(x, z, faceTo(bx - x, bz - z)); guest(bx, bz, faceTo(x - bx, z - bz)); groups++;
+    const cx = (x + bx) / 2 - Math.sin(a) * .62, cz = (z + bz) / 2 + Math.cos(a) * .62;
+    if (rnd() < .45 && free(cx, cz, .5)) guest(cx, cz, faceTo((x + bx) / 2 - cx, (z + bz) / 2 - cz));
+  }
+  // dancers face the DJ, most of them; they move with the beat (poseDancer)
+  const ds = [], nd = SMALL ? 10 : 18;
+  for (let tries = 0; ds.length < nd && tries < 500; tries++) {
+    const x = fx + .4 + rnd() * (fw - .8), z = fz + .4 + rnd() * (fd - .8);
+    if (ds.some(d => (d[0] - x) ** 2 + (d[1] - z) ** 2 < .45)) continue;
+    ds.push([x, z]);
+    const gl = rnd() < .3, p = { x, z, rot: 0, seat: false, y0: .036, o: outfit(), arms: null, yaw: (rnd() - .5) * .4, eve: 1, glass: gl, drink: pick(DRINKS) };
+    walkers.push({ p, dance: { st: gl ? 2 : (rnd() < .45 ? 0 : 1), rot: faceTo(1, (rnd() - .5) * 1.1), sw: .18 + rnd() * .35, ph: rnd() * 6.28, off: rnd() * .1 }, ax: 0, c: 0, a: 0, b: 0, t: 0, sp: 0 });
+  }
+  const dj = outfit(); Object.assign(dj, { top: '#16181d', arm: '#16181d', fore: dj.skin, front: null, tie: null, staff: true });
+  walkers.push({ p: { x: rx + 1.25, z: dzm, rot: faceTo(-1, 0), seat: false, y0: .45, o: dj, arms: null, yaw: 0, eve: 1 }, dance: { dj: 1, rot: faceTo(-1, 0), off: 0 }, ax: 0, c: 0, a: 0, b: 0, t: 0, sp: 0 });
+  // two waiters with trays
+  addWalker(0, EV.lanes[0], cf.x + .8, qx + qw + .5, .7, { o: staffOutfit(false), tray: true, eve: 1 });
+  addWalker(0, EV.lanes[1], cf.x + .8, fx + 1.4, -.65, { o: staffOutfit(true), tray: true, eve: 1 });
+}
+
+// a dancer's pose for this moment of the beat (the DJ keeps one hand on the decks)
+function poseDancer(w) {
+  const p = w.p, d = w.dance, b = RM ? 0 : EV.beat + d.off, f = b * Math.PI * 2, dip = .5 + .5 * Math.cos(f);
+  if (d.dj) {
+    const ph = Math.floor(b / 8) % 2;
+    p.rot = d.rot + (RM ? 0 : Math.sin(f / 4) * .1);
+    TH[0] = TH[1] = .08 * dip; KN[0] = KN[1] = -.2 * dip;
+    UA[0] = .62; FA[0] = 1.0 + .08 * Math.sin(f * 2);
+    UA[1] = ph ? 2.25 : .62 + .1 * Math.sin(f); FA[1] = ph ? 2.35 : 1.05;
+    rig(p, -.025 * dip, TH, KN, UA, FA); return;
+  }
+  p.rot = d.rot + (RM ? 0 : Math.sin(f / 2 + d.ph) * d.sw);
+  const sway = RM ? 0 : Math.sin(f / 2 + d.ph);
+  TH[0] = .12 * dip + .06 * sway; TH[1] = .12 * dip - .06 * sway; KN[0] = KN[1] = -.3 * dip;
+  if (d.st === 0) {
+    const up = (Math.floor(b / 4 + d.ph) % 2) === 0;
+    UA[0] = up ? 2.65 + .18 * Math.sin(f) : .55 + .3 * sway; FA[0] = up ? .25 : 1.45;
+    UA[1] = up ? 2.65 + .18 * Math.sin(f + 1.2) : .55 - .3 * sway; FA[1] = up ? .25 : 1.45;
+  } else if (d.st === 1) { UA[0] = .5 + .35 * sway; UA[1] = .5 - .35 * sway; FA[0] = FA[1] = 1.5; }
+  else { UA[0] = .5 + .35 * sway; FA[0] = 1.4; UA[1] = .3; FA[1] = 1.38; }
+  rig(p, -.05 * dip, TH, KN, UA, FA);
+}
+
+// the beat: from the music's own clock while it plays, so the lights and the dancers keep time with it
+function beatNow(now) {
+  const c = SND.ctx;
+  if (SND.on && c && SND.dj && c.state === 'running') return Math.max(0, c.currentTime - SND.t0 - (c.outputLatency || .03)) * EV.bpm / 60;
+  return now / 1000 * EV.bpm / 60;
+}
+function drawLedWall(b) {
+  const g = EVS.lg, W = 1024, H = 688, f = b * Math.PI * 2, dip = .5 + .5 * Math.cos(f), hue = 40 * Math.sin(b / 16);   // blue to magenta, never green
+  const gr = g.createLinearGradient(0, 0, W, H);
+  gr.addColorStop(0, `hsl(${235 + hue},78%,${16 + dip * 9}%)`); gr.addColorStop(1, `hsl(${285 + hue},74%,${13 + dip * 7}%)`);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const ph = b - Math.floor(b);
+  g.strokeStyle = `rgba(255,255,255,${.32 * (1 - ph)})`; g.lineWidth = 10; g.beginPath(); g.arc(W / 2, H * .38, 130 + ph * 520, 0, 7); g.stroke();
+  const n = 32, bw = W / n;
+  for (let i = 0; i < n; i++) {
+    const v = .2 + .5 * Math.abs(Math.sin(b * 1.7 + i * .55)) * (.5 + .5 * dip) + .2 * Math.abs(Math.sin(i * 1.3 + b * .4)), h = v * 190;
+    g.fillStyle = `hsl(${200 + i * 3.5 + 30 * Math.sin(b / 8)},90%,62%)`; g.fillRect(i * bw + 4, H - 14 - h, bw - 8, h);
+  }
+  drawLogo(g, W / 2, H * .33, 170);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 66px ${FONTB}`; g.fillText('Cocktail evening', W / 2, H * .6);
+  g.font = `600 32px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.86)'; g.fillText('Delhi 2027 · Bharat Mandapam', W / 2, H * .6 + 58);
+  EVS.led.needsUpdate = true;
+}
+function drawDanceFloor(b) {
+  const g = EVS.fg, nx = 10, nz = 12, s = 32, beat = Math.floor(b), kind = Math.floor(b / 16) % 4, cx = (nx - 1) / 2, cz = (nz - 1) / 2;
+  g.fillStyle = '#050608'; g.fillRect(0, 0, nx * s, nz * s);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const d = Math.hypot(i - cx, j - cz); let h, l;
+    if (kind === 0) { h = (d * 28 + b * 40) % 360; l = 22 + 34 * Math.max(0, Math.cos(d * .9 - b * Math.PI)); }
+    else if (kind === 1) { const on = (i + j + beat) % 2; h = on ? 285 : 215; l = on ? 55 : 16; }
+    else if (kind === 2) { h = (((i - j + beat * 2) * 25) % 360 + 360) % 360; l = (((i - j + beat) % 4) + 4) % 4 === 0 ? 60 : 20; }
+    else { const r = hashOf(i + ',' + j + ',' + beat) % 100; h = r * 3.6; l = r < 28 ? 60 : 15; }
+    g.fillStyle = `hsl(${h},85%,${l}%)`; g.fillRect(i * s + 2, j * s + 2, s - 4, s - 4);
+  }
+  EVS.fl.needsUpdate = true;
+}
+function updateEvening(now) {
+  if (!EVE || !EVS.led) return;
+  const b = EV.beat = beatNow(now);
+  if (RM) { if (!EVS.still) { EVS.still = true; drawLedWall(0); drawDanceFloor(0); aimHeads(0, 0); } return; }
+  if (camera.position.distanceTo(_ev.set(34, 2, 41.5)) > 80) return;
+  aimHeads(now / 1000, b);
+  if (now - EVS.last > 50) { EVS.last = now; drawLedWall(b); }
+  const q = Math.floor(b * 2); if (q !== EVS.q) { EVS.q = q; drawDanceFloor(b); }
+}
+function aimHeads(ts, b) {
+  const dip = .5 + .5 * Math.cos(b * Math.PI * 2);
+  EVS.heads.forEach((h, i) => {
+    const yaw = Math.PI + Math.sin(ts * .55 + i * 1.3) * .75, tilt = .55 + Math.sin(ts * .8 + i * 2.1) * .28;
+    _ev.set(Math.sin(tilt) * Math.cos(yaw), -Math.cos(tilt), Math.sin(tilt) * Math.sin(yaw));
+    h.m.quaternion.setFromUnitVectors(DOWN, _ev);
+    const c = BEAMC[(Math.floor(b / 8) + i) % BEAMC.length];
+    h.m.material.color.copy(c); h.m.material.opacity = .08 + .08 * dip;
+    if (h.sp) { h.sp.color.copy(c); h.sp.target.position.copy(h.m.position).addScaledVector(_ev, 5); h.sp.target.updateMatrixWorld(); }
+  });
+}
+
+const EVE_STOPS = [
+  { t: 'The cocktail evening', p: 'In the evening the café in the middle of the hall becomes a cocktail bar, with a DJ, a dance floor and tall tables under string lights.', c: [17, 15, 57], g: [33, 0, 41.5] },
+  { t: 'The bar', p: 'A lit bar wraps round the column, with a bartender on each of its four sides.', c: [26.2, 2.3, 45.6], g: [31.2, 1.3, 40.5] },
+  { t: 'The DJ', p: 'The DJ plays from a riser at the end of the café, under moving lights, with an LED wall behind. Turn the music on at the top left.', c: [33.6, 2.6, 47.2], g: [41.4, 1.7, 41.5] },
+  { t: 'The dance floor', p: 'A lit floor in front of the DJ. Its tiles change colour with the beat.', c: [37.2, 6.4, 50.5], g: [37.2, .3, 41.5] },
+  { t: 'Tall tables to meet at', p: 'Exhibitors, speakers, delegates and buyers meet over a drink under the string lights.', c: [22.6, 2.2, 47.8], g: [27.2, 1.1, 41] },
+  { t: 'From the main avenue', p: 'The café sits between the two main avenues, so guests walk in from either side of the hall.', c: [19.5, 3.1, 34.4], g: [31, 1.1, 41] },
+  { t: 'The floor at night', p: 'The rest of the hall stays dim while the evening goes on. Tap Day, above the view, to see the floor during the show.', c: [44, 60, 96], g: [40, 0, 46] },
+];
+
 // ------------------------------------------------------------------ obstacles (walking) and picking
 const OB = [], ROOMS = [];
 function buildObstacles() {
@@ -1367,7 +1669,8 @@ function buildObstacles() {
   [V.bar, V.host, D.mz.desk, D.cafe.counter].forEach(r => OB.push([r[0], r[1], r[0] + r[2], r[1] + r[3]]));
   VIPSETS.forEach(r => OB.push(r));
   D.mz.tables.forEach(t => OB.push([t[1] - .6, t[2] - .4, t[1] + .6, t[2] + .4]));
-  D.cafe.tables.forEach(t => OB.push([t[0] - .36, t[1] - .36, t[0] + .36, t[1] + .36]));
+  (EVE ? EV.tables : D.cafe.tables).forEach(t => OB.push([t[0] - .36, t[1] - .36, t[0] + .36, t[1] + .36]));
+  if (EVE) EV.solid.forEach(r => OB.push(r));
   Object.values(D.halls).forEach(H => {
     const [sx, sy, sw, sh] = H.stage; OB.push([sx, sy, sx + sw, sy + sh]);
     if (H.back) OB.push([H.back[0], H.back[1], H.back[0] + H.back[2], H.back[1] + H.back[3]]);
@@ -1602,6 +1905,70 @@ function sndChord() {
   });
   SND.timer = setTimeout(sndChord, 7000);
 }
+// the DJ's set for the evening: a soft house groove at 122 beats a minute, made in the browser (no recording to
+// load). Kick, claps, hats, an off-beat bass and pumping chords over A minor, F, C and G, in a 32-bar loop.
+const DJ = { noise: null, timer: 0, step: 0, next: 0 };
+const DJ_BASS = [110, 87.31, 130.81, 98];
+const DJ_PAD = [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 261.63, 329.63], [196, 246.94, 293.66]];
+const DJ_ARP = [0, 3, 6, 8, 11, 14];
+function djNodes() {
+  const c = SND.ctx;
+  if (SND.dj) return;
+  const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2;
+  const dj = SND.dj = c.createGain(); dj.gain.value = .8; dj.connect(comp); comp.connect(SND.out);
+  const pad = SND.pad = c.createGain(), lp = c.createBiquadFilter(); pad.gain.value = 1; lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = .6; pad.connect(lp); lp.connect(dj);
+  const dl = c.createDelay(1), fb = c.createGain(), ech = SND.echo = c.createGain();
+  dl.delayTime.value = 60 / EV.bpm * .75; fb.gain.value = .3; ech.gain.value = .5; ech.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(dj);
+  const n = c.createBuffer(1, c.sampleRate, c.sampleRate), a = n.getChannelData(0);
+  for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+  DJ.noise = n;
+}
+function djKick(t) {
+  const c = SND.ctx, o = c.createOscillator(), g = c.createGain();
+  o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(46, t + .12);
+  g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .36);
+  o.connect(g); g.connect(SND.dj); o.start(t); o.stop(t + .4);
+}
+function djNoise(t, dur, gain, type, freq, q) {
+  const c = SND.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = DJ.noise; f.type = type; f.frequency.value = freq; f.Q.value = q || .7;
+  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  s.connect(f); f.connect(g); g.connect(SND.dj); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+}
+function djTone(t, fr, dur, gain, type, dest, cut) {
+  const c = SND.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = fr;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  let n = o; if (cut) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cut; o.connect(lp); n = lp; }
+  n.connect(g); g.connect(dest || SND.dj); o.start(t); o.stop(t + dur + .05);
+}
+function djStep(i, t) {
+  const s = i % 16, bar = Math.floor(i / 16), part = bar % 32, ch = bar % 4, beat = 60 / EV.bpm;
+  const kick = part < 24 || part >= 28, full = part >= 4, arp = part >= 16;
+  if (kick && s % 4 === 0) djKick(t);
+  if (full && kick && (s === 4 || s === 12)) { djNoise(t, .16, .32, 'bandpass', 1400, .9); djNoise(t + .012, .12, .2, 'bandpass', 1700, .9); }
+  if (s % 4 === 2) djNoise(t, .13, part < 24 || part >= 28 ? .09 : .05, 'highpass', 6500);
+  else if (s % 2 === 1) djNoise(t, .035, .045, 'highpass', 8500);
+  if (kick && s % 4 === 2) djTone(t, DJ_BASS[ch], .2, .2, 'sawtooth', null, 520);
+  if (full && s === 0) {
+    DJ_PAD[ch].forEach(fr => [-6, 6].forEach(dt => { const c = SND.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = fr; o.detune.value = dt;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.028, t + .25); g.gain.setValueAtTime(.028, t + beat * 3.6); g.gain.linearRampToValueAtTime(0, t + beat * 4);
+      o.connect(g); g.connect(SND.pad); o.start(t); o.stop(t + beat * 4 + .05); }));
+  }
+  if (full && kick && s % 4 === 0) { const p = SND.pad.gain; p.setValueAtTime(.25, t); p.linearRampToValueAtTime(1, t + beat * .55); }
+  if (arp && DJ_ARP.includes(s)) { const notes = DJ_PAD[ch], fr = notes[(DJ_ARP.indexOf(s) + bar) % notes.length] * 2; djTone(t, fr, .16, .05, 'triangle', SND.echo); djTone(t, fr, .16, .04, 'triangle'); }
+}
+function djTick() {
+  const c = SND.ctx, sp = 60 / EV.bpm / 4;
+  if (!c || c.state !== 'running') return;
+  while (DJ.next < c.currentTime) { DJ.next += sp; DJ.step++; }   // back from a hidden tab: skip, keep the count
+  while (DJ.next < c.currentTime + .12) { djStep(DJ.step, DJ.next); DJ.step++; DJ.next += sp; }
+}
+function djStart() {
+  djNodes();
+  DJ.step = 0; DJ.next = SND.ctx.currentTime + .1; SND.t0 = DJ.next;
+  clearInterval(DJ.timer); DJ.timer = setInterval(djTick, 25); djTick();
+}
 function sndSet(on) {
   const AC = window.AudioContext || window.webkitAudioContext, bt = el('snd');
   if (!AC) { bt.hidden = true; return; }
@@ -1610,12 +1977,12 @@ function sndSet(on) {
     out.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 1300; lp.Q.value = .3; dl.delayTime.value = .42; fb.gain.value = .3;
     lp.connect(out); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(out); out.connect(ctx.destination);
   }
-  SND.on = on; clearTimeout(SND.timer);
-  bt.setAttribute('aria-pressed', on ? 'true' : 'false'); bt.textContent = on ? 'Music on' : 'Music off';
+  SND.on = on; clearTimeout(SND.timer); clearInterval(DJ.timer);
+  bt.setAttribute('aria-pressed', on ? 'true' : 'false'); bt.textContent = (EVE ? 'DJ music ' : 'Music ') + (on ? 'on' : 'off');
   if (!SND.ctx) return;
   const g = SND.out.gain, t = SND.ctx.currentTime;
   g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
-  if (on) { SND.ctx.resume(); g.linearRampToValueAtTime(.5, t + 1.5); sndChord(); }
+  if (on) { SND.ctx.resume(); g.linearRampToValueAtTime(EVE ? .55 : .5, t + (EVE ? .4 : 1.5)); if (EVE) djStart(); else sndChord(); }
   else { g.linearRampToValueAtTime(0, t + .6); setTimeout(() => { if (!SND.on) SND.ctx.suspend(); }, 900); }
 }
 el('snd').onclick = () => sndSet(!SND.on);
@@ -1711,6 +2078,7 @@ const STOPS = [
   { t: 'Generative AI & Agents', p: 'Innovator, Enterprise and Explorer booths between the VIP Lounge and Kalam Theatre.', c: [66.5, 8, 37], g: [66.5, 0, 23] },
   { t: 'Choose your booth', p: 'Tap any booth to see its size, what it includes and how to apply. Or walk the floor yourself.', c: [44, 72, 100], g: [44, 0, 47] },
 ];
+if (EVE) STOPS.splice(0, STOPS.length, ...EVE_STOPS);
 const tour = { i: 0, playing: !RM, until: Infinity, arrived: 0, base: null };
 function goStop(i, instant) {
   tour.i = clamp(i, 0, STOPS.length - 1);
@@ -1759,7 +2127,7 @@ function setMode(m, quiet, noFly) {
     const tx = camTarget.x, tz = camTarget.z;
     if (camera.position.y > 3) {
       if (walkable(tx, tz)) { const d = camera.position.clone().sub(camTarget); d.y = 0; d.setLength(4); const sx = tx + d.x, sz = tz + d.z; if (walkable(sx, sz)) { flyTo([sx, EYE, sz], [tx, 1.5, tz]); return; } }
-      flyTo([1.2, EYE, 24], [12, 1.7, 24.5]);
+      if (EVE) flyTo([22.6, EYE, 45.8], [30, 1.6, 41.5]); else flyTo([1.2, EYE, 24], [12, 1.7, 24.5]);
     } else syncLook();
   }
 }
@@ -1937,7 +2305,7 @@ async function liveStatus() {
 
 // ------------------------------------------------------------------ main
 let visible = true, last = performance.now();
-function themeBg() { const c = getComputedStyle(ST).backgroundColor; return /^rgb/.test(c) ? c : '#dfe5ec'; }
+function themeBg() { if (EVE) return '#0a0d1c'; const c = getComputedStyle(ST).backgroundColor; return /^rgb/.test(c) ? c : '#dfe5ec'; }
 function applyTheme() { const c = C(themeBg()); scene.background = c; scene.fog.color = c; }
 function loop(now) {
   requestAnimationFrame(loop);
@@ -1947,7 +2315,7 @@ function loop(now) {
   if (mode === 'explore' && !flight) { controls.update(); camTarget.copy(controls.target); }
   if (mode === 'walk' && !flight) updateWalk(dt);
   if (mode === 'tour') updateTour(now);
-  updateWalkers(dt); updateBanners(); updateLed(now);
+  updateEvening(now); updateWalkers(dt); updateBanners(); updateLed(now);
   if (pin.visible) { pin.position.y += (Math.sin(now / 320) * .12 - (pin.userData.o || 0)); pin.userData.o = Math.sin(now / 320) * .12; pin.rotation.y = now / 900; }
   if (filterMesh) filterMesh.material.opacity = .22 + Math.sin(now / 260) * .1;
   stoneGroup.visible = camera.position.y < 9.5;
@@ -1956,7 +2324,29 @@ function loop(now) {
   renderer.render(scene, camera);
 }
 
+// the Day / Evening switch above the view, and the page's words for the evening
+function eveUi() {
+  const wb = el('when');
+  if (wb) {
+    if (EVE_OFF) wb.hidden = true;
+    else {
+      el('t-day').setAttribute('aria-pressed', EVE ? 'false' : 'true'); el('t-eve').setAttribute('aria-pressed', EVE ? 'true' : 'false');
+      // keep the page's own address and its other parameters; only ?evening or ?day changes
+      const go = e => { if (e === EVE) return; const u = new URL(location.href); u.searchParams.delete('evening'); u.searchParams.delete('day'); u.searchParams.set(e ? 'evening' : 'day', '1'); location.href = u.toString(); };
+      el('t-day').onclick = () => go(false); el('t-eve').onclick = () => go(true);
+    }
+  }
+  if (!EVE) return;
+  ST.style.background = '#0a0d1c';
+  el('snd').textContent = 'DJ music off';
+  const h1 = document.querySelector('.head h1'), hp = document.querySelector('.head p');
+  if (h1) h1.textContent = 'The cocktail evening on the Delhi 2027 floor';
+  if (hp) hp.textContent = 'In the evening the café in the middle of the hall becomes a cocktail bar, with a DJ, a lit dance floor and tall tables under string lights. Take the tour, look around freely or walk in at eye level. The DJ’s music plays only when you turn it on, at the top left of the view.';
+  document.title = 'The Delhi 2027 cocktail evening in 3D';
+}
+
 async function main() {
+  eveUi();
   progress('Starting the 3D view', 4);
   try { renderer = new THREE.WebGLRenderer({ canvas: el('c3d'), antialias: true, powerPreference: 'high-performance' }); }
   catch (e) { fail(); return; }
@@ -1971,7 +2361,7 @@ async function main() {
   camera = new THREE.PerspectiveCamera(48, 1, .1, 900);
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .5;
-  scene.add(new THREE.HemisphereLight('#ffffff', '#5f5a55', 1.25));
+  const hemi = new THREE.HemisphereLight('#ffffff', '#5f5a55', 1.25); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#fff6ea', 1.6); sun.position.set(18, 80, 22); sun.target.position.set(42, 0, 40);
   if (!SMALL) {
     sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
@@ -1979,6 +2369,7 @@ async function main() {
     sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
   }
   scene.add(sun, sun.target);
+  if (EVE) { hemi.color.set('#8796c8'); hemi.groundColor.set('#231d28'); hemi.intensity = .3; sun.color.set('#9fb2ff'); sun.intensity = .3; scene.environmentIntensity = .14; }
   applyTheme();
   new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
@@ -1996,20 +2387,23 @@ async function main() {
   ART.ledTex = ART.tex.clone(); ART.ledTex.repeat.set(ART.led[2] - ART.led[0], ART.led[3] - ART.led[1]); ART.ledTex.offset.set(ART.led[0], ART.led[1]); ART.ledTex.needsUpdate = true;
   buildShell(); buildBackdrop();
   progress('Placing 205 booths', 46); await frame();
-  booths.forEach(buildBooth);
+  EVEDROP = EVE; booths.forEach(buildBooth);
   const shellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 });
   scene.add(shellG.mesh(shellMat, { cast: true, recv: true }));
   TA.tex = tex(TA.c);
   scene.add(textG.mesh(new THREE.MeshStandardMaterial({ map: TA.tex, roughness: .6 })));
-  scene.add(artG.mesh(new THREE.MeshBasicMaterial({ map: ART.tex, toneMapped: false, color: '#e6e6e6' })));
-  scene.add(podPanels.mesh(new THREE.MeshBasicMaterial({ map: podTex(), alphaTest: .5, side: THREE.DoubleSide, toneMapped: false, color: '#ececec' })));
+  scene.add(artG.mesh(new THREE.MeshBasicMaterial({ map: ART.tex, toneMapped: false, color: EVE ? '#8c8c8c' : '#e6e6e6' })));
+  scene.add(podPanels.mesh(new THREE.MeshBasicMaterial({ map: podTex(), alphaTest: .5, side: THREE.DoubleSide, toneMapped: false, color: EVE ? '#949494' : '#ececec' })));
   progress('Building the four halls, the lounge and the Meeting Zone', 64); await frame();
-  buildHalls(); buildRooms();
+  buildHalls(); buildRooms(); EVEDROP = false;
   scene.add(furnG.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 }), { cast: true, recv: true }));
   scene.add(glowG.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
   buildChairs();
   progress('Bringing in the visitors', 82); await frame();
+  // in the evening the booth pictures are the website's daytime samples (packed beside the page as booth-<kind>.jpg), not night shots
+  if (EVE) Object.keys(PLAN_SLUG).forEach(k => { SAMPLES[k] = onSite ? '/images/booths/' + PLAN_SLUG[k] + '-3d-600.jpg' : ASSET + 'booth-' + PLAN_SLUG[k] + '.jpg'; });
   buildObstacles(); buildDecor(); buildPeople(); buildPicks(); buildBanners(); buildSelection(); buildChips();
+  if (EVE) el('chips').querySelectorAll('img').forEach(im => im.addEventListener('error', () => { im.style.visibility = 'hidden'; }));
 
   controls = new OrbitControls(camera, renderer.domElement);
   Object.assign(controls, { enabled: false, enableDamping: true, dampingFactor: .08, maxPolarAngle: 1.47, minDistance: 3, maxDistance: 190, screenSpacePanning: false });
@@ -2034,9 +2428,9 @@ async function main() {
   ST.classList.add('ready');
   if (h && !findIt(h)) { /* unknown hash: start the tour */ }
   else if (h) { tour.playing = false; updatePlay(); }
-  if (location.search.includes('debug')) window.__w = { view: (c, t, W, H) => sampleShot({ view: [c, t] }, W || 1200, H || 800), goStop, setMode, flyTo, booth: c => showBooth(byCode[c], true), cam: () => [camera.position.toArray(), camTarget.toArray()], info: () => renderer.info.render,
+  if (location.search.includes('debug')) window.__w = { view: (c, t, W, H) => sampleShot({ view: [c, t] }, W || 1200, H || 800), goStop, setMode, flyTo, booth: c => showBooth(byCode[c], true), cam: () => [camera.position.toArray(), camTarget.toArray()], dj: () => [DJ.step, EV.beat], info: () => renderer.info.render,
     sample: (k, W, H, code, dk) => { const b = code ? byCode[code] : booths.filter(x => x.p === k && !x.col && x.status !== 'confirmed' && x.status !== 'held').sort((a, c) => (c.o - a.o) || (a.ph - c.ph))[0]; return b ? sampleShot({ k, b, dk }, W || 1200, H || 900, .92) : ''; } };
-  setTimeout(sampleStart, 1800);
+  if (!EVE) setTimeout(sampleStart, 1800);
   requestAnimationFrame(loop);
 }
 main().catch(e => { console.error(e); fail('The 3D view could not start: ' + (e && e.message ? e.message : e)); });

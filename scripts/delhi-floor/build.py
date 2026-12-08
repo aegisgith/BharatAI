@@ -38,6 +38,9 @@ HOUSE = {'house-a4-06.webp': 'aegis-school-of-data-science-and-ai.webp', 'house-
 for out, src in HOUSE.items():
     shutil.copyfile(os.path.join(REPO, 'public', 'images', 'exhibitors', src), os.path.join(OUT, out))
 
+# the website's daytime booth samples, for the cocktail evening's booth cards (the evening is off the website)
+for slug in ('startup-pod', 'startup-booth', 'explorer-booth', 'innovator-booth', 'enterprise-booth', 'accelerator-booth', 'flagship-pavilion', 'mega-pavilion'):
+    shutil.copyfile(os.path.join(REPO, 'public', 'images', 'booths', slug + '-3d-600.jpg'), os.path.join(OUT, 'booth-' + slug + '.jpg'))
 esb = os.path.join(REPO, 'node_modules', '.bin', 'esbuild.cmd' if os.name == 'nt' else 'esbuild')
 r = subprocess.run([esb, os.path.join(W, 'src', 'main.js'), '--bundle', '--minify', '--format=iife', '--target=es2020',
                     '--legal-comments=eof', '--outfile=' + os.path.join(OUT, 'walk.js'), '--log-level=warning'],

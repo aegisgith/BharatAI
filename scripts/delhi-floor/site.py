@@ -6,7 +6,7 @@ OUT, PUB = os.path.join(W, 'out'), os.path.join(REPO, 'public')
 DIR = os.path.join(PUB, 'delhi-floor')
 os.makedirs(DIR, exist_ok=True)
 for f in os.listdir(DIR): os.remove(os.path.join(DIR, f))
-files = [f for f in os.listdir(OUT) if f != 'index.html']
+files = [f for f in os.listdir(OUT) if f != 'index.html' and not f.startswith('booth-')]   # booth-*.jpg: the site has them under /images/booths
 for f in files: shutil.copyfile(os.path.join(OUT, f), os.path.join(DIR, f))
 ver = hashlib.sha256(open(os.path.join(OUT, 'walk.js'), 'rb').read()).hexdigest()[:10]
 h = io.open(os.path.join(OUT, 'index.html'), encoding='utf-8').read()
@@ -30,7 +30,8 @@ rep('<title>Delhi 2027 3D Walkthrough</title>', '''<title>Walk the Delhi 2027 ex
 for f in files:
     if f.endswith('.webp'): h = h.replace('src="' + f + '"', 'src="/delhi-floor/' + f + '"')
 rep('<script src="walk.js" defer></script>', '<script src="/delhi-floor/walk.js?v=' + ver + '" defer></script>')
-rep('<div id="stage" data-price="1"', '<div id="stage" data-price="1" data-assets="/delhi-floor/"')
+# the cocktail evening (?evening) stays off the website until the organiser says (9 Dec 2026); to show it, drop data-evening
+rep('<div id="stage" data-price="1"', '<div id="stage" data-price="1" data-assets="/delhi-floor/" data-evening="off"')
 h = h.replace('href="https://bharataiinnovation.com/delhi-exhibit?source=3d#apply" target="_blank" rel="noopener"', 'href="/delhi-exhibit?source=3d#apply"')
 h = h.replace('href="https://bharataiinnovation.com/"', 'href="/"')
 rep('<div class="when">Delhi 2027 · 28–29 July 2027<br>Bharat Mandapam, New Delhi</div>',

@@ -425,7 +425,7 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
 
 ## 14. Change log
 
-**9 Dec 2026 (Delhi booths sold end to end, the 3D floor on the website):** apply, approve at a price, pay through CCAvenue, then a booth page with the size in metres and feet, the logo for the name plate and artwork uploads per wall. Sample pictures of all eight booth sizes in 3D and 2D. The Aegis group's three booths (A4-06, A4-10, A4-11). An international 3D crowd, half women. Money stays in Admin. Everything is in section 19.
+**9 Dec 2026 (Delhi booths sold end to end, the 3D floor on the website):** apply, approve at a price, pay through CCAvenue, then a booth page with the size in metres and feet, the logo for the name plate and artwork uploads per wall. Sample pictures of all eight booth sizes in 3D and 2D. The Aegis group's three booths (A4-06, A4-10, A4-11). An international 3D crowd, half women. Money stays in Admin. A cocktail evening in the same 3D model (`?evening`): the café becomes a bar with a DJ and a dance floor, music made in the browser and off until pressed. It is kept off the website for now. Everything is in section 19.
 
 **8 Dec 2026 (exhibitors email attendees: Email attendees on the dashboard, Admin → Exhibitor emails):** the organiser: IDFC FIRST Bank and the other exhibitors should reach attendees "in their account", with a limit, through "an interface where they can send emails to selected contacts". Then sending from the exhibitor's own Gmail or Outlook was asked for, with "not more than 20 email per day". The organiser chose the simpler way: "send using register@bharataiinnovation.com with their name ... and they can select the reply address to their own email id". Own-account sending needs Google's and Microsoft's app checks and each company's IT to allow it, and a bank will not. It was not built.
 - **What the exhibitor does** (dashboard, Email attendees): chooses people of its own edition by name, job, company, "I am a" (Startups first), sector, city, or its own booth leads. It never sees an email address or a phone number, and never a count of all attendees. Then it writes a subject, a message, an optional button with a link, and its name and job title, and can preview and send itself a test (`[Test]`, not counted).
@@ -1521,6 +1521,18 @@ No migration: the state lives in the application's metadata (`booth_offer`, `boo
 - Sizes are given in metres and in feet (sq m and sq ft) wherever a buyer reads them.
 - The 3D crowd is international: Indians with Americans, Britons, Singaporeans, Emiratis and others of every skin tone. At least half are women, and most wear Western business dress.
 - The print sizes (`boothPanels`), the drawings and the 3D model agree. Change them together: walls 2.4 m high, counter front 1 × 0.9 m, the pod's arrow-shaped panel 1.35 × 2.75 m.
+
+### The cocktail evening in 3D (9 Dec 2026)
+
+The organiser asked for "3d walk through for cocktail evening at place of cafe and dj playing music". It is the same model at night, chosen by `?evening` (or `data-evening="1"` on the stage), with a Day / Cocktail evening switch above the view:
+
+- The café becomes a bar round its column: lit counters, bottles on the column, a bartender on each side and a "Cocktail bar" sign. There is a DJ on a riser at the east end, with an LED wall, speakers and a truss of four moving lights. In front of the DJ is a lit dance floor whose tiles change with the beat, and there are 12 tall tables in lit covers under string lights.
+- Guests stand at the tables and the bar, many with a drink in hand. About 18 dance. The crowd rules above still apply, with more suits and cocktail dresses. Most of the day's people are gone from the booths and halls.
+- The DJ's music is made in the browser: a 122-beats-a-minute house groove, with no recording to load. It starts only when "DJ music" is pressed. The lights and dancers keep time with it.
+- The code is in `scripts/delhi-floor/src/main.js`: `buildEvening`, `poseDancer`, `updateEvening` and the `dj*` functions.
+- **It is not on the website yet.** `site.py` writes `data-evening="off"`, which hides the switch and ignores `?evening`. To put it live, drop that attribute in `site.py`, run it again, and push.
+- The organiser's copies: `Downloads/delhi-2027-3d-walkthrough/out/cocktail-evening.html`, and a private artifact, "Delhi 2027 Cocktail Evening 3D".
+- Before it goes public, the organiser decides whether drinks will be served at the venue, and the evening's date and guest list. The page names no date and promises no drinks list.
 
 ### To go live
 
