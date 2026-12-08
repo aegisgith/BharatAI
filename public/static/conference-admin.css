@@ -17,7 +17,7 @@
 .cm-stat.is-ok b { color: var(--cm-ok); }
 
 .cm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-.cm-tabs { display: inline-flex; background: var(--cm-soft); border: 1px solid var(--cm-line); border-radius: 12px; padding: 3px; gap: 2px; }
+.cm-tabs { display: inline-flex; flex-wrap: wrap; max-width: 100%; background: var(--cm-soft); border: 1px solid var(--cm-line); border-radius: 12px; padding: 3px; gap: 2px; }
 .cm-tab { border: 0; background: transparent; padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--cm-sub); cursor: pointer; }
 .cm-tab.is-on { background: var(--cm-card); color: var(--cm-ink); box-shadow: 0 1px 3px rgba(30,33,64,.1); }
 .cm-spacer { flex: 1; }

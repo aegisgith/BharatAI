@@ -264,6 +264,7 @@
     el.innerHTML = '<div class="cm-wrap">' + stats() + banner() +
       '<div class="cm-bar cm-no-print">' + eventPicker() + '<div class="cm-tabs" role="tablist">' +
         tab('programme', 'Programme', 'fa-calendar-day') + tab('attention', 'Needs attention', 'fa-triangle-exclamation', fix.length, nBad ? 'is-bad' : 'is-warn') +
+        (global.ConfCoverage ? tab('coverage', 'Coverage', 'fa-list-check', global.ConfCoverage.gaps(S.d), 'is-warn') : '') +
         tab('speakers', 'Speakers', 'fa-microphone-lines') + tab('halls', 'Halls', 'fa-door-open') +
       '</div><span class="cm-spacer"></span>' +
         (global.SpeakerBrief && live() ? '<button type="button" class="cm-btn" data-cm="brief-list"><i class="fas fa-envelope"></i>Speaker briefs</button>' : '') +
@@ -277,6 +278,8 @@
     if (S.tab === 'speakers') b.innerHTML = speakersView();
     else if (S.tab === 'halls') b.innerHTML = hallsView();
     else if (S.tab === 'attention') b.innerHTML = attentionView();
+    // Which functions, industries and ministries the programme covers (conference-coverage.js, 8 Dec 2026).
+    else if (S.tab === 'coverage' && global.ConfCoverage) b.innerHTML = global.ConfCoverage.view(S.d, { open: S.covOpen || '' });
     else b.innerHTML = programmeView();
     if (S.tab === 'programme' && S.view === 'board') { if (S.flash) flashOnBoard(); else scrollBoardToNow(); }
   }
@@ -484,14 +487,14 @@
       '<div class="cm-f"><label for="cm-s-others">Or type everyone in one box <em>(shown in the app exactly as typed)</em></label><input id="cm-s-others" class="cm-in" value="' + esc(s.others || preset.others || '') + '" placeholder="e.g. Asha Rao (Tata Capital), Vikram Shah (Moderator)" autocomplete="off">' +
         '<div class="cm-help">Each person as Name (Organisation), separated by commas. People typed here have no profile, pass or slot email until they are speakers.</div>' +
         '<button type="button" class="cm-btn is-small" style="margin-top:6px" data-cm="others-to-speakers"><i class="fas fa-wand-magic-sparkles"></i>Turn these names into speakers</button> <span class="cm-help" style="display:inline">Each joins the speakers list and this session; add their email and mobile on their page.</span></div>' +
-      '<div class="cm-f"><label for="cm-s-desc">Description <em>(shown in the app)</em></label><textarea id="cm-s-desc" class="cm-in" maxlength="2000">' + esc(s.description || '') + '</textarea></div>' +
-      '<div class="cm-row3"><div class="cm-f"><label for="cm-s-track">Track <em>(optional)</em></label><input id="cm-s-track" class="cm-in" value="' + esc(s.track || '') + '" placeholder="e.g. BFSI & FinTech AI" autocomplete="off"></div>' +
+      '<div class="cm-f"><label for="cm-s-desc">Description <em>(shown in the app)</em></label><textarea id="cm-s-desc" class="cm-in" maxlength="2000">' + esc(s.description || preset.description || '') + '</textarea></div>' +
+      '<div class="cm-row3"><div class="cm-f"><label for="cm-s-track">Track <em>(optional)</em></label><input id="cm-s-track" class="cm-in" value="' + esc(s.track || preset.track || '') + '" placeholder="e.g. BFSI & FinTech AI" autocomplete="off"></div>' +
       '<div class="cm-f"><label for="cm-s-cap">Seats</label><input id="cm-s-cap" type="number" min="1" class="cm-in" value="' + esc(s.capacity || (hallByName(hallNow) && hallByName(hallNow).capacity) || 100) + '"></div>' +
       '<div class="cm-f"><label for="cm-s-icon">Icon</label><input id="cm-s-icon" class="cm-in" maxlength="4" value="' + esc(s.speaker_avatar || '') + '" placeholder="🎤"></div></div>' +
-      '<label class="cm-toggle' + (r.drafts ? '' : ' cm-muted') + '" style="margin-bottom:14px"><input type="checkbox" id="cm-s-draft"' + (s.status === 'draft' ? ' checked' : '') + (r.drafts ? '' : ' disabled') + '>' +
+      '<label class="cm-toggle' + (r.drafts ? '' : ' cm-muted') + '" style="margin-bottom:14px"><input type="checkbox" id="cm-s-draft"' + (s.status === 'draft' || (!s.id && preset.draft && r.drafts) ? ' checked' : '') +(r.drafts ? '' : ' disabled') + '>' +
         '<span><b>Keep as a draft</b><small>' + (r.drafts ? 'Attendees do not see it until you untick this.' : 'Drafts start working once the organiser runs migration 0054.') + '</small></span></label>' +
       '<div class="cm-f"><label for="cm-s-owner">Looked after by <em>(someone on the organising team; never shown to attendees)</em></label><select id="cm-s-owner" class="cm-in">' + ownerOptions(s.owner || preset.owner || '') + '</select></div>' +
-      '<div class="cm-f"><label for="cm-s-note">Team note <em>(never shown to attendees)</em></label><textarea id="cm-s-note" class="cm-in" maxlength="1000" placeholder="e.g. Waiting for the second panellist to confirm"' + (r.drafts ? '' : ' disabled') + '>' + esc(s.note || '') + '</textarea></div>';
+      '<div class="cm-f"><label for="cm-s-note">Team note <em>(never shown to attendees)</em></label><textarea id="cm-s-note" class="cm-in" maxlength="1000" placeholder="e.g. Waiting for the second panellist to confirm"' + (r.drafts ? '' : ' disabled') + '>' + esc(s.note || preset.note || '') + '</textarea></div>';
     var foot = '<button type="button" class="cm-btn is-primary" data-cm="save-session" id="cm-s-save"><i class="fas fa-floppy-disk"></i>' + (s.id ? 'Save changes' : 'Add to the programme') + '</button>' +
       '<button type="button" class="cm-btn" data-cm="close">Cancel</button><span class="cm-spacer"></span>' +
       (s.id && s.status !== 'draft' && live() ? '<button type="button" class="cm-btn" data-cm="announce-session" data-id="' + s.id + '" title="Post it in the app with the time, the hall and everyone on it, as last saved"><i class="fas fa-bullhorn"></i>Announce</button>' : '') +
@@ -1716,6 +1719,10 @@
     undo: function () { var u = S.undo; if (u) moveSession(u.id, u.before, true, true); },
     'undo-clear': function () { S.undo = null; body(); },
     'copy-from': function (el) { copyFrom(el.getAttribute('data-id')); },
+    'cov-open': function (el) { var k = el.getAttribute('data-k') || ''; S.covOpen = S.covOpen === k ? '' : k; body(); },
+    // A suggested session opens in the form as a draft; the team chooses its day, hall and time.
+    'cov-add': function (el) { var p = global.ConfCoverage && global.ConfCoverage.preset(el.getAttribute('data-i')); if (p) openSession(null, Object.assign({ day: S.day, hall: '' }, p)); },
+    'cov-csv': function () { if (global.ConfCoverage) downloadCsv('programme-coverage-' + eid() + '.csv', global.ConfCoverage.rows(S.d)); },
     reload: function () { load(); },
     tab: function (el) { S.tab = el.getAttribute('data-k'); render(); },
     day: function (el) { S.day = el.getAttribute('data-k'); S.listAll = false; body(); },

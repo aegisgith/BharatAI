@@ -414,6 +414,29 @@ A read-only review in four parts (sign-in, networking, profile and pass, securit
 
 ## 14. Change log
 
+**8 Dec 2026 (programme coverage in Admin → Conference; Delhi's Meeting Zone at 10 tables):** the organiser: "in program coverage we need to cover all functional areas and all industries and cover all major ministries and departments", and "10 tables and each table has 4 chairs" for the Meeting Zone.
+
+*Coverage tab.* Admin → Conference has a **Coverage** tab, for whichever event is chosen. Its count is the number still missing. The code is `public/static/conference-coverage.js` (one global, `ConfCoverage`, loaded before `conference-admin.js`). There is no server change and no migration: it reads the programme the screen already has.
+- **The lists:** 14 business functions, 23 industries, and 50 ministries and departments (the Government of India's major ministries, NITI Aayog and "State governments").
+- **How a session counts:**
+  - **Green** (covered): the words of a published session name it (title, description, track, an Innovation Talk's topic). For a ministry, it also counts when **someone who works there** is on a published session (their role and organisation, or a name typed in the one box). The screen shows who.
+  - **Amber** (planned): only a draft counts, or the **team note** has a line `Covers: <name>; <name>`. Use the chip's name, or a ministry's full name.
+  - **Red** (missing): nothing counts yet.
+  - Breaks, networking and ceremonies never count.
+- **Topics are not ministries.** A scheme or a court named as a topic counts no ministry: Aadhaar, ONDC, ABDM, GeM, the Supreme Court, "climate change", and so on. Only a speaker from there counts.
+- **False friends found on Mumbai's programme are kept out:** "Xtant dot tech" is not DoT, "Cyber Defence" is not the defence industry, model "training" is not staff training, and "Building" is not real estate.
+- **Sessions that fill the gaps:** 36 ready-made sessions (34 panels, 2 workshops), most gaps first. Added together they cover every item. **"Add as a draft"** opens the session form already filled in: title, type, description, track, ticked as a draft, and a team note with the `Covers:` line and "Speakers to invite from: Ministry of …".
+  - **Rule:** no ready-made title or description names a ministry. A ministry goes in a title only once someone from it confirms. This follows the rule that no government is said to back the event.
+- **Download the coverage** gives a CSV: one row per item, with its status, the sessions that count and how.
+- **Mumbai 2026 as it ran** (read from the public programme on 8 Dec): 11 of 14 functions (missing: finance, customer service, supply chain and procurement), 14 of 23 industries and 7 of 50 ministries (MeitY, Health, Agriculture, WCD (a state minister), Communications (C-DOT), Tribal Affairs, the states).
+- **Delhi** has no sessions yet, so everything shows red until the team adds them.
+
+*Meeting Zone, Delhi:* **10 tables** (it was the 20 I had guessed on 6 Dec), "Meeting Zone, Bharat Mandapam". I set it on 8 Dec through `PUT /api/admin/net/zone` as "Claude (for the organiser)". The summit (event 3) was already 10. Each table has **4 chairs**. The app still books one meeting per table at a time, so each side can bring one colleague. At 15-minute meetings that is 40 meetings an hour across the zone.
+
+On a phone the Conference tabs wrap onto a second row (`.cm-tabs` in conference-admin.css), so the fifth tab keeps the page inside 390px.
+
+Tests: `unit-coverage.mjs` (32), `browser-coverage.cjs` (23; conference-harness on :8895, laptop and phone, including the page width on a phone).
+
 **7 Dec 2026 (the Delhi home page: one button, what the pass gets you, who has spoken on our stages):** the organiser said "go ahead" on the five home-page changes from the Mumbai-vs-Delhi review, and asked to "line up all past speakers including all sessions of Data Science Congress plus Mumbai Bharat AI Innovation" to help bring better and more international speakers to Delhi.
 - **One button in the hero:** only "Get your pass". Under it, **What a Delegate Pass gets you** (four ticks, no price; a card on a phone, a light two-line list on a wide screen so Bharat Mandapam stays in the first screen). Booths, partners and speakers go through the small link **Exhibit, partner or speak** (`#take-part`).
 - **Before Delhi, Mumbai** now sits straight under the Prime Minister's words, with "More photos from Mumbai" (`/gallery`) and **Who has spoken on our stages**: 22 faces in three rows (From around the world / From government / From industry and research), each marked Data Science Congress or Mumbai 2026, an "Also on our stage" line (Ruchir Puri, Rajat Monga, Azalia Mirhoseini, Gabor Melli, Amit Kumar Pandey), and the buttons **Speak in Delhi** (the form on Speak) and **See all past speakers**. On a phone each row swipes sideways. Faces are 192px WebP in `public/images/past-speakers/thumbs/`. Ministers only as "Then Union Minister of State for ...".
