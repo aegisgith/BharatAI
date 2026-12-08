@@ -37733,7 +37733,7 @@ function mainPageScript(): string {
       if (eBtn) eBtn.classList.toggle('hidden', !waitlisted);
       const stateEl = document.getElementById('pcc-pass-state');
       const slotText = !GATED_APP && visitor && !waitlisted && currentUser && currentUser.entry_slot ? String(currentUser.entry_slot) : '';
-      const satOpen = !GATED_APP && visitor && !waitlisted && Date.now() >= Date.parse('2026-11-20T18:30:00Z');
+      const satOpen = !GATED_APP && visitor && !waitlisted && Date.now() >= Date.parse('2026-11-20T18:30:00Z') && Date.now() < Date.parse('2026-11-21T18:30:00Z');
       if (stateEl) stateEl.textContent = pending ? ' is waiting for payment' : waitlisted ? ' is on the waiting list' : satOpen ? ' works any time today' : slotText ? ' is a free pass with an entry time' : visitor && !IS_DELHI ? ' is a free pass: entry not guaranteed' : ' is ready';
       document.getElementById('pcc-pass-note').textContent = pending
         ? (payNow ? 'It is issued the moment your payment goes through. Pay now to finish.' : 'It will be issued as soon as your payment is confirmed.')
