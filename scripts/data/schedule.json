@@ -1,5 +1,5 @@
 {
-  "source": "the app (Admin → Conference), 2026-12-08T02:58:15.684Z",
+  "source": "the app (Admin → Conference), 2026-12-08T05:06:00.555Z",
   "days": [
     "2026-11-20",
     "2026-11-21"
@@ -244,47 +244,6 @@
       }
     },
     {
-      "hall": "aryabhata",
-      "day": 1,
-      "start": "11:30",
-      "end": "12:30",
-      "type": "panel",
-      "label": "Panel: Healthcare",
-      "id": 147,
-      "track": "Healthcare & Life Sciences AI",
-      "title": "Democratizing Healthcare with AI: Access, Affordability & Outcomes",
-      "panel": [
-        {
-          "name": "Vishal Deo",
-          "org": "Indian Council of Medical Research -",
-          "role": "Scientist",
-          "photo": "/images/speakers/vishal-deo.webp",
-          "listed": true
-        },
-        {
-          "name": "Reny Varghese",
-          "org": "Zynova Shalby Hospitals",
-          "role": "Chief Operating Officer",
-          "photo": "/images/speakers/reny-varghese.webp",
-          "listed": true
-        },
-        {
-          "name": "Princee Sabharwal",
-          "org": "GOQii",
-          "role": "Vice President - Digital Health",
-          "photo": "/images/speakers/princee-sabharwal.webp",
-          "listed": true
-        }
-      ],
-      "moderator": {
-        "name": "Vijay Talreja",
-        "org": "Bynocs",
-        "role": "Chief Executive Officer",
-        "photo": "/images/speakers/vijay-talreja.webp",
-        "listed": true
-      }
-    },
-    {
       "hall": "raman",
       "day": 1,
       "start": "11:30",
@@ -518,6 +477,47 @@
       "track": "Innovation Talks",
       "company": "Manotr Techlabs",
       "note": "Speaker to be announced."
+    },
+    {
+      "hall": "bhabha",
+      "day": 1,
+      "start": "13:15",
+      "end": "13:50",
+      "type": "panel",
+      "label": "Panel: Healthcare",
+      "id": 147,
+      "track": "Healthcare & Life Sciences AI",
+      "title": "Democratizing Healthcare with AI: Access, Affordability & Outcomes",
+      "panel": [
+        {
+          "name": "Vishal Deo",
+          "org": "Indian Council of Medical Research -",
+          "role": "Scientist",
+          "photo": "/images/speakers/vishal-deo.webp",
+          "listed": true
+        },
+        {
+          "name": "Reny Varghese",
+          "org": "Zynova Shalby Hospitals",
+          "role": "Chief Operating Officer",
+          "photo": "/images/speakers/reny-varghese.webp",
+          "listed": true
+        },
+        {
+          "name": "Princee Sabharwal",
+          "org": "GOQii",
+          "role": "Vice President - Digital Health",
+          "photo": "/images/speakers/princee-sabharwal.webp",
+          "listed": true
+        }
+      ],
+      "moderator": {
+        "name": "Vijay Talreja",
+        "org": "Bynocs",
+        "role": "Chief Executive Officer",
+        "photo": "/images/speakers/vijay-talreja.webp",
+        "listed": true
+      }
     },
     {
       "hall": "kalam",

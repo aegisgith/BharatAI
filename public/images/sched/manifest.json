@@ -41,26 +41,6 @@
    "w": 144,
    "h": 144
   },
-  "vishal-deo": {
-   "src": "images/sched/vishal-deo.webp?v=4b828b93",
-   "w": 144,
-   "h": 144
-  },
-  "reny-varghese": {
-   "src": "images/sched/reny-varghese.webp?v=cab7c892",
-   "w": 144,
-   "h": 144
-  },
-  "princee-sabharwal": {
-   "src": "images/sched/princee-sabharwal.webp?v=72ac0067",
-   "w": 144,
-   "h": 144
-  },
-  "vijay-talreja": {
-   "src": "images/sched/vijay-talreja.webp?v=0cca4301",
-   "w": 144,
-   "h": 144
-  },
   "krishnakanth-naik": {
    "src": "images/sched/krishnakanth-naik.webp?v=28f3a9f6",
    "w": 144,
@@ -103,6 +83,26 @@
   },
   "akhil-gupta": {
    "src": "images/sched/akhil-gupta.webp?v=6a66065e",
+   "w": 144,
+   "h": 144
+  },
+  "vishal-deo": {
+   "src": "images/sched/vishal-deo.webp?v=4b828b93",
+   "w": 144,
+   "h": 144
+  },
+  "reny-varghese": {
+   "src": "images/sched/reny-varghese.webp?v=cab7c892",
+   "w": 144,
+   "h": 144
+  },
+  "princee-sabharwal": {
+   "src": "images/sched/princee-sabharwal.webp?v=72ac0067",
+   "w": 144,
+   "h": 144
+  },
+  "vijay-talreja": {
+   "src": "images/sched/vijay-talreja.webp?v=0cca4301",
    "w": 144,
    "h": 144
   },
@@ -807,13 +807,6 @@
    "lw": 35,
    "lh": 40
   },
-  "images/org-logos/icmr.webp": {
-   "src": "images/sched/logo-icmr.webp?v=b236a584",
-   "w": 80,
-   "h": 80,
-   "lw": 40,
-   "lh": 40
-  },
   "images/logo-ibm.webp": {
    "src": "images/sched/logo-ibm.webp?v=a8939489",
    "w": 96,
@@ -872,6 +865,13 @@
   },
   "images/exhibitors/nobroker.webp": {
    "src": "images/sched/logo-nobroker.webp?v=c1b7daa0",
+   "w": 80,
+   "h": 80,
+   "lw": 40,
+   "lh": 40
+  },
+  "images/org-logos/icmr.webp": {
+   "src": "images/sched/logo-icmr.webp?v=b236a584",
    "w": 80,
    "h": 80,
    "lw": 40,

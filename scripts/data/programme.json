@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T02:58:15.684Z",
+ "generated_at": "2026-12-08T05:06:00.555Z",
  "live": true,
  "event": {
   "id": 1,
@@ -317,70 +317,6 @@
    ]
   },
   {
-   "id": 147,
-   "title": "Democratizing Healthcare with AI: Access, Affordability & Outcomes",
-   "description": "Panel: Healthcare",
-   "session_type": "panel",
-   "track": "Healthcare & Life Sciences AI",
-   "room": "Kalam Theatre",
-   "start_time": "2026-11-20 11:30",
-   "end_time": "2026-11-20 12:30",
-   "speaker_name": "Vishal Deo (Indian Council of Medical Research -), Reny Varghese (Zynova Shalby Hospitals), Princee Sabharwal (GOQii), Vijay Talreja (Moderator)",
-   "speaker_title": "",
-   "links": [
-    {
-     "speaker_id": 110,
-     "role": "panellist"
-    },
-    {
-     "speaker_id": 111,
-     "role": "panellist"
-    },
-    {
-     "speaker_id": 145,
-     "role": "panellist"
-    },
-    {
-     "speaker_id": 147,
-     "role": "moderator"
-    }
-   ],
-   "people": [
-    {
-     "speaker_id": 110,
-     "name": "Vishal Deo",
-     "role": "Scientist",
-     "organisation": "Indian Council of Medical Research -",
-     "photo_url": "/images/speakers/vishal-deo.webp",
-     "part": "panellist"
-    },
-    {
-     "speaker_id": 111,
-     "name": "Reny Varghese",
-     "role": "Chief Operating Officer",
-     "organisation": "Zynova Shalby Hospitals",
-     "photo_url": "/images/speakers/reny-varghese.webp",
-     "part": "panellist"
-    },
-    {
-     "speaker_id": 145,
-     "name": "Princee Sabharwal",
-     "role": "Vice President - Digital Health",
-     "organisation": "GOQii",
-     "photo_url": "/images/speakers/princee-sabharwal.webp",
-     "part": "panellist"
-    },
-    {
-     "speaker_id": 147,
-     "name": "Vijay Talreja",
-     "role": "Chief Executive Officer",
-     "organisation": "Bynocs",
-     "photo_url": "/images/speakers/vijay-talreja.webp",
-     "part": "moderator"
-    }
-   ]
-  },
-  {
    "id": 162,
    "title": "AI, Trust and Evolving Skills using IBM Bob",
    "description": "",
@@ -666,6 +602,70 @@
    "speaker_title": "",
    "links": [],
    "people": []
+  },
+  {
+   "id": 147,
+   "title": "Democratizing Healthcare with AI: Access, Affordability & Outcomes",
+   "description": "Panel: Healthcare",
+   "session_type": "panel",
+   "track": "Healthcare & Life Sciences AI",
+   "room": "Homi J. Bhabha Hall",
+   "start_time": "2026-11-20 13:15",
+   "end_time": "2026-11-20 13:50",
+   "speaker_name": "Vishal Deo (Indian Council of Medical Research -), Reny Varghese (Zynova Shalby Hospitals), Princee Sabharwal (GOQii), Vijay Talreja (Moderator)",
+   "speaker_title": "",
+   "links": [
+    {
+     "speaker_id": 110,
+     "role": "panellist"
+    },
+    {
+     "speaker_id": 111,
+     "role": "panellist"
+    },
+    {
+     "speaker_id": 145,
+     "role": "panellist"
+    },
+    {
+     "speaker_id": 147,
+     "role": "moderator"
+    }
+   ],
+   "people": [
+    {
+     "speaker_id": 110,
+     "name": "Vishal Deo",
+     "role": "Scientist",
+     "organisation": "Indian Council of Medical Research -",
+     "photo_url": "/images/speakers/vishal-deo.webp",
+     "part": "panellist"
+    },
+    {
+     "speaker_id": 111,
+     "name": "Reny Varghese",
+     "role": "Chief Operating Officer",
+     "organisation": "Zynova Shalby Hospitals",
+     "photo_url": "/images/speakers/reny-varghese.webp",
+     "part": "panellist"
+    },
+    {
+     "speaker_id": 145,
+     "name": "Princee Sabharwal",
+     "role": "Vice President - Digital Health",
+     "organisation": "GOQii",
+     "photo_url": "/images/speakers/princee-sabharwal.webp",
+     "part": "panellist"
+    },
+    {
+     "speaker_id": 147,
+     "name": "Vijay Talreja",
+     "role": "Chief Executive Officer",
+     "organisation": "Bynocs",
+     "photo_url": "/images/speakers/vijay-talreja.webp",
+     "part": "moderator"
+    }
+   ]
   },
   {
    "id": 196,
