@@ -462,6 +462,30 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
 
 Tests: `unit-segments.mjs` (36), `smoke-segments.mjs` (31, real worker and SQLite, /exhibition drawn), `browser-segments.cjs` (conference-harness on :8897, laptop and phone). Updated for the 28th screen: `browser-admin-shell.cjs`, `smoke-admin-assist.mjs`; for the segments: `unit-government.mjs`, `unit-booking-pages.mjs`.
 
+*First shortlist, saved in Admin (8 Dec 2026; the organiser: "go ahead and take best call"):*
+- **Recruit first (7):** Banking & Finance, Health, Education & Skills, Digital India, Agriculture & Rural, Manufacturing, Governance & States.
+  - Banking has the most people we already know: nine Mumbai 2026 speakers came from banks and insurers, and IDFC FIRST Bank powers the event.
+  - Health, education and agriculture are national priorities for AI, and every state buys in them.
+  - Digital India is the headline topic for an AI event in Delhi. Manufacturing brings exhibitors. Governance brings state governments, the biggest buyers in the room.
+- **Chairs:** 2 or 3 retired officials per sector, each checked on the web that day.
+  - Each one left every government post at least a year ago.
+  - None holds a regulator, NITI Aayog, commission or constitutional post now, and none has a reported case.
+  - People who failed the check are named in the sector's note, so nobody asks them by mistake.
+  - Check the title again before a letter goes.
+  - Names live only in Admin, never in this repo.
+- **Co-chairs:** first from people who spoke at Mumbai 2026; their emails are in Admin → Conference → Speakers.
+  - For banking, IDFC FIRST Bank's MD, asked through our partner contact.
+  - Agriculture, Manufacturing and Governance still need a stronger industry name.
+- **Events:** three per sector, all "Idea".
+  - A Zoom roundtable, January to March 2027.
+  - A campus panel, paired with a Campus Series stop.
+  - A Delhi roundtable on 28 or 29 July. Add it to Admin → Conference once the chair confirms.
+- **How it was saved:**
+  - Through the Admin routes as "Claude (for the organiser)".
+  - Everyone is Shortlisted and nobody is shown on the website. No email or mobile was typed in.
+  - Checked live: `/api/segments` lists no chairs.
+- The 0072 ledger line was dropped from the to-do list. Every statement in 0072 is `IF NOT EXISTS`, and `migrations apply` already stops at 0044 (see the migrations note), so the ledger line would change nothing.
+
 **8 Dec 2026 (programme coverage in Admin → Conference; Delhi's Meeting Zone at 10 tables):** the organiser: "in program coverage we need to cover all functional areas and all industries and cover all major ministries and departments", and "10 tables and each table has 4 chairs" for the Meeting Zone.
 
 *Coverage tab.* Admin → Conference has a **Coverage** tab, for whichever event is chosen. Its count is the number still missing. The code is `public/static/conference-coverage.js` (one global, `ConfCoverage`, loaded before `conference-admin.js`). There is no server change and no migration: it reads the programme the screen already has.
