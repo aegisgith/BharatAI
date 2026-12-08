@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Exhibition — Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam</title>
-    <meta name="description" content="Book your booth at the Bharat AI Innovation Delhi 2027 exhibition, 28–29 July 2027, Bharat Mandapam, New Delhi. Organised by sector, across every key industry. Packages from ₹48,000 (Startup Pod) to ₹17.4L (Mega Pavilion), + GST.">
+    <meta name="description" content="Book your booth at the Bharat AI Innovation Delhi 2027 exhibition, 28–29 July 2027, Bharat Mandapam, New Delhi. Organised by sector, across every key industry. Packages from ₹25,000 (Startup Pod) to ₹17.4L (Mega Pavilion), + GST.">
     <link rel="canonical" href="https://bharataiinnovation.com/exhibition">
     <!-- Link previews (WhatsApp, LinkedIn, X, Slack). Card: scripts/gen-og-cards.mjs -->
     <meta property="og:type" content="website">
@@ -12,7 +12,7 @@
     <meta property="og:locale" content="en_IN">
     <meta property="og:url" content="https://bharataiinnovation.com/exhibition">
     <meta property="og:title" content="Book a booth — Bharat AI Innovation Delhi 2027">
-    <meta property="og:description" content="Organised by sector, in front of enterprise buyers, government departments and investors. Booths from ₹48,000 + GST. Bharat Mandapam, New Delhi, 28–29 July 2027.">
+    <meta property="og:description" content="Organised by sector, in front of enterprise buyers, government departments and investors. Booths from ₹25,000 + GST. Bharat Mandapam, New Delhi, 28–29 July 2027.">
     <meta property="og:image" content="https://bharataiinnovation.com/images/og/exhibition.jpg">
     <meta property="og:image:secure_url" content="https://bharataiinnovation.com/images/og/exhibition.jpg">
     <meta property="og:image:type" content="image/jpeg">
@@ -21,7 +21,7 @@
     <meta property="og:image:alt" content="Book a booth in New Delhi — Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Exhibition — Bharat AI Innovation Delhi 2027">
-    <meta name="twitter:description" content="Organised by sector. Booths from ₹48,000 + GST. Bharat Mandapam, New Delhi, 28–29 July 2027.">
+    <meta name="twitter:description" content="Organised by sector. Booths from ₹25,000 + GST. Bharat Mandapam, New Delhi, 28–29 July 2027.">
     <meta name="twitter:image" content="https://bharataiinnovation.com/images/og/exhibition.jpg">
     <meta name="twitter:image:alt" content="Book a booth in New Delhi — Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
@@ -59,7 +59,8 @@
           "name": "Bharat AI Innovation Delhi 2027 — Exhibition Booth Packages",
           "url": "https://bharataiinnovation.com/exhibition",
           "itemListElement": [
-            { "@type": "Offer", "name": "Startup Pod", "price": "48000", "priceCurrency": "INR", "availability": "https://schema.org/InStock" },
+            { "@type": "Offer", "name": "Startup Pod", "price": "25000", "priceCurrency": "INR", "availability": "https://schema.org/InStock" },
+            { "@type": "Offer", "name": "Startup Booth", "price": "48000", "priceCurrency": "INR", "availability": "https://schema.org/InStock" },
             { "@type": "Offer", "name": "Explorer Booth", "price": "129000", "priceCurrency": "INR", "availability": "https://schema.org/InStock" },
             { "@type": "Offer", "name": "Innovator Booth", "price": "195000", "priceCurrency": "INR", "availability": "https://schema.org/InStock" },
             { "@type": "Offer", "name": "Accelerator Booth", "price": "291000", "priceCurrency": "INR", "availability": "https://schema.org/InStock" },
@@ -88,7 +89,7 @@
             {
               "@type": "Question",
               "name": "What are the booth package prices?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Startup Pod ₹48,000 → Explorer Booth ₹1,29,000 → Innovator Booth ₹1,95,000 → Accelerator Booth ₹2,91,000 → Enterprise Booth ₹2,58,000 → Flagship Pavilion ₹3,87,000 → Mega Pavilion ₹17,40,000. All prices in INR, exclusive of GST." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Startup Pod ₹25,000 → Startup Booth ₹48,000 → Explorer Booth ₹1,29,000 → Innovator Booth ₹1,95,000 → Accelerator Booth ₹2,91,000 → Enterprise Booth ₹2,58,000 → Flagship Pavilion ₹3,87,000 → Mega Pavilion ₹17,40,000. All prices in INR, exclusive of GST." }
             },
             {
               "@type": "Question",
@@ -194,6 +195,13 @@
             box-shadow: var(--shadow-saffron);
             white-space: nowrap;
         }
+        /* a sample picture of each booth size (scripts/delhi-floor/gen-booth-samples.py) */
+        .package-shot { position: relative; margin: -0.75rem -0.5rem 1.1rem; }
+        .package-shot img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: #eef1f6; }
+        .package-shot .tag { position: absolute; top: 0.6rem; left: 0.6rem; background: rgba(30,33,64,0.85); color: #fff; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.2rem 0.6rem; border-radius: 999px; }
+        .package-shot figcaption { margin-top: 0.55rem; font-size: 0.82rem; }
+        .package-shot figcaption a { color: var(--saffron); font-weight: 700; text-decoration: none; }
+        .package-shot figcaption a:hover { text-decoration: underline; }
         .package-type {
             font-size: 0.78rem;
             font-weight: 700;
@@ -695,12 +703,14 @@
             <div class="dx-head">
                 <span class="dx-kicker">Delhi 2027 · 28–29 July · Bharat Mandapam, New Delhi</span>
                 <h2 class="section-title">Book a booth in <span class="accent">New Delhi</span></h2>
-                <p>The same sizes and prices as Mumbai. We will publish the floor plan later.</p>
+                <p>Eight booth sizes, from a ₹25,000 Startup Pod to the Mega Pavilion. Every booth is on the floor plan: walk the hall in 3D, see what is left and apply for the one you want.</p>
+                <p><a href="/delhi-floor" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:0.5rem;min-height:44px;">Walk the floor in 3D <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
                 <p class="dx-apply">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p>
                 <p>We also invite qualified buyers to meet exhibitors in New Delhi. <a href="/hosted-buyers" style="display:inline-flex;align-items:center;gap:0.35rem;min-height:44px;font-weight:800;color:#B54800">The Hosted Buyer Programme <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
             </div>
             <ul class="dx-sale">
-                <li class="dx-sale-row"><div><b>Startup Pod</b><span>1.5 × 1.5 m (24 sqft) · 1 exhibitor pass · 8 min Innovation Talk</span></div><p>₹48,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Startup%20Pod" class="btn btn-outline btn-sm">Apply for this booth</a></li>
+                <li class="dx-sale-row"><div><b>Startup Pod</b><span>1.5 × 1.5 m open kiosk (24 sqft) · 1 exhibitor pass · 10 min Innovation Showcase &amp; Talk</span></div><p>₹25,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Startup%20Pod" class="btn btn-outline btn-sm">Apply for this booth</a></li>
+                <li class="dx-sale-row"><div><b>Startup Booth</b><span>1.5 × 1.5 m, walls on three sides (24 sqft) · 1 exhibitor pass · 10 min Innovation Showcase &amp; Talk</span></div><p>₹48,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Startup%20Booth" class="btn btn-outline btn-sm">Apply for this booth</a></li>
                 <li class="dx-sale-row"><div><b>Explorer Booth</b><span>2 × 2 m (43 sqft) · 1 exhibitor pass · 10 min Innovation Talk</span></div><p>₹1,29,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Explorer%20Booth" class="btn btn-outline btn-sm">Apply for this booth</a></li>
                 <li class="dx-sale-row"><div><b>Innovator Booth</b><span>3 × 2 m (65 sqft) · 2 exhibitor passes · 12 min Innovation Talk</span></div><p>₹1,95,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Innovator%20Booth" class="btn btn-outline btn-sm">Apply for this booth</a></li>
                 <li class="dx-sale-row"><div><b>Enterprise Booth</b><span>4 × 2 m (86 sqft) · 3 exhibitor passes · 15 min Innovation Talk</span></div><p>₹2,58,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Enterprise%20Booth" class="btn btn-outline btn-sm">Apply for this booth</a></li>
@@ -1547,22 +1557,24 @@
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title">Booth <span class="accent">Packages</span></h2>
-                <p class="section-subtitle">Seven formats from startup pods to mega pavilions — all prices exclude GST</p>
+                <p class="section-subtitle">Eight formats from startup pods to mega pavilions — all prices exclude GST</p>
                 <p class="section-subtitle" style="margin-top:0.75rem;font-weight:600;color:var(--charcoal);">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p>
             </div>
             <div class="packages-grid">
                 <!-- Startup Pod -->
                 <div class="package-card reveal reveal-delay-1">
+                    <figure class="package-shot"><img src="/images/booths/startup-pod-3d-600.webp" alt="A sample Startup Pod in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/startup-pod-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
                     <div class="package-type">Starter</div>
                     <div class="package-name">Startup Pod</div>
                     <div class="package-size">1.5 × 1.5 m (2.25 sqm / 24 sqft)</div>
-                    <div class="package-price"><s style="font-size:.6em;font-weight:600;opacity:.6;">₹38,000</s> ₹48,000 <span>+ GST</span></div>
+                    <div class="package-price">₹25,000 <span>+ GST</span></div>
                     <ul class="package-features">
-                        <li>Compact 2.25 sqm dedicated pod</li>
-                        <li>Fascia name board</li>
-                        <li>Innovation Talk &amp; Showcase (8 min)</li>
+                        <li>Open 2.25 sqm kiosk</li>
+                        <li>Branded panel with your name</li>
+                        <li>A screen to show your product</li>
+                        <li>Innovation Showcase &amp; Talk (10 min: 5 to talk, 5 to show)</li>
                         <li>1 exhibitor pass</li>
-                        <li>1 table + 1 chair</li>
+                        <li>1 desk + 2 stools</li>
                         <li>Power socket (5 amp)</li>
                         <li>Listing in startup pavilion</li>
                         <li>Digital exhibitor profile</li>
@@ -1570,8 +1582,29 @@
                     <a href="/delhi-exhibit?booth=startup" class="btn btn-outline" style="width:100%;justify-content:center;">Apply Now <i class="fas fa-arrow-right"></i></a>
                 </div>
 
+                <!-- Startup Booth -->
+                <div class="package-card reveal reveal-delay-1">
+                    <figure class="package-shot"><img src="/images/booths/startup-booth-3d-600.webp" alt="A sample Startup Booth in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/startup-booth-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
+                    <div class="package-type">Starter</div>
+                    <div class="package-name">Startup Booth</div>
+                    <div class="package-size">1.5 × 1.5 m (2.25 sqm / 24 sqft)</div>
+                    <div class="package-price">₹48,000 <span>+ GST</span></div>
+                    <ul class="package-features">
+                        <li>Walls on three sides</li>
+                        <li>Hanging name board</li>
+                        <li>Innovation Showcase &amp; Talk (10 min: 5 to talk, 5 to show)</li>
+                        <li>1 exhibitor pass</li>
+                        <li>1 counter + 1 chair</li>
+                        <li>Power socket (5 amp)</li>
+                        <li>Listing in startup pavilion</li>
+                        <li>Digital exhibitor profile</li>
+                    </ul>
+                    <a href="/delhi-exhibit?booth=Startup%20Booth" class="btn btn-outline" style="width:100%;justify-content:center;">Apply Now <i class="fas fa-arrow-right"></i></a>
+                </div>
+
                 <!-- Explorer Booth -->
                 <div class="package-card reveal reveal-delay-2">
+                    <figure class="package-shot"><img src="/images/booths/explorer-booth-3d-600.webp" alt="A sample Explorer Booth in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/explorer-booth-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
                     <div class="package-type">Explorer</div>
                     <div class="package-name">Explorer Booth</div>
                     <div class="package-size">2 × 2 m (4 sqm / 43 sqft)</div>
@@ -1591,6 +1624,7 @@
 
                 <!-- Innovator Booth -->
                 <div class="package-card reveal reveal-delay-3">
+                    <figure class="package-shot"><img src="/images/booths/innovator-booth-3d-600.webp" alt="A sample Innovator Booth in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/innovator-booth-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
                     <div class="package-type">Innovator</div>
                     <div class="package-name">Innovator Booth</div>
                     <div class="package-size">3 × 2 m (6 sqm / 65 sqft)</div>
@@ -1612,6 +1646,7 @@
                 <!-- Accelerator Booth -->
                 <div class="package-card featured reveal reveal-delay-1">
                     <div class="package-badge">Popular</div>
+                    <figure class="package-shot"><img src="/images/booths/accelerator-booth-3d-600.webp" alt="A sample Accelerator Booth in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/accelerator-booth-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
                     <div class="package-type">Accelerator</div>
                     <div class="package-name">Accelerator Booth</div>
                     <div class="package-size">3 × 3 m (9 sqm / 97 sqft)</div>
@@ -1632,6 +1667,7 @@
 
                 <!-- Enterprise Booth -->
                 <div class="package-card reveal reveal-delay-2">
+                    <figure class="package-shot"><img src="/images/booths/enterprise-booth-3d-600.webp" alt="A sample Enterprise Booth in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/enterprise-booth-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
                     <div class="package-type">Enterprise</div>
                     <div class="package-name">Enterprise Booth</div>
                     <div class="package-size">4 × 2 m (8 sqm / 86 sqft)</div>
@@ -1650,6 +1686,7 @@
 
                 <!-- Flagship Pavilion -->
                 <div class="package-card reveal reveal-delay-3">
+                    <figure class="package-shot"><img src="/images/booths/flagship-pavilion-3d-600.webp" alt="A sample Flagship Pavilion in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/flagship-pavilion-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
                     <div class="package-type">Flagship</div>
                     <div class="package-name">Flagship Pavilion</div>
                     <div class="package-size">6 × 2 m (12 sqm / 129 sqft)</div>
@@ -1671,6 +1708,7 @@
                 <!-- Mega Pavilion -->
                 <div class="package-card reveal reveal-delay-1" style="border-color:var(--indigo);background:linear-gradient(135deg,#FAFAFF,white);">
                     <div class="package-badge" style="background:linear-gradient(135deg,#4F46E5,#7C3AED);">Premium</div>
+                    <figure class="package-shot"><img src="/images/booths/mega-pavilion-3d-600.webp" alt="A sample Mega Pavilion in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/mega-pavilion-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
                     <div class="package-type" style="color:var(--indigo);">Mega</div>
                     <div class="package-name">Mega Pavilion</div>
                     <div class="package-size">7 × 7.7 m (53.90 sqm / 580 sqft)</div>
@@ -1716,10 +1754,20 @@
                             </td>
                             <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">1.5 × 1.5 m</td>
                             <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">2.25 sqm<br><span style="font-size:0.75rem;color:#aaa;">24 sqft</span></td>
-                            <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;"><s style="font-size:.6em;font-weight:600;opacity:.6;">₹38,000</s> ₹48,000</td>
+                            <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹25,000</td>
                         </tr>
                         <tr style="border-bottom:1px solid #F1F3F9;background:#FAFBFC;transition:background 0.15s;" onmouseover="this.style.background='#FFF8F3'" onmouseout="this.style.background='#FAFBFC'">
                             <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">02</td>
+                            <td style="padding:1.1rem 1rem;">
+                                <span style="display:inline-block;background:#F0FDF4;color:#166534;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">STARTER</span><br>
+                                <span style="font-weight:700;color:var(--charcoal);font-size:0.95rem;">Startup Booth</span>
+                            </td>
+                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">1.5 × 1.5 m</td>
+                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">2.25 sqm<br><span style="font-size:0.75rem;color:#aaa;">24 sqft</span></td>
+                            <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹48,000</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid #F1F3F9;background:#FAFBFC;transition:background 0.15s;" onmouseover="this.style.background='#FFF8F3'" onmouseout="this.style.background='#FAFBFC'">
+                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">03</td>
                             <td style="padding:1.1rem 1rem;">
                                 <span style="display:inline-block;background:#EFF6FF;color:#1d4ed8;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">EXPLORER</span><br>
                                 <span style="font-weight:700;color:var(--charcoal);font-size:0.95rem;">Explorer Booth</span>
@@ -1729,7 +1777,7 @@
                             <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹1,29,000</td>
                         </tr>
                         <tr style="border-bottom:1px solid #F1F3F9;transition:background 0.15s;" onmouseover="this.style.background='#FFF8F3'" onmouseout="this.style.background='white'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">03</td>
+                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">04</td>
                             <td style="padding:1.1rem 1rem;">
                                 <span style="display:inline-block;background:#F5F3FF;color:#6d28d9;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">INNOVATOR</span><br>
                                 <span style="font-weight:700;color:var(--charcoal);font-size:0.95rem;">Innovator Booth</span>
@@ -1739,7 +1787,7 @@
                             <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹1,95,000</td>
                         </tr>
                         <tr style="border-bottom:1px solid #FFE8D6;background:linear-gradient(90deg,#FFF8F3,#FFFAF7);transition:background 0.15s;" onmouseover="this.style.background='#FFF3EA'" onmouseout="this.style.background='linear-gradient(90deg,#FFF8F3,#FFFAF7)'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">04</td>
+                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">05</td>
                             <td style="padding:1.1rem 1rem;">
                                 <span style="display:inline-block;background:var(--saffron);color:white;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">⭐ MOST POPULAR</span><br>
                                 <span style="font-weight:700;color:var(--saffron);font-size:0.95rem;">Accelerator Booth</span>
@@ -1749,7 +1797,7 @@
                             <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--saffron);font-size:1rem;">₹2,91,000</td>
                         </tr>
                         <tr style="border-bottom:1px solid #F1F3F9;background:#FAFBFC;transition:background 0.15s;" onmouseover="this.style.background='#FFF8F3'" onmouseout="this.style.background='#FAFBFC'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">05</td>
+                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">06</td>
                             <td style="padding:1.1rem 1rem;">
                                 <span style="display:inline-block;background:#F0F9FF;color:#0369a1;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">ENTERPRISE</span><br>
                                 <span style="font-weight:700;color:var(--charcoal);font-size:0.95rem;">Enterprise Booth</span>
@@ -1759,7 +1807,7 @@
                             <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹2,58,000</td>
                         </tr>
                         <tr style="border-bottom:1px solid #F1F3F9;transition:background 0.15s;" onmouseover="this.style.background='#FFF8F3'" onmouseout="this.style.background='white'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">06</td>
+                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">07</td>
                             <td style="padding:1.1rem 1rem;">
                                 <span style="display:inline-block;background:#FEF9C3;color:#854d0e;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">FLAGSHIP</span><br>
                                 <span style="font-weight:700;color:var(--charcoal);font-size:0.95rem;">Flagship Pavilion</span>
@@ -1769,7 +1817,7 @@
                             <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹3,87,000</td>
                         </tr>
                         <tr style="background:linear-gradient(90deg,#F5F3FF,#FAF9FF);transition:background 0.15s;" onmouseover="this.style.background='#EDEAFF'" onmouseout="this.style.background='linear-gradient(90deg,#F5F3FF,#FAF9FF)'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">07</td>
+                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">08</td>
                             <td style="padding:1.1rem 1rem;">
                                 <span style="display:inline-block;background:linear-gradient(135deg,#4F46E5,#7C3AED);color:white;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">🏆 PREMIUM</span><br>
                                 <span style="font-weight:700;color:#4F46E5;font-size:0.95rem;">Mega Pavilion</span>

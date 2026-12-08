@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delhi 2027 3D Walkthrough</title>
+<meta name="claude:search" content="A 3D walkthrough of the Bharat AI Innovation Delhi 2027 exhibition floor at Bharat Mandapam. Take a guided tour, fly around freely, walk at eye level or open the flat 2D plan of 205 booths and startup pods, four conference halls, a VIP Lounge and a Meeting Zone, then tap any booth for its size, price and an apply link. Like a virtual venue tour or an interactive expo floor plan in 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* VOICE: a trade-show sales floor in plain English: what you get, where it is, how to book.
+   IDEA: the site visit an exhibitor makes before signing, done from a phone: the hall model on the organiser's table.
+   PICTURE: the hall itself in 3D, full width under a modest title, with a guide who walks you round.
+   COLOUR and TYPE: the event's navy #1A237E and saffron #C84F00 on white; night is the same navy deepened. Space Grotesk titles, Manrope text.
+   LAYOUT: title, tools, the stage, the seven booth sizes, the venue today, Mumbai 2026, the apply band, the note. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0e24);--ink:light-dark(#141622,#eef0fb);--mute:light-dark(#545a6e,#aab0cc);--line:light-dark(#dfe2ec,#262b4d);--card:light-dark(#ffffff,#141836);--soft:light-dark(#f3f5fa,#11152f);--navy:#1A237E;--saff:#C84F00;--saffi:light-dark(#C84F00,#ff8a3d);--scene:light-dark(#dfe5ec,#0e1230);--pl-bg:light-dark(#eef1f6,#0d1130);--pl-floor:light-dark(#ffffff,#1b2046);--pl-foyer:light-dark(#dbe3f1,#141939);--pl-wall:light-dark(#3a3f4d,#8d94bd);--pl-ink:light-dark(#141622,#eef0fb);--lgl:block;--lgd:none}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--lgl:none;--lgd:block}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--lgl:none;--lgd:block}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Manrope,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+a{color:var(--saffi)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--saffi);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:14px 0}
+.top img{height:44px;width:auto}.lg-l{display:var(--lgl)}.lg-d{display:var(--lgd)}
+.when{color:var(--mute);font-weight:600;font-size:15px;text-align:right}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;border-radius:10px;background:var(--saff);color:#fff;font-weight:700;text-decoration:none;border:0;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#a94300}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:end;padding:8px 0 18px}
+.head h1{font-size:clamp(32px,4.4vw,50px)}
+.head p{margin:12px 0 0;max-width:66ch;color:var(--mute);font-size:17px}
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:0 0 12px}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:40px;padding:6px 16px;border:0;border-radius:9px;background:none;font-weight:700;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+#findf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#find{width:230px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+#findf button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+#findmsg{flex-basis:100%;margin:0;color:var(--saffi);font-size:14px;min-height:0}
+#findmsg:empty{display:none}
+#stage{position:relative;height:clamp(440px,76vh,820px);border-radius:16px;overflow:hidden;background:var(--scene);border:1px solid var(--line)}
+#c3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#stage[data-mode=walk] #c3d{cursor:crosshair}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;background:var(--scene);z-index:4}
+#load b{font:700 22px/1.2 "Space Grotesk",sans-serif}
+#load .bar{width:min(320px,70vw);height:6px;border-radius:3px;background:rgba(127,127,140,.25);overflow:hidden;margin:0 auto}
+#loadbar{display:block;height:100%;width:0;background:var(--saff);transition:width .3s}
+#loadmsg{color:var(--mute);max-width:46ch;margin:0 auto}
+#load.err .bar{display:none}#load.err #loadmsg{color:var(--ink)}
+#load[hidden]{display:none}
+.card{background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(10,14,40,.18)}
+#cap{position:absolute;left:14px;bottom:14px;width:min(440px,calc(100% - 28px));padding:14px 16px 12px;z-index:2}
+#cap-n{font-size:13px;font-weight:700;color:var(--saffi)}
+#cap-n:empty{display:none}
+#cap-t{font-size:22px;margin:2px 0 4px}
+#cap-p{margin:0;font-size:15px;color:var(--mute)}
+.cap-b{display:flex;gap:8px;margin-top:10px}
+.cap-b button,.p-row button{min-height:40px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+#cap-play{background:var(--navy);color:#fff;border-color:var(--navy);min-width:88px}
+#cap.hint .cap-b button:not(#cap-play){display:none}
+#panel{position:absolute;right:14px;top:14px;width:min(350px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;padding:18px 18px 16px;z-index:3}
+#panel[hidden]{display:none}
+#pclose{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--mute);border-radius:8px}
+.p-code{font:700 30px/1.1 "Space Grotesk",sans-serif;padding-right:36px}
+.p-kind{display:flex;align-items:center;gap:8px;font-weight:700;margin:4px 0 10px;color:var(--mute)}
+.p-kind i{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.15);flex:none}
+.p-kind b.no{display:inline-grid;place-content:center;width:24px;height:24px;border-radius:50%;background:var(--saff);color:#fff;font-size:13px}
+#panel dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 14px;font-size:15px}
+#panel dt{color:var(--mute)}#panel dd{margin:0;font-weight:600}
+#panel p{margin:0 0 12px;font-size:15px}
+.st-ok{color:#18794e}.st-x{color:var(--saffi)}
+#panel .btn{width:100%;margin-bottom:10px}
+.p-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.p-row button{flex:1}
+.p-hint,.p-note{color:var(--mute);font-size:14px!important}
+#tip{position:absolute;left:0;top:0;z-index:2;pointer-events:none;background:#14161f;color:#fff;font-size:14px;font-weight:700;padding:6px 10px;border-radius:8px;white-space:nowrap}
+#tip[hidden]{display:none}
+#plan{position:absolute;inset:0;overflow:auto;background:var(--pl-bg);z-index:1;cursor:grab;overscroll-behavior:contain}
+#plan[hidden],#ptools[hidden],#plegend[hidden]{display:none}
+#planin{display:grid;place-items:center;min-width:100%;min-height:100%;width:max-content;padding:10px}
+#plansvg{display:block;font-family:Manrope,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#plansvg .pb,#plansvg .pz{cursor:pointer;outline:none}
+#plansvg .pb:hover rect,#plansvg .pb:focus-visible rect{stroke:#14161b;stroke-width:.14}
+#plansvg .pz:hover>rect:first-child,#plansvg .pz:focus-visible>rect:first-child{stroke:#C84F00;stroke-width:.2}
+#plansvg .on>rect:first-child{stroke:#C84F00;stroke-width:.34}
+#plansvg .dim{opacity:.2}
+#ptools{position:absolute;left:14px;top:14px;z-index:3;display:flex;align-items:center;gap:6px;padding:6px}
+#ptools button{min-width:44px;min-height:44px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:18px;cursor:pointer}
+#ptools button:disabled{opacity:.4;cursor:default}
+#ptools #pz-fit{font-size:15px}
+#ptools span{font-size:14px;color:var(--mute);padding:0 8px 0 6px}
+#plegend{position:absolute;left:14px;bottom:14px;z-index:3;display:grid;grid-template-columns:repeat(2,auto);gap:2px 4px;padding:8px}
+#plegend button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:5px 8px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;min-height:32px;text-align:left}
+#plegend i{width:13px;height:13px;border-radius:4px;border:1px solid rgba(0,0,0,.2);flex:none}
+#plegend button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--saffi)}
+#stage[data-mode=plan] #cap,#stage[data-mode=plan] #snd{display:none}
+#snd{position:absolute;left:14px;top:14px;z-index:2;min-height:44px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;border-radius:10px}
+#snd[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+#snd[hidden]{display:none}
+.p-img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:10px;margin:0 0 12px;background:var(--soft)}
+.band{padding:clamp(28px,4vw,56px) 0}
+.band h2{font-size:clamp(26px,3vw,34px);margin-bottom:8px}
+.band>.wrap>p{color:var(--mute);margin:0 0 18px;max-width:70ch}
+#chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+#chips button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;min-height:44px}
+#chips img{grid-column:1/-1;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--soft);margin-bottom:8px;display:block}
+#chips i{grid-row:span 3;width:16px;height:16px;border-radius:5px;margin-top:3px;border:1px solid rgba(0,0,0,.15)}
+#chips b{font-size:15px}#chips span{font-size:13px;color:var(--mute)}
+#chips button[aria-pressed=true]{border-color:var(--saffi);box-shadow:inset 0 0 0 2px var(--saffi)}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.photos figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.photos img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--soft)}
+.photos figcaption{padding:10px 14px 14px;font-size:15px;display:flex;flex-direction:column;gap:8px;flex:1}
+.photos figcaption button{align-self:flex-start;min-height:40px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:var(--soft);font-weight:700;cursor:pointer}
+.soft{background:var(--soft)}
+.apply{background:var(--navy);color:#fff}
+.apply .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 40px;align-items:center}
+.apply h2{color:#fff}.apply p{margin:8px 0 0;color:#d7dbff;max-width:64ch}
+.note{color:var(--mute);font-size:14px;padding:22px 0 40px}
+@media (max-width:760px){.photos{grid-template-columns:minmax(0,1fr)}.photos figure{flex-direction:row}.photos img{width:42%;aspect-ratio:1}}
+@media (max-width:600px){
+  .top img{height:36px}.when{font-size:13px}
+  .head{grid-template-columns:minmax(0,1fr)}.head .btn{justify-self:start}
+  .tools{flex-direction:column;align-items:stretch}.seg{display:flex}.seg button{flex:1}
+  #find{flex:1;width:auto}
+  #stage{height:72svh;min-height:420px;border-radius:12px;margin:0 -4px}
+  #cap{left:8px;bottom:8px;width:calc(100% - 16px);padding:10px 12px}
+  #cap-t{font-size:18px}#cap-p{font-size:14px}
+  #panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:68%}
+  #plegend{display:none}#ptools,#snd{left:8px;top:8px}#ptools span{display:none}.seg button{padding:6px 8px}
+  #chips{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#chips button{padding:8px 10px}
+  #stage:has(#panel:not([hidden])) #cap{display:none}
+  .apply .wrap{grid-template-columns:minmax(0,1fr)}.apply .btn{justify-self:start}
+  .photos img{width:38%}
+}
+@media (prefers-reduced-motion:reduce){#loadbar{transition:none}}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <a href="https://bharataiinnovation.com/" aria-label="Bharat AI Innovation home"><img class="lg-l" src="logo-nav.webp" alt="Bharat AI Innovation" width="400" height="166"><img class="lg-d" src="logo-dark.webp" alt="Bharat AI Innovation" width="480" height="203"></a>
+  <div class="when">Delhi 2027 · 28–29 July 2027<br>Bharat Mandapam, New Delhi</div>
+</header>
+
+<main>
+<section class="wrap">
+  <div class="head">
+    <div>
+      <h1>Walk the Delhi 2027 exhibition floor</h1>
+      <p>205 places to exhibit, from a Startup Pod to a Mega Pavilion, four conference halls, a VIP Lounge and a Meeting Zone on one floor of Bharat Mandapam. Take the tour, look around freely, walk it at eye level or open the 2D plan of the whole floor. Tap a booth to see its size, what it includes and how to apply.</p>
+    </div>
+    <a class="btn" href="https://bharataiinnovation.com/delhi-exhibit?source=3d#apply" target="_blank" rel="noopener">Apply for a booth</a>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="How to look round">
+      <button type="button" id="m-tour" aria-pressed="true">Tour</button>
+      <button type="button" id="m-explore" aria-pressed="false">Explore</button>
+      <button type="button" id="m-walk" aria-pressed="false">Walk</button>
+      <button type="button" id="m-plan" aria-pressed="false">2D plan</button>
+    </div>
+    <form id="findf" role="search">
+      <label for="find" class="sr" style="position:absolute;left:-9999px">Find a booth or room</label>
+      <input id="find" type="search" placeholder="Booth number, like B4-05" autocomplete="off" enterkeyhint="search">
+      <button type="submit">Find</button>
+      <p id="findmsg" role="status"></p>
+    </form>
+  </div>
+
+  <div id="stage" data-price="1" data-mode="tour">
+    <canvas id="c3d" aria-label="3D model of the exhibition floor. Use the tour buttons, or tab to the booth sizes and the search box below."></canvas>
+    <button type="button" id="snd" class="card" aria-pressed="false">Music off</button>
+    <div id="plan" hidden><div id="planin"></div></div>
+    <div id="ptools" class="card" hidden><button type="button" id="pz-out" aria-label="Zoom out">−</button><button type="button" id="pz-in" aria-label="Zoom in">+</button><button type="button" id="pz-fit">Fit</button><span>Tap a booth or a room</span></div>
+    <div id="plegend" class="card" hidden aria-label="Booth kinds"></div>
+    <div id="cap" class="card" aria-live="polite">
+      <div id="cap-n"></div>
+      <h2 id="cap-t">Delhi 2027 at Bharat Mandapam</h2>
+      <p id="cap-p">Loading the hall.</p>
+      <div class="cap-b">
+        <button type="button" id="cap-prev">Previous</button>
+        <button type="button" id="cap-play" aria-pressed="true">Pause</button>
+        <button type="button" id="cap-next">Next</button>
+      </div>
+    </div>
+    <aside id="panel" class="card" hidden aria-live="polite">
+      <button type="button" id="pclose" aria-label="Close">×</button>
+      <div id="pbody"></div>
+    </aside>
+    <div id="tip" hidden></div>
+    <div id="load">
+      <b>Building the hall in 3D</b>
+      <span class="bar"><span id="loadbar"></span></span>
+      <p id="loadmsg">Starting</p>
+      <noscript><p>This 3D view needs JavaScript.</p></noscript>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Eight ways to exhibit</h2>
+    <p>From a ₹25,000 Startup Pod to a Mega Pavilion. Each picture is a sample of that booth, taken inside the model above. Tap one to light up every place of that kind on the floor. Prices are per booth, plus GST.</p>
+    <div id="chips"></div>
+  </div>
+</section>
+
+<section class="band soft">
+  <div class="wrap">
+    <h2>The venue today</h2>
+    <p>Bharat Mandapam's first-floor exhibition hall and foyer, December 2026, before the build. The model above is drawn on this floor.</p>
+    <div class="photos">
+      <figure><img src="venue-hall.webp" alt="The empty first-floor exhibition hall at Bharat Mandapam, with its grey columns and dark ceiling" loading="lazy" width="1200" height="1069"><figcaption>The exhibition hall: 8.5 m to the ceiling, five columns down the middle.<button type="button" data-view="hall">See it in 3D</button></figcaption></figure>
+      <figure><img src="venue-foyer.webp" alt="The first-floor foyer at Bharat Mandapam with its glass front and wooden doors into the hall" loading="lazy" width="1200" height="900"><figcaption>The foyer, where registration sits, with six doors into the hall.<button type="button" data-view="foyer">See it in 3D</button></figcaption></figure>
+      <figure><img src="venue-outside.webp" alt="The Bharat Mandapam convention centre seen from outside" loading="lazy" width="1200" height="900"><figcaption>Bharat Mandapam, New Delhi: the venue of Delhi 2027.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Our last floor: Mumbai 2026</h2>
+    <p>Bharat AI Innovation, Mumbai, 20 and 21 November 2026.</p>
+    <div class="photos">
+      <figure><img src="mumbai-startups.webp" alt="Visitors crowding the Startup Pavilion on the exhibition floor" loading="lazy" width="720" height="480"><figcaption>Visitors crowding the Startup Pavilion.</figcaption></figure>
+      <figure><img src="mumbai-booth.webp" alt="Visitors gathered at a lit exhibition booth" loading="lazy" width="720" height="480"><figcaption>Visitors gathered at an exhibitor's booth.</figcaption></figure>
+      <figure><img src="mumbai-networking.webp" alt="Delegates meeting and talking in a busy exhibition aisle" loading="lazy" width="720" height="480"><figcaption>Delegates meeting in a busy aisle.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band apply">
+  <div class="wrap">
+    <div>
+      <h2>Book your place on this floor</h2>
+      <p>Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p>
+    </div>
+    <a class="btn" href="https://bharataiinnovation.com/delhi-exhibit?source=3d#apply" target="_blank" rel="noopener">Apply for a booth</a>
+  </div>
+</section>
+
+<p class="wrap note">A proposed layout, drawn to scale on ITPO's stall plan for the first-floor hall at Bharat Mandapam. Booth numbers and positions are confirmed when you book. People and furniture are drawn to show scale.</p>
+</main>
+
+<script type="application/json" id="fpdata">%%DATA%%</script>
+<script src="walk.js" defer></script>
+</body>
+</html>

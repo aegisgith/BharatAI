@@ -54,12 +54,16 @@ for (const k of keys) {
 }
 // /exhibition's own cards
 const exhibition = read('public/exhibition.html');
-const cards = [...exhibition.matchAll(/<div class="package-name">([^<]+)<\/div>\s*<div class="package-size">([^<]+)<\/div>\s*<div class="package-price"[^>]*>([\s\S]*?)<\/div>\s*<ul class="package-features">([\s\S]*?)<\/ul>/g)];
+// Since 8 Dec 2026 /exhibition sells Delhi's eight: the Startup Booth is new and Delhi's Startup Pod is
+// Rs 25,000 with a 10-minute Showcase & Talk. Mumbai's closed /inquiry keeps Mumbai's seven as they were.
+const DELHI_ONLY = ['Startup Booth'], DELHI_REPRICED = ['Startup Pod'];
+const cards = [...exhibition.matchAll(/<div class="package-name">([^<]+)<\/div>\s*<div class="package-size">([^<]+)<\/div>\s*<div class="package-price"[^>]*>([\s\S]*?)<\/div>\s*<ul class="package-features">([\s\S]*?)<\/ul>/g)].filter((c) => !DELHI_ONLY.includes(c[1]));
 same('/exhibition sells the same seven, in the same order', cards.map((c) => c[1]), keys.map((k) => k.split(' - ')[0]));
 cards.forEach((c, i) => {
   const b = booths[keys[i]];
   const name = c[1];
   check(name + ': the same size as /exhibition', c[2].replace(/ × /, ' x ').startsWith(b.size + ' (' + b.sqm), c[2] + ' / ' + b.size + ' ' + b.sqm);
+  if (DELHI_REPRICED.includes(name)) return;
   const price = Number(c[3].replace(/<s[\s\S]*?<\/s>/, '').match(/₹([\d,]+)/)[1].replace(/,/g, ''));
   check(name + ': the same price as /exhibition', price === b.price, price + ' / ' + b.price);
   const passesThere = (c[4].match(/(\d+) exhibitor pass/) || [])[1];

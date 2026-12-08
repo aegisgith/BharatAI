@@ -1,0 +1,66 @@
+"""Builds the Delhi 2027 3D walkthrough into out/.
+
+Usage: python -I build.py <walk3d dir> <repo dir> <downloads dir>
+"""
+import sys, os, json, shutil, subprocess, hashlib
+from PIL import Image
+
+W, REPO, DL = sys.argv[1], sys.argv[2], sys.argv[3]
+OUT = os.path.join(W, 'out')
+os.makedirs(OUT, exist_ok=True)
+
+# the venue as it is today (the organiser's own photos)
+VENUE = {
+    'venue-hall.webp': 'WhatsApp Image 2026-12-08 at 5.31.30 PM.jpeg',
+    'venue-foyer.webp': 'WhatsApp Image 2026-12-08 at 5.31.29 PM (1).jpeg',
+    'venue-outside.webp': 'WhatsApp Image 2026-12-08 at 5.31.28 PM (1).jpeg',
+}
+sizes = {}
+for out, src in VENUE.items():
+    im = Image.open(os.path.join(DL, src)).convert('RGB')
+    w = 1200
+    h = round(im.height * w / im.width)
+    im.resize((w, h), Image.LANCZOS).save(os.path.join(OUT, out), 'WEBP', quality=80, method=6)
+    sizes[out] = (w, h)
+
+# Mumbai 2026, as already shown on the public site
+MUMBAI = {'mumbai-startups.webp': 'startup-pavilion-720.webp', 'mumbai-booth.webp': 'booth-crowd-720.webp',
+          'mumbai-networking.webp': 'networking-720.webp'}
+for out, src in MUMBAI.items():
+    p = os.path.join(REPO, 'public', 'img', 'mumbai-2026', src)
+    shutil.copyfile(p, os.path.join(OUT, out))
+    sizes[out] = Image.open(p).size
+for f in ('logo-nav.webp', 'logo-dark.webp'):
+    shutil.copyfile(os.path.join(REPO, 'public', 'images', f), os.path.join(OUT, f))
+# the Aegis group's logos, for their booths in the Bharat AI Innovation design (8 Dec 2026)
+HOUSE = {'house-a4-06.webp': 'aegis-school-of-data-science-and-ai.webp', 'house-a4-10.webp': 'assessfy.webp',
+         'house-a4-11.webp': 'aegis-super-intelligence-lab.webp'}
+for out, src in HOUSE.items():
+    shutil.copyfile(os.path.join(REPO, 'public', 'images', 'exhibitors', src), os.path.join(OUT, out))
+
+esb = os.path.join(REPO, 'node_modules', '.bin', 'esbuild.cmd' if os.name == 'nt' else 'esbuild')
+r = subprocess.run([esb, os.path.join(W, 'src', 'main.js'), '--bundle', '--minify', '--format=iife', '--target=es2020',
+                    '--legal-comments=eof', '--outfile=' + os.path.join(OUT, 'walk.js'), '--log-level=warning'],
+                   cwd=W, capture_output=True, text=True)
+print(r.stdout, r.stderr)
+if r.returncode:
+    sys.exit(r.returncode)
+js = open(os.path.join(OUT, 'walk.js'), 'rb').read()
+ver = hashlib.sha1(js).hexdigest()[:10]
+
+data = open(os.path.join(W, 'data.json'), encoding='utf-8').read()
+assert '</script' not in data.lower()
+html = open(os.path.join(W, 'index.tpl.html'), encoding='utf-8').read()
+for name, (w, h) in sizes.items():
+    i = html.find('src="%s"' % name)
+    assert i > 0, name
+    j = html.find('width="', i)
+    k = html.find('>', i)
+    old = html[j:k]
+    html = html[:j] + 'width="%d" height="%d"' % (w, h) + html[j + len(old):] if old.startswith('width=') else html
+html = html.replace('%%DATA%%', data)
+assert '%%' not in html
+open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8', newline='\n').write(html)
+for f in sorted(os.listdir(OUT)):
+    print('%-24s %8d' % (f, os.path.getsize(os.path.join(OUT, f))))
+print('sizes', sizes)

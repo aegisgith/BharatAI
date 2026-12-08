@@ -1,0 +1,277 @@
+/* Admin, Delhi booths (9 Dec 2026).
+ *
+ * Every Delhi 2027 booth application, from /delhi-exhibit (often after picking a booth on the 3D
+ * floor, /delhi-floor). Approve one: choose the booth and the price, and the booth is held for the
+ * company while an emailed link lets it pay online (CCAvenue). Once paid, the booth is sold on the
+ * floor, the company is a Delhi exhibitor, and its booth page asks for its logo and artwork, wall
+ * by wall, at the exact print size. The team opens each file here and approves it or asks for a
+ * change.
+ *
+ * Server: src/routes/delhi-booths.ts (/api/admin/delhi-booths...). The admin page loads this file
+ * the first time the section opens and calls DelhiBoothsDesk.mount(element, { api, toast,
+ * authHeaders }). One global. Styles inside.
+ */
+(function (w) {
+  'use strict';
+
+  var opts = null, host = null, data = null, filter = 'open', openId = 0, busy = false, links = {};
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function toast(msg, type) { if (opts && opts.toast) opts.toast(esc(msg), type || 'success'); }
+  function ok(r) { if (!r || r.error) throw new Error((r && r.error) || 'The server sent nothing back. Try again.'); return r; }
+  function inr(n) { return 'Rs ' + Number(n || 0).toLocaleString('en-IN'); }
+  function day(s) {
+    if (!s) return '';
+    var d = new Date(String(s).replace(' ', 'T') + (String(s).length <= 10 ? 'T00:00:00+05:30' : 'Z'));
+    return isNaN(d) ? String(s) : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+  }
+
+  function style() {
+    if (document.getElementById('dbd-css')) return;
+    var s = document.createElement('style');
+    s.id = 'dbd-css';
+    s.textContent = [
+      '.dbd{--ink:#1e2140;--muted:#5b6178;--line:#e3e6ef;--soft:#f6f7fb;--accent:#c84f00;color:var(--ink);font-size:14px;line-height:1.45;display:grid;gap:14px;max-width:100%}',
+      '.dbd *,.dbd *::before,.dbd *::after{box-sizing:border-box}',
+      '.dbd button,.dbd input,.dbd select{font:inherit;color:inherit}',
+      '.dbd-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}',
+      '.dbd-card h2{margin:0 0 6px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px}',
+      '.dbd-card h2 i{color:var(--accent)}',
+      '.dbd-lead{margin:0 0 10px;color:var(--muted);max-width:95ch}',
+      '.dbd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0 0}',
+      '.dbd-stat{background:var(--soft);border-radius:12px;padding:10px 12px}.dbd-stat b{display:block;font-size:20px}.dbd-stat span{font-size:12px;color:var(--muted)}',
+      '.dbd-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}',
+      '.dbd-tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:700;font-size:13px;min-height:36px}',
+      '.dbd-tab[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}',
+      '.dbd-app{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 10px}',
+      '.dbd-app-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}',
+      '.dbd-app h3{margin:0;font-size:15.5px}.dbd-sub{color:var(--muted);font-size:13px;margin:2px 0 0}',
+      '.dbd-pill{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap}',
+      '.dbd-pill.new{background:#eef2ff;color:#3730a3}.dbd-pill.approved{background:#fff4e0;color:#7a4a00}.dbd-pill.lapsed{background:#fdecea;color:#8a1c12}.dbd-pill.paid{background:#e6f6ec;color:#16632f}.dbd-pill.declined{background:#f1f2f6;color:#5b6178}',
+      '.dbd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 16px;margin:10px 0 0;font-size:13.5px}',
+      '.dbd-grid div span{color:var(--muted);display:block;font-size:12px}',
+      '.dbd-what{margin:8px 0 0;font-size:13.5px;color:#3a3f57}',
+      '.dbd-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}',
+      '.dbd-btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:700;font-size:13px;min-height:38px}',
+      '.dbd-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}',
+      '.dbd-btn.danger{color:#8a1c12;border-color:#f2c4bf}',
+      '.dbd-btn[disabled]{opacity:.55;cursor:wait}',
+      '.dbd-form{margin:12px 0 0;padding:12px;border-radius:10px;background:var(--soft);display:grid;gap:10px}',
+      '.dbd-form label{font-size:12.5px;font-weight:700;display:grid;gap:4px}',
+      '.dbd-form select,.dbd-form input[type=text]{border:1px solid #ccd0dc;border-radius:8px;padding:8px 10px;min-height:38px;background:#fff;width:100%}',
+      '.dbd-check{display:flex !important;align-items:center;gap:8px;font-weight:600 !important}',
+      '.dbd-link{display:flex;gap:6px;align-items:center;margin:10px 0 0;flex-wrap:wrap}',
+      '.dbd-link input{flex:1;min-width:220px;border:1px solid #ccd0dc;border-radius:8px;padding:8px 10px;font-size:12.5px;background:#fff}',
+      '.dbd-booth{display:grid;grid-template-columns:auto 1fr;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px;align-items:start}',
+      '.dbd-logo{width:96px;height:56px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;font-size:11px;color:var(--muted);text-align:center}',
+      '.dbd-logo img{max-width:100%;max-height:100%;object-fit:contain}',
+      '.dbd-panels{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}',
+      '.dbd-panels li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding:6px 8px;border-radius:8px;background:var(--soft)}',
+      '.dbd-panels li b{min-width:110px}',
+      '.dbd-tag{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#12306e;color:#fff}',
+      '.dbd-empty{color:var(--muted);padding:16px;text-align:center}',
+      '@media (max-width:640px){.dbd-card{padding:14px}.dbd-booth{grid-template-columns:1fr}}',
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+
+  function counts() {
+    var c = { new: 0, approved: 0, lapsed: 0, paid: 0, declined: 0 };
+    (data.applications || []).forEach(function (a) { c[a.state] = (c[a.state] || 0) + 1; });
+    var b = { available: 0, held: 0, confirmed: 0, blocked: 0 };
+    (data.booths || []).forEach(function (x) { b[x.status] = (b[x.status] || 0) + 1; });
+    return { a: c, b: b };
+  }
+
+  function boothOptions(app) {
+    var free = (data.booths || []).filter(function (b) { return b.status === 'available'; });
+    var mine = app.offer && app.offer.code ? app.offer.code : '';
+    var want = String(app.stand_wanted || '').toUpperCase();
+    var wantName = String(app.booth_wanted || '').split(' - ')[0];
+    var pick = mine || (free.some(function (b) { return b.code === want; }) ? want : '');
+    if (!pick) { var same = free.filter(function (b) { return b.name === wantName; })[0]; pick = same ? same.code : (free[0] ? free[0].code : ''); }
+    var groups = {};
+    free.forEach(function (b) { (groups[b.name] = groups[b.name] || []).push(b); });
+    if (mine && !free.some(function (b) { return b.code === mine; })) {
+      var cur = (data.booths || []).filter(function (b) { return b.code === mine; })[0];
+      if (cur) (groups[cur.name] = groups[cur.name] || []).unshift(cur);
+    }
+    var order = Object.keys(groups).sort(function (x, y) { return (x === wantName ? -1 : 0) - (y === wantName ? -1 : 0); });
+    return { pick: pick, html: order.map(function (name) {
+      return '<optgroup label="' + esc(name + (name === wantName ? ' (what they asked for)' : '')) + '">' + groups[name].map(function (b) {
+        return '<option value="' + esc(b.code) + '" data-price="' + b.price + '"' + (b.code === pick ? ' selected' : '') + '>' + esc(b.code + ', ' + b.dim + ', ' + (b.zone || '') + ', ' + inr(b.price) + (b.code === want ? ' (their pick)' : '')) + '</option>';
+      }).join('') + '</optgroup>';
+    }).join('') };
+  }
+
+  function appCard(a) {
+    var o = a.offer;
+    var rows = [
+      ['Applicant', a.name + (a.email ? ', ' + a.email : '') + (a.phone ? ', ' + a.phone : '')],
+      ['Asked for', (a.booth_wanted || 'Not sure yet') + (a.stand_wanted ? ', booth ' + a.stand_wanted + ' on the floor' : '')],
+      ['Product', a.product],
+      ['They are', [a.company_type, a.revenue, a.stage].filter(Boolean).join(' · ')],
+      ['Sells to', a.sells_to],
+      ['Website', a.website],
+    ];
+    if (o) rows.unshift(['Approved', 'Booth ' + o.code + ' at ' + inr(o.inr) + ' + GST' + (o.list_inr && o.inr < o.list_inr ? ' (list ' + inr(o.list_inr) + ')' : '') + (o.until && a.state !== 'paid' ? ', held until ' + day(o.until) : '') + (o.by ? ', by ' + o.by : '')]);
+    if (a.state === 'paid') rows.unshift(['Paid', inr(Math.round((a.paid_paise || 0) / 100)) + ' with GST, ' + day(a.paid_at)]);
+    var acts = [];
+    if (a.state === 'new' || a.state === 'lapsed') acts.push('<button class="dbd-btn primary" data-act="open" data-id="' + a.id + '">Approve…</button>');
+    if (a.state === 'approved') {
+      acts.push('<button class="dbd-btn primary" data-act="open" data-id="' + a.id + '">Change or send the link again…</button>');
+      acts.push('<button class="dbd-btn" data-act="release" data-id="' + a.id + '">Let the booth go</button>');
+    }
+    if (a.state === 'paid' && o) acts.push('<button class="dbd-btn" data-act="page" data-code="' + esc(o.code) + '">Copy the booth page link</button>');
+    if (a.state === 'new' || a.state === 'approved' || a.state === 'lapsed') acts.push('<button class="dbd-btn danger" data-act="decline" data-id="' + a.id + '">Decline</button>');
+    var form = '';
+    if (openId === a.id) {
+      var bo = boothOptions(a);
+      var price = '';
+      if (o && o.code === bo.pick) price = o.inr;
+      form = '<div class="dbd-form">' +
+        (bo.html ? '<label>Booth<select data-f="code">' + bo.html + '</select></label>' : '<p>No booth is free on the Delhi floor.</p>') +
+        '<label>Price before GST, in rupees <input type="text" inputmode="numeric" data-f="inr" value="' + esc(price) + '" placeholder="The booth\'s list price"></label>' +
+        '<label class="dbd-check"><input type="checkbox" data-f="send" checked> Email them the payment link now (from the event address)</label>' +
+        '<div class="dbd-actions"><button class="dbd-btn primary" data-act="approve" data-id="' + a.id + '">' + (o ? 'Save and send' : 'Approve and hold the booth') + '</button><button class="dbd-btn" data-act="close">Cancel</button></div>' +
+        '<p class="dbd-sub">The booth is held for ' + (data.hold_days || 10) + ' days. The link works as long. Leave the price empty for the list price.</p></div>';
+    }
+    var link = links['app' + a.id] ? '<div class="dbd-link"><input readonly value="' + esc(links['app' + a.id]) + '"><button class="dbd-btn" data-act="copy" data-v="app' + a.id + '">Copy</button><a class="dbd-btn" target="_blank" rel="noopener" href="https://wa.me/' + esc(String(a.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')) + '?text=' + encodeURIComponent('Your booth at Bharat AI Innovation Delhi 2027 is approved. Pay for it here: ' + links['app' + a.id]) + '">WhatsApp</a></div>' : '';
+    return '<article class="dbd-app"><div class="dbd-app-top"><div><h3>' + esc(a.company || a.name) + '</h3><p class="dbd-sub">' + esc(a.ref) + ' · applied ' + esc(day(a.created_at)) + (a.city ? ' · ' + esc(a.city) : '') + '</p></div><span class="dbd-pill ' + esc(a.state) + '">' + esc(a.state_words) + '</span></div>' +
+      '<div class="dbd-grid">' + rows.filter(function (r) { return r[1]; }).map(function (r) { return '<div><span>' + esc(r[0]) + '</span>' + esc(r[1]) + '</div>'; }).join('') + '</div>' +
+      (a.what ? '<p class="dbd-what">' + esc(a.what) + '</p>' : '') +
+      '<div class="dbd-actions">' + acts.join('') + '</div>' + form + link + '</article>';
+  }
+
+  function boothCard(b) {
+    var files = (b.panels || []).map(function (p) {
+      var f = p.file;
+      var st = !f ? '<span class="dbd-sub">nothing yet</span>' : f.state === 'approved' ? '<span class="dbd-pill paid">approved</span>' : f.state === 'change' ? '<span class="dbd-pill lapsed">change asked</span>' : '<span class="dbd-pill approved">to check</span>';
+      var acts = f ? '<button class="dbd-btn" data-act="file" data-code="' + esc(b.code) + '" data-panel="' + esc(p.id) + '" data-name="' + esc(f.name) + '">Open</button>' +
+        (f.state !== 'approved' ? '<button class="dbd-btn primary" data-act="artok" data-code="' + esc(b.code) + '" data-panel="' + esc(p.id) + '">Approve</button>' : '') +
+        '<button class="dbd-btn" data-act="artchange" data-code="' + esc(b.code) + '" data-panel="' + esc(p.id) + '">Ask for a change</button>' : '';
+      return '<li><b>' + esc(p.label) + '</b><span>' + (p.id === 'design' ? 'space ' + p.w + ' x ' + p.h + ' m' : Math.round(p.w * 1000) + ' x ' + Math.round(p.h * 1000) + ' mm') + '</span>' + st + (f ? '<span class="dbd-sub">' + esc(f.name) + '</span>' : '') + acts + '</li>';
+    }).join('');
+    var link = links['page' + b.code] ? '<div class="dbd-link"><input readonly value="' + esc(links['page' + b.code]) + '"><button class="dbd-btn" data-act="copy" data-v="page' + esc(b.code) + '">Copy</button></div>' : '';
+    return '<div class="dbd-booth"><div class="dbd-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : 'no logo yet') + '</div><div><div class="dbd-app-top"><div><h3>' + esc(b.code + ' · ' + b.company) + '</h3><p class="dbd-sub">' + esc(b.name) + '</p></div>' + (b.house ? '<span class="dbd-tag">Bharat AI Innovation design</span>' : '') + '</div>' +
+      '<ul class="dbd-panels">' + files + '</ul><div class="dbd-actions"><button class="dbd-btn" data-act="page" data-code="' + esc(b.code) + '">Booth page link</button><a class="dbd-btn" target="_blank" rel="noopener" href="/delhi-floor?booth=' + encodeURIComponent(b.code) + '">See it in 3D</a></div>' + link + '</div></div>';
+  }
+
+  function render() {
+    if (!host) return;
+    if (!data) { host.innerHTML = '<div class="dbd"><div class="dbd-card dbd-empty">Loading…</div></div>'; return; }
+    var n = counts();
+    var list = (data.applications || []).filter(function (a) {
+      return filter === 'all' ? true : filter === 'open' ? (a.state === 'new' || a.state === 'approved' || a.state === 'lapsed') : a.state === filter;
+    });
+    var tabs = [['open', 'To act on', n.a.new + n.a.approved + n.a.lapsed], ['paid', 'Paid', n.a.paid], ['declined', 'Declined', n.a.declined], ['all', 'All', (data.applications || []).length]];
+    host.innerHTML = '<div class="dbd">' +
+      '<section class="dbd-card"><h2><i class="fas fa-store"></i> Delhi 2027 booths</h2>' +
+      '<p class="dbd-lead">Applications from <a href="/delhi-exhibit" target="_blank" rel="noopener">/delhi-exhibit</a>, usually after picking a booth on the <a href="/delhi-floor" target="_blank" rel="noopener">3D floor</a>. Approve one to hold its booth and email a payment link. Once paid, the booth shows as sold on the floor and the company gets its booth page for its logo and artwork.</p>' +
+      (data.ready ? '' : '<p class="dbd-lead" style="color:#8a1c12"><b>The Delhi booths are not in the database yet.</b> Run scripts/sql/delhi-booths-2027.sql on production (see its header).</p>') +
+      '<div class="dbd-stats">' +
+      '<div class="dbd-stat"><b>' + n.a.new + '</b><span>new applications</span></div>' +
+      '<div class="dbd-stat"><b>' + n.a.approved + '</b><span>approved, not paid</span></div>' +
+      '<div class="dbd-stat"><b>' + n.a.paid + '</b><span>paid online</span></div>' +
+      '<div class="dbd-stat"><b>' + n.b.confirmed + '</b><span>booths sold</span></div>' +
+      '<div class="dbd-stat"><b>' + n.b.held + '</b><span>booths held</span></div>' +
+      '<div class="dbd-stat"><b>' + n.b.available + '</b><span>booths free</span></div>' +
+      '</div></section>' +
+      '<section class="dbd-card"><h2><i class="fas fa-file-signature"></i> Applications</h2><div class="dbd-tabs">' +
+      tabs.map(function (t) { return '<button class="dbd-tab" data-act="filter" data-v="' + t[0] + '" aria-pressed="' + (filter === t[0]) + '">' + esc(t[1]) + ' (' + t[2] + ')</button>'; }).join('') + '</div>' +
+      (list.length ? list.map(appCard).join('') : '<p class="dbd-empty">Nothing here.</p>') + '</section>' +
+      '<section class="dbd-card"><h2><i class="fas fa-palette"></i> Sold booths: logos and artwork</h2><p class="dbd-lead">Each company sends its logo and one file per wall from its booth page. Open a file, then approve it or say what to change (they see your note on their page).</p>' +
+      ((data.sold || []).length ? data.sold.map(boothCard).join('') : '<p class="dbd-empty">No booth is sold yet.</p>') + '</section></div>';
+  }
+
+  async function load() {
+    data = ok(await opts.api.get('/api/admin/delhi-booths'));
+    render();
+  }
+
+  async function act(el) {
+    var a = el.getAttribute('data-act');
+    if (a === 'filter') { filter = el.getAttribute('data-v'); render(); return; }
+    if (a === 'open') { openId = Number(el.getAttribute('data-id')); render(); return; }
+    if (a === 'close') { openId = 0; render(); return; }
+    if (a === 'copy') {
+      var v = links[el.getAttribute('data-v')] || '';
+      try { await navigator.clipboard.writeText(v); toast('Copied.'); } catch (e) { toast('Select the link and copy it.', 'error'); }
+      return;
+    }
+    if (busy) return;
+    busy = true;
+    el.disabled = true;
+    try {
+      if (a === 'approve') {
+        var id = Number(el.getAttribute('data-id'));
+        var box = el.closest('.dbd-form');
+        var code = box.querySelector('[data-f=code]');
+        if (!code || !code.value) throw new Error('Choose a booth.');
+        var r = ok(await opts.api.post('/api/admin/delhi-booths/' + id + '/approve', { code: code.value, inr: box.querySelector('[data-f=inr]').value.trim(), send: box.querySelector('[data-f=send]').checked }));
+        links['app' + id] = r.link;
+        openId = 0;
+        toast(r.emailed ? 'Approved. Booth ' + r.code + ' is held and the link is emailed.' : r.email_error ? 'Approved and held, but the email did not go: ' + r.email_error + '. Copy the link below.' : 'Approved and held. Copy the link below.', r.email_error ? 'error' : 'success');
+        await load();
+      } else if (a === 'release' || a === 'decline') {
+        var rid = Number(el.getAttribute('data-id'));
+        var sure = a === 'decline' ? 'Decline this application? Any booth held for it goes back on the market. No email is sent: use the saved reply "Booth application: not this time" on the Inquiries desk.' : 'Let this booth go back on the market? The payment link stops working.';
+        if (!w.confirm(sure)) return;
+        ok(await opts.api.post('/api/admin/delhi-booths/' + rid + '/release', { decline: a === 'decline' }));
+        toast(a === 'decline' ? 'Declined.' : 'The booth is back on the market.');
+        await load();
+      } else if (a === 'page') {
+        var pc = el.getAttribute('data-code');
+        var pr = ok(await opts.api.post('/api/admin/delhi-booths/booth/' + encodeURIComponent(pc) + '/page-link', {}));
+        links['page' + pc] = pr.link;
+        render();
+      } else if (a === 'artok' || a === 'artchange') {
+        var note = '';
+        if (a === 'artchange') { note = w.prompt('What should they change? They see this on their booth page.') || ''; if (!note.trim()) return; }
+        ok(await opts.api.post('/api/admin/delhi-booths/booth/' + encodeURIComponent(el.getAttribute('data-code')) + '/art/' + encodeURIComponent(el.getAttribute('data-panel')), { state: a === 'artok' ? 'approved' : 'change', note: note }));
+        toast(a === 'artok' ? 'Approved.' : 'Saved. They see your note on their page.');
+        await load();
+      } else if (a === 'file') {
+        var res = await fetch('/api/admin/delhi-booths/booth/' + encodeURIComponent(el.getAttribute('data-code')) + '/art/' + encodeURIComponent(el.getAttribute('data-panel')), { headers: opts.authHeaders ? opts.authHeaders() : {} });
+        if (!res.ok) throw new Error('The file could not be opened.');
+        var blob = await res.blob();
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url; link.download = el.getAttribute('data-name') || 'artwork';
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      }
+    } catch (err) {
+      toast(err.message || String(err), 'error');
+    } finally {
+      busy = false;
+      if (el.isConnected) el.disabled = false;
+    }
+  }
+
+  w.DelhiBoothsDesk = {
+    mount: async function (el, o) {
+      opts = o; host = el; style();
+      if (!host.getAttribute('data-dbd')) {
+        host.setAttribute('data-dbd', '1');
+        host.addEventListener('click', function (e) {
+          var t = e.target.closest('[data-act]');
+          if (t && host.contains(t)) { if (t.tagName === 'A') return; e.preventDefault(); act(t); }
+        });
+        host.addEventListener('change', function (e) {
+          if (e.target.matches('[data-f=code]')) {
+            var opt = e.target.selectedOptions[0];
+            var inp = e.target.closest('.dbd-form').querySelector('[data-f=inr]');
+            if (inp && opt) inp.placeholder = 'List price: Rs ' + Number(opt.getAttribute('data-price') || 0).toLocaleString('en-IN');
+          }
+        });
+      }
+      render();
+      try { await load(); } catch (err) { host.innerHTML = '<div class="dbd"><div class="dbd-card dbd-empty">Could not load the Delhi booths: ' + esc(err.message) + ' <button class="dbd-btn" onclick="loadAdminDelhiBooths()">Try again</button></div></div>'; }
+    },
+  };
+})(window);

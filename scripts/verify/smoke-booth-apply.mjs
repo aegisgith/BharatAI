@@ -26,8 +26,8 @@ const LISTS = { 'da-type': 'BOOTH_APP_COMPANY_TYPES', 'da-revenue': 'BOOTH_APP_R
 for (const [id, name] of Object.entries(LISTS)) check(`/delhi-exhibit: ${id} offers exactly the server's ${name}`, JSON.stringify(optionsOf(page, id)) === JSON.stringify(list(name)), JSON.stringify(optionsOf(page, id)));
 const boothPrices = Object.fromEntries([...src.match(/const BOOTH_APP_BOOTHS[^{]*\{([\s\S]*?)\n\}/)[1].matchAll(/'([^']+)':\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]));
 const boothOpts = [...page.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].filter((m) => m[1] in boothPrices);
-check('/delhi-exhibit: all seven booths, each at the server\'s price', boothOpts.length === 7 && boothOpts.every((m) => m[2].includes('₹' + boothPrices[m[1]].toLocaleString('en-IN') + ' + GST')), boothOpts.map((m) => m[2]).join(' | '));
-check('/delhi-exhibit: the seven prices are /exhibition\'s', Object.entries(boothPrices).every(([n, p]) => read('public/exhibition.html').includes('₹' + p.toLocaleString('en-IN'))));
+check('/delhi-exhibit: all eight booths, each at the server\'s price', boothOpts.length === 8 && boothOpts.every((m) => m[2].includes('₹' + boothPrices[m[1]].toLocaleString('en-IN') + ' + GST')), boothOpts.map((m) => m[2]).join(' | '));
+check('/delhi-exhibit: the eight prices are /exhibition\'s', Object.entries(boothPrices).every(([n, p]) => read('public/exhibition.html').includes('₹' + p.toLocaleString('en-IN'))));
 check('/delhi-exhibit: the organiser\'s words, the dates, no Mumbai', page.includes('Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days.') && page.includes('28–29 July 2027') && !/Mumbai|WTC/.test(page));
 
 // ======== unit: the Delhi page's own script ========

@@ -425,6 +425,8 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
 
 ## 14. Change log
 
+**9 Dec 2026 (Delhi booths sold end to end, the 3D floor on the website):** apply, approve at a price, pay through CCAvenue, then a booth page with the size in metres and feet, the logo for the name plate and artwork uploads per wall. Sample pictures of all eight booth sizes in 3D and 2D. The Aegis group's three booths (A4-06, A4-10, A4-11). An international 3D crowd, half women. Money stays in Admin. Everything is in section 19.
+
 **8 Dec 2026 (exhibitors email attendees: Email attendees on the dashboard, Admin → Exhibitor emails):** the organiser: IDFC FIRST Bank and the other exhibitors should reach attendees "in their account", with a limit, through "an interface where they can send emails to selected contacts". Then sending from the exhibitor's own Gmail or Outlook was asked for, with "not more than 20 email per day". The organiser chose the simpler way: "send using register@bharataiinnovation.com with their name ... and they can select the reply address to their own email id". Own-account sending needs Google's and Microsoft's app checks and each company's IT to allow it, and a bank will not. It was not built.
 - **What the exhibitor does** (dashboard, Email attendees): chooses people of its own edition by name, job, company, "I am a" (Startups first), sector, city, or its own booth leads. It never sees an email address or a phone number, and never a count of all attendees. Then it writes a subject, a message, an optional button with a link, and its name and job title, and can preview and send itself a test (`[Test]`, not counted).
 - **How it is sent:** from our address (register@), one email per person, with the writer's name: "Priya Menon from IDFC FIRST Bank via Bharat AI Innovation" (`fromName`; no commas or quotes, so Elastic needs no quoting). Reply-To is the address the writer picks under **Replies go to**: the dashboard account's own address, or another one confirmed with a 6-digit code emailed to it (`exh_mail_reply`, HMAC of the code, 30 minutes, 5 wrong tries, 5 codes a company a day). A confirmed address belongs to the company (all its accounts can pick it). An attendee's address reaches the exhibitor only when the attendee replies.
@@ -1488,3 +1490,49 @@ Meta answers "taken" at once and says seconds later, through the webhook, whethe
 ### Verify
 
 `node scripts/verify/smoke-whatsapp.mjs` after a build: Meta is played, so every request we would make is read back.
+
+## 19. Delhi 2027 booths: the 3D floor, buying a booth, artwork (built 8 and 9 Dec 2026)
+
+The organiser, 8 and 9 Dec 2026: put the floor plan on the website; sell booths end to end ("from submitting request to approval and than making payments"); once bought, show the booth's size and ask for branding sized to it; put the company logo on the booth's name plate; give the Aegis group's three companies booths in the Bharat AI Innovation design; a sample picture of every booth size in 2D and 3D; sizes in square feet as well; an international crowd in the 3D; and "for external world don't show revenue generated: it should be for admin view only".
+
+### Where things live
+
+- **/delhi-floor**: the 3D walkthrough (`public/delhi-floor.html` and `public/delhi-floor/`). Source: `scripts/delhi-floor/src/main.js` (three.js 0.187, not in the app's package.json). To rebuild: copy `scripts/delhi-floor/*` to a work folder, `npm i three@0.187` there, then `python -I build.py <work> <repo> <Downloads>` and `python -I site.py <work> <repo>`. The organiser's copy is `Downloads/delhi-2027-3d-walkthrough`. With `?debug`, `window.__w` has `sample(kind, W, H, code, distance)` (booth pictures) and `view(camera, target)` (any view, to check the crowd).
+- **The 205 booths**: `src/data/delhi-booths.json` and `scripts/sql/delhi-booths-2027.sql`, both written by `scripts/delhi-floor/gen-booths.mjs`. Never edit them by hand.
+- **Sample pictures**: `public/images/booths/<slug>-3d.webp`, `-3d-600.webp`, `-3d-600.jpg` (for emails) and `-2d.svg` (from above and from the aisle, every size in metres and feet), from `scripts/delhi-floor/gen-booth-samples.py`. Shown on /exhibition's package cards, on /delhi-exhibit for the booth chosen, in the 3D booth panel, the approval email, the pay page and the booth page.
+- **Selling**: `src/routes/delhi-booths.ts` (wired in `src/index.tsx` by `configureDelhiBooths`), Admin → Delhi Booths (`public/js/admin-delhi-booths.js`; bump `DELHI_BOOTHS_DESK_VERSION`), the buyer's page script `public/js/delhi-booth.js`.
+
+### How a booth is sold
+
+1. **Apply** on /delhi-exhibit: from /exhibition, or from a booth on the 3D floor (`?booth=&stand=`, kept as `preferred_stand`). It lands on the Inquiries desk as a booth application.
+2. **Approve** in Admin → Delhi Booths: choose the booth (their pick comes first), the price (at least ₹1,000, never above the list price), Approve. The booth is held for 10 days (`booth_allocations`, status held, notes `[APP-<id>]`), and the pay link goes by email from register@, with the booth's sample picture. Copy and WhatsApp buttons give the same link. Release puts a held booth back on sale; Decline closes the application.
+3. **Pay**: the pay page shows the booth, its size in metres and feet, the sample, the price and GST, and asks for the invoice details. Pay makes a CCAvenue order on event 2 (`pass_type` `Booth <code>, <name>`); CCAvenue stays the only gateway.
+4. **Paid**: the hold becomes confirmed and paid, the company becomes a Delhi exhibitor (badge Exhibitor), the application is won, a receipt is made, and the buyer is emailed the booth page link. The team is emailed too, marked CHECK if the booth was somebody else's by then.
+5. **The booth page** (a signed link, good until 31 Aug 2027): the size in metres and feet, the drawing from above, the sample picture, the 3D link, the logo for the name plate (on the 3D floor as soon as it is sent), and one upload per wall with its print size in mm and pixels. Artwork is kept in R2 under `booth-art/2/<code>/` and is never public (`/api/uploads` refuses it). Admin opens each file and approves it or asks for a change; the buyer sees the note.
+
+No migration: the state lives in the application's metadata (`booth_offer`, `booth_order`, `booth_paid_*`), and the artwork records in `app_settings` (`delhi_booth_art:<code>`).
+
+### Rules
+
+- **Money is for Admin only.** Public pages, the 3D floor and `/api/events/2/booths` show list prices and Available or Booked, never money taken, discounts or how many are sold. The desk's figures are counts, and only in Admin.
+- The Startup Pod (₹25,000) and the Startup Booth (₹48,000) each come with a 10-minute "Innovation Showcase & Talk": 5 minutes to talk, 5 to show.
+- The Aegis group's booths: **A4-06** Aegis School of Data Science and AI, **A4-10** Assessfy, **A4-11** Aegis Super Intelligence Lab. They are confirmed at ₹0 (`[HOUSE]` in the notes) and drawn in the Bharat AI Innovation design.
+- The booth type keys do not match the names: `accelerator` is the Enterprise Booth (4 × 2 m), `standard` the Accelerator Booth (3 × 3 m), `enterprise` the Flagship Pavilion (6 × 2 m), and `startup` the Startup Booth.
+- Sizes are given in metres and in feet (sq m and sq ft) wherever a buyer reads them.
+- The 3D crowd is international: Indians with Americans, Britons, Singaporeans, Emiratis and others of every skin tone. At least half are women, and most wear Western business dress.
+- The print sizes (`boothPanels`), the drawings and the 3D model agree. Change them together: walls 2.4 m high, counter front 1 × 0.9 m, the pod's arrow-shaped panel 1.35 × 2.75 m.
+
+### To go live
+
+Production D1, by the organiser or with their approval, after a backup:
+
+```
+npx wrangler d1 export bharatai-production --remote --output=backup-pre-delhi-booths.sql
+npx wrangler d1 execute bharatai-production --remote --file=scripts/sql/delhi-booths-2027.sql
+```
+
+Until it runs, `/api/events/2/booths` has no Delhi booths, the 3D floor shows every booth as available, and Admin → Delhi Booths has nothing to approve against.
+
+### Verify
+
+`node scripts/verify/smoke-delhi-booths.mjs` after a build: the whole sale on real SQLite, from the SQL file to the artwork review. `smoke-booth-apply.mjs` and `unit-booking-pages.mjs` check /delhi-exhibit and /exhibition.

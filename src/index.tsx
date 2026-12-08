@@ -24,6 +24,7 @@ import workshopReminder, { configureWorkshopReminder, autoWorkshopReminders, not
 import teamGuests, { configureTeamGuests, isNoEmail, NO_EMAIL_SQL, NO_EMAIL_ERROR } from './routes/team-guests'
 import exhibitorMail, { configureExhibitorMail, exhibitorMailTick } from './routes/exhibitor-mail'
 import segmentsRoutes, { configureSegments } from './routes/segments'
+import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult } from './routes/delhi-booths'
 import talkSelf, { configureTalkSelf, talkDetailsLink } from './routes/talk-self'
 import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-media'
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
@@ -621,6 +622,31 @@ app.route('/', exhibitorMail)
 // co-chair and its roundtables and panels; Admin -> Segments, /exhibition follows. routes/segments.ts.
 configureSegments({ audit })
 app.route('/', segmentsRoutes)
+// Delhi 2027 booths end to end (9 Dec 2026): approve an application, hold its booth, pay online,
+// then the booth page (size, logo, artwork per wall); Admin -> Delhi booths. routes/delhi-booths.ts.
+configureDelhiBooths({
+  audit: (...a: any[]) => (audit as any)(...a),
+  sendEmail: (c: any, to: string, subject: string, html: string, o?: any) => sendAdminEmail(c, to, subject, html, o),
+  settingValue: (c: any, k: string) => settingValue(c, k),
+  onlinePaymentsOn: (c: any) => onlinePaymentsOn(c),
+  payLinkToken: (c: any, id: string) => payLinkToken(c, id),
+  cleanBilling: (r: any) => cleanBilling(r),
+  saveBilling: (c: any, id: any, b: any) => saveBilling(c, id, b),
+  savedBilling: (c: any, id: any) => savedBilling(c, id),
+  payPage: (t: string, b: string) => payPage(t, b, true),
+  payH1: (t: string) => payH1(t), payP: (t: string) => payP(t), payButton: (href: string, l: string) => payButton(href, l),
+  payRows: (r: [string, string][]) => payRows(r), payEsc: (v: any) => payEsc(v), rupees: (pz: number) => rupees(pz),
+  istStamp: (v: any) => istStamp(v),
+  sign: async (c: any, m: string) => { const k = passTokenSecret(c); return k ? hmacHexA(k, m) : '' },
+  receiptForOrder: (c: any, o: any, a: any, t: string) => autoReceiptForOrder(c, o, a, t, ''),
+  emailHeader: (t: string, sub: string) => emailBrandHeader(t, sub),
+  mobileHolder: (...a: any[]) => (mobileHolder as any)(...a),
+  lifecycle: (c: any) => boothLifecycleEnabled(c),
+  clearLapsedHold: (c: any, e: number, b: number, live: boolean) => boothClearLapsedHold(c, e, b, live),
+  adminActor: (c: any) => adminActor(c).actor,
+  consts: () => ({ PASS_GST_RATE, PAY_ORDERS_PER_HOUR, FREE_BADGE_RE }),
+})
+app.route('/', delhiBooths)
 
 // Who an admin email may be sent from (13 Nov 2026): the event's own address, or one of
 // the organising team (Organiser pass) on our own domain; lib/senders.ts has the rules.
@@ -938,6 +964,9 @@ const DELHI_APP_ROUTES = new Set(['attendees/login', 'attendees/send-magic-link'
 app.use('/api/events/2/*', async (c, next) => {
   if (isAdminRequest(c)) return next()
   const rest = c.req.path.replace(/^\/api\/events\/2\/?/, '').replace(/\/+$/, '')
+  // The floor's live availability (9 Dec 2026) is public, as Mumbai's always was: /delhi-floor
+  // draws which booths are sold and held from it, and it names only a sold booth's company.
+  if (rest === 'booths') return next()
   if (!DELHI_APP_ROUTES.has(rest)) return c.json({ error: 'Not found' }, 404)
   if (rest.startsWith('attendees/') || (await delhiAppLetsIn(c, await sessionRow(c)))) return next()
   return c.json({ error: 'Not found' }, 404)
@@ -4723,8 +4752,8 @@ app.get('/pay/ccavenue/:token', async (c) => {
   const fresh = Number.isFinite(born) && Date.now() - born < PAY_LINK_MINUTES * 60000
   if (order.status !== 'created' || !fresh) {
     return c.html(payPage('Start again', payH1('This checkout has closed.') +
-      payP('A payment link is good for one attempt, for an hour. Nothing further has been charged. Please start a new payment from ' + (delhi ? 'the Delhi page.' : summit ? (isSummitPackageOrder(order) ? 'the link in your acceptance email.' : 'the AI Agent Summit page.') : 'the app.')) +
-      (delhi ? payButton('/delhi-register', 'Start again') : summit ? payButton('/ai-agent-summit/attend', 'Start again') : payButton('/app', 'Open the app')), summit ? 'summit' : delhi), 410)
+      payP('A payment link is good for one attempt, for an hour. Nothing further has been charged. Please start a new payment from ' + (isDelhiBoothOrder(order) ? 'the link in your approval email.' : delhi ? 'the Delhi page.' : summit ? (isSummitPackageOrder(order) ? 'the link in your acceptance email.' : 'the AI Agent Summit page.') : 'the app.')) +
+      (isDelhiBoothOrder(order) ? '' : delhi ? payButton('/delhi-register', 'Start again') : summit ? payButton('/ai-agent-summit/attend', 'Start again') : payButton('/app', 'Open the app')), summit ? 'summit' : delhi), 410)
   }
 
   const a = (await c.env.DB.prepare('SELECT name, email, mobile, city FROM attendees WHERE id = ?').bind(order.attendee_id).first() as any) || {}
@@ -4858,6 +4887,8 @@ app.post('/pay/ccavenue/notify', ccavenueNotify)
 
 // The money has arrived: unlock the pass, write it down, tell the buyer and the team.
 async function settlePaidOrder(c: any, order: any, trackingId: string, paymentMode: string) {
+  // A Delhi 2027 booth (9 Dec 2026): a sale of floor space, never a pass. Before Delhi's passes.
+  if (isDelhiBoothOrder(order)) return settleDelhiBoothOrder(c, order, trackingId, paymentMode)
   if (isShowcaseOrder(order)) return settleShowcaseOrder(c, order, trackingId, paymentMode)
   // An AI Agent Summit showcase package (26 Nov 2026): the application is paid, not a pass.
   if (isSummitPackageOrder(order)) return settleSummitPackageOrder(c, order, trackingId, paymentMode)
@@ -4989,6 +5020,7 @@ app.get('/pay/result', async (c) => {
       payP('If you paid and money left your account, nothing is lost: write to info@bharataiinnovation.com with your name and the time of the payment, and we will match it by hand.') +
       payButton('/app', 'Open the app')))
   }
+  if (isDelhiBoothOrder(order)) return delhiBoothPayResult(c, order)
   if (isDelhiOrder(order)) return delhiPayResult(c, order)
   if (isSummitOrder(order)) return summitPayResult(c, order)
   if (isShowcaseOrder(order)) return showcasePayResult(c, order)
@@ -8332,7 +8364,7 @@ function boothStateCode(typed: any, gstin: any): string | null {
 // decision, not inventory: booths.name already carries the package label a code
 // belongs to ("Flagship Pavilion"), and booths.sort_order already fixes the order
 // within a category.
-const BOOTH_TYPE_ORDER = ['mega', 'enterprise', 'premium', 'accelerator', 'standard', 'innovator', 'explorer', 'pod']
+const BOOTH_TYPE_ORDER = ['mega', 'enterprise', 'premium', 'accelerator', 'standard', 'innovator', 'explorer', 'startup', 'pod']
 const boothTypeRank = (k: string): number => {
   const i = BOOTH_TYPE_ORDER.indexOf(String(k || ''))
   return i === -1 ? BOOTH_TYPE_ORDER.length : i
@@ -12835,7 +12867,9 @@ app.get('/api/events/:id/booths', async (c) => {
     const today = boothToday()
     const { results } = await c.env.DB.prepare(
       `SELECT b.code, b.type_key, b.name, b.dim, b.sqm, b.zone, b.fx, b.fy, b.fw, b.fh,
-              ba.status AS alloc_status, ba.company_name AS alloc_company
+              ba.status AS alloc_status, ba.company_name AS alloc_company,
+              (SELECT e.logo_url FROM exhibitors e WHERE e.id = ba.exhibitor_id) AS alloc_logo,
+              CASE WHEN ba.notes LIKE '[HOUSE]%' THEN 1 ELSE 0 END AS alloc_house
               ${live ? ', ba.hold_expires_at AS alloc_hold_expires_at' : ''}
          FROM booths b
          LEFT JOIN booth_allocations ba ON ba.booth_id = b.id AND ba.event_id = b.event_id${boothLiveOnly(live)}
@@ -12868,6 +12902,11 @@ app.get('/api/events/:id/booths', async (c) => {
         // is mid-negotiation — that is a competitor's shopping list, and the same
         // instinct that keeps ATTENDEE_PUBLIC_COLS narrow.
         company: status === 'sold' ? (r.alloc_company || null) : null,
+        // The 3D Delhi floor (9 Dec 2026) puts a sold booth's logo on its name plate. Only an
+        // address on this site, so the floor can draw it. house: the organiser's own group, in
+        // the Bharat AI Innovation booth design.
+        logo: status === 'sold' && /^\/[a-z0-9]/i.test(String(r.alloc_logo || '')) ? String(r.alloc_logo) : null,
+        house: status === 'sold' && Number(r.alloc_house) === 1 ? true : undefined,
       }
     })
     // 2.25 sqm pods make this a float sum; round once at the end rather than
@@ -16626,7 +16665,8 @@ app.post('/api/attendees/:id/avatar', async (c) => {
 app.get('/api/uploads/*', async (c) => {
   if (!c.env.UPLOADS) return c.json({ error: 'Uploads not configured' }, 404)
   const key = c.req.path.replace('/api/uploads/', '')
-  if (!key || key.includes('..')) return c.json({ error: 'Not found' }, 404)
+  // Booth artwork (routes/delhi-booths.ts) is for the team: Admin -> Delhi booths opens it.
+  if (!key || key.includes('..') || key.startsWith('booth-art/')) return c.json({ error: 'Not found' }, 404)
   const obj = await c.env.UPLOADS.get(key)
   if (!obj) return c.json({ error: 'Not found' }, 404)
   const h = new Headers()
@@ -24530,15 +24570,15 @@ type InquiryTemplate = { id: string; name: string; type: string; subject: string
 // reply box adds "Dear <name>," above and the team's sign-off below.
 const INQUIRY_DEFAULT_TEMPLATES: InquiryTemplate[] = [
   // Delhi's words since 28 Nov 2026: this is the first booth reply the desk offers, and
-  // every booth enquiry now is for Delhi. Delhi has no floor plan yet.
+  // every booth enquiry now is for Delhi. Delhi's floor plan is /delhi-floor (9 Dec 2026).
   { id: 'booth', name: 'Booth: sizes, prices and next step', type: 'booth_inquiry', subject: 'Your booth at Bharat AI Innovation Delhi 2027',
-    body: 'Thank you for your interest in exhibiting at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nThe booth sizes and their prices are here:\nhttps://bharataiinnovation.com/exhibition#delhi\n\nEvery booth comes with a talk slot on the Innovation Talks stage.\n\nTo book a booth for {organisation}, apply here and tell us what you will show. We reply within 2 working days:\nhttps://bharataiinnovation.com/delhi-exhibit\n\nIf a short call is easier, reply with a good time and number.' },
+    body: 'Thank you for your interest in exhibiting at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nThe booth sizes and their prices are here:\nhttps://bharataiinnovation.com/exhibition#delhi\n\nWalk the hall in 3D, see which booths are still free and pick yours:\nhttps://bharataiinnovation.com/delhi-floor\n\nEvery booth comes with a talk slot on the Innovation Talks stage.\n\nTo book a booth for {organisation}, apply here and tell us what you will show. We reply within 2 working days:\nhttps://bharataiinnovation.com/delhi-exhibit\n\nIf a short call is easier, reply with a good time and number.' },
   // Booth applications (12 Nov 2026): the organiser reviews each one and answers within 2
   // working days, yes with the next step, or no politely.
   { id: 'booth-approved-mumbai', name: 'Booth application: approved (Mumbai)', type: 'booth_inquiry', subject: 'Your booth application is approved - Bharat AI Innovation 2026',
     body: 'Thank you for applying to exhibit at Bharat AI Innovation 2026, on 20 and 21 November at the World Trade Center, Mumbai.\n\nWe are glad to confirm that {organisation} is approved to exhibit.\n\nThe next step: choose your stand on the floor plan, which shows every stand still free, its size and its price:\nhttps://bharataiinnovation.com/exhibition\n\nReply with the stand you would like and the company name and GSTIN for the invoice. We will hold the stand and send the invoice. With the event days away, a quick reply helps.\n\nYour reference is {ref}.' },
   { id: 'booth-approved-delhi', name: 'Booth application: approved (Delhi)', type: 'booth_inquiry', subject: 'Your booth application is approved - Bharat AI Innovation Delhi 2027',
-    body: 'Thank you for applying to exhibit at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nWe are glad to confirm that {organisation} is approved to exhibit.\n\nThe next step: reply with the booth you would like and the company name and GSTIN for the invoice, and we will send the invoice to book it. We will publish the floor plan later and place every booth from it.\n\nYour reference is {ref}.' },
+    body: 'Thank you for applying to exhibit at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nWe are glad to confirm that {organisation} is approved to exhibit.\n\nThe next step: we hold your booth and email you a link to pay for it online (card, UPI or net banking). Once it is paid, you get your booth page, with its exact size and where to send your artwork.\n\nYour reference is {ref}.' },
   { id: 'booth-declined', name: 'Booth application: not this time', type: 'booth_inquiry', subject: 'Your booth application - Bharat AI Innovation',
     body: 'Thank you for applying to exhibit at Bharat AI Innovation, and for telling us about your work.\n\nWe review every application so the exhibition stays relevant for the buyers who come, and this time we are not able to offer {organisation} a booth.\n\nYou are welcome to attend. The passes are here:\nhttps://bharataiinnovation.com/delhi-register\n\nAs your product grows, we would be glad to hear from you again for a future edition.' },
   { id: 'sponsor', name: 'Sponsorship: options and a call', type: 'sponsorship', subject: 'Partnering with Bharat AI Innovation Delhi 2027',
@@ -25119,10 +25159,13 @@ const BOOTH_APP_EVENTS: Record<string, { label: string; name: string; when: stri
   mumbai: { label: 'Mumbai 2026', name: 'Bharat AI Innovation 2026', when: '20&ndash;21 November 2026 &middot; World Trade Center, Mumbai', page: '/inquiry' },
   delhi: { label: 'Delhi 2027', name: 'Bharat AI Innovation Delhi 2027', when: '28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi', page: '/delhi-exhibit' },
 }
-// The seven sizes, priced as on /exhibition. Mumbai's form sends its old key
+// The eight sizes, priced as on /exhibition. Mumbai's form sends its old key
 // ('Explorer Booth - 2x2m - Rs.1,29,000'), Delhi's the name; both start with the name.
+// The organiser, 8 Dec 2026: the startup space is two options, the open Startup Pod at
+// Rs 25,000 and the Startup Booth (walls on three sides) at Rs 48,000, each with a
+// 10-minute Innovation Showcase & Talk (5 minutes to talk, 5 to show).
 const BOOTH_APP_BOOTHS: Record<string, number> = {
-  'Startup Pod': 48000, 'Explorer Booth': 129000, 'Innovator Booth': 195000, 'Accelerator Booth': 291000,
+  'Startup Pod': 25000, 'Startup Booth': 48000, 'Explorer Booth': 129000, 'Innovator Booth': 195000, 'Accelerator Booth': 291000,
   'Enterprise Booth': 258000, 'Flagship Pavilion': 387000, 'Mega Pavilion': 1740000,
 }
 // The choices, in the words both forms print. The forms are checked against these lists.
@@ -33903,12 +33946,13 @@ ${['Delegate Pass', 'Premium Delegate Pass', 'VIP Pass', 'Academic Pass'].map(p 
                 </div>
               </div>
               <ul class="space-y-1.5 text-xs text-gray-300 mb-4">
-                <li><i class="fas fa-check text-amber-400 mr-1.5 text-[10px]"></i>7 booth packages: Startup Pod to Mega Pavilion</li>
+                <li><i class="fas fa-check text-amber-400 mr-1.5 text-[10px]"></i>${after ? '8 booth sizes, from a Rs 25,000 Startup Pod to the Mega Pavilion' : '7 booth packages: Startup Pod to Mega Pavilion'}</li>
                 <li><i class="fas fa-check text-amber-400 mr-1.5 text-[10px]"></i>Buyers, builders and government on the floor</li>
                 <li><i class="fas fa-check text-amber-400 mr-1.5 text-[10px]"></i>Live demo area, networking lounge, branding</li>
               </ul>
               <div class="flex gap-2">
-${after ? `                <a href="/delhi-exhibit?from=app" class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition no-underline"><i class="fas fa-th-large mr-1"></i>See Delhi booths</a>
+${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition no-underline"><i class="fas fa-cube mr-1"></i>Walk the floor in 3D</a>
+                <a href="/delhi-exhibit?from=app" class="px-4 py-2 rounded-lg text-xs font-semibold bg-white/5 text-gray-300 hover:bg-white/10 transition border border-white/10 no-underline"><i class="fas fa-th-large mr-1"></i>Apply for a booth</a>
 ` : `                <button onclick="switchTab('exhibition'); setTimeout(()=>switchExhibitionSubtab('booth-catalog'),100)" class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition border border-amber-500/30">
                   <i class="fas fa-th-large mr-1"></i>View Booth Packages
                 </button>
@@ -40406,7 +40450,7 @@ function mainPageScript(): string {
     async function loadExhibitors() {
       if (IS_SUMMIT) { loadSummitCompanies(); return; }
       // Not awaited: the exhibitor list should not wait on the hall image. Delhi's app has no
-      // floor plan yet (its stands are sold on /delhi-exhibit).
+      // plan here: its floor is /delhi-floor (3D, 9 Dec 2026) and its stands are applied for on /delhi-exhibit.
       if (!IS_DELHI) renderAppFloorPlan();
       const search = document.getElementById('exhibitor-search')?.value || '';
       try {
@@ -40460,7 +40504,7 @@ function mainPageScript(): string {
         \`}).join('') || ((selectedExhibitorCategory || search)
           ? '<div class="text-center text-gray-500 py-12 col-span-full"><i class="fas fa-search text-4xl mb-3 block opacity-40"></i><p>No exhibitors match that filter.</p><button onclick="clearExhibitorFilters()" class="mt-3 text-primary-400 text-xs hover:underline font-medium">Clear filters</button></div>'
           : '<div class="glass rounded-2xl p-8 text-center col-span-full"><i class="fas fa-store text-4xl mb-3 block text-primary-400 opacity-60"></i><p class="font-semibold">Exhibitor list not published yet</p><p class="text-sm text-gray-500 mt-1 max-w-sm mx-auto">Booths are still being allocated. Confirmed exhibitors and their stand numbers appear here as they are signed.</p>' + (IS_DELHI
-            ? '<a href="/delhi-exhibit?from=delhi-app" class="inline-block mt-4 px-4 py-2 rounded-xl text-sm bg-primary-600 hover:bg-primary-500 text-white transition no-underline">Book a booth in Delhi</a>'
+            ? '<a href="/delhi-floor?from=delhi-app" class="inline-block mt-4 px-4 py-2 rounded-xl text-sm bg-primary-600 hover:bg-primary-500 text-white transition no-underline">See the floor and book a booth</a>'
             : '<button onclick="goBoothCatalog()" class="mt-4 px-4 py-2 rounded-xl text-sm bg-primary-600 hover:bg-primary-500 text-white transition">Book a booth</button>') + '</div>');
       } catch(e) { console.error('Exhibitors error:', e); }
     }
@@ -45412,6 +45456,9 @@ function adminPageHTML(): string {
       <button onclick="switchSection('booth-requests')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="booth-requests" title="Booth Requests">
         <i class="fas fa-th-large w-5 text-center shrink-0"></i><span class="sidebar-label">Booth Requests</span>
       </button>
+      <button onclick="switchSection('delhibooths')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="delhibooths" title="Delhi booths: approve applications, payment links, logos and artwork">
+        <i class="fas fa-cube w-5 text-center shrink-0"></i><span class="sidebar-label">Delhi booths</span>
+      </button>
       <button onclick="switchSection('floor-plan')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="floor-plan" title="Floor Plan">
         <i class="fas fa-map w-5 text-center shrink-0"></i><span class="sidebar-label">Floor Plan</span>
       </button>
@@ -45524,6 +45571,7 @@ function adminPageHTML(): string {
       <!-- Sessions Section -->
       <div id="section-sessions" class="section-content hidden"></div>
       <div id="section-segments" class="section-content hidden"></div>
+      <div id="section-delhibooths" class="section-content hidden"></div>
       <!-- Exhibitors Section -->
       <div id="section-exhibitors" class="section-content hidden"></div>
       <div id="section-booth-requests" class="section-content hidden"></div>
@@ -46083,8 +46131,8 @@ function adminPageScript(): string {
       }
       document.getElementById('section-'+sec).classList.remove('hidden');
 
-      const titles = { segments:'Segments', exhmail:'Exhibitor emails', agentsummit:'AI Agent Summit 2027', overview:'Overview', workshops:'Workshop Seats', attendees:'Attendee Management', sessions:'Conference', exhibitors:'Exhibitor Management', 'booth-requests':'Booth Requests', 'floor-plan':'Floor Plan', sponsorship:'Sponsorship & Branding', awards:'Awards Management', announcements:'Announcement Management', innovation:'Innovation Talk & Showcase', 'startup-pitch':'Startup Pitch Management', inquiries:'Inquiry Management', submissions:'Submissions', media:'Media & Influencer Pass', payments:'Payments & Invoices', 'badge-desk':'Badge Desk', analytics:'Analytics & Reports', rooms:'Boardrooms', after:'After the Event', whatsapp:'WhatsApp', liveqa:'Live Q&A', delhi2027:'Delhi 2027', boothleads:'Booth Leads', settings:'Settings' };
-      const subtitles = { segments:'Delhi 2027: each sector with its chair and co-chair, its roundtables and panels; the website shows the list from here', exhmail:'What exhibitors want to send to attendees: read it, approve it or send it back, and set each company limit', agentsummit:'Event 3, Friday 16 April 2027: passes, payments, showcase applications and partners', overview:'Real-time event management dashboard', workshops:'Who sits where, who has not chosen yet, and each workshop slot and seat limit', attendees:'Manage all registered attendees', sessions:'The programme by day and hall, the speakers, the halls, and announcing who speaks when', exhibitors:'Manage exhibition booths', 'booth-requests':'Review and manage booth booking requests', 'floor-plan':'Which of the 93 stands are sold, held and still on the market', sponsorship:'Everything the show sells that is not floor space — and the combined revenue picture', awards:'Manage award categories and nominees', announcements:'Create and manage live feed announcements', innovation:'Manage innovation talk and showcase schedule', 'startup-pitch':'Manage startup pitches and investor panel', inquiries:'View and manage all incoming inquiries', submissions:'Logos, photos and team lists that clients sent by email', media:'Requests from journalists and creators: read the answers, then approve and issue the pass, or decline', payments:'Payments taken online, payments to confirm, and GST invoices', 'badge-desk':'Event-day check-in and the staff accounts that scan passes', analytics:'Deep dive into event engagement metrics', rooms:'Who has which WTC boardroom, hour by hour, across both event days', after:'The feedback survey for everyone who came, and each exhibitor’s results', whatsapp:'Photos, passes and announcements sent from our own WhatsApp number, and the replies', liveqa:'Questions from the room in every session, and the links for moderators and the hall screen', delhi2027:'Partner and discount codes for Delhi passes, and what each has sold', boothleads:'Who can scan at each booth, their leads, and the scanning guide', settings:'Configure email, API keys and app settings' };
+      const titles = { delhibooths:'Delhi booths', segments:'Segments', exhmail:'Exhibitor emails', agentsummit:'AI Agent Summit 2027', overview:'Overview', workshops:'Workshop Seats', attendees:'Attendee Management', sessions:'Conference', exhibitors:'Exhibitor Management', 'booth-requests':'Booth Requests', 'floor-plan':'Floor Plan', sponsorship:'Sponsorship & Branding', awards:'Awards Management', announcements:'Announcement Management', innovation:'Innovation Talk & Showcase', 'startup-pitch':'Startup Pitch Management', inquiries:'Inquiry Management', submissions:'Submissions', media:'Media & Influencer Pass', payments:'Payments & Invoices', 'badge-desk':'Badge Desk', analytics:'Analytics & Reports', rooms:'Boardrooms', after:'After the Event', whatsapp:'WhatsApp', liveqa:'Live Q&A', delhi2027:'Delhi 2027', boothleads:'Booth Leads', settings:'Settings' };
+      const subtitles = { delhibooths:'Delhi 2027: approve booth applications, send payment links, and check each company logo and artwork', segments:'Delhi 2027: each sector with its chair and co-chair, its roundtables and panels; the website shows the list from here', exhmail:'What exhibitors want to send to attendees: read it, approve it or send it back, and set each company limit', agentsummit:'Event 3, Friday 16 April 2027: passes, payments, showcase applications and partners', overview:'Real-time event management dashboard', workshops:'Who sits where, who has not chosen yet, and each workshop slot and seat limit', attendees:'Manage all registered attendees', sessions:'The programme by day and hall, the speakers, the halls, and announcing who speaks when', exhibitors:'Manage exhibition booths', 'booth-requests':'Review and manage booth booking requests', 'floor-plan':'Which of the 93 stands are sold, held and still on the market', sponsorship:'Everything the show sells that is not floor space — and the combined revenue picture', awards:'Manage award categories and nominees', announcements:'Create and manage live feed announcements', innovation:'Manage innovation talk and showcase schedule', 'startup-pitch':'Manage startup pitches and investor panel', inquiries:'View and manage all incoming inquiries', submissions:'Logos, photos and team lists that clients sent by email', media:'Requests from journalists and creators: read the answers, then approve and issue the pass, or decline', payments:'Payments taken online, payments to confirm, and GST invoices', 'badge-desk':'Event-day check-in and the staff accounts that scan passes', analytics:'Deep dive into event engagement metrics', rooms:'Who has which WTC boardroom, hour by hour, across both event days', after:'The feedback survey for everyone who came, and each exhibitor’s results', whatsapp:'Photos, passes and announcements sent from our own WhatsApp number, and the replies', liveqa:'Questions from the room in every session, and the links for moderators and the hall screen', delhi2027:'Partner and discount codes for Delhi passes, and what each has sold', boothleads:'Who can scan at each booth, their leads, and the scanning guide', settings:'Configure email, API keys and app settings' };
       document.getElementById('page-title').textContent = titles[sec] || sec;
       document.getElementById('page-subtitle').textContent = subtitles[sec] || '';
 
@@ -46213,6 +46261,7 @@ function adminPageScript(): string {
         case 'boothleads': loadAdminBoothLeads(); break;
         case 'exhmail': loadAdminExhMail(); break;
         case 'segments': loadAdminSegments(); break;
+        case 'delhibooths': loadAdminDelhiBooths(); break;
         case 'liveqa': loadAdminLiveQa(); break;
         case 'delhi2027': loadAdminDelhi(); break;
         case 'agentsummit': loadAdminSummit(); break;
@@ -46517,6 +46566,31 @@ function adminPageScript(): string {
         document.head.appendChild(s);
       }).catch(function (err) { segmentsDeskAsset = null; throw err; });
       return segmentsDeskAsset;
+    }
+    // Delhi booths (9 Dec 2026): applications, approval and payment links, logos and artwork, in
+    // /js/admin-delhi-booths.js (one global, DelhiBoothsDesk, styles inside). Bump its version on any change.
+    var DELHI_BOOTHS_DESK_VERSION = '20261209';
+    var delhiBoothsDeskAsset = null;
+    function delhiBoothsDeskLoad() {
+      if (window.DelhiBoothsDesk) return Promise.resolve();
+      if (delhiBoothsDeskAsset) return delhiBoothsDeskAsset;
+      delhiBoothsDeskAsset = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = '/js/admin-delhi-booths.js?v=' + DELHI_BOOTHS_DESK_VERSION;
+        s.onload = function () { resolve(); };
+        s.onerror = function () { reject(new Error('The Delhi booths screen did not load. Check the connection and try again.')); };
+        document.head.appendChild(s);
+      }).catch(function (err) { delhiBoothsDeskAsset = null; throw err; });
+      return delhiBoothsDeskAsset;
+    }
+    async function loadAdminDelhiBooths() {
+      var host = document.getElementById('section-delhibooths');
+      if (!window.DelhiBoothsDesk) {
+        if (!host.firstChild) host.innerHTML = '<div class="text-center py-12 text-gray-500">Loading...</div>';
+        try { await delhiBoothsDeskLoad(); }
+        catch (err) { sectionError(host, 'delhibooths', { message: err.message }, 'loadAdminDelhiBooths()'); return; }
+      }
+      await window.DelhiBoothsDesk.mount(host, { api: api, toast: toast, authHeaders: authHeaders });
     }
     async function loadAdminSegments() {
       var host = document.getElementById('section-segments');

@@ -55,6 +55,15 @@
     .da-done h2 { font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; color: var(--charcoal); margin: 0 0 0.4rem; }
     .da-done p { color: var(--dark-grey); line-height: 1.55; margin: 0 auto 0.8rem; max-width: 52ch; }
     .da-ref { font-weight: 800; color: var(--charcoal); }
+    .da-floor, .da-stand { margin: 0.5rem 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--dark-grey); }
+    .da-floor a { color: #B54800; font-weight: 700; }
+    .da-stand { color: var(--charcoal); font-weight: 700; }
+    .da-preview { margin: 0.75rem 0 0; display: flex; gap: 1rem; align-items: center; }
+    .da-preview[hidden] { display: none; }
+    .da-preview img { width: 220px; flex: 0 0 auto; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: #eef1f6; }
+    .da-preview figcaption { font-size: 0.88rem; line-height: 1.5; color: var(--dark-grey); }
+    .da-preview a { display: inline-block; margin-top: 0.3rem; color: #B54800; font-weight: 700; }
+    @media (max-width: 560px) { .da-preview { flex-direction: column; align-items: stretch; } .da-preview img { width: 100%; } }
     </style>
 </head>
 <body>
@@ -71,15 +80,19 @@
                         <div class="da-field wide">
                             <label for="da-booth">Booth</label>
                             <select id="da-booth">
-                                <option value="Startup Pod">Startup Pod, 1.5 × 1.5 m, ₹48,000 + GST</option>
-                                <option value="Explorer Booth">Explorer Booth, 2 × 2 m, ₹1,29,000 + GST</option>
-                                <option value="Innovator Booth">Innovator Booth, 3 × 2 m, ₹1,95,000 + GST</option>
-                                <option value="Enterprise Booth">Enterprise Booth, 4 × 2 m, ₹2,58,000 + GST</option>
-                                <option value="Accelerator Booth">Accelerator Booth, 3 × 3 m, ₹2,91,000 + GST</option>
-                                <option value="Flagship Pavilion">Flagship Pavilion, 6 × 2 m, ₹3,87,000 + GST</option>
-                                <option value="Mega Pavilion">Mega Pavilion, 7 × 7.7 m, ₹17,40,000 + GST</option>
+                                <option value="Startup Pod">Startup Pod, 1.5 × 1.5 m (24 sq ft) open kiosk, ₹25,000 + GST</option>
+                                <option value="Startup Booth">Startup Booth, 1.5 × 1.5 m (24 sq ft), ₹48,000 + GST</option>
+                                <option value="Explorer Booth">Explorer Booth, 2 × 2 m (43 sq ft), ₹1,29,000 + GST</option>
+                                <option value="Innovator Booth">Innovator Booth, 3 × 2 m (65 sq ft), ₹1,95,000 + GST</option>
+                                <option value="Enterprise Booth">Enterprise Booth, 4 × 2 m (86 sq ft), ₹2,58,000 + GST</option>
+                                <option value="Accelerator Booth">Accelerator Booth, 3 × 3 m (97 sq ft), ₹2,91,000 + GST</option>
+                                <option value="Flagship Pavilion">Flagship Pavilion, 6 × 2 m (129 sq ft), ₹3,87,000 + GST</option>
+                                <option value="Mega Pavilion">Mega Pavilion, 7 × 7.7 m (580 sq ft), ₹17,40,000 + GST</option>
                                 <option value="Undecided">Not sure yet</option>
                             </select>
+                            <p class="da-stand" id="da-stand" hidden></p>
+                            <figure class="da-preview" id="da-preview" hidden><img id="da-preview-img" src="/images/booths/startup-pod-3d-600.webp" alt="" width="600" height="450" decoding="async"><figcaption>A sample of this booth with the event branding. Your own artwork goes on it once you book. <a id="da-preview-plan" href="/images/booths/startup-pod-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
+                            <p class="da-floor">Not sure which one? <a href="/delhi-floor">Walk the floor in 3D</a> and pick your booth there.</p>
                         </div>
                     </div>
 
@@ -252,6 +265,9 @@
       var params = new URLSearchParams(location.search);
 
       // ?booth=Explorer%20Booth (or ?booth=explorer) opens with that booth chosen.
+      // ?stand=B4-05 is the booth picked on the 3D floor (/delhi-floor): kept and sent with the application.
+      var stand = String(params.get('stand') || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12);
+      if (stand && byId('da-stand')) { byId('da-stand').textContent = 'Booth ' + stand + ', chosen on the floor plan.'; byId('da-stand').hidden = false; }
       var want = String(params.get('booth') || '').toLowerCase();
       if (want) {
         var opts = byId('da-booth').options || [];
@@ -259,6 +275,28 @@
           if (String(opts[k].value).toLowerCase().indexOf(want) === 0) { byId('da-booth').value = opts[k].value; break; }
         }
       }
+
+      // A sample picture of the chosen booth (public/images/booths, from scripts/delhi-floor/gen-booth-samples.py)
+      // and its plan with every size; it follows the choice. Nothing to show for "Not sure yet".
+      var SHOT = { 'Startup Pod': 'startup-pod', 'Startup Booth': 'startup-booth', 'Explorer Booth': 'explorer-booth', 'Innovator Booth': 'innovator-booth',
+        'Enterprise Booth': 'enterprise-booth', 'Accelerator Booth': 'accelerator-booth', 'Flagship Pavilion': 'flagship-pavilion', 'Mega Pavilion': 'mega-pavilion' };
+      function showShot() {
+        var pv = byId('da-preview'), img = byId('da-preview-img'), plan = byId('da-preview-plan');
+        if (!pv || !img || !plan) return;
+        var slug = SHOT[value('da-booth')];
+        if (!slug) { pv.hidden = true; return; }
+        img.src = '/images/booths/' + slug + '-3d-600.webp';
+        img.alt = 'A sample ' + value('da-booth') + ' in 3D, with the event branding';
+        plan.href = '/images/booths/' + slug + '-2d.svg';
+        pv.hidden = false;
+      }
+      showShot();
+      // A booth picked on the 3D floor goes with the size it was picked as; choosing another size drops it.
+      var standBooth = value('da-booth');
+      byId('da-booth').addEventListener('change', function () {
+        showShot();
+        if (stand && byId('da-stand')) byId('da-stand').hidden = value('da-booth') !== standBooth;
+      });
 
       function fail(msg, id) {
         err.textContent = msg;
@@ -298,6 +336,7 @@
           body: JSON.stringify({
             event: 'delhi',
             booth: value('da-booth'),
+            stand: value('da-booth') === standBooth ? stand : '',
             company: value('da-company'), website: value('da-website'), company_type: value('da-type'), revenue: value('da-revenue'),
             product: value('da-product'), what: value('da-what'), stage: value('da-stage'), users: value('da-users'),
             market: value('da-market'), industry: value('da-industry'), talk: value('da-talk'),
