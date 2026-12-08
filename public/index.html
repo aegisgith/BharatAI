@@ -72,7 +72,8 @@
           "url": "https://bharataiinnovation.com",
           "logo": "https://bharataiinnovation.com/images/Bharat%20AI%20Innovation%20Logo.png",
           "email": "info@bharataiinnovation.com",
-          "telephone": "+91-89765-80367"
+          "telephone": "+91-89765-80367",
+          "sameAs": ["https://www.linkedin.com/showcase/bharat-ai-innovation", "https://www.facebook.com/BharatAIInnovation/", "https://www.instagram.com/BharatAIInnovation.ai/", "https://www.youtube.com/@Bharat_AI_Innovation"]
         },
         {
           "@type": "FAQPage",
@@ -191,6 +192,19 @@
     .dl-hero-actions .btn { justify-content: center; min-height: 52px; }
     .dl-hero-alt { margin: 0.95rem 0 0; font-size: 0.88rem; color: rgba(255,255,255,0.76); animation: fadeSlideUp 0.9s var(--ease-out) 0.42s both; }
     .dl-hero-alt a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,0.45); white-space: nowrap; }
+    /* Who it is for, above the button (8 Dec 2026, the organiser): one line on a laptop; on a phone two even
+       rows, broken after Corporates by the list's own ::after, so no row starts or ends on a bar. A real list,
+       and the bars are drawn, so a screen reader hears seven words. */
+    .dl-aud { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; row-gap: 0.25rem; margin: -0.55rem auto 1rem; font-size: 0.9rem; font-weight: 700; line-height: 1.3; color: #fff; animation: fadeSlideUp 0.9s var(--ease-out) 0.3s both; }
+    .dl-aud::after { content: ""; flex-basis: 100%; order: 1; }
+    .dl-aud li { white-space: nowrap; }
+    .dl-aud li:nth-child(n+4) { order: 2; }
+    .dl-aud li + li::before { content: ""; display: inline-block; width: 2px; height: 0.95em; margin: 0 0.7rem; vertical-align: -0.12em; border-radius: 1px; background: var(--saffron-light); opacity: 0.85; }
+    .dl-aud li:nth-child(4)::before { display: none; }
+    @media (max-width: 359px) { .dl-aud { font-size: 0.8rem; } .dl-aud li + li::before { margin: 0 0.5rem; } }
+    /* With the audiences above it, the button must still be on a 360 x 740 phone's first screen: the sentence one
+       step smaller on a narrow phone takes it from six lines to five (31px to spare, measured 8 Dec 2026) */
+    @media (max-width: 400px) { .dl-hero-desc { font-size: 0.95rem; line-height: 1.5; } }
     /* What a Delegate Pass gets you: right under the one button, no price (7 Dec 2026) */
     .dl-gets { margin: 1rem auto 0; padding: 0.8rem 1rem 0.9rem; max-width: 480px; text-align: left; background: rgba(10,12,28,0.55); border: 1px solid rgba(255,255,255,0.16); border-radius: 14px; animation: fadeSlideUp 0.9s var(--ease-out) 0.38s both; }
     .dl-gets-head { margin: 0 0 0.45rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--saffron-light); }
@@ -213,6 +227,9 @@
         .dl-title br { display: none; }
         .dl-hero .hero-title-hi { font-size: clamp(1.7rem, 2.9vw, 2.65rem); margin-top: 0.5rem; }
         .dl-hero-desc { font-size: 1.1rem; line-height: 1.55; margin: 0.8rem auto 1.2rem; }
+        .dl-aud { margin: -0.3rem auto 1.2rem; font-size: 1.02rem; }
+        .dl-aud::after { display: none; }
+        .dl-aud li + li::before, .dl-aud li:nth-child(4)::before { display: inline-block; margin: 0 0.85rem; }
         .dl-hero-actions { flex-direction: row; justify-content: center; }
         .dl-hero-actions .btn { min-width: 220px; }
         /* on a wide screen a light line, not a card, so the building stays in the first screen */
@@ -453,6 +470,19 @@
     @media (max-width: 640px) { .dl-mumbai-photos { grid-template-columns: 1fr 1fr; gap: 0.45rem; } .dl-mumbai-photos li { border-radius: 9px; } }
     @media (max-width: 480px) { .dl-mumbai-actions .btn { width: 100%; justify-content: center; } }
     .dl-mumbai .dl-mumbai-more { margin: -0.6rem auto 0; font-size: 0.95rem; }
+    /* Data Science Congress (8 Dec 2026): one big stage photo and four beside it, a bento on a laptop */
+    .dl-dsc { margin: 2.8rem auto 0; max-width: 1040px; }
+    .dl-dsc h3 { font-family: var(--font-display); font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 800; letter-spacing: -0.02em; color: #fff; line-height: 1.15; margin: 0 0 0.6rem; text-wrap: balance; }
+    .dl-dsc h3 .accent { color: var(--saffron-light); }
+    .dl-dsc-photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+    .dl-dsc-photos li { border-radius: 9px; overflow: hidden; aspect-ratio: 3 / 2; background: rgba(255,255,255,0.06); }
+    .dl-dsc-photos li:first-child { grid-column: 1 / -1; }
+    .dl-dsc-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    @media (min-width: 641px) {
+        .dl-dsc-photos { grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+        .dl-dsc-photos li { border-radius: 12px; }
+        .dl-dsc-photos li:first-child { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+    }
     .dl-mumbai-more a, .dl-past-also a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,0.45); }
     /* Our past speakers (7 Dec 2026): faces in three rows; a swipe row on a phone */
     .dl-past { margin: 3rem auto 0; padding-top: 2.6rem; border-top: 1px solid rgba(255,255,255,0.14); max-width: 1100px; }
@@ -538,6 +568,17 @@
             /* The two venue photographs drift at different speeds */
             .dl-collage .gate { animation: dlGate linear both; animation-timeline: view(); }
             .dl-collage .day { animation: dlDay linear both; animation-timeline: view(); }
+
+            /* 8 Dec 2026 (the organiser: "add scroll-driven"): the Mumbai and Data Science Congress photos come up
+               as you scroll, the right-hand column a beat behind; the big stage photo opens from a smaller frame */
+            .dl-mumbai-photos li, .dl-dsc-photos li { --dl-from: 0%; --dl-to: 32%; animation: dlTileUp linear both; animation-timeline: view(); animation-range: entry var(--dl-from) cover var(--dl-to); }
+            .dl-mumbai-photos li:nth-child(even), .dl-dsc-photos li:nth-child(odd):not(:first-child) { --dl-from: 14%; --dl-to: 40%; }
+            .dl-dsc-photos li:first-child { animation-name: dlOpen; animation-range: entry 0% cover 36%; }
+            .dl-mumbai-photos img, .dl-dsc-photos img { animation: dlSettle linear both; animation-timeline: view(); animation-range: entry 0% cover 58%; }
+            @media (min-width: 641px) {
+                .dl-mumbai-photos li:nth-child(n) { --dl-from: 0%; --dl-to: 32%; }
+                .dl-mumbai-photos li:nth-child(3n+2) { --dl-from: 14%; --dl-to: 40%; }
+            }
 
             /* The sentence lights up word by word as it is read (the script splits it) */
             .dl-who-lead.dl-lit { view-timeline: --dl-lead block; }
@@ -672,6 +713,16 @@
     .sticky-cta .btn { flex: none; width: auto !important; padding: 0.7rem 1.15rem; min-height: 46px; font-size: 0.92rem; }
     @media (prefers-reduced-motion: reduce) { .sticky-cta, .sticky-cta.is-on { transition: none; } }
     @media print { .sticky-cta { display: none; } }
+    /* Follow us: round buttons down the right edge, only where the page's widest text stays clear of them */
+    .dl-social { display: none; }
+    @media (min-width: 1360px) {
+        .dl-social { display: flex; flex-direction: column; gap: 0.6rem; position: fixed; z-index: 800; right: 16px; top: 50%; transform: translateY(-50%); }
+        .dl-social a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #0D0F1E; color: #fff; font-size: 1.2rem; border: 1px solid rgba(255,255,255,0.22); box-shadow: 0 6px 18px rgba(5,7,20,0.28); transition: background-color 0.2s, transform 0.2s var(--ease-out); }
+        .dl-social a:hover { background: #C84F00; transform: scale(1.08); }
+        .dl-social a:focus-visible { outline: 3px solid #FF8A3D; outline-offset: 3px; }
+    }
+    @media (min-width: 1360px) and (prefers-reduced-motion: reduce) { .dl-social a:hover { transform: none; } }
+    @media print { .dl-social { display: none; } }
         /* The Prime Minister's quote (style.css), shorter on a phone as it was on the old home page */
         @media (max-width: 768px) { .pm-vision-section { padding: 2.75rem 0 !important; } }
     </style>
@@ -725,6 +776,7 @@
             <h1 class="dl-title"><span class="dl-l"><span class="grad">Bharat AI</span></span> <br><span class="dl-l"><span>Innovation</span></span> <span class="ed dl-l"><span>Delhi 2027</span></span></h1>
             <span class="hero-title-hi" lang="hi"><span class="hi-saffron">भारत</span> <span class="hi-white">एआई</span> <span class="hi-green">इनोवेशन</span> <span class="dl-hi-place">· नई दिल्ली</span></span>
             <p class="dl-hero-desc">India’s B2B platform for AI comes to the capital. Two days at Bharat Mandapam for government, enterprises, startups, academia and international delegations: the people using AI, and the companies building it.</p>
+            <ul class="dl-aud" aria-label="Who it is for"><li>Government</li><li>Embassies</li><li>Corporates</li><li>Startups</li><li>MSMEs</li><li>Academia</li><li>Media</li></ul>
             <div class="dl-hero-actions">
                 <a href="/delhi-register?source=home-hero" class="btn btn-primary btn-lg dl-shine">Get your pass <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
@@ -787,6 +839,19 @@
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/expo-busy-aisle-720.webp" alt="A busy aisle on the exhibition floor in Mumbai, visitors at every booth"></li>
             </ul>
                 <p class="dl-mumbai-more"><a href="/gallery">More photos from Mumbai</a></p>
+            </div>
+            <!-- 8 Dec 2026, the organiser: "data science congress pic are visually more grande". The
+                 predecessor's big-stage photos, always labelled as Data Science Congress (as on /mumbai). -->
+            <div class="dl-dsc reveal">
+                <h3>And before it, <span class="accent">Data Science Congress</span></h3>
+                <p>The predecessor to Bharat AI Innovation, which started in 2017.</p>
+                <ul class="dl-dsc-photos">
+                    <li><img width="1600" height="1066" loading="lazy" decoding="async" src="images/gallery/7C2A3159.webp" srcset="img/t/7C2A3159.webp 720w, images/gallery/7C2A3159.webp 1600w" sizes="(min-width: 1100px) 520px, (min-width: 641px) 50vw, 100vw" alt="A panel on data science in e-commerce and retail, on the big red stage at Data Science Congress"></li>
+                    <li><img width="720" height="480" loading="lazy" decoding="async" src="img/t/577B0776.webp" alt="Dr. Usama Fayyad giving a keynote under the stage lights at Data Science Congress"></li>
+                    <li><img width="720" height="480" loading="lazy" decoding="async" src="img/t/MNP_3286.webp" alt="A panel on data science in banking and finance, on the wide red stage at Data Science Congress"></li>
+                    <li><img width="720" height="480" loading="lazy" decoding="async" src="img/t/OMY_3658.webp" alt="Seven panellists on building skills for data-driven organisations at Data Science Congress"></li>
+                    <li><img width="720" height="480" loading="lazy" decoding="async" src="img/t/7C2A2823.webp" alt="Shri Y. S. Chowdary, then Minister of State for Science and Technology, speaking at Data Science Congress"></li>
+                </ul>
             </div>
             <div class="dl-past reveal" id="past-speakers">
                 <h3>Our past <span class="accent">speakers</span></h3>
@@ -1288,6 +1353,7 @@
                         <a href="https://www.linkedin.com/showcase/bharat-ai-innovation" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on LinkedIn"><i class="fab fa-linkedin"></i></a>
                         <a href="https://www.facebook.com/BharatAIInnovation/" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on Facebook"><i class="fab fa-facebook"></i></a>
                         <a href="https://www.instagram.com/BharatAIInnovation.ai/" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="https://www.youtube.com/@Bharat_AI_Innovation" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on YouTube"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path fill="currentColor" d="M23.5 7.2a3 3 0 0 0-2.1-2.1C19.5 4.6 12 4.6 12 4.6s-7.5 0-9.4.5A3 3 0 0 0 .5 7.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-4.8zM9.6 15.1V8.9l6.2 3.1z"/></svg></a>
                     </div>
                 </div>
                 <div class="footer-section">
@@ -1335,6 +1401,15 @@
             </div>
         </div>
     </footer>
+
+    <!-- Follow us, a rail on the right edge (8 Dec 2026, the organiser, after GITEX's). Only our own accounts:
+         no X handle is known and TikTok is banned in India. Wide screens only; phones have the footer's links. -->
+    <nav class="dl-social" aria-label="Follow Bharat AI Innovation">
+        <a href="https://www.linkedin.com/showcase/bharat-ai-innovation" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
+        <a href="https://www.facebook.com/BharatAIInnovation/" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on Facebook"><i class="fab fa-facebook" aria-hidden="true"></i></a>
+        <a href="https://www.instagram.com/BharatAIInnovation.ai/" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+        <a href="https://www.youtube.com/@Bharat_AI_Innovation" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on YouTube"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M23.5 7.2a3 3 0 0 0-2.1-2.1C19.5 4.6 12 4.6 12 4.6s-7.5 0-9.4.5A3 3 0 0 0 .5 7.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-4.8zM9.6 15.1V8.9l6.2 3.1z"/></svg></a>
+    </nav>
 
     <aside class="sticky-cta" id="stickyCta" aria-label="Register for Delhi 2027" aria-hidden="true">
         <div class="sticky-cta-text"><b>28–29 July 2027</b><span>Bharat Mandapam, New Delhi</span></div>

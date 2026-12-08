@@ -155,7 +155,7 @@ check('thirteen questions, the new ones included (who it is for, the passes, the
 // ---- 7 Dec 2026: one button in the hero, what the pass gets you, Mumbai under the PM's words ----
 const hero = html.slice(html.indexOf('class="dl-hero"'), html.indexOf('</section>', html.indexOf('class="dl-hero"')));
 check('the hero has one button, Get your pass; booths, partners and speakers go through Take part', (hero.match(/class="btn /g) || []).length === 1 && /<a [^>]*class="btn [^"]*"[^>]*>Get your pass/.test(hero) && hero.includes('<a href="#take-part">Exhibit, partner or speak</a>'), (hero.match(/class="btn [^"]*"[^>]*>[^<]*/g) || []).join(' | '));
-check('under it, what a Delegate Pass gets you, with no price', hero.includes('What a Delegate Pass gets you') && (hero.match(/<li>/g) || []).length === 4 && !/₹|&#8377;|GST/.test(hero));
+check('under it, what a Delegate Pass gets you, with no price', hero.includes('What a Delegate Pass gets you') && ((hero.match(/<div class="dl-gets">[\s\S]*?<\/ul>/) || [''])[0].match(/<li>/g) || []).length === 4 &&!/₹|&#8377;|GST/.test(hero));
 check('Before Delhi, Mumbai comes straight after the PM\'s words, before the programme', html.indexOf('id="mumbai"') > html.indexOf('id="pm-vision"') && html.indexOf('id="mumbai"') < html.indexOf('id="programme"') && (html.match(/id="mumbai"/g) || []).length === 1);
 const record = JSON.parse(read('scripts/data/mumbai-2026-speakers.json'));
 const spoke = new Set(record.speakers.map((s) => s.name.replace(/^(Dr\.|Shri|Smt\.|Prof\.|Mr\.|Ms\.)\s+/i, '').replace(/\s*\(IAS\)/, '').toLowerCase()));
@@ -173,6 +173,27 @@ check('the line-up is headed "Our past speakers", and the word stage is gone fro
 const mumbaiPhotos = (html.match(/<ul class="dl-mumbai-photos">([\s\S]*?)<\/ul>/) || [, ''])[1];
 const mumbaiSrcs = [...mumbaiPhotos.matchAll(/src="([^"]+)"/g)].map((x) => x[1]);
 check('Before Delhi, Mumbai has six photos, none twice, no arcade photo anywhere on the page, and the exhibition aisle among them', mumbaiSrcs.length === 6 && new Set(mumbaiSrcs).size === 6 && !html.includes('venue-entrance') && mumbaiSrcs.includes('img/gallery/mumbai-2026/expo-busy-aisle-720.webp'));
+// 8 Dec 2026, the organiser: "data science congress pic are visually more grande"
+const dscBlock = (html.match(/<div class="dl-dsc reveal">([\s\S]*?)<\/ul>/) || [, ''])[1];
+const dscAlts = [...dscBlock.matchAll(/alt="([^"]+)"/g)].map((x) => x[1]);
+check('Data Science Congress has its own five big-stage photos under Mumbai, every one labelled as Data Science Congress and none of them in the Mumbai row', dscBlock.includes('<h3>And before it, <span class="accent">Data Science Congress</span></h3>') && dscAlts.length === 5 && dscAlts.every((a) => a.endsWith('at Data Science Congress')) && !/img\/t\/|images\/gallery\//.test(mumbaiPhotos) && html.indexOf('class="dl-dsc reveal"') > html.indexOf('class="dl-mumbai-photos"') && html.indexOf('class="dl-dsc reveal"') < html.indexOf('id="past-speakers"'));
+// 8 Dec 2026, the organiser: "add these scial cards as well" (GITEX's round buttons on the right edge)
+const rail = (html.match(/<nav class="dl-social"[\s\S]*?<\/nav>/) || [''])[0];
+const railLinks = [...rail.matchAll(/<a href="([^"]+)" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on (\w+)">/g)].map((x) => x[2] + ' ' + x[1]);
+check('a Follow us rail with our own four accounts only (no X, no TikTok), each named for a screen reader, and the same four in the search data', railLinks.join(',') === 'LinkedIn https://www.linkedin.com/showcase/bharat-ai-innovation,Facebook https://www.facebook.com/BharatAIInnovation/,Instagram https://www.instagram.com/BharatAIInnovation.ai/,YouTube https://www.youtube.com/@Bharat_AI_Innovation' && !/twitter|x\.com|tiktok/i.test(rail) && JSON.stringify(graph.find((g) => g['@type'] === 'Organization').sameAs) === JSON.stringify(railLinks.map((l) => l.split(' ')[1])), railLinks.join(' | '));
+// 8 Dec 2026, the organiser: "social buttons on every page at bottom footer"
+const footerGaps = readdirSync(new URL('../../public/', import.meta.url)).filter((f) => f.endsWith('.html')).flatMap((f) => {
+  const s = read('public/' + f);
+  const a = s.indexOf('<footer');
+  if (a < 0) return [];
+  const foot = s.slice(a, s.indexOf('</footer>', a));
+  const got = [...foot.matchAll(/<a href="([^"]+)" class="social-link"[^>]*aria-label="Bharat AI Innovation on (\w+)"/g)].map((x) => x[2] + ' ' + x[1]).join(',');
+  return got === railLinks.join(',') ? [] : [f + ': ' + got];
+});
+check('every page with a footer has the same four social buttons in it as the rail, in the same order', footerGaps.length === 0, footerGaps.join(' | '));
+// 8 Dec 2026, the organiser: "Above get your passes put Government I Embassies I Corporates I Startups I MSMEs I Academia I Media"
+const heroTop = html.slice(html.indexOf('class="dl-hero"'), html.indexOf('<div class="dl-hero-actions"'));
+check('the hero lists the seven audiences, in the organiser\'s order, as a list right above the Get your pass button', /<ul class="dl-aud" aria-label="Who it is for"><li>Government<\/li><li>Embassies<\/li><li>Corporates<\/li><li>Startups<\/li><li>MSMEs<\/li><li>Academia<\/li><li>Media<\/li><\/ul>\s*$/.test(heroTop));
 // 7 Dec 2026, the organiser: India Gate in India and the world (the Mandapam photo was shown twice); Media and Embassies; three more partnerships
 const intl = html.slice(html.indexOf('id="international"'), html.indexOf('</section>', html.indexOf('id="international"')));
 check('India and the world shows India Gate with its credit, and the Bharat Mandapam day photo is shown only once', intl.includes('src="images/delhi/india-gate.webp"') && intl.includes('<p class="dl-photo-credit">Photo: Mike Fleming,') && intl.includes('creativecommons.org/licenses/by-sa/2.0/') && html.split('images/delhi/mandapam-day.webp').length === 2);

@@ -68,6 +68,9 @@ swap('<span>Bharat Mandapam<span class="dl-wide">, New Delhi</span></span>', '<s
 swap('<p class="dl-kicker">International AI Conference &amp; Exhibition</p>', '<p class="dl-kicker">अंतरराष्ट्रीय एआई कॉन्फ्रेंस और प्रदर्शनी</p>');
 swap('India’s B2B platform for AI comes to the capital. Two days at Bharat Mandapam for government, enterprises, startups, academia and international delegations: the people using AI, and the companies building it.',
   'भारत का B2B एआई प्लेटफ़ॉर्म अब राजधानी में। भारत मंडपम में दो दिन, सरकार, उद्यमों, स्टार्टअप्स, शिक्षा जगत और अंतरराष्ट्रीय प्रतिनिधिमंडलों के लिए: जो एआई का उपयोग कर रहे हैं, और जो कंपनियाँ इसे बना रही हैं।');
+// Who it is for, above the button (8 Dec 2026); the same words as the Take part cards
+swap('<ul class="dl-aud" aria-label="Who it is for"><li>Government</li><li>Embassies</li><li>Corporates</li><li>Startups</li><li>MSMEs</li><li>Academia</li><li>Media</li></ul>',
+  '<ul class="dl-aud" aria-label="यह किनके लिए है"><li>सरकार</li><li>दूतावास</li><li>कॉर्पोरेट</li><li>स्टार्टअप्स</li><li>एमएसएमई</li><li>शिक्षा जगत</li><li>मीडिया</li></ul>');
 swap('</i> Save the date</a>', '</i> कैलेंडर में जोड़ें</a>', 2);
 swap('<a href="#take-part">Exhibit, partner or speak</a>', '<a href="#take-part">प्रदर्शक, पार्टनर या वक्ता बनें</a>');
 // What a Delegate Pass gets you (7 Dec 2026)
@@ -338,6 +341,10 @@ for (const [a, b] of [
 // ---- before Delhi, Mumbai ----
 swap('<h2>Before Delhi, <span class="accent">Mumbai</span></h2>', '<h2>दिल्ली से पहले, <span class="accent">मुंबई</span></h2>');
 swap('<p>Bharat AI Innovation 2026 took place on 20–21 November at World Trade Center Mumbai. Here are a few moments from it.</p>', '<p>भारत एआई इनोवेशन 2026, 20–21 नवंबर को वर्ल्ड ट्रेड सेंटर मुंबई में हुआ। देखिए उसकी कुछ झलकियाँ।</p>');
+swap('<nav class="dl-social" aria-label="Follow Bharat AI Innovation">', '<nav class="dl-social" aria-label="भारत एआई इनोवेशन को फ़ॉलो करें">');
+// Data Science Congress photos (8 Dec 2026)
+swap('<h3>And before it, <span class="accent">Data Science Congress</span></h3>', '<h3>और उससे पहले, <span class="accent">डेटा साइंस कांग्रेस</span></h3>');
+swap('<p>The predecessor to Bharat AI Innovation, which started in 2017.</p>', '<p>भारत एआई इनोवेशन से पहले का आयोजन, जो 2017 में शुरू हुआ।</p>');
 // Our past speakers (7 Dec 2026): names stay as written, their roles in Hindi
 swap('<h3>Our past <span class="accent">speakers</span></h3>', '<h3>हमारे पिछले <span class="accent">वक्ता</span></h3>');
 swap('<p class="dl-past-lead">At Bharat AI Innovation in Mumbai, and before it at Data Science Congress, the predecessor to Bharat AI Innovation.</p>', '<p class="dl-past-lead">मुंबई में भारत एआई इनोवेशन में, और उससे पहले डेटा साइंस कांग्रेस में, जो भारत एआई इनोवेशन से पहले का आयोजन है।</p>');
