@@ -447,16 +447,24 @@
 
   // ---------- Start here, on Home ----------
   function open(what) { if (what === 'ask') ask(); else if (what === 'plan') plan(); }
+  // Right under the pass card, never above it: a student's "Download my pass" stays on the first
+  // screen (scripts/verify/browser-app-redesign.cjs). The app's orderDashboard() moves the pass
+  // card and the blocks after it below anything it does not list, so the panel is put back under
+  // the pass card each time that runs (wrapped below) and each time Home is drawn.
+  function place(host) {
+    var ref = $('pass-card-cta') || $('hero-band') || $('summit-home');
+    if (!ref || !ref.parentNode) return false;
+    if (ref.nextSibling !== host) ref.parentNode.insertBefore(host, ref.nextSibling);
+    return true;
+  }
   function home() {
     var host = $('app-plus-home');
     if (!host) {
-      var ref = $('pass-card-cta') || $('hero-band') || $('summit-home');
-      if (!ref || !ref.parentNode) return;
       host = document.createElement('div');
       host.id = 'app-plus-home';
       host.className = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6';
-      ref.parentNode.insertBefore(host, ref.nextSibling);
     }
+    if (!place(host)) return;
     style();
     var t = [
       ['ask', 'fa-wand-magic-sparkles', 'Ask anything', 'Sessions, speakers, stands, timings', true],
@@ -486,5 +494,11 @@
       window.NetPlus.home = function () { try { return orig.apply(this, arguments); } finally { try { home(); } catch (e) { /* Home stays as it was */ } } };
     }
   } catch (e) { /* no networking add-on */ }
+  try {
+    if (typeof window.orderDashboard === 'function') {
+      var reorder = window.orderDashboard;
+      window.orderDashboard = function () { try { return reorder.apply(this, arguments); } finally { var hst = $('app-plus-home'); if (hst) place(hst); } };
+    }
+  } catch (e) { /* Home is not reordered here */ }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', home); else home();
 })();

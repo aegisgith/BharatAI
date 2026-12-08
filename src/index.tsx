@@ -12556,7 +12556,7 @@ app.get('/api/admin/events/:id/networking', async (c) => {
 // is handed, so none is read before it is set. The app's side is public/js/net-plus.js.
 const NET_PLUS_VERSION = '20261206b'
 // public/js/app-plus.js (Start here, Ask anything, Plan my day, 8 Dec 2026): bump with it.
-const APP_PLUS_VERSION = '20261208a'
+const APP_PLUS_VERSION = '20261208b'
 configureNetworkingPlus({
   audit,
   me: (c: any) => verifyAttendeeSession(c),
