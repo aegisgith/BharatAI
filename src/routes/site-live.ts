@@ -11,6 +11,9 @@ import TRACKS from '../../scripts/data/tracks.json'
 import TALKS from '../../scripts/data/innovation-talks.json'
 import MANIFEST from '../../public/images/sched/manifest.json'
 import IMAGES from '../../scripts/data/site-images.json'
+import { readSegments } from './segments'
+// @ts-ignore: plain JavaScript shared with scripts/gen-segments.mjs.
+import { renderSegments, fillSegments, publicSegments } from '../../scripts/lib/segments.mjs'
 
 // ==================== THE WEBSITE, LIVE FROM THE APP (16 Nov 2026) ====================
 //
@@ -271,6 +274,12 @@ const fillTalkCards = (which: 'exhibition' | 'conference'): Fill => async (c, sr
   return fillTalks(src, (await liveTalks(c, d.programme, d.companies))[which])
 }
 const fillHomeSpeakers: Fill = async (_c, src, d) => (d.programme.live && (d.programme.speakers || []).length ? homeSpeakers(src, d.programme) : src)
+// /exhibition's sectors and pavilions, from Admin -> Segments (routes/segments.ts, 8 Dec 2026).
+const fillSegmentBlock: Fill = async (c, src) => {
+  if (!src.includes('<!-- segments:start')) return src
+  const { segments } = await readSegments(c)
+  return segments.length ? fillSegments(src, renderSegments(publicSegments(segments))) : src
+}
 
 // Exported so the tests can draw a page without an edge.
 export async function drawLivePage(c: any, template: string, fills: Fill[], data?: any): Promise<string> {
@@ -328,7 +337,7 @@ async function serveLive(c: any, path: string, files: string[], fills: Fill[]) {
   return toBrowser(page, 'static')
 }
 
-live.get('/exhibition', (c) => serveLive(c, '/exhibition', ['/exhibition', '/exhibition.html'], [fillExhibitionWall, fillTalkCards('exhibition')]))
+live.get('/exhibition', (c) => serveLive(c, '/exhibition', ['/exhibition', '/exhibition.html'], [fillExhibitionWall, fillTalkCards('exhibition'), fillSegmentBlock]))
 live.get('/partner', (c) => serveLive(c, '/partner', ['/partner', '/partner.html'], [fillHomeWall]))
 // 24 Nov 2026, the organiser: "we want to market delhi as new edition so mumbai on home
 // page does not make sense". The home page is now the Delhi 2027 page (public/index.html,

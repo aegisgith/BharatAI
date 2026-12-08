@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Exhibition — Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam</title>
-    <meta name="description" content="Book your booth at the Bharat AI Innovation Delhi 2027 exhibition, 28–29 July 2027, Bharat Mandapam, New Delhi. 8 industry zones. Packages from ₹48,000 (Startup Pod) to ₹17.4L (Mega Pavilion), + GST.">
+    <meta name="description" content="Book your booth at the Bharat AI Innovation Delhi 2027 exhibition, 28–29 July 2027, Bharat Mandapam, New Delhi. Organised by sector, across every key industry. Packages from ₹48,000 (Startup Pod) to ₹17.4L (Mega Pavilion), + GST.">
     <link rel="canonical" href="https://bharataiinnovation.com/exhibition">
     <!-- Link previews (WhatsApp, LinkedIn, X, Slack). Card: scripts/gen-og-cards.mjs -->
     <meta property="og:type" content="website">
@@ -12,7 +12,7 @@
     <meta property="og:locale" content="en_IN">
     <meta property="og:url" content="https://bharataiinnovation.com/exhibition">
     <meta property="og:title" content="Book a booth — Bharat AI Innovation Delhi 2027">
-    <meta property="og:description" content="8 industry zones, in front of enterprise buyers, government departments and investors. Booths from ₹48,000 + GST. Bharat Mandapam, New Delhi, 28–29 July 2027.">
+    <meta property="og:description" content="Organised by sector, in front of enterprise buyers, government departments and investors. Booths from ₹48,000 + GST. Bharat Mandapam, New Delhi, 28–29 July 2027.">
     <meta property="og:image" content="https://bharataiinnovation.com/images/og/exhibition.jpg">
     <meta property="og:image:secure_url" content="https://bharataiinnovation.com/images/og/exhibition.jpg">
     <meta property="og:image:type" content="image/jpeg">
@@ -21,7 +21,7 @@
     <meta property="og:image:alt" content="Book a booth in New Delhi — Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Exhibition — Bharat AI Innovation Delhi 2027">
-    <meta name="twitter:description" content="8 industry zones. Booths from ₹48,000 + GST. Bharat Mandapam, New Delhi, 28–29 July 2027.">
+    <meta name="twitter:description" content="Organised by sector. Booths from ₹48,000 + GST. Bharat Mandapam, New Delhi, 28–29 July 2027.">
     <meta name="twitter:image" content="https://bharataiinnovation.com/images/og/exhibition.jpg">
     <meta name="twitter:image:alt" content="Book a booth in New Delhi — Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
@@ -35,7 +35,7 @@
           "@type": "ExhibitionEvent",
           "@id": "https://bharataiinnovation.com/exhibition#event",
           "name": "Bharat AI Innovation Delhi 2027 — Exhibition",
-          "description": "An AI exhibition in 8 industry zones at Bharat Mandapam, New Delhi: AI startups, enterprises, GenAI products, robotics and AI-for-industry solutions.",
+          "description": "An AI exhibition organised by sector at Bharat Mandapam, New Delhi: AI startups, enterprises, GenAI products, robotics and AI-for-industry solutions.",
           "startDate": "2027-07-28T09:00:00+05:30",
           "endDate": "2027-07-29T18:00:00+05:30",
           "eventStatus": "https://schema.org/EventScheduled",
@@ -83,7 +83,7 @@
             {
               "@type": "Question",
               "name": "Where and when is the Bharat AI Innovation Delhi 2027 exhibition?",
-              "acceptedAnswer": { "@type": "Answer", "text": "At Bharat Mandapam, Pragati Maidan, New Delhi, on 28 and 29 July 2027, organised into 8 industry zones. The floor plan will be published later." }
+              "acceptedAnswer": { "@type": "Answer", "text": "At Bharat Mandapam, Pragati Maidan, New Delhi, on 28 and 29 July 2027, organised by sector. The floor plan will be published later." }
             },
             {
               "@type": "Question",
@@ -92,8 +92,8 @@
             },
             {
               "@type": "Question",
-              "name": "What are the 8 industry zones at the AI exhibition?",
-              "acceptedAnswer": { "@type": "Answer", "text": "The 8 zones cover GenAI & LLMs, AI for BFSI, AI for Healthcare, AI for Manufacturing & Robotics, AI for Agriculture, AI for Retail & Consumer, AI Infrastructure & MLOps, and AI Startups Pavilion." }
+              "name": "How is the AI exhibition organised?",
+              "acceptedAnswer": { "@type": "Answer", "text": "By sector. Each key industry, from health, banking and manufacturing to agriculture, energy and defence, has its own zone on the floor and its own roundtables and panel discussions. Pavilions cover generative AI and agents, cloud and compute, startups, and companies from abroad. The current list is on this page." }
             },
             {
               "@type": "Question",
@@ -407,6 +407,20 @@
         .zone-card { position: relative; overflow: hidden; }
         .zone-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,107,0,0.04), transparent); opacity: 0; transition: opacity 0.3s; }
         .zone-card:hover::after { opacity: 1; }
+        /* Segments (8 Dec 2026): sectors and pavilions from Admin, Segments. */
+        .seg-group { margin-top: 2.5rem; }
+        .seg-group:first-of-type { margin-top: 0; }
+        .seg-group-title { font-size: 1.2rem; font-weight: 800; color: var(--charcoal); margin: 0 0 0.3rem; text-align: center; }
+        .seg-group-note { color: var(--dark-grey); font-size: 0.9rem; margin: 0 auto 1.25rem; max-width: 68ch; text-align: center; }
+        #segments-sector .zone-card { text-align: left; display: flex; flex-direction: column; }
+        #segments-sector .zone-card .zone-count { align-self: flex-start; margin-top: auto; }
+        #segments-sector .zone-card h3 { margin-bottom: 0.45rem; }
+        .zone-card .seg-line { margin: 0 0 0.35rem; line-height: 1.45; }
+        .zone-card .seg-line b { color: var(--charcoal); font-weight: 700; }
+        #segments-sector .zone-card .seg-line:last-of-type, #segments-sector .zone-card .seg-chairs { margin-bottom: 0.75rem; }
+        .seg-chairs { list-style: none; margin: 0.2rem 0 0; padding: 0.55rem 0 0; border-top: 1px solid var(--light); font-size: 0.8rem; color: var(--charcoal); }
+        .seg-chairs li { margin: 0.15rem 0; }
+        @media (max-width: 768px) { .zone-card { padding: 1rem 1.1rem; } .seg-group { margin-top: 2rem; } }
 
         /* ======== Interactive Floor Plan ======== */
         .bai-floor{
@@ -666,7 +680,7 @@
             <div class="hero-powered"><span>Mumbai 2026 was powered by</span><img width="640" height="212" decoding="async" src="/images/logo-idfc-first-bank.webp" alt="IDFC FIRST Bank"></div>
             <p class="exhibition-hero-sub">The exhibition floor at Bharat Mandapam, New Delhi, on 28 and 29 July 2027. 5,000+ visitors over 2 days — enterprise buyers, government officials, investors, and AI professionals, all specifically registered to evaluate AI solutions.</p>
             <div class="exhibition-hero-pills">
-                <span class="exhibition-pill"><i class="fas fa-th-large"></i> 8 Industry Zones</span>
+                <span class="exhibition-pill"><i class="fas fa-th-large"></i> Every Key Sector</span>
                 <span class="exhibition-pill"><i class="fas fa-robot"></i> Live AI Demos</span>
                 <span class="exhibition-pill"><i class="fas fa-users"></i> Buyers, Builders, Government</span>
             </div>
@@ -937,23 +951,49 @@
     </script>
     <!-- exhibitors:end -->
 
-    <!-- INDUSTRY ZONES -->
+    <!-- SEGMENTS (8 Dec 2026): Delhi's sectors and pavilions come from Admin, Segments
+         (src/routes/segments.ts). The worker redraws the block between the markers on every
+         visit (src/routes/site-live.ts); the copy here is written by scripts/gen-segments.mjs.
+         Never hand-edit between the markers: change the list in Admin. -->
     <section class="section-pad" style="background:white;" id="zones">
         <div class="container">
             <div class="section-header reveal">
-                <h2 class="section-title">8 Industry <span class="accent">Exhibition Zones</span></h2>
-                <p class="section-subtitle">Purpose-built zones connecting AI innovators, buyers and decision-makers across key sectors</p>
+                <h2 class="section-title">Sectors <span class="accent">and Pavilions</span></h2>
+                <p class="section-subtitle">Organised by sector, so the buyers, builders and policymakers of one area of the economy meet in one place: roundtables, panel discussions and a zone on the floor for each</p>
             </div>
+            <!-- segments:start -->
+                <div class="seg-group" id="segments-sector">
+                <h3 class="seg-group-title">Sector segments</h3>
+                <p class="seg-group-note">Each sector brings its companies and the public bodies that govern it into one room, with its own roundtables and panel discussions, and its own zone on the floor.</p>
                 <div class="zone-grid">
-                <div class="zone-card reveal reveal-delay-1"><h3>Generative AI</h3><p>LLMs, image generation, code AI</p><div class="zone-count">Booths available</div></div>
-                <div class="zone-card reveal reveal-delay-2"><h3>Healthcare AI</h3><p>Diagnostics, drug discovery, wearables</p><div class="zone-count">Booths available</div></div>
-                <div class="zone-card reveal reveal-delay-3"><h3>FinTech AI</h3><p>Payments, fraud detection, credit</p><div class="zone-count">Booths available</div></div>
-                <div class="zone-card reveal reveal-delay-4"><h3>AgriTech AI</h3><p>Precision farming, crop analytics</p><div class="zone-count">Booths available</div></div>
-                <div class="zone-card reveal reveal-delay-1"><h3>Manufacturing AI</h3><p>Robotics, automation, Industry 4.0</p><div class="zone-count">Booths available</div></div>
-                <div class="zone-card reveal reveal-delay-2"><h3>Cloud & Infra</h3><p>AI cloud platforms, MLOps, GPUs</p><div class="zone-count">Booths available</div></div>
-                <div class="zone-card reveal reveal-delay-3"><h3>Startup Pavilion</h3><p>India's most promising AI startups</p><div class="zone-count">Booths available</div></div>
-                <div class="zone-card reveal reveal-delay-4"><h3>Global Pavilion</h3><p>International AI companies & delegations</p><div class="zone-count">Booths available</div></div>
-            </div>
+                <div class="zone-card reveal reveal-delay-1" id="segment-health"><h3>Health &amp; Life Sciences</h3><p class="seg-line"><b>Industry:</b> Hospitals, diagnostics, pharma, medical devices</p><p class="seg-line"><b>Government:</b> Public health, health insurance schemes, traditional medicine</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-2" id="segment-banking-finance"><h3>Banking, Finance &amp; Insurance</h3><p class="seg-line"><b>Industry:</b> Banks, NBFCs, insurers, payments, capital markets</p><p class="seg-line"><b>Government:</b> Financial services, revenue, corporate affairs</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-3" id="segment-agriculture-rural"><h3>Agriculture, Food &amp; Rural India</h3><p class="seg-line"><b>Industry:</b> Agritech, dairy, fisheries, food processing</p><p class="seg-line"><b>Government:</b> Farming, rural development, panchayats, cooperatives</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-4" id="segment-manufacturing"><h3>Manufacturing &amp; Industry 4.0</h3><p class="seg-line"><b>Industry:</b> Factories, robotics, textiles, metals and chemicals</p><p class="seg-line"><b>Government:</b> Commerce and industry, MSMEs, heavy industries, textiles</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-1" id="segment-energy-climate"><h3>Energy, Mines &amp; Climate</h3><p class="seg-line"><b>Industry:</b> Power, renewables, oil and gas, mining</p><p class="seg-line"><b>Government:</b> Power, renewable energy, petroleum, coal and mines, environment</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-2" id="segment-mobility-logistics"><h3>Transport, Mobility &amp; Logistics</h3><p class="seg-line"><b>Industry:</b> Automotive, electric vehicles, logistics, airlines, ports</p><p class="seg-line"><b>Government:</b> Railways, roads and highways, civil aviation, ports and shipping</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-3" id="segment-defence-security"><h3>Defence, Aerospace &amp; Security</h3><p class="seg-line"><b>Industry:</b> Defence manufacturing, drones, aerospace</p><p class="seg-line"><b>Government:</b> Defence, home affairs, policing, disaster management</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-4" id="segment-education-skills"><h3>Education, Skills &amp; Jobs</h3><p class="seg-line"><b>Industry:</b> Schools, universities, edtech, training</p><p class="seg-line"><b>Government:</b> Education, skill development, labour and employment, youth</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-1" id="segment-digital-india"><h3>Digital India, Telecom &amp; Cybersecurity</h3><p class="seg-line"><b>Industry:</b> Telecom, IT services, data centres, cybersecurity</p><p class="seg-line"><b>Government:</b> Electronics and IT, telecom and posts, e-governance</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-2" id="segment-retail-consumer"><h3>Retail, Consumer &amp; E-commerce</h3><p class="seg-line"><b>Industry:</b> Retail chains, FMCG, e-commerce, quick commerce</p><p class="seg-line"><b>Government:</b> Consumer affairs, public distribution, trade</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-3" id="segment-media-tourism"><h3>Media, Tourism &amp; Culture</h3><p class="seg-line"><b>Industry:</b> Media, film, gaming, travel and hospitality</p><p class="seg-line"><b>Government:</b> Broadcasting, tourism, culture</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-4" id="segment-cities-infrastructure"><h3>Cities, Infrastructure &amp; Water</h3><p class="seg-line"><b>Industry:</b> Real estate, construction, smart buildings, utilities</p><p class="seg-line"><b>Government:</b> Urban development, housing, smart cities, water and sanitation</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-1" id="segment-science-space"><h3>Science, Space &amp; Deep Tech</h3><p class="seg-line"><b>Industry:</b> Space tech, research labs, deep-tech startups</p><p class="seg-line"><b>Government:</b> Science and technology, space and atomic energy, weather, statistics</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-2" id="segment-inclusion-justice"><h3>Inclusion, Justice &amp; Social Impact</h3><p class="seg-line"><b>Industry:</b> NGOs, legal and professional services, accessibility</p><p class="seg-line"><b>Government:</b> Women and children, social justice, tribal welfare, law and justice</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-3" id="segment-governance-states"><h3>Governance, States &amp; Policy</h3><p class="seg-line"><b>Industry:</b> GovTech, public sector companies, consultancies</p><p class="seg-line"><b>Government:</b> State governments, the North East, policy and planning, foreign affairs</p><div class="zone-count">Booths available</div></div>
+                </div>
+                </div>
+                <div class="seg-group" id="segments-pavilion">
+                <h3 class="seg-group-title">Pavilions</h3>
+                <p class="seg-group-note">Parts of the floor for the technology itself, for startups and for companies from abroad.</p>
+                <div class="zone-grid">
+                <div class="zone-card reveal reveal-delay-1" id="segment-generative-ai"><h3>Generative AI &amp; Agents</h3><p>LLMs, AI agents, image and code generation</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-2" id="segment-cloud-compute"><h3>Cloud, Compute &amp; Chips</h3><p>AI cloud platforms, GPUs, semiconductors, MLOps</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-3" id="segment-startup-pavilion"><h3>Startup Pavilion</h3><p>India&#39;s most promising AI startups</p><div class="zone-count">Booths available</div></div>
+                <div class="zone-card reveal reveal-delay-4" id="segment-global-pavilion"><h3>Global Pavilion</h3><p>International AI companies &amp; delegations</p><div class="zone-count">Booths available</div></div>
+                </div>
+                </div>
+            <!-- segments:end -->
         </div>
     </section>
 
@@ -1007,8 +1047,8 @@
                 </div>
                 <div class="pillar-row">
                     <div class="pillar-label">New Verticals</div>
-                    <div class="pillar-body"><p>8 industry zones: healthcare, fintech, manufacturing, agritech, cloud, startups, and global pavilion. Meet distribution partners in sectors you're expanding into — across all of them in two days.</p></div>
-                    <div class="pillar-meta"><span class="pillar-stat">8 zones</span></div>
+                    <div class="pillar-body"><p>A zone for every key sector, from health and banking to manufacturing, energy and defence, with pavilions for startups and companies from abroad. Meet distribution partners in sectors you're expanding into — across all of them in two days.</p></div>
+                    <div class="pillar-meta"><span class="pillar-stat">Every sector</span></div>
                 </div>
             </div>
         </div>

@@ -23,6 +23,7 @@ import entrySlots, { configureEntrySlots, entrySlotAudienceRows, entryReofferAud
 import workshopReminder, { configureWorkshopReminder, autoWorkshopReminders, noteWorkshopTry, isWorkshopBonus, workshopBonusSql, saturdayWorkshopReminders, saturdayWorkshopOpenInvites } from './routes/workshop-reminder'
 import teamGuests, { configureTeamGuests, isNoEmail, NO_EMAIL_SQL, NO_EMAIL_ERROR } from './routes/team-guests'
 import exhibitorMail, { configureExhibitorMail, exhibitorMailTick } from './routes/exhibitor-mail'
+import segmentsRoutes, { configureSegments } from './routes/segments'
 import talkSelf, { configureTalkSelf, talkDetailsLink } from './routes/talk-self'
 import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-media'
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
@@ -616,6 +617,10 @@ configureExhibitorMail({ exhibitor: (c: any) => guestExhibitorOf(c), audit, emai
   notify: (c: any, to: string, s: string, h: string) => sendAdminEmail(c, to, s, h, { unsubscribe: false }),
   adminActor: (c: any) => adminActor(c).actor })
 app.route('/', exhibitorMail)
+// Segments of Delhi 2027 (8 Dec 2026): sectors and pavilions, each sector with a chair and a
+// co-chair and its roundtables and panels; Admin -> Segments, /exhibition follows. routes/segments.ts.
+configureSegments({ audit })
+app.route('/', segmentsRoutes)
 
 // Who an admin email may be sent from (13 Nov 2026): the event's own address, or one of
 // the organising team (Organiser pass) on our own domain; lib/senders.ts has the rules.
@@ -45378,6 +45383,9 @@ function adminPageHTML(): string {
       <button onclick="switchSection('sessions')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="sessions" title="Conference: programme, speakers, halls">
         <i class="fas fa-microphone-lines w-5 text-center shrink-0"></i><span class="sidebar-label">Conference</span>
       </button>
+      <button onclick="switchSection('segments')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="segments" title="Segments: sectors and pavilions, each sector's chair and co-chair, its roundtables and panels">
+        <i class="fas fa-layer-group w-5 text-center shrink-0"></i><span class="sidebar-label">Segments</span>
+      </button>
       <button onclick="switchSection('innovation')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="innovation" title="Innovation Talks">
         <i class="fas fa-lightbulb w-5 text-center shrink-0"></i><span class="sidebar-label">Innovation Talks</span>
       </button>
@@ -45515,6 +45523,7 @@ function adminPageHTML(): string {
       <div id="section-attendees" class="section-content hidden"></div>
       <!-- Sessions Section -->
       <div id="section-sessions" class="section-content hidden"></div>
+      <div id="section-segments" class="section-content hidden"></div>
       <!-- Exhibitors Section -->
       <div id="section-exhibitors" class="section-content hidden"></div>
       <div id="section-booth-requests" class="section-content hidden"></div>
@@ -45578,7 +45587,7 @@ function adminPageHTML(): string {
   <script src="/static/event-week.js?v=20261116"></script>
   <script src="/static/entry-slots.js?v=20261120"></script>
   <script src="/admin.js?v=${adminScriptVersion()}"></script>
-  <script src="/js/admin-shell.js?v=20261124"></script>
+  <script src="/js/admin-shell.js?v=20261208"></script>
   <script src="/static/exhibitor-media.js?v=20261118b"></script>
   <script src="/static/workshop-reminder.js?v=2026120701"></script>
 </body>
@@ -46074,8 +46083,8 @@ function adminPageScript(): string {
       }
       document.getElementById('section-'+sec).classList.remove('hidden');
 
-      const titles = { exhmail:'Exhibitor emails', agentsummit:'AI Agent Summit 2027', overview:'Overview', workshops:'Workshop Seats', attendees:'Attendee Management', sessions:'Conference', exhibitors:'Exhibitor Management', 'booth-requests':'Booth Requests', 'floor-plan':'Floor Plan', sponsorship:'Sponsorship & Branding', awards:'Awards Management', announcements:'Announcement Management', innovation:'Innovation Talk & Showcase', 'startup-pitch':'Startup Pitch Management', inquiries:'Inquiry Management', submissions:'Submissions', media:'Media & Influencer Pass', payments:'Payments & Invoices', 'badge-desk':'Badge Desk', analytics:'Analytics & Reports', rooms:'Boardrooms', after:'After the Event', whatsapp:'WhatsApp', liveqa:'Live Q&A', delhi2027:'Delhi 2027', boothleads:'Booth Leads', settings:'Settings' };
-      const subtitles = { exhmail:'What exhibitors want to send to attendees: read it, approve it or send it back, and set each company limit', agentsummit:'Event 3, Friday 16 April 2027: passes, payments, showcase applications and partners', overview:'Real-time event management dashboard', workshops:'Who sits where, who has not chosen yet, and each workshop slot and seat limit', attendees:'Manage all registered attendees', sessions:'The programme by day and hall, the speakers, the halls, and announcing who speaks when', exhibitors:'Manage exhibition booths', 'booth-requests':'Review and manage booth booking requests', 'floor-plan':'Which of the 93 stands are sold, held and still on the market', sponsorship:'Everything the show sells that is not floor space — and the combined revenue picture', awards:'Manage award categories and nominees', announcements:'Create and manage live feed announcements', innovation:'Manage innovation talk and showcase schedule', 'startup-pitch':'Manage startup pitches and investor panel', inquiries:'View and manage all incoming inquiries', submissions:'Logos, photos and team lists that clients sent by email', media:'Requests from journalists and creators: read the answers, then approve and issue the pass, or decline', payments:'Payments taken online, payments to confirm, and GST invoices', 'badge-desk':'Event-day check-in and the staff accounts that scan passes', analytics:'Deep dive into event engagement metrics', rooms:'Who has which WTC boardroom, hour by hour, across both event days', after:'The feedback survey for everyone who came, and each exhibitor’s results', whatsapp:'Photos, passes and announcements sent from our own WhatsApp number, and the replies', liveqa:'Questions from the room in every session, and the links for moderators and the hall screen', delhi2027:'Partner and discount codes for Delhi passes, and what each has sold', boothleads:'Who can scan at each booth, their leads, and the scanning guide', settings:'Configure email, API keys and app settings' };
+      const titles = { segments:'Segments', exhmail:'Exhibitor emails', agentsummit:'AI Agent Summit 2027', overview:'Overview', workshops:'Workshop Seats', attendees:'Attendee Management', sessions:'Conference', exhibitors:'Exhibitor Management', 'booth-requests':'Booth Requests', 'floor-plan':'Floor Plan', sponsorship:'Sponsorship & Branding', awards:'Awards Management', announcements:'Announcement Management', innovation:'Innovation Talk & Showcase', 'startup-pitch':'Startup Pitch Management', inquiries:'Inquiry Management', submissions:'Submissions', media:'Media & Influencer Pass', payments:'Payments & Invoices', 'badge-desk':'Badge Desk', analytics:'Analytics & Reports', rooms:'Boardrooms', after:'After the Event', whatsapp:'WhatsApp', liveqa:'Live Q&A', delhi2027:'Delhi 2027', boothleads:'Booth Leads', settings:'Settings' };
+      const subtitles = { segments:'Delhi 2027: each sector with its chair and co-chair, its roundtables and panels; the website shows the list from here', exhmail:'What exhibitors want to send to attendees: read it, approve it or send it back, and set each company limit', agentsummit:'Event 3, Friday 16 April 2027: passes, payments, showcase applications and partners', overview:'Real-time event management dashboard', workshops:'Who sits where, who has not chosen yet, and each workshop slot and seat limit', attendees:'Manage all registered attendees', sessions:'The programme by day and hall, the speakers, the halls, and announcing who speaks when', exhibitors:'Manage exhibition booths', 'booth-requests':'Review and manage booth booking requests', 'floor-plan':'Which of the 93 stands are sold, held and still on the market', sponsorship:'Everything the show sells that is not floor space — and the combined revenue picture', awards:'Manage award categories and nominees', announcements:'Create and manage live feed announcements', innovation:'Manage innovation talk and showcase schedule', 'startup-pitch':'Manage startup pitches and investor panel', inquiries:'View and manage all incoming inquiries', submissions:'Logos, photos and team lists that clients sent by email', media:'Requests from journalists and creators: read the answers, then approve and issue the pass, or decline', payments:'Payments taken online, payments to confirm, and GST invoices', 'badge-desk':'Event-day check-in and the staff accounts that scan passes', analytics:'Deep dive into event engagement metrics', rooms:'Who has which WTC boardroom, hour by hour, across both event days', after:'The feedback survey for everyone who came, and each exhibitor’s results', whatsapp:'Photos, passes and announcements sent from our own WhatsApp number, and the replies', liveqa:'Questions from the room in every session, and the links for moderators and the hall screen', delhi2027:'Partner and discount codes for Delhi passes, and what each has sold', boothleads:'Who can scan at each booth, their leads, and the scanning guide', settings:'Configure email, API keys and app settings' };
       document.getElementById('page-title').textContent = titles[sec] || sec;
       document.getElementById('page-subtitle').textContent = subtitles[sec] || '';
 
@@ -46203,6 +46212,7 @@ function adminPageScript(): string {
         case 'whatsapp': loadAdminWhatsapp(); break;
         case 'boothleads': loadAdminBoothLeads(); break;
         case 'exhmail': loadAdminExhMail(); break;
+        case 'segments': loadAdminSegments(); break;
         case 'liveqa': loadAdminLiveQa(); break;
         case 'delhi2027': loadAdminDelhi(); break;
         case 'agentsummit': loadAdminSummit(); break;
@@ -46490,6 +46500,32 @@ function adminPageScript(): string {
         catch (err) { sectionError(host, 'exhmail', { message: err.message }, 'loadAdminExhMail()'); return; }
       }
       await window.ExhMailDesk.mount(host, { api: api, toast: toast });
+    }
+    // Segments (8 Dec 2026): Delhi's sectors and pavilions, each sector's chair and co-chair
+    // and its roundtables and panels, in /js/admin-segments.js (one global, SegmentsDesk, its
+    // styles inside). Bump SEGMENTS_DESK_VERSION on any change to it.
+    var SEGMENTS_DESK_VERSION = '20261208';
+    var segmentsDeskAsset = null;
+    function segmentsDeskLoad() {
+      if (window.SegmentsDesk) return Promise.resolve();
+      if (segmentsDeskAsset) return segmentsDeskAsset;
+      segmentsDeskAsset = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = '/js/admin-segments.js?v=' + SEGMENTS_DESK_VERSION;
+        s.onload = function () { if (window.SegmentsDesk) resolve(); else reject(new Error('The Segments screen did not start.')); };
+        s.onerror = function () { s.remove(); reject(new Error('The Segments screen could not be downloaded. Check the connection and try again.')); };
+        document.head.appendChild(s);
+      }).catch(function (err) { segmentsDeskAsset = null; throw err; });
+      return segmentsDeskAsset;
+    }
+    async function loadAdminSegments() {
+      var host = document.getElementById('section-segments');
+      if (!window.SegmentsDesk) {
+        if (!host.firstChild) host.innerHTML = '<div class="text-center py-12 text-gray-500">Loading...</div>';
+        try { await segmentsDeskLoad(); }
+        catch (err) { sectionError(host, 'segments', { message: err.message }, 'loadAdminSegments()'); return; }
+      }
+      await window.SegmentsDesk.mount(host, { api: api, toast: toast });
     }
     // Live Q&A: every session's questions and the moderator links, in /js/admin-qa.js
     // (one global, QaDesk) with its own stylesheet, loaded the first time the section

@@ -41,6 +41,7 @@
     overview: 'home dashboard today board waiting summary numbers glance',
     attendees: 'people registrations registered delegates visitors list search export csv add person pass passes edit',
     sessions: 'conference programme program agenda schedule speakers halls talks panels',
+    segments: 'sectors pavilions zones chair chairs co-chair cochair roundtables roundtable industries ministries departments',
     exhibitors: 'companies stalls booths exhibitor list',
     'booth-requests': 'booth booking requests applications stall',
     'floor-plan': 'stands map layout sold held stalls',

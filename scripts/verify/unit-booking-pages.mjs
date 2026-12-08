@@ -69,8 +69,9 @@ cards.forEach((c, i) => {
 });
 check('the Startup Pod is struck through as the organiser chose, and the list in the form stays plain', /&#x20B9;38,000<\/s> &#x20B9;48,000/.test(body) && !/<select id="iq-booth-type"[\s\S]*?38,000[\s\S]*?<\/select>/.test(body));
 const zonesHere = [...body.match(/<select id="iq-zone"[\s\S]*?<\/select>/)[0].matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
-check('eight zones in the form', zonesHere.length === 8, zonesHere.join());
-for (const z of zonesHere) check('the zone is one /exhibition names: ' + z, exhibition.includes(z.replace('&', '&amp;')) || exhibition.includes(z), z);
+// Mumbai's form keeps Mumbai's eight zones: since Mumbai ended it redirects to Delhi's application, and
+// /exhibition shows Delhi's sectors and pavilions from Admin -> Segments (8 Dec 2026).
+check('eight zones in the form, Mumbai 2026’s', zonesHere.length === 8 && zonesHere.includes('Startup Pavilion') && zonesHere.includes('Global Pavilion'), zonesHere.join());
 for (const s of ['10,000+', '200+', '50+', 'Countries', 'Expected Visitors', '2 exhibitor badges', 'Main Hall', 'Innovation Hub', 'Startup Alley', 'Enterprise Zone', 'Wi-Fi', 'BHAI 2026', 'MeitY']) {
   check('gone from /inquiry: ' + s, !body.includes(s), s);
 }
