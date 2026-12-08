@@ -251,12 +251,10 @@ function headlineHTML({ headline, accent }) {
   return esc(headline.slice(0, i)) + '<span class="accent">' + esc(accent) + '</span>' + esc(headline.slice(i + accent.length))
 }
 
-// The logo file carries a tagline under the wordmark; crop to the mark and
-// wordmark, trim the white margin, and inline it so the page needs no server.
+// The bilingual lockup for dark grounds (8 Dec 2026, the organiser: "use this logo
+// everywhere"), already cropped to its ink; inlined so the page needs no server.
 async function logoDataURI() {
-  const src = 'public/images/Bharat AI Innovation Logo.png'
-  const cropped = await sharp(src).extract({ left: 0, top: 0, width: 900, height: 262 }).png().toBuffer()
-  const buf = await sharp(cropped).trim({ background: '#ffffff', threshold: 20 }).png().toBuffer()
+  const buf = await sharp('public/images/brand/lockup-dark.png').resize({ height: 240 }).png().toBuffer()
   return 'data:image/png;base64,' + buf.toString('base64')
 }
 
@@ -289,8 +287,8 @@ body{font-family:'Manrope',sans-serif;color:#fff;background:#0D0F1E;position:rel
   -webkit-mask-image:linear-gradient(100deg,transparent 0%,transparent 45%,#000 80%);mask-image:linear-gradient(100deg,transparent 0%,transparent 45%,#000 80%)}
 .wrap{position:absolute;inset:0;padding:54px 72px 58px;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;justify-content:space-between}
-.logo{background:#fff;border-radius:18px;padding:12px 20px;display:flex;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.35)}
-.logo img{height:62px;width:auto;display:block}
+.logo{display:flex;align-items:center}
+.logo img{height:108px;width:auto;display:block}
 .when{font-weight:700;font-size:21px;letter-spacing:.14em;text-transform:uppercase;color:#FFB27A;
   border:1.5px solid rgba(255,140,56,.45);border-radius:999px;padding:11px 22px;background:rgba(255,107,0,.08)}
 .main{margin-top:auto;margin-bottom:auto;padding-top:14px}

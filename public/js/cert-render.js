@@ -457,9 +457,9 @@
     ctx.restore();
     ctx.fillStyle = SAFFRON; ctx.fillRect(PW, 0, 9, H); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(PW + 9, 0, 9, H); ctx.fillStyle = GREEN; ctx.fillRect(PW + 18, 0, 9, H);
     ctx.fillStyle = 'rgba(14,20,48,0.08)'; ctx.fillRect(PW + 9, 0, 9, H);
-    if (bharat) { var lw = 360, lh = bharat.height * (lw / bharat.width); ctx.drawImage(bharat, (PW - lw) / 2, 100, lw, lh); }
-    else { ctx.textAlign = 'center'; ctx.fillStyle = '#F2EDE3'; ctx.font = '700 32px ' + MS; ctx.fillText('BHARAT AI INNOVATION', PW / 2, 170); }
-    hindi(ctx, PW / 2, 248, 34);
+    // The bilingual lockup (8 Dec 2026) carries भारत एआई इनोवेशन itself; the line is drawn only without it.
+    if (bharat) { var lw = 380, lh = bharat.height * (lw / bharat.width); ctx.drawImage(bharat, (PW - lw) / 2, 92, lw, lh); }
+    else { ctx.textAlign = 'center'; ctx.fillStyle = '#F2EDE3'; ctx.font = '700 32px ' + MS; ctx.fillText('BHARAT AI INNOVATION', PW / 2, 170); hindi(ctx, PW / 2, 248, 34); }
     if (photo) {
       portrait(ctx, PW / 2, 560, 132, photo);
       smallSeal(ctx, PW / 2 + 98, 560 + 98, 40, mark, k.ring);
@@ -541,7 +541,7 @@
     var lw = 300, lh = 79;
     if (im.bharat) { lh = im.bharat.height * (lw / im.bharat.width); ctx.drawImage(im.bharat, 78, SUM ? 84 : 64, lw, lh); }
     else { ctx.textAlign = 'left'; ctx.fillStyle = '#F2EDE3'; ctx.font = '700 28px ' + MS; ctx.fillText(SUM ? 'AI AGENT SUMMIT' : 'BHARAT AI INNOVATION', 78, 120); }
-    if (!SUM) hindi(ctx, 78 + lw / 2, 64 + lh + 40, 28);
+    if (!SUM && !im.bharat) hindi(ctx, 78 + lw / 2, 64 + lh + 40, 28);
     ctx.textAlign = 'center';
     ctx.fillStyle = k.glow; ctx.font = '600 20px ' + MS;
     var tw = spaced(ctx, k.eyebrow, CX, 132, 7, 'center');

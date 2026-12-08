@@ -55,7 +55,9 @@
 // logo and address) and the Buyer Pass printed as itself.
 // 2 Dec 2026 (bhai-v47): pass-render.js?v=20261202d: the Delhi 2027 pass (28-29 July 2027,
 // Bharat Mandapam, BHAI-2027-) in Mumbai's design.
-const VERSION = 'bhai-v48';
+// 8 Dec 2026 (bhai-v49): the bilingual logo (भारत एआई इनोवेशन in place of the tagline) under the
+// same names, logo-nav.webp and Bharat AI Innovation Logo.png, so saved copies must go.
+const VERSION = 'bhai-v49';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${VERSION}`;
 // The badge desk's scanner page, kept so it opens with no internet (12 Nov 2026).

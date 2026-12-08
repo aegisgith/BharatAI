@@ -73,7 +73,7 @@ check('a role of speaker on a Visitor Pass is a speaker', MC.passKey('Visitor Pa
 const missing = [];
 for (const b of MC.BACKDROPS) { if (!existsSync(pub(b.src))) missing.push(b.src); if (!existsSync(pub(b.src.replace(/\.webp$/, '-720.webp')))) missing.push(b.src + ' (720)'); }
 for (const id of Object.keys(MC.PANEL_PHOTOS)) { const s = MC.PANEL_PHOTOS[id].src; if (!existsSync(pub(s))) missing.push(s); if (!existsSync(pub(s.replace(/\.webp$/, '-720.webp')))) missing.push(s + ' (720)'); }
-for (const s of MC.PARTNER_LOGOS.concat(['/images/logo-idfc-first-bank.webp', '/images/Bharat AI Innovation Logo.png'])) if (!existsSync(pub(s))) missing.push(s);
+for (const s of MC.PARTNER_LOGOS.concat(['/images/logo-idfc-first-bank.webp', '/images/brand/lockup-dark.png'])) if (!existsSync(pub(s))) missing.push(s);
 check('every event photo, its thumbnail and every logo the cards draw is on the site', !missing.length, missing.join(', '));
 check('twelve panels have their own photo', Object.keys(MC.PANEL_PHOTOS).length === 12, Object.keys(MC.PANEL_PHOTOS).length);
 const partners = JSON.parse(readFileSync(new URL('src/data/partners.json', ROOT), 'utf8'));

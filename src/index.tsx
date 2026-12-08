@@ -15926,7 +15926,7 @@ ${o.summit
   // The summit's own bar (2 Dec 2026): its wordmark, no Hindi line, a lime rule for the tricolour.
   ? `<div class="top" style="background:#0d1013;"><img src="/ai-agent-summit/images/brand/logo-horizontal-dark.png" alt="AI Agent Summit"></div>
 <div style="height:4px;background:#c6ff3d;"></div>`
-  : `<div class="top"><img src="/images/cert/bharat-on-dark.png" alt="Bharat AI Innovation"><div class="hi"><span class="s">भारत</span> <span class="w">एआई</span> <span class="g">इनोवेशन</span></div></div>
+  : `<div class="top"><img src="/images/cert/bharat-on-dark.png" alt="Bharat AI Innovation, भारत एआई इनोवेशन"></div>
 <div class="tri"></div>`}
 <main><div class="card"><div class="st ${s.tone}"><span class="m">${s.mark}</span>${esc(s.head)}</div>${s.body}${okBody}</div>
 <div class="foot">${o.summit ? 'Certificates are issued by AI Agent Summit 2027, organised by Aegis Knowledge Trust, the team behind Bharat AI Innovation.' : '<img src="/images/cert/aegis.png" alt="Aegis School of Data Science and AI">Certificates are issued by Bharat AI Innovation with Aegis School of Data Science and AI.'}</div></main>
@@ -32835,7 +32835,7 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
        encoder, so no third-party service is in the path. -->
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
   <script src="/js/pass-render.js?v=20261202d"></script>
-  <script src="/js/cert-render.js?v=2026120201" defer></script>
+  <script src="/js/cert-render.js?v=2026120801" defer></script>
   <!-- The "I'm attending" card delegates post. App only: the badge desk has no
        reason to issue one, and it carries none of the pass's verification data. -->
   <script src="/js/social-card.js?v=20261202d"></script>
@@ -45127,7 +45127,7 @@ function adminPageHTML(): string {
        holder downloaded. The pass draws its own QR with the encoder. -->
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
   <script src="/js/pass-render.js?v=20261202d"></script>
-  <script src="/js/cert-render.js?v=2026120201" defer></script>
+  <script src="/js/cert-render.js?v=2026120801" defer></script>
   <!-- The same photo fingerprint /app sends, for photos the team uploads. -->
   <script src="/js/photo-fingerprint.js?v=2"></script>
   <!-- Same renderer the delegate's own app uses, so a card the desk sends a speaker

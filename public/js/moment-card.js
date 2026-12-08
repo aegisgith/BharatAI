@@ -371,22 +371,24 @@
   }
 
   // ------------------------------------------------------------------ brand parts
-  // The logo on a white chip, the Hindi name in the tricolour on ink below it.
+  // The bilingual lockup for dark grounds on an ink chip (8 Dec 2026, the organiser: "use
+  // this logo everywhere"); भारत एआई इनोवेशन is part of it. Without the picture, the Hindi
+  // line alone in the tricolour.
   function drawLockup(ctx, S, A, x, y) {
-    var h = S.lockH, logo = A.logo;
-    var lw = logo ? logo.width * (h / logo.height) : h * 2.4;
-    var px = Math.round(h * 0.22), py = Math.round(h * 0.14);
-    var w = Math.round(lw + px * 2), chipH = Math.round(h + py * 2);
-    var hi = fitWords(ctx, EVENT.wordsHi, w - px * 1.2, 700, Math.round(h * 0.42), 12, MUKTA, 0.28);
-    var band = Math.round(hi.size * 1.6), H = chipH + band;
+    var h = Math.round(S.lockH * 1.2), logo = A.logo;
+    var lw = logo ? logo.width * (h / logo.height) : h * 2.36;
+    var px = Math.round(S.lockH * 0.22), py = Math.round(S.lockH * 0.18);
+    var w = Math.round(lw + px * 2), H = Math.round(h + py * 2);
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.38)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
     ctx.fillStyle = C.ink; rr(ctx, x, y, w, H, 16); ctx.fill();
     ctx.restore();
-    ctx.fillStyle = '#FFFFFF'; rr(ctx, x, y, w, chipH, [16, 16, 4, 4]); ctx.fill();
     if (logo) ctx.drawImage(logo, x + px, y + py, lw, h);
-    ctx.font = font(700, hi.size, MUKTA);
-    drawWords(ctx, EVENT.wordsHi, TRI, x + w / 2, y + chipH + band * 0.7, hi.gap, 'center');
+    else {
+      var hi = fitWords(ctx, EVENT.wordsHi, w - px * 2, 700, Math.round(h * 0.42), 12, MUKTA, 0.28);
+      ctx.font = font(700, hi.size, MUKTA);
+      drawWords(ctx, EVENT.wordsHi, TRI, x + w / 2, y + H / 2 + hi.size * 0.35, hi.gap, 'center');
+    }
     return { w: w, h: H };
   }
 
@@ -974,7 +976,7 @@
     }
     var partnersP = (opts.partnerLogos || PARTNER_LOGOS).map(loadImage);
     var A = {
-      logo: await loadImage('/images/Bharat%20AI%20Innovation%20Logo.png'),
+      logo: await loadImage('/images/brand/lockup-dark.png'),
       idfc: await loadImage('/images/logo-idfc-first-bank.webp'),
       partners: await Promise.all(partnersP),
       me: await loadImage(me.photo),
