@@ -198,8 +198,8 @@ export function fillSegments(src, block) {
   return head + '\n' + block + '\n' + src.slice(lineStart)
 }
 
-// The invitation, as words the team copies into an email from register@ or their own
-// address on our domain. Nothing here claims anyone has agreed or that any body backs it.
+// The invitation, as words a team member copies into an email from their own address on
+// our domain (not from register@, which stays in BCC: the organiser, 9 Dec 2026). Nothing here claims anyone has agreed or that any body backs it.
 export function invitationText(seg, person) {
   const role = person.role === 'cochair' ? 'Co-chair' : 'Chair'
   const lower = role === 'Chair' ? 'chair' : 'co-chair'

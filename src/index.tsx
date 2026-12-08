@@ -46504,7 +46504,7 @@ function adminPageScript(): string {
     // Segments (8 Dec 2026): Delhi's sectors and pavilions, each sector's chair and co-chair
     // and its roundtables and panels, in /js/admin-segments.js (one global, SegmentsDesk, its
     // styles inside). Bump SEGMENTS_DESK_VERSION on any change to it.
-    var SEGMENTS_DESK_VERSION = '20261208';
+    var SEGMENTS_DESK_VERSION = '20261209';
     var segmentsDeskAsset = null;
     function segmentsDeskLoad() {
       if (window.SegmentsDesk) return Promise.resolve();

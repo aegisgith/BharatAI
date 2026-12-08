@@ -215,7 +215,7 @@
     if (letter.error) return '<p class="sgd-note">' + esc(letter.error) + '</p>';
     if (!letter.subject) return '<p class="sgd-empty">Writing the invitation...</p>';
     var mail = 'mailto:' + encodeURIComponent(letter.to || '') + '?subject=' + encodeURIComponent(letter.subject) + '&body=' + encodeURIComponent(letter.body) + '&bcc=' + encodeURIComponent('register@bharataiinnovation.com');
-    return '<div class="sgd-letter"><p class="sgd-note">Read it and make it yours before sending. Send it from register@ or your own address on our domain, with register@ in copy. Nothing is sent from here.</p>' +
+    return '<div class="sgd-letter"><p class="sgd-note">Read it and make it yours before sending. Send it from your own address on our domain, not from register@; register@ stays in BCC so the team keeps a copy. Nothing is sent from here.</p>' +
       '<label class="sgd-f">Subject<input readonly value="' + esc(letter.subject) + '"></label>' +
       '<label class="sgd-f">Words<textarea readonly id="sgd-letter-body">' + esc(letter.body) + '</textarea></label>' +
       '<div class="sgd-row"><button type="button" class="sgd-btn sgd-go" data-sg="copy">Copy the words</button>' +
