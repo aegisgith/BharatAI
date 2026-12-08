@@ -2412,7 +2412,7 @@ function emailBrandHeader(title: string, subtitle: string): string {
   // drew the 900 x 373 file at full size and cut it off on a phone (a speaker, 24 Nov 2026).
   return `
     <div style="background-color:#0f2557;background:linear-gradient(135deg,#0b1b3f 0%,#12306e 55%,#1a4fa0 100%);padding:30px 24px;text-align:center;">
-      <img src="https://bharataiinnovation.com/images/Bharat%20AI%20Innovation%20Logo.png" alt="Bharat AI Innovation" width="140" height="58" style="width:140px;height:58px;max-width:100%;background:#ffffff;border-radius:12px;padding:8px 12px;display:inline-block;border:0;">
+      <img src="https://bharataiinnovation.com/images/Bharat%20AI%20Innovation%20Logo.png?v=20261208" alt="Bharat AI Innovation" width="140" height="58" style="width:140px;height:58px;max-width:100%;background:#ffffff;border-radius:12px;padding:8px 12px;display:inline-block;border:0;">
       <div style="margin:16px 0 0;font-size:27px;line-height:1.2;font-weight:bold;font-family:Arial,Helvetica,sans-serif;letter-spacing:0.3px;">
         <span style="color:${SAFFRON};">Bharat</span> <span style="color:${WHITE};">AI</span> <span style="color:${GREEN};">Innovation</span>
       </div>
@@ -6093,7 +6093,7 @@ function invoiceHTML(v: any, set: Record<string, string>, pdfUrl = ''): string {
       <span style="font-weight:bold;">${nl(set.inv_address || '')}</span>
     </td>
     <td style="vertical-align:top;text-align:right;">
-      <img class="logo" src="https://bharataiinnovation.com/images/Bharat%20AI%20Innovation%20Logo.png" alt="Bharat AI Innovation">
+      <img class="logo" src="https://bharataiinnovation.com/images/Bharat%20AI%20Innovation%20Logo.png?v=20261208" alt="Bharat AI Innovation">
     </td>
   </tr></table>
 
@@ -11127,7 +11127,7 @@ app.get('/rsvp-confirmed', async (c) => {
   return c.html(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your answer - Bharat AI Innovation 2026</title><link rel="stylesheet" href="${FA_CSS}"><link rel="stylesheet" href="/css/fonts-app.css?v=1"><style>${brandThemeCSS()}</style><link rel="stylesheet" href="${TW_CSS}"></head>
 <body class="min-h-screen bg-gradient-to-br from-[#F8F9FF] via-[#EEF0FF] to-[#F8F9FF] flex items-center justify-center p-4 font-sans">
   <div class="max-w-md w-full text-center">
-    <img src="/images/logo-nav.webp" alt="BHAI" class="h-16 mx-auto mb-8 opacity-80">
+    <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="h-16 mx-auto mb-8 opacity-80">
     <div class="bg-white/5 backdrop-blur-xl border ${cfg.border} rounded-3xl p-8 shadow-2xl">
       <div class="text-6xl mb-4">${cfg.emoji}</div>
       <h1 class="text-2xl font-bold text-white mb-2">${cfg.title}</h1>
@@ -15926,7 +15926,7 @@ ${o.summit
   // The summit's own bar (2 Dec 2026): its wordmark, no Hindi line, a lime rule for the tricolour.
   ? `<div class="top" style="background:#0d1013;"><img src="/ai-agent-summit/images/brand/logo-horizontal-dark.png" alt="AI Agent Summit"></div>
 <div style="height:4px;background:#c6ff3d;"></div>`
-  : `<div class="top"><img src="/images/cert/bharat-on-dark.png" alt="Bharat AI Innovation, भारत एआई इनोवेशन"></div>
+  : `<div class="top"><img src="/images/cert/bharat-on-dark.png?v=20261208" alt="Bharat AI Innovation, भारत एआई इनोवेशन"></div>
 <div class="tri"></div>`}
 <main><div class="card"><div class="st ${s.tone}"><span class="m">${s.mark}</span>${esc(s.head)}</div>${s.body}${okBody}</div>
 <div class="foot">${o.summit ? 'Certificates are issued by AI Agent Summit 2027, organised by Aegis Knowledge Trust, the team behind Bharat AI Innovation.' : '<img src="/images/cert/aegis.png" alt="Aegis School of Data Science and AI">Certificates are issued by Bharat AI Innovation with Aegis School of Data Science and AI.'}</div></main>
@@ -27209,7 +27209,7 @@ function delhiPassPageHTML(p: any | null, qrToken: string): string {
 <link rel="stylesheet" href="/static/guest-pass.css?v=20261116">
 </head><body>
 <main class="gp">
-  <header class="gp-head"><img src="/images/Bharat%20AI%20Innovation%20Logo.png" alt="Bharat AI Innovation" class="gp-logo" width="132" height="40"></header>
+  <header class="gp-head"><img src="/images/Bharat%20AI%20Innovation%20Logo.png?v=20261208" alt="Bharat AI Innovation" class="gp-logo" width="132" height="40"></header>
   ${p ? `
   <h1 class="gp-title">Your pass, ${payEsc(first || p.name)}</h1>
   <p class="gp-when">28 and 29 July 2027 &middot; Bharat Mandapam, New Delhi</p>
@@ -30082,7 +30082,7 @@ function sharedNavHTML(activePage: string): string {
     <div class="flex items-center h-14 gap-4">
       <!-- Logo -->
       <a href="/" class="flex items-center hover:opacity-90 transition shrink-0">
-        <img src="/images/logo-nav.webp" alt="Bharat AI Innovation Logo" loading="eager" style="height:44px;width:auto;border-radius:12px;padding:6px;background:rgba(255,255,255,0.95);box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <img src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation Logo" loading="eager" style="height:44px;width:auto;border-radius:12px;padding:6px;background:rgba(255,255,255,0.95);box-shadow:0 2px 8px rgba(0,0,0,0.08);">
       </a>
       <!-- Center pills — same destinations as the app nav so navigation is
            consistent on every page. In-app tabs deep-link into the SPA.
@@ -30128,7 +30128,7 @@ function sharedFooterHTML(): string {
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
       <div>
         <div class="flex items-center gap-3 mb-3">
-          <img src="/images/logo-nav.webp" alt="BHAI" class="w-10 h-10 rounded-lg object-contain">
+          <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="w-10 h-10 rounded-lg object-contain">
           <div>
             <h3 class="font-bold text-sm">Bharat AI Innovation${mumbaiIsOver() ? "" : " 2026"}</h3>
             <p class="text-[10px] text-gray-400">Conference &amp; Exhibition${mumbaiIsOver() ? "" : " 2026"}</p>
@@ -30705,7 +30705,7 @@ function siteHeaderHTML(current: string): string {
   ]
   return `<header class="ps-head">
   <div class="ps-head-in">
-    <a href="/" class="ps-logo"><img src="/images/logo-nav.webp" alt="Bharat AI Innovation" loading="eager"></a>
+    <a href="/" class="ps-logo"><img src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation" loading="eager"></a>
     <nav class="ps-nav" aria-label="Main">
       ${menu.map(([href, label]) => `<a href="${href}"${href === (current === '/passes' ? '/delhi-register' : current) ? ' aria-current="page"' : ''}${href.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`).join('')}
     </nav>
@@ -32765,7 +32765,7 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
     function steps() {
       var li = function (t) { return '<li style="margin:0 0 8px;">' + t + '</li>'; };
       return '<div style="max-width:420px;margin:0 auto;padding:24px;text-align:left;font-family:Manrope,Arial,sans-serif;color:#1E2140;">'
-        + '<img src="/images/logo-nav.webp" alt="Bharat AI Innovation" style="height:52px;width:auto;display:block;margin:0 auto 16px;">'
+        + '<img src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation" style="height:52px;width:auto;display:block;margin:0 auto 16px;">'
         + '<h1 style="margin:0 0 6px;font-size:20px;font-weight:800;text-align:center;">Let&rsquo;s open your account</h1>'
         + '<p style="margin:0 0 16px;font-size:14px;line-height:1.55;color:#5B6178;text-align:center;">A few quick things that get the app open on this device:</p>'
         + '<ul style="margin:0 0 18px;padding-left:20px;font-size:14px;line-height:1.55;">'
@@ -32835,7 +32835,7 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
        encoder, so no third-party service is in the path. -->
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
   <script src="/js/pass-render.js?v=20261202d"></script>
-  <script src="/js/cert-render.js?v=2026120801" defer></script>
+  <script src="/js/cert-render.js?v=2026120802" defer></script>
   <!-- The "I'm attending" card delegates post. App only: the badge desk has no
        reason to issue one, and it carries none of the pass's verification data. -->
   <script src="/js/social-card.js?v=20261202d"></script>
@@ -32972,7 +32972,7 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
     <!-- Loading -->
     <div id="loading-screen" class="fixed inset-0 z-50 flex items-center justify-center" style="background:#F8F9FF;">
       <div class="text-center">
-        <div class="mb-6"><img src="/images/logo-nav.webp" alt="BHAI" class="w-20 h-20 mx-auto rounded-xl object-contain"></div>
+        <div class="mb-6"><img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="w-20 h-20 mx-auto rounded-xl object-contain"></div>
         <h1 class="text-3xl font-bold gradient-text mb-2">Bharat AI Innovation 2026</h1>
         <p class="text-gray-400 mb-6">Loading your experience...</p>
         <div class="w-48 h-1 bg-gray-800 rounded-full mx-auto overflow-hidden">
@@ -32988,7 +32988,7 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
           <i class="fas fa-times"></i>
         </button>
         <div class="text-center mb-6">
-          <img src="/images/logo-nav.webp" alt="BHAI" class="w-20 h-20 mx-auto mb-3 rounded-xl object-contain">
+          <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="w-20 h-20 mx-auto mb-3 rounded-xl object-contain">
           <h2 class="text-2xl font-bold gradient-text">Bharat AI Innovation 2026</h2>
           <p class="text-gray-400 mt-1 text-sm">Sign in to access networking, inbox & your profile</p>
         </div>
@@ -33293,7 +33293,7 @@ ${after ? `          <div class="reg-over-note rounded-xl p-4 text-sm leading-re
         <div class="ap-nav-desk hidden md:flex items-center h-14 gap-6">
           <!-- Logo -->
           <a href="/app" class="flex items-center hover:opacity-90 transition shrink-0">
-            <img src="/images/logo-nav.webp" alt="Bharat AI Innovation Logo" loading="eager" style="height:44px;width:auto;border-radius:12px;padding:6px;background:rgba(255,255,255,0.95);box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+            <img src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation Logo" loading="eager" style="height:44px;width:auto;border-radius:12px;padding:6px;background:rgba(255,255,255,0.95);box-shadow:0 2px 8px rgba(0,0,0,0.08);">
           </a>
 
           <!-- Center nav pills -->
@@ -33348,7 +33348,7 @@ ${after ? `          <div class="reg-over-note rounded-xl p-4 text-sm leading-re
       <!-- A phone’s top bar, the website’s. Inbox, Alerts and Me sit here so the five tabs at the bottom all fit on the screen. -->
       <header id="app-topbar" class="md:hidden sticky top-0 z-30 flex items-center justify-between gap-2" style="height:56px;padding:0 8px 0 12px;background:#fff;">
         <a href="/app" class="flex items-center shrink-0" aria-label="Bharat AI Innovation app">
-          <img src="/images/logo-nav.webp" alt="Bharat AI Innovation Logo" loading="eager" style="height:40px;width:auto;border-radius:10px;padding:5px;background:#fff;">
+          <img src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation Logo" loading="eager" style="height:40px;width:auto;border-radius:10px;padding:5px;background:#fff;">
         </a>
         <div class="flex items-center gap-1 min-w-0">
           <a href="https://bharataiinnovation.com" target="_blank" rel="noopener" class="ap-top-link text-gray-300 no-underline">Main Site</a>
@@ -34276,7 +34276,7 @@ ${after ? `                <a href="/delhi-exhibit?from=app" class="px-4 py-2 ro
       <div id="tab-awards" class="tab-content hidden">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div class="text-center mb-8">
-            <img src="/images/logo-nav.webp" alt="BHAI" class="w-16 h-16 mx-auto mb-3 rounded-xl object-contain">
+            <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="w-16 h-16 mx-auto mb-3 rounded-xl object-contain">
             <h2 class="text-3xl font-bold mb-2"><i class="fas fa-trophy text-accent-400 mr-2"></i>Bharat AI Innovation &amp; BHAI Innovation Certification</h2>
           </div>
 
@@ -34482,7 +34482,7 @@ ${after ? `                <a href="/delhi-exhibit?from=app" class="px-4 py-2 ro
       <div id="tab-agba-categories" class="tab-content hidden">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div class="text-center mb-8">
-            <img src="/images/logo-nav.webp" alt="BHAI" class="w-16 h-16 mx-auto mb-3 rounded-xl object-contain">
+            <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="w-16 h-16 mx-auto mb-3 rounded-xl object-contain">
             <h2 class="text-2xl font-bold mb-2"><i class="fas fa-list-alt text-accent-400 mr-2"></i>BHAI 2026 Award Categories</h2>
             <p class="text-gray-400 text-sm">Award categories for the 17th Bharat AI Innovation &amp; Innovation Certification</p>
           </div>
@@ -34585,7 +34585,7 @@ ${after ? `                <a href="/delhi-exhibit?from=app" class="px-4 py-2 ro
       <div id="tab-agba-jury" class="tab-content hidden">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div class="text-center mb-8">
-            <img src="/images/logo-nav.webp" alt="BHAI" class="w-16 h-16 mx-auto mb-3 rounded-xl object-contain">
+            <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="w-16 h-16 mx-auto mb-3 rounded-xl object-contain">
             <h2 class="text-2xl font-bold mb-2"><i class="fas fa-gavel text-violet-400 mr-2"></i>BHAI 2026 Jury Schedule</h2>
             <p class="text-gray-400 text-sm">Monthly jury evaluation across 3 parallel category tracks (Wed&#8211;Fri)</p>
           </div>
@@ -35381,7 +35381,7 @@ ${after ? `                <a href="/delhi-exhibit?from=app" class="px-4 py-2 ro
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="ap-foot-top">
             <div>
-              <a href="/" class="ap-foot-logo" aria-label="Bharat AI Innovation website"><img src="/images/logo-nav.webp" alt="Bharat AI Innovation" loading="lazy" style="height:36px;width:auto;"></a>
+              <a href="/" class="ap-foot-logo" aria-label="Bharat AI Innovation website"><img src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation" loading="lazy" style="height:36px;width:auto;"></a>
               <p>20&ndash;21 November 2026, World Trade Center Mumbai</p>
             </div>
             <nav class="ap-foot-links" aria-label="The website">
@@ -35775,8 +35775,8 @@ function summitAppHTML(html: string): string {
   <meta property="og:description" content="Who is coming, connections, messages, meetings on 16 April and your pass. World Trade Center Mumbai.">
   <meta property="og:image" content="https://aiagentssummit.org/ai-agent-summit/images/og-image.png?v=20261126b">
   <meta name="twitter:card" content="summary_large_image">`)
-  swap('src="/images/logo-nav.webp" alt="Bharat AI Innovation Logo"', 'src="/ai-agent-summit/images/brand/logo-horizontal-light.png" alt="AI Agent Summit"')
-  swap('src="/images/logo-nav.webp"', `src="${SUMMIT_ICON}"`)
+  swap('src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation Logo"', 'src="/ai-agent-summit/images/brand/logo-horizontal-light.png" alt="AI Agent Summit"')
+  swap('src="/images/logo-nav.webp?v=20261208"', `src="${SUMMIT_ICON}"`)
   swap('alt="BHAI"', 'alt="AI Agent Summit"')
   swap('aria-label="Bharat AI Innovation app"', 'aria-label="AI Agent Summit app"')
   swap('>Bharat AI Innovation 2026<', '>AI Agent Summit 2027<')
@@ -41245,7 +41245,7 @@ function mainPageScript(): string {
         if (pitchData.length === 0 && investors.length === 0) {
           const emptyHtml = \`
             <div class="text-center py-16">
-              <img src="/images/logo-nav.webp" alt="BHAI" class="w-16 h-16 mx-auto mb-4 rounded-xl object-contain opacity-50">
+              <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="w-16 h-16 mx-auto mb-4 rounded-xl object-contain opacity-50">
               <h2 class="text-2xl font-bold mb-2"><i class="fas fa-rocket text-orange-400 mr-2"></i>BHAI Startup Pitch</h2>
               <p class="text-lg font-semibold text-orange-300 mb-1">BHAI Innovation Pitch: Where Innovation Meets Investment</p>
               <p class="text-gray-400 text-sm mb-6">Connect. Pitch. Fund. The Ultimate Startup-Investor Experience</p>
@@ -41265,7 +41265,7 @@ function mainPageScript(): string {
 
       const html = \`
         <div class="text-center mb-8">
-          <img src="/images/logo-nav.webp" alt="BHAI" class="w-16 h-16 mx-auto mb-3 rounded-xl object-contain">
+          <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="w-16 h-16 mx-auto mb-3 rounded-xl object-contain">
           <h2 class="text-2xl font-bold mb-2"><i class="fas fa-rocket text-orange-400 mr-2"></i>BHAI Startup Pitch</h2>
           <p class="text-lg font-semibold text-orange-300 mb-1">BHAI Innovation Pitch: Where Innovation Meets Investment</p>
           <p class="text-gray-400 text-sm">Connect. Pitch. Fund. The Ultimate Startup-Investor Experience</p>
@@ -45127,7 +45127,7 @@ function adminPageHTML(): string {
        holder downloaded. The pass draws its own QR with the encoder. -->
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
   <script src="/js/pass-render.js?v=20261202d"></script>
-  <script src="/js/cert-render.js?v=2026120801" defer></script>
+  <script src="/js/cert-render.js?v=2026120802" defer></script>
   <!-- The same photo fingerprint /app sends, for photos the team uploads. -->
   <script src="/js/photo-fingerprint.js?v=2"></script>
   <!-- Same renderer the delegate's own app uses, so a card the desk sends a speaker
@@ -45311,7 +45311,7 @@ function adminPageHTML(): string {
   <div id="login-overlay" class="fixed inset-0 z-50 modal-overlay flex items-center justify-center">
     <div class="glass rounded-2xl p-8 w-full max-w-sm">
       <div class="text-center mb-6">
-        <img src="/images/logo-nav.webp" alt="BHAI" class="w-16 h-16 mx-auto mb-4 rounded-xl object-contain">
+        <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="w-16 h-16 mx-auto mb-4 rounded-xl object-contain">
         <h2 class="text-xl font-bold">Admin Login</h2>
         <p class="text-gray-400 text-sm mt-1">Enter password to continue</p>
       </div>
@@ -45341,7 +45341,7 @@ function adminPageHTML(): string {
   <!-- Sidebar -->
   <aside id="sidebar" class="hidden w-64 min-h-screen glass border-r border-white/10 flex-col shrink-0 fixed left-0 top-0 bottom-0 z-20 overflow-y-auto scroll-hide">
     <div class="sidebar-header p-5 border-b border-white/10 flex items-center gap-3">
-      <img src="/images/logo-nav.webp" alt="BHAI" class="w-10 h-10 rounded-lg object-contain shrink-0">
+      <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="w-10 h-10 rounded-lg object-contain shrink-0">
       <div class="sidebar-header-text flex-1 min-w-0">
         <h1 class="font-bold text-sm">Bharat AI Innovation</h1>
         <p class="text-[10px] text-gray-400">Admin</p>

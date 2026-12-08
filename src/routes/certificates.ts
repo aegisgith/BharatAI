@@ -49,7 +49,7 @@ export function configureCertificates(h: Hooks) { hooks = { ...hooks, ...h } }
 const cr = new Hono<{ Bindings: any }>()
 const SITE = 'https://bharataiinnovation.com'
 // Bump with the ?v= on /app and /admin (index.tsx) whenever cert-render.js changes.
-export const CERT_RENDER_V = '2026120801'
+export const CERT_RENDER_V = '2026120802'
 const escH = (v: any) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 const clean = (v: any) => String(v ?? '').replace(/\s+/g, ' ').trim()
 const emailOk = (e: any) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || '').trim()) && !/@no-email\.invalid$/i.test(String(e || ''))
@@ -598,7 +598,7 @@ cr.post('/api/admin/certificates/volunteers', async (c) => {
 export function certDownloadPageHTML(o: { data: any | null; state: 'ok' | 'no-photo' | 'bad'; code: string }): string {
   const d = o.data
   if (d && d.group === 'summit' && o.state === 'ok') return summitCertDownloadPageHTML(d, o.code)
-  const top = `<div class="top"><img src="/images/cert/bharat-on-dark.png" alt="Bharat AI Innovation, भारत एआई इनोवेशन"></div><div class="tri"></div>`
+  const top = `<div class="top"><img src="/images/cert/bharat-on-dark.png?v=20261208" alt="Bharat AI Innovation, भारत एआई इनोवेशन"></div><div class="tri"></div>`
   const MAIL = '<a href="mailto:register@bharataiinnovation.com">register@bharataiinnovation.com</a>'
   let body = ''
   if (o.state === 'bad' || !d) {

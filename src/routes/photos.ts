@@ -341,7 +341,7 @@ dialog#panel::backdrop{background:rgba(11,12,18,.6)}
 .toast.on{opacity:1}
 .optout{margin:10px 0;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--sub);font-size:14px;cursor:pointer}
 </style></head><body>
-<div class="topbar"><div class="wrap tb-in"><a class="logo" href="${SITE}/?from=photos"><img src="/images/logo-nav.webp" alt="Bharat AI Innovation home" width="120" height="50"></a>
+<div class="topbar"><div class="wrap tb-in"><a class="logo" href="${SITE}/?from=photos"><img src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation home" width="120" height="50"></a>
 <nav class="topnav" aria-label="Bharat AI Innovation"><a href="${SITE}/?from=photos">Home</a>${me ? `<a class="dash" href="${SITE}/app">My dashboard</a>` : ''}</nav></div></div>
 <header><div class="wrap"><span class="brand">${escH(MUMBAI_WORDS.name)}</span>
 <h1>${escH(title)}</h1>

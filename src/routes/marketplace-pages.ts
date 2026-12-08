@@ -64,7 +64,7 @@ function mpSharedHead(title: string, opts: { path?: string; noindex?: boolean; e
 const mkFooter = () => `<footer class="mp-footer">
     <div class="mp-footer-inner">
       <div class="mp-footer-brand">
-        <img src="/images/logo-nav.webp" alt="BHAI" class="mp-footer-logo">
+        <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="mp-footer-logo">
         <div>
           <h3>Bharat AI Marketplace</h3>
           <p>Part of Bharat AI Innovation Delhi 2027</p>
@@ -140,7 +140,7 @@ export function marketplacePageHTML(): string {
   <header class="mp-header">
     <div class="mp-header-inner">
       <a href="/marketplace" class="mp-logo-link">
-        <img src="/images/logo-nav.webp" alt="Bharat AI Innovation" loading="eager" class="mp-brand-logo">
+        <img src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation" loading="eager" class="mp-brand-logo">
       </a>
       <nav class="mp-nav" aria-label="Main">
         <a href="/" class="mp-nav-link"><i class="fas fa-home mr-1"></i>Home</a>
@@ -568,7 +568,7 @@ export function marketplaceListingPageHTML(companySlug?: string, productSlug?: s
   <header class="mp-header">
     <div class="mp-header-inner">
       <a href="/marketplace" class="mp-logo-link">
-        <img src="/images/logo-nav.webp" alt="Bharat AI Innovation" loading="eager" class="mp-brand-logo">
+        <img src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation" loading="eager" class="mp-brand-logo">
       </a>
       <nav class="mp-nav" aria-label="Marketplace">
         <a href="/" class="mp-nav-link"><i class="fas fa-home mr-1"></i>Home</a>
@@ -678,7 +678,7 @@ export function marketplaceDashboardPageHTML(): string {
   <!-- Sidebar -->
   <aside id="dash-sidebar" class="dash-sidebar">
     <div class="dash-sidebar-header">
-      <img src="/images/logo-nav.webp" alt="BHAI" class="dash-sidebar-logo">
+      <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="dash-sidebar-logo">
       <div>
         <h2 class="text-sm font-bold">AI Marketplace</h2>
         <p class="text-[10px] text-slate-400">Company Dashboard</p>
@@ -1019,7 +1019,7 @@ export function marketplaceAdminPageHTML(): string {
 
   <aside id="dash-sidebar" class="dash-sidebar">
     <div class="dash-sidebar-header">
-      <img src="/images/logo-nav.webp" alt="BHAI" class="dash-sidebar-logo">
+      <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="dash-sidebar-logo">
       <div>
         <h2 class="text-sm font-bold">AI Marketplace</h2>
         <p class="text-[10px] text-slate-400">Super Admin</p>
@@ -1213,7 +1213,7 @@ export function marketplaceFaqPageHTML(): string {
   <header class="mp-header">
     <div class="mp-header-inner">
       <a href="/marketplace" class="mp-logo-link">
-        <img src="/images/logo-nav.webp" alt="BHAI" class="mp-logo-img">
+        <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="mp-logo-img">
         <div>
           <h1 class="mp-logo-title">Bharat AI Marketplace</h1>
           <p class="mp-logo-sub">Frequently Asked Questions</p>

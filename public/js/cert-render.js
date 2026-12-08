@@ -42,7 +42,7 @@
   var MR = 'Manrope, Arial, sans-serif';
   var MK = 'Mukta, "Nirmala UI", "Noto Sans Devanagari", sans-serif';
   // Made by scripts/cert/prep-logos.mjs. Same origin, so no proxy.
-  var IMG = { bharat: '/images/cert/bharat-on-dark.png', mark: '/images/cert/mark-on-dark.png', aegis: '/images/cert/aegis.png',
+  var IMG = { bharat: '/images/cert/bharat-on-dark.png?v=20261208', mark: '/images/cert/mark-on-dark.png?v=20261208', aegis: '/images/cert/aegis.png',
     // The AI Agent Summit 2027 certificate (2 Dec 2026): its wordmark and mark, made for a dark ground.
     summitLogo: '/ai-agent-summit/images/brand/logo-horizontal-dark.png', summitMark: '/ai-agent-summit/images/brand/mark-dark-512.png' };
   var LIME = '#c6ff3d';

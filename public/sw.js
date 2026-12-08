@@ -57,7 +57,9 @@
 // Bharat Mandapam, BHAI-2027-) in Mumbai's design.
 // 8 Dec 2026 (bhai-v49): the bilingual logo (भारत एआई इनोवेशन in place of the tagline) under the
 // same names, logo-nav.webp and Bharat AI Innovation Logo.png, so saved copies must go.
-const VERSION = 'bhai-v49';
+// 8 Dec 2026 (bhai-v50): the edge had kept the old logo under the plain address, so the
+// header logo is /images/logo-nav.webp?v=20261208; v49's saved copy (the old one) must go.
+const VERSION = 'bhai-v50';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${VERSION}`;
 // The badge desk's scanner page, kept so it opens with no internet (12 Nov 2026).
@@ -85,7 +87,7 @@ const PRECACHE = [
   '/app',
   '/app.js',                           // the app's code (GET /app.js in src/index.tsx)
   '/images/Bharat%20AI%20Innovation%20Logo.png',   // the pass and the social card draw it
-  '/images/logo-nav.webp',             // every page's header
+  '/images/logo-nav.webp?v=20261208',             // every page's header
   '/images/icon-192.png',
   '/manifest.webmanifest',
   '/js/pass-render.js?v=20261202d',

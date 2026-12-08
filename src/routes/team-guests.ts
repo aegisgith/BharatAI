@@ -590,7 +590,7 @@ export function guestPassPageHTML(o: { pass: any | null; token: string }): strin
 </head><body>
 <main class="gp">
   <header class="gp-head">
-    <img src="/images/Bharat%20AI%20Innovation%20Logo.png" alt="Bharat AI Innovation" class="gp-logo" width="132" height="40">
+    <img src="/images/Bharat%20AI%20Innovation%20Logo.png?v=20261208" alt="Bharat AI Innovation" class="gp-logo" width="132" height="40">
   </header>
   ${p ? `
   <h1 class="gp-title">Your pass, ${escHtml(firstName(p.name) || p.name)}</h1>

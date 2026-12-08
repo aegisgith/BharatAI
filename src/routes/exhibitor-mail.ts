@@ -674,7 +674,7 @@ function stopPage(title: string, inner: string, status = 200, c?: any) {
 h1{font-size:22px;margin:0 0 12px}p{font-size:16px;line-height:1.6;margin:0 0 16px}
 button{width:100%;min-height:48px;margin:0 0 10px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;background:#C84F00;color:#fff}
 button.alt{background:#fff;color:#1e2140;border:1px solid #d6daea}a{color:#C84F00}img{height:36px;margin:0 0 18px}</style></head>
-<body><div class="box"><img src="/images/logo-nav.webp" alt="Bharat AI Innovation">${inner}</div></body></html>`
+<body><div class="box"><img src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation">${inner}</div></body></html>`
   return c ? c.html(html, status) : new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 }
 const BAD_LINK = '<h1>This link does not work</h1><p>It may have been copied only in part. To stop these emails, write to <a href="mailto:register@bharataiinnovation.com">register@bharataiinnovation.com</a> and we will do it for you.</p>'
