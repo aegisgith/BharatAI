@@ -169,6 +169,10 @@ check('the line-up asks the next speakers in and points to every past speaker', 
 // 7 Dec 2026, the organiser: "remove this youtube video" and "we should remove stage"
 check('no Mumbai film on the home page: no card, no player, nothing from YouTube, no video in the search data', !html.includes('dl-film') && !html.includes('IoHVCGPxaLY') && !html.includes('youtube-nocookie') && !html.includes('<iframe') && !graph.some((g) => g['@type'] === 'VideoObject'));
 check('the line-up is headed "Our past speakers", and the word stage is gone from it', html.includes('<h3>Our past <span class="accent">speakers</span></h3>') && html.includes('<p class="dl-past-also">Also among our past speakers: ') && !/our stages?\b/i.test(html));
+// 8 Dec 2026, the organiser: "remove arcade pic" (the WTC entrance arch). The exhibition aisle took its place, so the grid stays full
+const mumbaiPhotos = (html.match(/<ul class="dl-mumbai-photos">([\s\S]*?)<\/ul>/) || [, ''])[1];
+const mumbaiSrcs = [...mumbaiPhotos.matchAll(/src="([^"]+)"/g)].map((x) => x[1]);
+check('Before Delhi, Mumbai has six photos, none twice, no arcade photo anywhere on the page, and the exhibition aisle among them', mumbaiSrcs.length === 6 && new Set(mumbaiSrcs).size === 6 && !html.includes('venue-entrance') && mumbaiSrcs.includes('img/gallery/mumbai-2026/expo-busy-aisle-720.webp'));
 // 7 Dec 2026, the organiser: India Gate in India and the world (the Mandapam photo was shown twice); Media and Embassies; three more partnerships
 const intl = html.slice(html.indexOf('id="international"'), html.indexOf('</section>', html.indexOf('id="international"')));
 check('India and the world shows India Gate with its credit, and the Bharat Mandapam day photo is shown only once', intl.includes('src="images/delhi/india-gate.webp"') && intl.includes('<p class="dl-photo-credit">Photo: Mike Fleming,') && intl.includes('creativecommons.org/licenses/by-sa/2.0/') && html.split('images/delhi/mandapam-day.webp').length === 2);
