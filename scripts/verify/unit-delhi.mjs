@@ -236,7 +236,8 @@ const delhiRows = delhiPart(expo) + delhiPart(partner);
 check('/exhibition and /partner each carry the Delhi list', delhiPart(expo).includes('Book a booth in') && delhiPart(partner).includes('Partner with us in'));
 const saleRows = [...delhiRows.matchAll(/<li class="dx-sale-row"><div><b>(.*?)<\/b><span>(.*?)<\/span><\/div><p>(.*?)<\/p>/g)].map((m) => ({ name: m[1], line: m[2], price: m[3].replace(/<[^>]+>/g, '').trim() }));
 const packages = [...expoBody.matchAll(/<div class="package-name">(.*?)<\/div>\s*<div class="package-size">(.*?)<\/div>\s*<div class="package-price"[^>]*>(.*?)<span>/g)].map((m) => ({ name: m[1], size: m[2], price: m[3].replace(/<s[ >].*?<\/s>/, '').trim() }));
-check('Mumbai lists seven booths', packages.length === 7, packages.length);
+// 9 Dec 2026: the cards are Delhi's eight booth sizes now, the ₹25,000 Startup Pod added (the organiser)
+check('/exhibition lists eight booth sizes', packages.length === 8, packages.length);
 for (const b of packages) {
   const d = saleRows.find((r) => r.name === b.name);
   check(`${b.name}: same price as Mumbai (${b.price})`, d && d.price === b.price + ' + GST', JSON.stringify(d));

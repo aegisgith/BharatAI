@@ -41,7 +41,7 @@ const signIn = (ctx) => ctx.addInitScript(() => { sessionStorage.setItem('tc_adm
       ask: getComputedStyle(document.getElementById('as-ask-btn')).display,
     }));
     check('six groups in the sidebar, by name', JSON.stringify(nav.groups) === JSON.stringify(['People', 'Programme', 'Exhibition & sponsors', 'Inbox', 'Money & reports', 'Next events']), nav.groups);
-    check('all 28 screens in the sidebar, Overview first and Settings last', nav.ids.length === 28 && nav.ids[0] === 'overview' && nav.ids[27] === 'settings', nav.ids);
+    check('all 29 screens in the sidebar (Delhi booths since 9 Dec 2026), Overview first and Settings last', nav.ids.length === 29 && nav.ids[0] === 'overview' && nav.ids[28] === 'settings', nav.ids);
     check('each sidebar button is still the first [data-section] on the page', nav.firstMatchInSidebar);
     check('the buttons say what they said: After the Event, Conference', nav.after === 'After the Event' && nav.conf === 'Conference', nav.after + ' / ' + nav.conf);
     check('a laptop: no bottom bar, the Ask button in the top bar', nav.tabbar === 'none' && nav.ask !== 'none', nav);
@@ -212,7 +212,7 @@ const signIn = (ctx) => ctx.addInitScript(() => { sessionStorage.setItem('tc_adm
       const w = await ph.evaluate((s) => ({ shown: !document.getElementById('section-' + s).classList.contains('hidden'), page: document.documentElement.scrollWidth, title: document.getElementById('page-title').textContent }), id);
       if (!w.shown || w.page > 390 || !w.title || w.title === id) wide.push(id + ':' + JSON.stringify(w));
     }
-    check('all 28 screens open on a phone with a title and nothing wider than 390px', wide.length === 0, wide);
+    check('all 29 screens open on a phone with a title and nothing wider than 390px', wide.length === 0, wide);
     check('no script error on the phone', perrors.length === 0, perrors);
     await pctx.close();
   } finally {

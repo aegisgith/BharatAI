@@ -64,6 +64,7 @@
     whatsapp: 'messages chat whatsapp templates replies',
     liveqa: 'questions q&a qa moderator hall screen',
     delhi2027: 'delhi 2027 codes discount partner',
+    delhibooths: 'booths stands applications approve pay link artwork logos 3d floor',
     agentsummit: 'summit agent april 2027 event 3',
     settings: 'email setup switches waitlist waiting list staff accounts keys config configuration',
   };
@@ -133,7 +134,7 @@
       });
       if (missed) total -= missed * 40;
       return { s: s, score: total };
-    }).filter(function (x) { return x.score > 20; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 6).map(function (x) { return x.s; });
+    }).filter(function (x) { return x.score > 20; }).sort(function (a, b) { return b.score - a.score || a.s.label.length - b.s.label.length; }).slice(0, 6).map(function (x) { return x.s; });   // a tie: the closer name ("delhi" is Delhi 2027 before Delhi booths)
   }
   function matchActions(q) {
     var toks = words(q);

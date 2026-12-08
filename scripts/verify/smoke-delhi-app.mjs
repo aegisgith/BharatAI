@@ -321,7 +321,8 @@ const mumbaiOrder = rows('SELECT * FROM payment_orders WHERE attendee_id = 2 ORD
 check('Mumbai stays closed for sale, as before (or, with MUMBAI_SALES_OPEN, a Mumbai order, never a Delhi one)', process.env.MUMBAI_SALES_OPEN === '1' ? (r.status === 201 && !!mumbaiOrder && Number(mumbaiOrder.event_id || 1) === 1) : (r.status === 410 || r.status === 409), r.status + ' ' + r.text.slice(0, 100));
 
 // ---- the event 2 allowlist ----
-for (const path of ['/api/events/2/registered-count', '/api/events/2/glimpse', '/api/events/2/stats', '/api/events/2/booths', '/api/events/2/sessions/rooms']) {
+// /api/events/2/booths opened on 9 Dec 2026: the 3D floor reads Available or Booked from it (no money: smoke-delhi-booths)
+for (const path of ['/api/events/2/registered-count', '/api/events/2/glimpse', '/api/events/2/stats', '/api/events/2/sessions/rooms']) {
   r = await hit(path, { d: 20, delhi: true });
   check(path + ' stays shut', r.status === 404, r.status);
 }
@@ -380,7 +381,7 @@ r = await hit('/api/events/2/exhibitors/categories', { d: 20, delhi: true });
 check('its categories name only what the list shows', JSON.stringify(r.json) === JSON.stringify(['Robotics']), r.text);
 r = await hit('/api/exhibitors/501/visit', { d: 20, delhi: true, method: 'POST', body: { attendee_id: 20, event_id: 2, interested: true } });
 check('Visit Booth shares a Delhi pass holder\'s details with a Delhi exhibitor', r.status === 201 && rows('SELECT event_id FROM booth_visits WHERE exhibitor_id = 501 AND attendee_id = 20')[0]?.event_id === 2, r.status + ' ' + r.text.slice(0, 120));
-check('the app code: no floor plan for Delhi, and its empty list books a booth in Delhi', appJs.includes('if (!IS_DELHI) renderAppFloorPlan();') && appJs.includes('/delhi-exhibit?from=delhi-app') && appJs.includes("DELHI_EXHIBITORS ? ['exhibition'] : []"), '');
+check('the app code: no floor plan for Delhi, and its empty list books a booth in Delhi', appJs.includes('if (!IS_DELHI) renderAppFloorPlan();') && appJs.includes('/delhi-floor?from=delhi-app') && appJs.includes("DELHI_EXHIBITORS ? ['exhibition'] : []"), '');
 db.run("UPDATE app_settings SET value = '0' WHERE key = 'exhibitor_directory_public'");
 r = await hit('/app/delhi');
 check('the exhibitor list switched off: no Exhibitors tab', !/data-exhibitors/.test(r.text.slice(0, 400)), r.text.slice(0, 120));

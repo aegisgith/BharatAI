@@ -45635,7 +45635,7 @@ function adminPageHTML(): string {
   <script src="/static/event-week.js?v=20261116"></script>
   <script src="/static/entry-slots.js?v=20261120"></script>
   <script src="/admin.js?v=${adminScriptVersion()}"></script>
-  <script src="/js/admin-shell.js?v=20261208"></script>
+  <script src="/js/admin-shell.js?v=20261209"></script>
   <script src="/static/exhibitor-media.js?v=20261118b"></script>
   <script src="/static/workshop-reminder.js?v=2026120701"></script>
 </body>

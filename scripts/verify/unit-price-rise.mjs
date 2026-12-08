@@ -47,8 +47,10 @@ check('llms.txt: says what they were, in the past', llms.includes('Until 5 Novem
 // The Startup Pod, struck through on the pages that choose a booth (6 Nov 2026). The figure
 // search engines and link previews read stays plain.
 const exhibition = read('exhibition.html');
-check('/exhibition: the Startup Pod struck through on its card and in the table', (exhibition.match(/₹38,000<\/s> ₹48,000/g) || []).length === 2);
-check('/exhibition: what search engines read is the plain price', exhibition.includes('"name": "Startup Pod", "price": "48000"'));
+// 9 Dec 2026: Delhi's prices replaced Mumbai's on /exhibition. The Startup Pod is a new ₹25,000 open kiosk and the
+// walled 1.5 m Startup Booth is ₹48,000 (the organiser); no old price is struck through, as nothing went up.
+check('/exhibition: the Startup Pod and the Startup Booth at their Delhi prices on the cards and in the table, nothing struck through', (exhibition.match(/>₹25,000 </g) || []).length >= 1 && (exhibition.match(/>₹25,000</g) || []).length >= 1 && (exhibition.match(/>₹48,000 </g) || []).length >= 1 && (exhibition.match(/>₹48,000</g) || []).length >= 1 && !exhibition.includes('₹38,000</s>'));
+check('/exhibition: what search engines read is the plain price', exhibition.includes('"name": "Startup Pod", "price": "25000"') && exhibition.includes('"name": "Startup Booth", "price": "48000"'));
 const fpVersion = (exhibition.match(/js\/floor-plan\.js\?v=([0-9a-z-]+)/) || [])[1] || '';
 // 24 Nov 2026: Mumbai's floor plan left /exhibition (Delhi's plan comes later), so no script version to check.
 check('/exhibition: Mumbai\'s floor plan is gone, or its script is a new version', !read('exhibition.html').includes('js/floor-plan.js?v=') || fpVersion >= '2026-11-06b', fpVersion);
