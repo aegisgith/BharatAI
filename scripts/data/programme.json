@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-25T05:08:08.894Z",
+ "generated_at": "2026-12-08T02:58:15.684Z",
  "live": true,
  "event": {
   "id": 1,
@@ -325,17 +325,9 @@
    "room": "Kalam Theatre",
    "start_time": "2026-11-20 11:30",
    "end_time": "2026-11-20 12:30",
-   "speaker_name": "Joy Chakraborty (P. D. Hinduja National Hospital & Medical Research Centre), Dheeraj Sinha (Sun Pharma), Vishal Deo (Indian Council of Medical Research -), Reny Varghese (Zynova Shalby Hospitals), Princee Sabharwal (GOQii), Vijay Talreja (Moderator)",
+   "speaker_name": "Vishal Deo (Indian Council of Medical Research -), Reny Varghese (Zynova Shalby Hospitals), Princee Sabharwal (GOQii), Vijay Talreja (Moderator)",
    "speaker_title": "",
    "links": [
-    {
-     "speaker_id": 21,
-     "role": "panellist"
-    },
-    {
-     "speaker_id": 30,
-     "role": "panellist"
-    },
     {
      "speaker_id": 110,
      "role": "panellist"
@@ -354,22 +346,6 @@
     }
    ],
    "people": [
-    {
-     "speaker_id": 21,
-     "name": "Joy Chakraborty",
-     "role": "Deputy Chief Executive Officer",
-     "organisation": "P. D. Hinduja National Hospital & Medical Research Centre",
-     "photo_url": "/images/speaker-joy-chakraborty.jpg",
-     "part": "panellist"
-    },
-    {
-     "speaker_id": 30,
-     "name": "Dheeraj Sinha",
-     "role": "EVP & Global Chief Information Officer",
-     "organisation": "Sun Pharma",
-     "photo_url": "/images/speaker-dheeraj-sinha.webp",
-     "part": "panellist"
-    },
     {
      "speaker_id": 110,
      "name": "Vishal Deo",
@@ -714,7 +690,7 @@
    "room": "Homi J. Bhabha Hall",
    "start_time": "2026-11-20 14:00",
    "end_time": "2026-11-20 15:00",
-   "speaker_name": "Tarun Chugh (Bajaj Life Insurance Company), Mr. Sarosh Amaria (Tata Capital Housing Finance Limited), Mayur Kapur (TransUnion), Abhay Tewari (Star Union Dai-ichi Life Insurance), Shailesh Dhuri (Moderator), Kiran Nambiar (MyFi)",
+   "speaker_name": "Tarun Chugh (Bajaj Life Insurance Company), Mr. Sarosh Amaria (Tata Capital Housing Finance Limited), Mayur Kapur (TransUnion), Arindam Ghosh (Star Union Dai-ichi Life Insurance), Shailesh Dhuri (Moderator), Kiran Nambiar (MyFi)",
    "speaker_title": "",
    "links": [
     {
@@ -730,7 +706,7 @@
      "role": "panellist"
     },
     {
-     "speaker_id": 95,
+     "speaker_id": 114,
      "role": "panellist"
     },
     {
@@ -768,11 +744,11 @@
      "part": "panellist"
     },
     {
-     "speaker_id": 95,
-     "name": "Abhay Tewari",
-     "role": "MD & CEO",
+     "speaker_id": 114,
+     "name": "Arindam Ghosh",
+     "role": "Chief Distribution Officer & Joint President",
      "organisation": "Star Union Dai-ichi Life Insurance",
-     "photo_url": "/images/speaker-abhay-tewari-sq.webp",
+     "photo_url": "/images/speakers/arindam-ghosh.webp",
      "part": "panellist"
     },
     {
@@ -802,13 +778,9 @@
    "room": "Kalam Theatre",
    "start_time": "2026-11-20 14:00",
    "end_time": "2026-11-20 15:00",
-   "speaker_name": "Rahul Molasi (Sun Pharma), Rinoo Rajesh, Rakhi Prasad (ClarityX), Arvind Shah (Sama Insurance), Rajib Lochan Mahalik (Moderator)",
+   "speaker_name": "Rinoo Rajesh, Rakhi Prasad (ClarityX), Arvind Shah (Sama Insurance), Rajib Lochan Mahalik (Moderator)",
    "speaker_title": "",
    "links": [
-    {
-     "speaker_id": 22,
-     "role": "panellist"
-    },
     {
      "speaker_id": 16,
      "role": "panellist"
@@ -827,14 +799,6 @@
     }
    ],
    "people": [
-    {
-     "speaker_id": 22,
-     "name": "Rahul Molasi",
-     "role": "DGM L&OD; Head CoE, Digital, Managerial and Learning Analytics",
-     "organisation": "Sun Pharma",
-     "photo_url": "/images/speaker-rahul-molasi.jpg",
-     "part": "panellist"
-    },
     {
      "speaker_id": 16,
      "name": "Rinoo Rajesh",
@@ -2023,15 +1987,11 @@
    "room": "Kalam Theatre",
    "start_time": "2026-11-21 11:00",
    "end_time": "2026-11-21 12:00",
-   "speaker_name": "Dr. Vivek Mohanrao Bhoite (ICAR-ATARI), Parag Dabhade (AI & Agritech Innovation Center), Dr. Santosh Vyas (Moderator), Mr. Manish K. Prahlad (Verdant Impact), Dr. Omprakash Mandge (MET), Manish P. Daga (Cotton Guru)",
+   "speaker_name": "Dr. Vivek Mohanrao Bhoite (ICAR-ATARI), Dr. Santosh Vyas (Moderator), Mr. Manish K. Prahlad (Verdant Impact), Dr. Omprakash Mandge (MET), Manish P. Daga (Cotton Guru)",
    "speaker_title": "",
    "links": [
     {
      "speaker_id": 127,
-     "role": "panellist"
-    },
-    {
-     "speaker_id": 20,
      "role": "panellist"
     },
     {
@@ -2058,14 +2018,6 @@
      "role": "Subject Matter Specialist, KVK Baramati",
      "organisation": "ICAR-ATARI",
      "photo_url": "/images/speakers/vivek-mohanrao-bhoite.webp",
-     "part": "panellist"
-    },
-    {
-     "speaker_id": 20,
-     "name": "Parag Dabhade",
-     "role": "Chief Technology Officer",
-     "organisation": "AI & Agritech Innovation Center, Govt of Maharashtra",
-     "photo_url": "/images/speaker-parag-dabhade.jpg",
      "part": "panellist"
     },
     {
@@ -2166,7 +2118,7 @@
    "start_time": "2026-11-21 11:30",
    "end_time": "2026-11-21 11:50",
    "speaker_name": "Aman Sethi",
-   "speaker_title": "BDM, ary-soft",
+   "speaker_title": "VP - Business Development, ary-soft",
    "links": [],
    "people": [
     {
@@ -2186,7 +2138,7 @@
    "room": "Homi J. Bhabha Hall",
    "start_time": "2026-11-21 11:40",
    "end_time": "2026-11-21 12:30",
-   "speaker_name": "Sandeep Kumar (Go Digit Insurance), Anu Chaudhuri Ghosh (Star Union Dai-Ichi Life Insurance), Subrat Pani (OneAssist Consumer Solutions), Ajay Patel (Share India Insurance Brokers Private Limited), Ankita Sejpal (Turtlemint), Falguni Vasu (Moderator)",
+   "speaker_name": "Sandeep Kumar (Go Digit Insurance), Anu Chaudhuri Ghosh (Star Union Dai-Ichi Life Insurance), Ajay Patel (Share India Insurance Brokers Private Limited), Ankita Sejpal (Turtlemint), Falguni Vasu (Moderator)",
    "speaker_title": "",
    "links": [
     {
@@ -2195,10 +2147,6 @@
     },
     {
      "speaker_id": 154,
-     "role": "panellist"
-    },
-    {
-     "speaker_id": 155,
      "role": "panellist"
     },
     {
@@ -2229,14 +2177,6 @@
      "role": "Head - Marketing & Business Development",
      "organisation": "Star Union Dai-Ichi Life Insurance",
      "photo_url": "/images/speakers/anu-chaudhuri-ghosh.webp",
-     "part": "panellist"
-    },
-    {
-     "speaker_id": 155,
-     "name": "Subrat Pani",
-     "role": "Co-Founder",
-     "organisation": "OneAssist Consumer Solutions",
-     "photo_url": "/images/speakers/subrat-pani.webp",
      "part": "panellist"
     },
     {
@@ -2610,7 +2550,7 @@
    "room": "Homi J. Bhabha Hall",
    "start_time": "2026-11-21 15:15",
    "end_time": "2026-11-21 16:15",
-   "speaker_name": "Mr. Namit Sharma (Arre Studios), Rohini Ramnathan (Fever Network), Amita Madhvani (Ram Madhvani Films), Sankalp Rawal, Abhishek Talwar (Biplo World), Kinnari Dave (Shemaroo Entertainment Ltd.), Saurabh Kushwah (BULLET Microdrama · ZEEL), Gaurav P. Desai (Rose Audio Visuals), Janhvi Kumar (Medicircle), Simon Hunter (Moderator)",
+   "speaker_name": "Mr. Namit Sharma (Arre Studios), Rohini Ramnathan (Fever Network), Amita Madhvani (Ram Madhvani Films), Sankalp Rawal, Abhishek Talwar (Biplo World), Kinnari Dave (Shemaroo Entertainment Ltd.), Gaurav P. Desai (Rose Audio Visuals), Janhvi Kumar (Medicircle), Simon Hunter (Moderator)",
    "speaker_title": "",
    "links": [
     {
@@ -2635,10 +2575,6 @@
     },
     {
      "speaker_id": 146,
-     "role": "panellist"
-    },
-    {
-     "speaker_id": 89,
      "role": "panellist"
     },
     {
@@ -2701,14 +2637,6 @@
      "role": "Business Head, ShemarooMe",
      "organisation": "Shemaroo Entertainment Ltd.",
      "photo_url": "/images/speakers/kinnari-dave.webp",
-     "part": "panellist"
-    },
-    {
-     "speaker_id": 89,
-     "name": "Saurabh Kushwah",
-     "role": "Co-Founder & Chief Product and Technology Officer",
-     "organisation": "BULLET Microdrama · ZEEL",
-     "photo_url": "/images/speakers/saurabh-kushwah.webp",
      "part": "panellist"
     },
     {
@@ -3554,34 +3482,6 @@
    "sort_order": 35
   },
   {
-   "id": 95,
-   "slug": "abhay-tewari",
-   "name": "Abhay Tewari",
-   "role": "MD & CEO",
-   "organisation": "Star Union Dai-ichi Life Insurance",
-   "topic": "AI in Insurance",
-   "photo_url": "/images/speaker-abhay-tewari-sq.webp",
-   "bio": "",
-   "linkedin_url": "https://www.linkedin.com/in/abhay-tewari-fia-fiai-cfa-39868416",
-   "is_featured": 0,
-   "is_published": 1,
-   "sort_order": 36
-  },
-  {
-   "id": 7,
-   "slug": "nilesh-shah",
-   "name": "Nilesh Shah",
-   "role": "Managing Director",
-   "organisation": "Kotak Mahindra Asset Management",
-   "topic": "AI in BFSI",
-   "photo_url": "/images/speaker-nilesh-shah-sq.webp",
-   "bio": "",
-   "linkedin_url": "",
-   "is_featured": 0,
-   "is_published": 1,
-   "sort_order": 37
-  },
-  {
    "id": 127,
    "slug": "vivek-mohanrao-bhoite",
    "name": "Dr. Vivek Mohanrao Bhoite",
@@ -3694,20 +3594,6 @@
    "sort_order": 46
   },
   {
-   "id": 18,
-   "slug": "ratan-kumar-kesh",
-   "name": "Ratan Kumar Kesh",
-   "role": "Executive Director & COO",
-   "organisation": "Bandhan Bank",
-   "topic": "AI in Banking",
-   "photo_url": "/images/speaker-ratan-kumar-kesh-bandhan.webp",
-   "bio": "",
-   "linkedin_url": "https://www.linkedin.com/in/ratan-kesh-660774",
-   "is_featured": 0,
-   "is_published": 1,
-   "sort_order": 47
-  },
-  {
    "id": 19,
    "slug": "sandeep-kumar",
    "name": "Sandeep Kumar",
@@ -3720,48 +3606,6 @@
    "is_featured": 0,
    "is_published": 1,
    "sort_order": 48
-  },
-  {
-   "id": 20,
-   "slug": "parag-dabhade",
-   "name": "Parag Dabhade",
-   "role": "Chief Technology Officer",
-   "organisation": "AI & Agritech Innovation Center, Govt of Maharashtra",
-   "topic": "AgriTech AI",
-   "photo_url": "/images/speaker-parag-dabhade.jpg",
-   "bio": "",
-   "linkedin_url": "https://www.linkedin.com/in/paragdabhade",
-   "is_featured": 0,
-   "is_published": 1,
-   "sort_order": 49
-  },
-  {
-   "id": 21,
-   "slug": "joy-chakraborty",
-   "name": "Joy Chakraborty",
-   "role": "Deputy Chief Executive Officer",
-   "organisation": "P. D. Hinduja National Hospital & Medical Research Centre",
-   "topic": "Healthcare AI",
-   "photo_url": "/images/speaker-joy-chakraborty.jpg",
-   "bio": "",
-   "linkedin_url": "https://www.linkedin.com/in/joy-chakraborty-1b120415",
-   "is_featured": 0,
-   "is_published": 1,
-   "sort_order": 50
-  },
-  {
-   "id": 22,
-   "slug": "rahul-molasi",
-   "name": "Rahul Molasi",
-   "role": "DGM L&OD; Head CoE, Digital, Managerial and Learning Analytics",
-   "organisation": "Sun Pharma",
-   "topic": "AI in Pharma",
-   "photo_url": "/images/speaker-rahul-molasi.jpg",
-   "bio": "",
-   "linkedin_url": "https://www.linkedin.com/in/rahul-molasi-358a6b1b",
-   "is_featured": 0,
-   "is_published": 1,
-   "sort_order": 51
   },
   {
    "id": 23,
@@ -3846,20 +3690,6 @@
    "is_featured": 0,
    "is_published": 1,
    "sort_order": 57
-  },
-  {
-   "id": 30,
-   "slug": "dheeraj-sinha",
-   "name": "Dheeraj Sinha",
-   "role": "EVP & Global Chief Information Officer",
-   "organisation": "Sun Pharma",
-   "topic": "AI in Pharma",
-   "photo_url": "/images/speaker-dheeraj-sinha.webp",
-   "bio": "",
-   "linkedin_url": "https://www.linkedin.com/in/sinhadheeraj",
-   "is_featured": 0,
-   "is_published": 1,
-   "sort_order": 58
   },
   {
    "id": 33,
@@ -4380,20 +4210,6 @@
    "sort_order": 86
   },
   {
-   "id": 155,
-   "slug": "subrat-pani",
-   "name": "Subrat Pani",
-   "role": "Co-Founder",
-   "organisation": "OneAssist Consumer Solutions",
-   "topic": "",
-   "photo_url": "/images/speakers/subrat-pani.webp",
-   "bio": "",
-   "linkedin_url": "https://www.linkedin.com/in/subrat-pani-5118704/",
-   "is_featured": 0,
-   "is_published": 1,
-   "sort_order": 87
-  },
-  {
    "id": 156,
    "slug": "ajay-patel",
    "name": "Ajay Patel",
@@ -4616,6 +4432,20 @@
    "is_featured": 1,
    "is_published": 1,
    "sort_order": 103
+  },
+  {
+   "id": 178,
+   "slug": "anish-pillai",
+   "name": "Anish Pillai",
+   "role": "DIRECTOR",
+   "organisation": "Mindshift Partners LLC",
+   "topic": "",
+   "photo_url": "",
+   "bio": "",
+   "linkedin_url": "",
+   "is_featured": 0,
+   "is_published": 1,
+   "sort_order": 104
   }
  ],
  "talks": [
@@ -5199,12 +5029,12 @@
    "id": 60,
    "company": "ary-soft",
    "speaker_name": "Aman Sethi",
-   "speaker_title": "BDM",
+   "speaker_title": "VP - Business Development",
    "topic": "",
    "starts_at": null,
    "duration_min": 30,
    "hall": "",
-   "photo_url": "/images/speakers/talk-aman-sethi.webp",
+   "photo_url": "/api/mp/uploads/177",
    "status": "confirmed"
   },
   {

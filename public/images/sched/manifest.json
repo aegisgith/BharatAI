@@ -41,16 +41,6 @@
    "w": 144,
    "h": 144
   },
-  "joy-chakraborty": {
-   "src": "images/sched/joy-chakraborty.webp?v=6426ec0e",
-   "w": 144,
-   "h": 144
-  },
-  "dheeraj-sinha": {
-   "src": "images/sched/dheeraj-sinha.webp?v=3df28f29",
-   "w": 144,
-   "h": 144
-  },
   "vishal-deo": {
    "src": "images/sched/vishal-deo.webp?v=4b828b93",
    "w": 144,
@@ -131,8 +121,8 @@
    "w": 144,
    "h": 144
   },
-  "abhay-tewari": {
-   "src": "images/sched/abhay-tewari.webp?v=98378cf1",
+  "arindam-ghosh": {
+   "src": "images/sched/arindam-ghosh.webp?v=c9efe632",
    "w": 144,
    "h": 144
   },
@@ -143,11 +133,6 @@
   },
   "shailesh-dhuri": {
    "src": "images/sched/shailesh-dhuri.webp?v=5527528b",
-   "w": 144,
-   "h": 144
-  },
-  "rahul-molasi": {
-   "src": "images/sched/rahul-molasi.webp?v=e14b54d2",
    "w": 144,
    "h": 144
   },
@@ -386,11 +371,6 @@
    "w": 144,
    "h": 144
   },
-  "parag-dabhade": {
-   "src": "images/sched/parag-dabhade.webp?v=13c37dd4",
-   "w": 144,
-   "h": 144
-  },
   "manish-k-prahlad": {
    "src": "images/sched/manish-k-prahlad.webp?v=b2117806",
    "w": 144,
@@ -421,11 +401,6 @@
    "w": 144,
    "h": 144
   },
-  "aman-sethi": {
-   "src": "images/sched/aman-sethi.webp?v=ecb8f483",
-   "w": 144,
-   "h": 144
-  },
   "sandeep-kumar": {
    "src": "images/sched/sandeep-kumar.webp?v=40adcc2c",
    "w": 144,
@@ -433,11 +408,6 @@
   },
   "anu-chaudhuri-ghosh": {
    "src": "images/sched/anu-chaudhuri-ghosh.webp?v=889b5e16",
-   "w": 144,
-   "h": 144
-  },
-  "subrat-pani": {
-   "src": "images/sched/subrat-pani.webp?v=9f92f90a",
    "w": 144,
    "h": 144
   },
@@ -538,11 +508,6 @@
   },
   "kinnari-dave": {
    "src": "images/sched/kinnari-dave.webp?v=8e83d596",
-   "w": 144,
-   "h": 144
-  },
-  "saurabh-kushwah": {
-   "src": "images/sched/saurabh-kushwah.webp?v=ee4e173c",
    "w": 144,
    "h": 144
   },
@@ -706,6 +671,11 @@
    "w": 144,
    "h": 144
   },
+  "abhay-tewari": {
+   "src": "images/sched/abhay-tewari.webp?v=98378cf1",
+   "w": 144,
+   "h": 144
+  },
   "shallu-kaushik": {
    "src": "images/sched/shallu-kaushik.webp?v=713e9d43",
    "w": 144,
@@ -726,8 +696,18 @@
    "w": 144,
    "h": 144
   },
+  "parag-dabhade": {
+   "src": "images/sched/parag-dabhade.webp?v=13c37dd4",
+   "w": 144,
+   "h": 144
+  },
   "simon-david-hunter": {
    "src": "images/sched/simon-david-hunter.webp?v=21c46e53",
+   "w": 144,
+   "h": 144
+  },
+  "saurabh-kushwah": {
+   "src": "images/sched/saurabh-kushwah.webp?v=ee4e173c",
    "w": 144,
    "h": 144
   },
@@ -748,6 +728,21 @@
   },
   "ramanarayana-parhi": {
    "src": "images/sched/ramanarayana-parhi.webp?v=153704cf",
+   "w": 144,
+   "h": 144
+  },
+  "joy-chakraborty": {
+   "src": "images/sched/joy-chakraborty.webp?v=6426ec0e",
+   "w": 144,
+   "h": 144
+  },
+  "dheeraj-sinha": {
+   "src": "images/sched/dheeraj-sinha.webp?v=3df28f29",
+   "w": 144,
+   "h": 144
+  },
+  "rahul-molasi": {
+   "src": "images/sched/rahul-molasi.webp?v=e14b54d2",
    "w": 144,
    "h": 144
   },
@@ -810,20 +805,6 @@
    "w": 70,
    "h": 80,
    "lw": 35,
-   "lh": 40
-  },
-  "images/org-logos/favicon-hindujahospital.com.png": {
-   "src": "images/sched/logo-hindujahospital-com.webp?v=7ece3090",
-   "w": 64,
-   "h": 64,
-   "lw": 40,
-   "lh": 40
-  },
-  "images/org-logos/favicon-sunpharma.com.png": {
-   "src": "images/sched/logo-sunpharma-com.webp?v=c6454852",
-   "w": 32,
-   "h": 32,
-   "lw": 40,
    "lh": 40
   },
   "images/org-logos/icmr.webp": {
@@ -1211,13 +1192,6 @@
    "lw": 55,
    "lh": 32
   },
-  "images/org-logos/bullet-microdrama.webp": {
-   "src": "images/sched/logo-bullet-microdrama.webp?v=0cf279a1",
-   "w": 80,
-   "h": 80,
-   "lw": 40,
-   "lh": 40
-  },
   "images/exhibitors/oliai.webp": {
    "src": "images/sched/logo-oliai.webp?v=009ecc20",
    "w": 165,
@@ -1344,6 +1318,13 @@
    "lw": 42,
    "lh": 39
   },
+  "images/org-logos/bullet-microdrama.webp": {
+   "src": "images/sched/logo-bullet-microdrama.webp?v=0cf279a1",
+   "w": 80,
+   "h": 80,
+   "lw": 40,
+   "lh": 40
+  },
   "images/org-logos/favicon-zee.com.png": {
    "src": "images/sched/logo-zee-com.webp?v=654784fe",
    "w": 80,
@@ -1364,6 +1345,20 @@
    "h": 45,
    "lw": 42,
    "lh": 39
+  },
+  "images/org-logos/favicon-hindujahospital.com.png": {
+   "src": "images/sched/logo-hindujahospital-com.webp?v=7ece3090",
+   "w": 64,
+   "h": 64,
+   "lw": 40,
+   "lh": 40
+  },
+  "images/org-logos/favicon-sunpharma.com.png": {
+   "src": "images/sched/logo-sunpharma-com.webp?v=c6454852",
+   "w": 32,
+   "h": 32,
+   "lw": 40,
+   "lh": 40
   },
   "images/org-logos/favicon-axismaxlife.com.png": {
    "src": "images/sched/logo-axismaxlife-com.webp?v=3100c860",

@@ -1,5 +1,5 @@
 {
-  "source": "the app (Admin → Conference), 2026-11-25T05:08:08.894Z",
+  "source": "the app (Admin → Conference), 2026-12-08T02:58:15.684Z",
   "days": [
     "2026-11-20",
     "2026-11-21"
@@ -254,20 +254,6 @@
       "track": "Healthcare & Life Sciences AI",
       "title": "Democratizing Healthcare with AI: Access, Affordability & Outcomes",
       "panel": [
-        {
-          "name": "Joy Chakraborty",
-          "org": "P. D. Hinduja National Hospital & Medical Research Centre",
-          "role": "Deputy Chief Executive Officer",
-          "photo": "/images/speaker-joy-chakraborty.jpg",
-          "listed": true
-        },
-        {
-          "name": "Dheeraj Sinha",
-          "org": "Sun Pharma",
-          "role": "EVP & Global Chief Information Officer",
-          "photo": "/images/speaker-dheeraj-sinha.webp",
-          "listed": true
-        },
         {
           "name": "Vishal Deo",
           "org": "Indian Council of Medical Research -",
@@ -578,10 +564,10 @@
           "listed": true
         },
         {
-          "name": "Abhay Tewari",
+          "name": "Arindam Ghosh",
           "org": "Star Union Dai-ichi Life Insurance",
-          "role": "MD & CEO",
-          "photo": "/images/speaker-abhay-tewari-sq.webp",
+          "role": "Chief Distribution Officer & Joint President",
+          "photo": "/images/speakers/arindam-ghosh.webp",
           "listed": true
         },
         {
@@ -611,13 +597,6 @@
       "track": "Sales & Marketing AI",
       "title": "AI-Driven Growth Engines: Transforming Sales & Marketing",
       "panel": [
-        {
-          "name": "Rahul Molasi",
-          "org": "Sun Pharma",
-          "role": "DGM L&OD; Head CoE, Digital, Managerial and Learning Analytics",
-          "photo": "/images/speaker-rahul-molasi.jpg",
-          "listed": true
-        },
         {
           "name": "Rinoo Rajesh",
           "org": "",
@@ -1570,13 +1549,6 @@
           "listed": true
         },
         {
-          "name": "Parag Dabhade",
-          "org": "AI & Agritech Innovation Center, Govt of Maharashtra",
-          "role": "Chief Technology Officer",
-          "photo": "/images/speaker-parag-dabhade.jpg",
-          "listed": true
-        },
-        {
           "name": "Mr. Manish K. Prahlad",
           "org": "Verdant Impact",
           "role": "Co-Founder and CEO",
@@ -1657,10 +1629,10 @@
       "company": "ary-soft",
       "talk": {
         "name": "Aman Sethi",
-        "title": "BDM",
+        "title": "VP - Business Development",
         "company": "ary-soft",
         "topic": "",
-        "photo": "/images/speakers/talk-aman-sethi.webp",
+        "photo": "/api/mp/uploads/177",
         "hall": ""
       }
     },
@@ -1687,13 +1659,6 @@
           "org": "Star Union Dai-Ichi Life Insurance",
           "role": "Head - Marketing & Business Development",
           "photo": "/images/speakers/anu-chaudhuri-ghosh.webp",
-          "listed": true
-        },
-        {
-          "name": "Subrat Pani",
-          "org": "OneAssist Consumer Solutions",
-          "role": "Co-Founder",
-          "photo": "/images/speakers/subrat-pani.webp",
           "listed": true
         },
         {
@@ -2037,13 +2002,6 @@
           "org": "Shemaroo Entertainment Ltd.",
           "role": "Business Head, ShemarooMe",
           "photo": "/images/speakers/kinnari-dave.webp",
-          "listed": true
-        },
-        {
-          "name": "Saurabh Kushwah",
-          "org": "BULLET Microdrama · ZEEL",
-          "role": "Co-Founder & Chief Product and Technology Officer",
-          "photo": "/images/speakers/saurabh-kushwah.webp",
           "listed": true
         },
         {

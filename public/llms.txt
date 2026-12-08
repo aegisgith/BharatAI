@@ -98,8 +98,6 @@ All prices exclude 18% GST. 93 booths total across 8 industry zones.
 - **Raveesh Dewan** — President & CEO, Joget Inc. (GenAI & Agentic AI)
 - **Shallu Kaushik** — Chief Digital Officer, Tata Capital (AI in Insurance)
 - **Dr. Pawan Chawla** — Senior VP & CISO, Tata AIA Life Insurance (AI in Insurance)
-- **Abhay Tewari** — MD & CEO, Star Union Dai-ichi Life Insurance (AI in Insurance)
-- **Nilesh Shah** — Managing Director, Kotak Mahindra Asset Management (AI in BFSI)
 - **Dr. Vivek Mohanrao Bhoite** — Subject Matter Specialist, KVK Baramati, ICAR-ATARI (AI in Agriculture)
 - **Yogesh Bhalla** — Chief Technology Officer, DSP Mutual Fund (AI in Asset Management)
 - **Shailesh Dhuri** — Chief Executive Officer, Decimal Point Analytics (AI in Finance)
@@ -108,18 +106,13 @@ All prices exclude 18% GST. 93 booths total across 8 industry zones.
 - **Manish Agrawal** — President & Chief Operating Officer, Comviva (AI in Telecom)
 - **Rinoo Rajesh** — President of PMI Pune (AI Project Management)
 - **Ramanarayana Parhi** — VP & CIO, Alkem Laboratories (AI in Pharma)
-- **Ratan Kumar Kesh** — Executive Director & COO, Bandhan Bank (AI in Banking)
 - **Sandeep Kumar** — CIO, Go Digit Insurance (AI in Insurance)
-- **Parag Dabhade** — Chief Technology Officer, AI & Agritech Innovation Center, Govt of Maharashtra (AgriTech AI)
-- **Joy Chakraborty** — Deputy Chief Executive Officer, P. D. Hinduja National Hospital & Medical Research Centre (Healthcare AI)
-- **Rahul Molasi** — DGM L&OD; Head CoE, Digital, Managerial and Learning Analytics, Sun Pharma (AI in Pharma)
 - **Abdul Hai Mattoo** — CVP & Head of Training, Axis Max Life Insurance (AI in Insurance)
 - **Dr. Rajul Gajjar** — Former Vice Chancellor, Gujarat Technological University (AI in Education)
 - **Soly Thomas** — Deputy CEO & Chief Digital Officer, Canara HSBC Life Insurance (AI in Banking)
 - **Jagbir Singh** — Chief Technology & Information Officer, Vodafone Idea Limited (AI in Telecom)
 - **Vishal Rally** — Chief Revenue Officer, Tata Tele Business Services (AI for Business)
 - **Akhil Gupta** — Founder, NoBroker.com (AI in PropTech)
-- **Dheeraj Sinha** — EVP & Global Chief Information Officer, Sun Pharma (AI in Pharma)
 - **Pravin Kumar** — Chief Market Information Security Officer & Data Protection Officer, National Payments Corporation of India (NPCI) (AI Governance)
 - **Sudhir Kumar Rai** — Director, Data Science, Trellix (AI in Cybersecurity)
 - **Dr. Lakshmi Mohan** — Pro Vice Chancellor, ITM Skills University (Education Panel)
@@ -157,7 +150,6 @@ All prices exclude 18% GST. 93 booths total across 8 industry zones.
 - **Janhvi Kumar** — Chief Business Officer, Medicircle
 - **Manish P. Daga** — Managing Director, Cotton Guru
 - **Anu Chaudhuri Ghosh** — Head - Marketing & Business Development, Star Union Dai-Ichi Life Insurance
-- **Subrat Pani** — Co-Founder, OneAssist Consumer Solutions
 - **Ajay Patel** — CEO, Share India Insurance Brokers Private Limited
 - **Mayur Kapur** — Chief Strategy Officer - Asia, TransUnion
 - **Mr. Sarosh Amaria** — Managing Director, Tata Capital Housing Finance Limited
@@ -174,6 +166,7 @@ All prices exclude 18% GST. 93 booths total across 8 industry zones.
 - **Meghavi Shah** — Head Alliances, Assessfy
 - **Rajib Lochan Mahalik** — Managing Director, Technocracy Private Limited
 - **Dr. Alexey Gvintovkin** — EXENI Founder, EXENI (Human × AI: The Partnership Powering the Autonomous Enterprise)
+- **Anish Pillai** — DIRECTOR, Mindshift Partners LLC
 
 <!-- speakers:end -->
 
@@ -294,7 +287,7 @@ Digital media partner: The Mainstream.
 - **Dr. Anand Deshpande** (CSO, Algo Analytics) — AI Bases Business Transformations for Manufacturing  And  Financial Services
 - **Ambrish Agarwal** (Director, Ai Vie Insights Private Limited) — Everyday AI for enterprise applications
 - **Saurabh Singh** (CEO & Co-Founder, Zanopy AI) — Don’t Just Build with AI. Sell with It.
-- **Aman Sethi** (BDM, ary-soft)
+- **Aman Sethi** (VP - Business Development, ary-soft)
 - **Divyanshi Saxena** (Sr. Manager – Sales, EURYS infosystemS private limited) — Pioneering the Shift from E-Governance to AI-Governance using conversational AI
 - **Anoop Nair** (Vice President, Joget INC)
 - **Seema Sutradhar** (Founder, Seem Fintech & Sustainability Pvt Ltd) — Digital Transformation in systemically important banks and others
