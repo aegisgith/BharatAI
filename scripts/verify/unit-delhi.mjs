@@ -165,7 +165,7 @@ const unproven = faces.filter((f) => f.event === 'mumbai' && !spoke.has(f.name))
 check('every Mumbai face is someone the record shows spoke (published and in the event photos, or confirmed)', unproven.length === 0, unproven.join(', '));
 const notSeen = record.not_seen.map((n) => n.replace(/^(Dr\.|Shri|Smt\.|Prof\.|Mr\.|Ms\.)\s+/i, '').toLowerCase());
 check('nobody the photos never showed is named as having spoken in Mumbai', !faces.some((f) => f.event === 'mumbai' && notSeen.includes(f.name)));
-check('the line-up asks the next speakers in and points to every past speaker', /<a href="#updates"[^>]*data-interest="speak"[^>]*>Speak in Delhi/.test(html) && html.includes('<a href="/past-speakers" class="btn btn-ghost btn-lg">See all past speakers</a>'));
+check('the line-up asks the next speakers in and points to every past speaker', html.includes('<a href="/conference#speak" class="btn btn-primary btn-lg">Speak in Delhi') && html.includes('<a href="/past-speakers" class="btn btn-ghost btn-lg">See all past speakers</a>'));
 // 7 Dec 2026, the organiser: "remove this youtube video" and "we should remove stage"
 check('no Mumbai film on the home page: no card, no player, nothing from YouTube, no video in the search data', !html.includes('dl-film') && !html.includes('IoHVCGPxaLY') && !html.includes('youtube-nocookie') && !html.includes('<iframe') && !graph.some((g) => g['@type'] === 'VideoObject'));
 check('the line-up is headed "Our past speakers", and the word stage is gone from it', html.includes('<h3>Our past <span class="accent">speakers</span></h3>') && html.includes('<p class="dl-past-also">Also among our past speakers: ') && !/our stages?\b/i.test(html));

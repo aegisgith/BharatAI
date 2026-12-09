@@ -90,7 +90,8 @@ if (!/^the app/.test(S.source || '')) console.log('note: schedule.json is not ye
 const T = JSON.parse(read('scripts/data/tracks.json')).tracks;
 const ta = page.indexOf('<!-- tracks:start'), tb = page.indexOf('<!-- tracks:end -->');
 const tracks = page.slice(ta, tb);
-check('the Tracks section sits between its two markers, above the schedule', ta > 0 && tb > ta && tb < a);
+// Since 9 Dec 2026 the Mumbai record sits in tabs (Schedule first), so Tracks may come after it.
+check('the Tracks section sits between its two markers, apart from the schedule', ta > 0 && tb > ta && (tb < a || ta > b));
 const used = new Set(S.sessions.map((s) => s.track).filter(Boolean));
 check('every track in the agenda has its words in tracks.json', [...used].every((k) => T.some((t) => t.key === k)), [...used].filter((k) => !T.some((t) => t.key === k)).join(', '));
 const rows = tracks.split('<div class="conf-track-row trk">').slice(1);
@@ -104,11 +105,12 @@ check('every session of the agenda has its own place in the schedule (ids unique
 const listed = new Set(hrefs);
 const missed = S.sessions.filter((s) => s.track && !listed.has(`sch-${s.hall}-${s.day}-${s.start ? s.start.replace(':', '') : 'tba'}`) && !s.company);
 check('every session with a track is listed under it', missed.length === 0, missed.map((s) => s.title).join(', '));
-check('the made-up tracks are gone (Manufacturing, Mobility, Ethics, Retail, five halls)', !/Manufacturing &amp; Industry 4\.0|Mobility &amp; Smart Transport|AI Ethics &amp; Responsible AI|parallel halls|AI for Retail|5 parallel/i.test(page));
+// The Mumbai record only: the Delhi 2027 sector tracks above it (from segments.mjs) may name Manufacturing.
+check('the made-up tracks are gone (Manufacturing, Mobility, Ethics, Retail, five halls)', !/Manufacturing &amp; Industry 4\.0|Mobility &amp; Smart Transport|AI Ethics &amp; Responsible AI|AI for Retail/i.test(tracks + block) && !/parallel halls|5 parallel/i.test(page));
 const faqText = (page.match(/"How many conference tracks[^"]*",\s*"acceptedAnswer": \{ "@type": "Answer", "text": "([^"]*)"/) || [])[1] || '';
 check('what search engines are told matches: the count, four halls and every track by name', faqText.startsWith(`There are ${subject.length} tracks across four halls`) && subject.every((t) => faqText.includes(t.name)), faqText);
 check('the words about tracks use no dashes as punctuation', !/ [–—-] |—/.test(JSON.stringify(T.map((t) => [t.about, t.for]))));
-check('the page has the script that opens a session from Tracks', /function showSession\(id\)/.test(page) && /a\[href\^="#sch-"\]/.test(page) && /location\.hash\.indexOf\('#sch-'\)/.test(page));
+check('the page has the script that opens a session from Tracks', /function showSession\(id\)/.test(page) && /a\[href\^="#sch-"\]/.test(page) && (/location\.hash\.indexOf\('#sch-'\)/.test(page) || /h\.indexOf\('sch-'\) === 0\) \{ showSession\(h\)/.test(page)));
 
 // ---- integration: the JSON, the page, the SQL and the pictures agree ----
 const run = spawnSync(process.execPath, ['scripts/gen-schedule.mjs', '--check'], { cwd: ROOT, encoding: 'utf8' });

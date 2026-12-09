@@ -42,7 +42,7 @@
       seen.unobserve(e.target);
     });
   }, { rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll('h2.section-title, .registration-cta h2').forEach(function (h) {
+  document.querySelectorAll('h2.section-title, h2.cv-h2, .registration-cta h2').forEach(function (h) {
     split(h);
     seen.observe(h);
   });
@@ -90,5 +90,5 @@
   var away = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) { e.target.classList.toggle('cf-off', !e.isIntersecting); });
   });
-  document.querySelectorAll('.page-header, .registration-cta').forEach(function (box) { away.observe(box); });
+  document.querySelectorAll('.page-header, .cv-hero, .registration-cta').forEach(function (box) { away.observe(box); });
 })();

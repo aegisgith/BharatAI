@@ -117,6 +117,9 @@ const LAPTOP = { viewport: { width: 1306, height: 760 } };
       check(name + ': the Full Schedule shows people on both days, each row with its hall', tabs.fullPeople >= 40 && tabs.fullHallTags >= 20 && tabs.day2People >= 15, JSON.stringify(tabs));
 
       // Tracks: press a session, and the schedule opens on its hall and day with it in view.
+      // Since 9 Dec 2026 the Mumbai record sits in tabs: open Tracks first, as a visitor does.
+      await p.locator('.cv-rec-tab', { hasText: 'Tracks' }).click();
+      await p.waitForTimeout(400);
       await p.evaluate(() => document.querySelector('#tracks').scrollIntoView({ block: 'start' }));
       await p.waitForTimeout(400);
       const trackRows = await p.locator('#tracks .conf-track-row.trk').count();
@@ -131,6 +134,8 @@ const LAPTOP = { viewport: { width: 1306, height: 760 } };
         return { id: el.id, hall: document.querySelector('.hall-tab.active').textContent.trim(), day: el.closest('.hall-panel').querySelector('.schedule-tab.active').textContent.trim(), inView: r.top >= 0 && r.bottom <= innerHeight, hash: location.hash };
       });
       check(name + ': a session pressed in Tracks opens on its hall and day, in view, and the address names it', opened && opened.id === 'sch-aryabhata-2-1100' && opened.hall === 'Kalam Theatre' && /Day 2/.test(opened.day) && opened.inView && opened.hash === '#sch-aryabhata-2-1100', JSON.stringify(opened));
+      await p.locator('.cv-rec-tab', { hasText: 'Tracks' }).click();   // the session opened the Schedule tab
+      await p.waitForTimeout(300);
       await p.locator('#tracks .trk-all summary').click();
       await p.waitForTimeout(300);
       const talks = await p.locator('#tracks .trk-all[open] .trk-s').count();
