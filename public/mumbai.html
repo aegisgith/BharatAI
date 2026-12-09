@@ -398,7 +398,7 @@
     <link rel="preload" href="/fonts/bricolage-grotesque-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=1">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="css/style.css?v=20261124b">
+    <link rel="stylesheet" href="css/style.css?v=20261209">
 
     <!-- Hero backdrop: first frame of the rotation, fetched early so the hero does
          not open on the bare gradient. The other six load after the page. -->
@@ -751,7 +751,7 @@
            a different font, not the saffron; then "remove names of companies", so
            the logo alone names the partner). The ASL mark is drawn on black, so
            its stage is black with a glow in its own blue (the silver mark since 17 Nov 2026). --- */
-        .partners { background: #fff; }
+        .partners { background: var(--paper); }
         .partners[hidden] { display: none !important; }
         .ptiles { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; max-width: 1040px; }
         .ptile {
@@ -1867,7 +1867,7 @@
     </section>
 
     <!-- ===== VALUE (was "Why attend") ===== -->
-    <section class="section-pad-sm" style="background:white;" id="value">
+    <section class="section-pad-sm" style="background:var(--paper);" id="value">
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title">Value you drive from <span class="accent">Bharat AI Innovation</span></h2>
@@ -1930,7 +1930,7 @@
     </section>
 
     <!-- ===== B2B POSITIONING (who does business here, and how) ===== -->
-    <section class="section-pad-sm" style="background:white;" id="b2b-platform">
+    <section class="section-pad-sm" style="background:var(--paper);" id="b2b-platform">
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title">Built for business, <span class="accent">not footfall</span></h2>

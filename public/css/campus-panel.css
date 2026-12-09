@@ -95,7 +95,7 @@
 
 /* ---------- Section shells ---------- */
 .cp-section { padding: 5.5rem 0; }
-.cp-section--white { background: #fff; }
+.cp-section--white { background: var(--paper); }
 .cp-section--tint { background: var(--off-white); }
 
 /* ---------- What this panel covers ---------- */

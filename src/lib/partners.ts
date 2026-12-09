@@ -98,7 +98,7 @@ export function elasticBodyWithPartners(body: any): any {
 // the home page strip: seven in one row from 1024 px, four a row on a tablet, two on a
 // phone, the odd last one centred.
 export const PARTNERS_STRIP_CSS = `.pstrip,.pstrip *{box-sizing:border-box}
-.pstrip{background:#F6F7FB;border-top:1px solid #E6E8F0;padding:44px 16px 48px;font-family:inherit}
+.pstrip{background:#F3F2EF;border-top:1px solid #E7E4DE;padding:44px 16px 48px;font-family:inherit}
 .pstrip-in{max-width:1200px;margin:0 auto;text-align:center}
 .pstrip-cap{margin:0;font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#5B6078}
 .pstrip-powered{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 0 30px}

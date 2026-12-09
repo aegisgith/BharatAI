@@ -115,7 +115,7 @@
     <link rel="preload" href="/fonts/manrope-latin-300-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=1">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="css/style.css?v=20261124b">
+    <link rel="stylesheet" href="css/style.css?v=20261209">
     <link rel="stylesheet" href="css/conference-motion.css?v=20261106">
     <script>document.documentElement.className += ' cv-js';</script>
     <link rel="preload" as="image" href="/img/gallery/dsc-2017/dsc-keynote-screens.webp" imagesrcset="/img/gallery/dsc-2017/dsc-keynote-screens-720.webp 720w, /img/gallery/dsc-2017/dsc-keynote-screens.webp 1600w" imagesizes="(min-width: 961px) 68vw, 100vw" fetchpriority="high">
@@ -134,20 +134,20 @@
     }
     :root {
         --cv-ink: #0B0E20; --cv-ink2: #141938; --cv-text: #1E2140; --cv-muted: #4A5280; --cv-line: #E3E6F0;
-        --cv-soft: #F5F6FA; --cv-acc: #C84F00; --cv-acc-hi: #FF8A3D; --cv-green: #0F6E07; --cv-r: 16px;
+        --cv-soft: var(--off-white); --cv-acc: #C84F00; --cv-acc-text: #B54800; --cv-acc-hi: #FF8A3D; --cv-green: #0F6E07; --cv-r: 16px;
         --cv-disp: 'Bricolage Grotesque', var(--font-display), system-ui, sans-serif;
     }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
     .cv-sec { padding: 5rem 0; scroll-margin-top: 104px; }
     .cv-soft { background: var(--cv-soft); }
-    .cv-white { background: #fff; }
+    .cv-white { background: var(--paper); }
     .cv-head { max-width: 780px; margin: 0 0 2.25rem; }
-    .cv-kicker { display: block; margin: 0 0 0.7rem; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cv-acc); }
+    .cv-kicker { display: block; margin: 0 0 0.7rem; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cv-acc-text); }
     .cv-h2 { font-family: var(--cv-disp); font-weight: 800; font-size: clamp(1.75rem, 3.1vw, 2.6rem); line-height: 1.08; letter-spacing: -0.02em; color: var(--cv-text); margin: 0 0 0.7rem; }
     .cv-h2 em { font-style: normal; color: var(--cv-acc); }
     .cv-lead { margin: 0; max-width: 64ch; font-size: 1.05rem; line-height: 1.6; color: var(--cv-muted); }
-    .cv-lead a, .cv-note a, .cv-faq a, .cv-free a, .cv-aud a { color: var(--cv-acc); font-weight: 700; }
-    .cv-link { display: inline-block; padding: 0.6rem 0; min-height: 44px; line-height: 1.4; font-weight: 800; color: var(--cv-acc); text-decoration: none; }
+    .cv-lead a, .cv-note a, .cv-faq a, .cv-free a, .cv-aud a { color: var(--cv-acc-text); font-weight: 700; }
+    .cv-link { display: inline-block; padding: 0.6rem 0; min-height: 44px; line-height: 1.4; font-weight: 800; color: var(--cv-acc-text); text-decoration: none; }
     .cv-link i { margin-left: 0.35rem; }
     .cv-link:hover { text-decoration: underline; text-underline-offset: 3px; }
     .cv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 2rem; }
@@ -266,8 +266,8 @@
     .cv-past .dl-faces img { display: block; width: 112px; max-width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 0.55rem; border-radius: 50%; object-fit: cover; background: #E9ECF4; }
     .cv-past .dl-faces b { font-size: 0.9rem; font-weight: 800; line-height: 1.25; color: var(--cv-text); }
     .cv-past .dl-faces span { margin-top: 0.15rem; font-size: 0.78rem; line-height: 1.35; color: var(--cv-muted); }
-    .cv-past .dl-faces small { margin-top: 0.3rem; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cv-acc); }
-    .cv-past .dl-faces li[data-event="dsc"] small { color: #3949AB; }
+    /* 9 Dec 2026: where they spoke, in small quiet type, so the names lead (was orange or blue capitals) */
+    .cv-past .dl-faces small { margin-top: 0.25rem; font-size: 0.72rem; font-weight: 500; line-height: 1.3; color: #646B8C; }
     @media (max-width: 640px) {
         .cv-past .dl-faces { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.75rem; padding: 0 0 0.5rem; margin-right: -1rem; padding-right: 1rem; }
         .cv-past .dl-faces li { flex: 0 0 116px; scroll-snap-align: start; }
@@ -3817,7 +3817,7 @@
 <!-- partners-strip:start -->
 <section class="pstrip" data-partners-block="1" aria-label="Partners of Bharat AI Innovation Mumbai 2026">
 <style>.pstrip,.pstrip *{box-sizing:border-box}
-.pstrip{background:#F6F7FB;border-top:1px solid #E6E8F0;padding:44px 16px 48px;font-family:inherit}
+.pstrip{background:#F3F2EF;border-top:1px solid #E7E4DE;padding:44px 16px 48px;font-family:inherit}
 .pstrip-in{max-width:1200px;margin:0 auto;text-align:center}
 .pstrip-cap{margin:0;font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#5B6078}
 .pstrip-powered{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 0 30px}

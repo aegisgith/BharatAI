@@ -153,7 +153,7 @@
     <link rel="preload" href="/fonts/bricolage-grotesque-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=1">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="css/style.css?v=20261124b">
+    <link rel="stylesheet" href="css/style.css?v=20261209">
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
 
     <style>
@@ -240,7 +240,7 @@
     }
 
     /* --- Bharat Mandapam --- */
-    .dl-venue { background: #fff; }
+    .dl-venue { background: var(--paper); }
     .dl-abroad { background: var(--off-white); }
     .dl-abroad .section-title { text-align: center; text-wrap: balance; }
     .dl-abroad-lead { color: var(--dark-grey); font-size: 1.05rem; line-height: 1.6; margin: 0 auto 1.5rem; max-width: 52ch; text-align: center; }
@@ -353,7 +353,7 @@
     }
 
     /* --- Take part, the plan, the call rows (24 Nov 2026) --- */
-    .dl-take { background: #fff; }
+    .dl-take { background: var(--paper); }
     .dl-role-icon { font-size: 1.5rem; color: var(--saffron); margin-bottom: 0.65rem; }
     .dl-plan-head { margin: 0 0 0.35rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.62); }
     .dl-cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
@@ -447,7 +447,7 @@
     .dl-done p { color: var(--dark-grey); line-height: 1.5; margin: 0 auto 0.75rem; max-width: 52ch; font-size: 0.95rem; }
 
     /* --- Questions --- */
-    .dl-qs { background: #fff; }
+    .dl-qs { background: var(--paper); }
     .dl-faq { max-width: 760px; margin: 0 auto; }
     .dl-faq details { border-bottom: 1px solid #E3E6F6; }
     .dl-faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 60px; padding: 0.9rem 0; font-weight: 800; color: var(--charcoal); font-size: 1.02rem; }
@@ -497,7 +497,8 @@
     .dl-faces img { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; display: block; margin-bottom: 0.4rem; border: 2px solid rgba(255,255,255,0.24); background: rgba(255,255,255,0.08); }
     .dl-faces b { color: #fff; font-size: 0.85rem; line-height: 1.3; font-weight: 800; }
     .dl-faces span { color: rgba(255,255,255,0.76); font-size: 0.76rem; line-height: 1.35; }
-    .dl-faces small { margin-top: 0.15rem; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; line-height: 1.3; text-transform: uppercase; color: var(--saffron-light); }
+    /* 9 Dec 2026: where they spoke, in small quiet type, so the names lead (was orange capitals under every face) */
+    .dl-faces small { margin-top: 0.2rem; font-size: 0.7rem; font-weight: 500; line-height: 1.3; color: rgba(255,255,255,0.6); }
     .dl-past .dl-mumbai-actions { margin-top: 2.2rem; }
     @media (min-width: 900px) {
         .dl-faces { margin: 0; padding: 0.15rem 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem 1rem; overflow: visible; -webkit-mask-image: none; mask-image: none; }

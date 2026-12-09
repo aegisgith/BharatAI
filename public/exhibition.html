@@ -117,7 +117,7 @@
     <link rel="preload" href="/fonts/manrope-latin-300-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=1">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="css/style.css?v=20261124b">
+    <link rel="stylesheet" href="css/style.css?v=20261209">
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
@@ -133,17 +133,17 @@
     }
     :root {
         --xh-ink: #0B0E20; --xh-ink2: #141938; --xh-text: #1E2140; --xh-muted: #4A5280; --xh-line: #E3E6F0;
-        --xh-soft: #F5F6FA; --xh-acc: #C84F00; --xh-acc-hi: #FF8A3D; --xh-green: #0F6E07; --xh-r: 16px;
+        --xh-soft: var(--off-white); --xh-acc: #C84F00; --xh-acc-text: #B54800; --xh-acc-hi: #FF8A3D; --xh-green: #0F6E07; --xh-r: 16px;
         --xh-disp: 'Bricolage Grotesque', var(--font-display), system-ui, sans-serif;
     }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
     .xh-sec { padding: 5rem 0; scroll-margin-top: 72px; }
     .xh-soft { background: var(--xh-soft); }
-    .xh-white { background: #fff; }
+    .xh-white { background: var(--paper); }
     .xh-head { max-width: 760px; margin: 0 0 2.25rem; }
     .xh-h2 { font-family: var(--xh-disp); font-weight: 800; font-size: clamp(1.75rem, 3.1vw, 2.6rem); line-height: 1.08; letter-spacing: -0.02em; color: var(--xh-text); margin: 0 0 0.65rem; }
     .xh-lead { font-size: 1.05rem; line-height: 1.6; color: var(--xh-muted); max-width: 62ch; margin: 0; }
-    .xh-link { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-weight: 800; color: var(--xh-acc); text-decoration: none; }
+    .xh-link { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-weight: 800; color: var(--xh-acc-text); text-decoration: none; }
     .xh-link:hover { text-decoration: underline; text-underline-offset: 3px; }
     @media (max-width: 767px) { .xh-sec { padding: 3.25rem 0; } .xh-head { margin-bottom: 1.5rem; } }
 
@@ -239,7 +239,7 @@
     .xb-stats dd { margin: 0.15rem 0 0; font-size: 0.86rem; color: var(--xh-muted); }
     .xb-stats b { font-family: var(--xh-disp); font-size: 1.55rem; font-weight: 800; color: var(--xh-text); line-height: 1; margin-right: 0.15rem; }
     .xb-info { display: flex; flex-direction: column; padding: 2rem 2rem 1.75rem; min-width: 0; }
-    .xb-for { margin: 0 0 0.45rem; font-size: 0.86rem; font-weight: 800; color: var(--xh-acc); }
+    .xb-for { margin: 0 0 0.45rem; font-size: 0.86rem; font-weight: 800; color: var(--xh-acc-text); }
     .xb-info .package-name { font-family: var(--xh-disp); font-size: 2rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--xh-text); }
     .xb-info .package-size { margin: 0.35rem 0 1rem; font-size: 0.95rem; color: var(--xh-muted); }
     .xb-info .package-price { margin: 0 0 1.3rem; font-family: var(--xh-disp); font-size: 2.35rem; font-weight: 800; line-height: 1; color: var(--xh-text); }
@@ -398,7 +398,7 @@
     .xq-list summary i { flex: none; color: var(--xh-muted); transition: transform .2s; }
     .xq-list details[open] summary i { transform: rotate(45deg); color: var(--xh-acc); }
     .xq-list details p { margin: 0 0 1.1rem; max-width: 64ch; font-size: 0.96rem; line-height: 1.6; color: var(--xh-muted); }
-    .xq-list details p a { color: var(--xh-acc); font-weight: 700; }
+    .xq-list details p a { color: var(--xh-acc-text); font-weight: 700; }
     @media (max-width: 860px) { .xq-grid { grid-template-columns: 1fr; gap: 1.25rem; } }
 
     /* Final call */
@@ -1818,7 +1818,7 @@
 <!-- partners-strip:start -->
 <section class="pstrip" data-partners-block="1" aria-label="Partners of Bharat AI Innovation Mumbai 2026">
 <style>.pstrip,.pstrip *{box-sizing:border-box}
-.pstrip{background:#F6F7FB;border-top:1px solid #E6E8F0;padding:44px 16px 48px;font-family:inherit}
+.pstrip{background:#F3F2EF;border-top:1px solid #E7E4DE;padding:44px 16px 48px;font-family:inherit}
 .pstrip-in{max-width:1200px;margin:0 auto;text-align:center}
 .pstrip-cap{margin:0;font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#5B6078}
 .pstrip-powered{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 0 30px}

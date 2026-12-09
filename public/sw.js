@@ -59,7 +59,8 @@
 // same names, logo-nav.webp and Bharat AI Innovation Logo.png, so saved copies must go.
 // 8 Dec 2026 (bhai-v50): the edge had kept the old logo under the plain address, so the
 // header logo is /images/logo-nav.webp?v=20261208; v49's saved copy (the old one) must go.
-const VERSION = 'bhai-v50';
+// 9 Dec 2026 (bhai-v51): style.css?v=20261209, the page is a soft paper (#FAF9F7) in place of pure white.
+const VERSION = 'bhai-v51';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${VERSION}`;
 // The badge desk's scanner page, kept so it opens with no internet (12 Nov 2026).
@@ -92,7 +93,7 @@ const PRECACHE = [
   '/manifest.webmanifest',
   '/js/pass-render.js?v=20261202d',
   '/js/vendor/qrcode-generator.js?v=20261029',   // the pass draws its QR with it
-  '/css/style.css?v=20261124b',        // marketing shell: /, /conference, /exhibition, ...
+  '/css/style.css?v=20261209',        // marketing shell: /, /conference, /exhibition, ...
   '/js/main.js?v=20261112b',
   '/js/carousel.js?v=20261027',
 ];
