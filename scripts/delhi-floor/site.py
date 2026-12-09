@@ -79,7 +79,11 @@ menu_css = (':where(#navbar),:where(#navbar *){box-sizing:border-box}:where(#nav
             'body{padding-top:var(--nav-h)}html{scroll-padding-top:var(--nav-h)}.top{justify-content:flex-end}'
             + nav_css(io.open(os.path.join(PUB, 'css', 'style.css'), encoding='utf-8').read(), page_vars))
 assert '.navbar{' in menu_css and '.nav-menu{' in menu_css and 'button:not' not in menu_css
-rep('</head>', '<link rel="stylesheet" href="' + fa + '">\n<style id="site-menu">' + menu_css + '</style>\n</head>')
+# its own file, not a <style> in the head: the verify suite reads a page's menu from class="nav-menu" to the
+# first "nav-toggle", and the rules spelled in the head came first (9 Dec 2026)
+io.open(os.path.join(DIR, 'site-menu.css'), 'w', encoding='utf-8', newline='\n').write(menu_css)
+mver = hashlib.sha256(menu_css.encode('utf-8')).hexdigest()[:10]
+rep('</head>', '<link rel="stylesheet" href="' + fa + '">\n<link rel="stylesheet" href="/delhi-floor/site-menu.css?v=' + mver + '">\n</head>')
 h, n = re.subn(r'(<header class="wrap top">\n)\s*<a href="/" aria-label="Bharat AI Innovation home">.*?</a>\n', r'\1', h, flags=re.S)
 assert n == 1, 'the header logo (the menu has the logo now)'
 rep('<body>\n', '<body>\n' + nav + '\n')
@@ -109,5 +113,6 @@ rep('</body>', '''<script>
 </script>
 </body>''')
 assert 'bharataiinnovation.com/delhi-exhibit' not in h and 'src="logo' not in h
+assert h.index('class="nav-menu"') < h.index('nav-toggle'), 'nothing may spell nav-toggle before the menu'
 io.open(os.path.join(PUB, 'delhi-floor.html'), 'w', encoding='utf-8', newline='\n').write(h)
 print('wrote public/delhi-floor.html', len(h), 'and', len(files), 'files; walk.js v', ver)

@@ -2429,6 +2429,8 @@ async function main() {
   if (h && !findIt(h)) { /* unknown hash: start the tour */ }
   else if (h) { tour.playing = false; updatePlay(); }
   if (location.search.includes('debug')) window.__w = { view: (c, t, W, H) => sampleShot({ view: [c, t] }, W || 1200, H || 800), goStop, setMode, flyTo, booth: c => showBooth(byCode[c], true), cam: () => [camera.position.toArray(), camTarget.toArray()], dj: () => [DJ.step, EV.beat], info: () => renderer.info.render,
+    // triangles each part of the scene asks for (people by body part), to find what makes a phone slow
+    weight: () => { const r = {}; scene.traverse(o => { if (!o.isMesh || !o.visible) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = o.isInstancedMesh ? (Object.keys(BM).find(q => BM[q] === o) ? 'person:' + Object.keys(BM).find(q => BM[q] === o) : 'inst:' + o.count) : 'mesh'; r[k] = (r[k] || 0) + Math.round(n); }); return r; },
     sample: (k, W, H, code, dk) => { const b = code ? byCode[code] : booths.filter(x => x.p === k && !x.col && x.status !== 'confirmed' && x.status !== 'held').sort((a, c) => (c.o - a.o) || (a.ph - c.ph))[0]; return b ? sampleShot({ k, b, dk }, W || 1200, H || 900, .92) : ''; } };
   if (!EVE) setTimeout(sampleStart, 1800);
   requestAnimationFrame(loop);

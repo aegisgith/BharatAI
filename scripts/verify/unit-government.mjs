@@ -168,7 +168,8 @@ const badMenu = withMenu.filter((f) => {
 });
 check('every menu has Govt once, after Partner, before Workshops', badMenu.length === 0, badMenu.join(', '));
 check('Govt is the current tab only on its own page', html.includes('href="/government" class="nav-link active"') && withMenu.filter((f) => f !== 'government.html' && read('public/' + f).includes('href="/government" class="nav-link active"')).length === 0);
-const versions = new Set(withMenu.map((f) => (read('public/' + f).match(/style\.css\?v=(\w+)/) || [])[1]));
+// the 3D floor carries only the menu's own rules (scripts/delhi-floor/site.py), not style.css
+const versions = new Set(withMenu.filter((f) => f !== 'delhi-floor.html').map((f) => (read('public/' + f).match(/style\.css\?v=(\w+)/) || [])[1]));
 check('one stylesheet version on every page, the new menu\'s', versions.size === 1 && !versions.has('20261105'), [...versions].join(', '));
 check('the service worker stores that same version', read('public/sw.js').includes(`'/css/style.css?v=${[...versions][0]}'`));
 
