@@ -55,7 +55,8 @@ const fpVersion = (exhibition.match(/js\/floor-plan\.js\?v=([0-9a-z-]+)/) || [])
 // 24 Nov 2026: Mumbai's floor plan left /exhibition (Delhi's plan comes later), so no script version to check.
 check('/exhibition: Mumbai\'s floor plan is gone, or its script is a new version', !read('exhibition.html').includes('js/floor-plan.js?v=') || fpVersion >= '2026-11-06b', fpVersion);
 check('floor plan: the panel strikes the old price for a pod only', read('js/floor-plan.js').includes("it.type==='pod'") && read('js/floor-plan.js').includes('inr(38000)'));
-check('/partner and the home page show it struck through too', /&#8377;38,000<\/s> &#8377;48,000/.test(read('partner.html')) && /<s>₹38,000<\/s> ₹48,000/.test(read('mumbai.html')));
+// 9 Dec 2026: the redesigned /partner names the Startup Pod at its Delhi price (nothing went up); /mumbai keeps Mumbai's.
+check('/partner gives the Startup Pod its Delhi price, and /mumbai still strikes Mumbai\'s', read('partner.html').includes('Startup Pod with a 10-minute Innovation Talk is ₹25,000 + GST') && !read('partner.html').includes('38,000') && /<s>₹38,000<\/s> ₹48,000/.test(read('mumbai.html')));
 check('the home page (Delhi, a different event) is not touched', !read('index.html').includes('38,000'));
 
 console.log(fails ? `\n${fails} FAILED` : '\nall unit checks passed');

@@ -235,7 +235,19 @@ const delhiPart = (s) => { const a = s.indexOf('<section class="dx-sec" id="delh
 // table compares all eight; the two must agree. /partner keeps its Delhi list.
 const expoDelhi = (() => { const a = expo.indexOf('<section class="xh-sec xh-soft" id="delhi">'); return a < 0 ? '' : expo.slice(a, expo.indexOf('</section>', a)); })();
 const partner = read('public/partner.html');
-check('/exhibition and /partner each carry the Delhi list', expoDelhi.includes('Choose your booth') && expoDelhi.includes('class="xb-compare"') && delhiPart(partner).includes('Partner with us in'));
+// 9 Dec 2026: /partner was redesigned (the organiser: "deploy new page"). Its Delhi section is one set of
+// cards, the five tiers (data-group="pv-g1") then the nine options (pv-g2); the four priced tiers are also
+// in a comparison table, and llms.txt repeats every price.
+const partnerDelhi = (() => { const a = partner.indexOf('<section class="pv-sec pv-sec--tint" id="delhi">'); return a < 0 ? '' : partner.slice(a, partner.indexOf('</section>', a)); })();
+const pdec = (v) => v.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&rsquo;/g, '’').replace(/&#8377;/g, '₹').replace(/\s+/g, ' ').trim();
+const cardsIn = (group) => {
+  const a = partnerDelhi.indexOf(`data-group="${group}"`);
+  if (a < 0) return [];
+  const b = partnerDelhi.indexOf('<h3 class="pv-group-h"', a);
+  return [...partnerDelhi.slice(a, b < 0 ? undefined : b).matchAll(/<article class="pv-card[^"]*"[^>]*>[\s\S]*?<h4>([\s\S]*?)<\/h4>[\s\S]*?<p class="pv-price[^"]*">([\s\S]*?)<\/p>[\s\S]*?data-enquire="([^"]+)"/g)].map((m) => ({ name: pdec(m[1]), price: pdec(m[2]), enquire: pdec(m[3]) }));
+};
+const partnerCards = [...cardsIn('pv-g1'), ...cardsIn('pv-g2')];
+check('/exhibition and /partner each carry the Delhi list', expoDelhi.includes('Choose your booth') && expoDelhi.includes('class="xb-compare"') && partnerDelhi.includes('What do you want from'));
 const saleRows = [...delhiPart(partner).matchAll(/<li class="dx-sale-row"><div><b>(.*?)<\/b><span>(.*?)<\/span><\/div><p>(.*?)<\/p>/g)].map((m) => ({ name: m[1], line: m[2], price: m[3].replace(/<[^>]+>/g, '').trim() }));
 const boothRows = [...expoDelhi.matchAll(/<tr><th scope="row"><a href="#booth-[^"]+" data-pick="[^"]+">(.*?)<\/a><\/th><td>(.*?)<\/td>.*?<td class="n">(.*?)<\/td><\/tr>/g)].map((m) => ({ name: m[1], size: m[2], price: m[3] }));
 const packages = [...expoBody.matchAll(/<div class="package-name">(.*?)<\/div>\s*<div class="package-size">(.*?)<\/div>\s*<div class="package-price"[^>]*>(.*?)<span>/g)].map((m) => ({ name: m[1], size: m[2], price: m[3].replace(/<s[ >].*?<\/s>/, '').trim() }));
@@ -246,16 +258,22 @@ for (const b of packages) {
   check(`${b.name}: the table gives the same price (${b.price})`, d && d.price === b.price, JSON.stringify(d));
   check(`${b.name}: the table gives the same size (${b.size.split(' (')[0]})`, d && d.size === b.size.split(' (')[0], JSON.stringify(d));
 }
-const tiers = [...partner.matchAll(/<h3>([^<]+)<\/h3>[\s\S]{0,700}?<div class="tier-price">(.*?)<\/div>/g)].map((m) => ({ name: m[1], price: m[2] }));
-check('Mumbai lists five partnership tiers', tiers.length === 5, JSON.stringify(tiers));
-for (const t of tiers) check(`${t.name}: same title and price as Mumbai (${t.price})`, saleRows.some((r) => r.name === t.name && r.price === t.price), JSON.stringify(saleRows.find((r) => r.name === t.name)));
+const tiers = cardsIn('pv-g1');
+saleRows.push(...partnerCards); // since 9 Dec 2026 the cards are the partnership list
+check('/partner lists five partnership tiers', tiers.map((t) => t.name).join('|') === 'Title Partner|Powered Partner|Knowledge Partner|Associate Partner|Innovation Partner', tiers.map((t) => t.name + ' ' + t.price).join('|'));
+const cmpTable = (() => { const a = partner.indexOf('<table class="pv-cmp">'); return a < 0 ? '' : partner.slice(a, partner.indexOf('</table>', a)); })();
+const cmpNames = [...cmpTable.slice(0, cmpTable.indexOf('</thead>')).matchAll(/<th scope="col">([^<]+)<small>/g)].map((m) => pdec(m[1]));
+const cmpPrices = [...cmpTable.matchAll(/<td class="pv-cmp-price">([\s\S]*?)<\/td>/g)].map((m) => pdec(m[1]));
+check('/partner compares the four priced tiers in a table', cmpNames.join('|') === 'Title Partner|Powered Partner|Knowledge Partner|Associate Partner' && cmpPrices.length === 4, cmpNames.join('|') + ' / ' + cmpPrices.join('|'));
+for (const t of tiers.filter((x) => cmpNames.includes(x.name))) check(`${t.name}: the card and the comparison table give the same price (${t.price})`, cmpPrices[cmpNames.indexOf(t.name)] === t.price, cmpPrices[cmpNames.indexOf(t.name)]);
 const clean = (v) => v.replace(/&amp;/g, '&').replace(/&rsquo;/g, '’').replace(/&#8377;/g, '₹').replace(/<span>/g, '').replace(/<\/span>/g, '').trim();
-const options = [...partner.matchAll(/<h3>([^<]+)<\/h3>\s*<div class="option-price">(.*?)<\/div>/g)].map((m) => ({ name: clean(m[1]), price: clean(m[2]) }));
+const options = cardsIn('pv-g2');
 // 9 Dec 2026: Trophy Partner went (no awards at Bharat AI Innovation; awards are AGBA's)
-check('Mumbai lists nine sponsorship options', options.length === 9, options.length);
-for (const o of options) check(`${o.name}: same title and price as Mumbai (${o.price})`, saleRows.some((r) => r.name === o.name && r.price === o.price), JSON.stringify(saleRows.find((r) => r.name === o.name)));
+check('/partner lists nine sponsorship options', options.length === 9, options.map((o) => o.name).join('|'));
+const llmsTxt = read('public/llms.txt');
+for (const o of [...tiers, ...options].filter((x) => x.price.startsWith('₹'))) check(`${o.name}: llms.txt gives the same price (${o.price})`, llmsTxt.includes(`**${o.name}** — ${o.price.replace(/ \+ GST$/, '')}`), o.name);
 check('nothing on Delhi\'s list is missing from Mumbai\'s', saleRows.length === tiers.length + options.length, saleRows.length);
-check('every booth panel applies for that booth, every partnership row opens the form on it', packages.every((b) => expoBody.includes(`href="/delhi-exhibit?booth=${encodeURIComponent(b.name)}"`)) &&[...delhiPart(partner).matchAll(/<li class="dx-sale-row"><div><b>(.*?)<\/b>.*?data-enquire="([^"]+)"/g)].every((m) => m[2].replace(/&amp;/g, '&') === m[1].replace(/&amp;/g, '&')));
+check('every booth panel applies for that booth, every partnership row opens the form on it', packages.every((b) => expoBody.includes(`href="/delhi-exhibit?booth=${encodeURIComponent(b.name)}"`)) &&[...partnerDelhi.matchAll(/<h4>(.*?)<\/h4>[\s\S]*?data-enquire="([^"]+)"/g)].every((m) => m[2].replace(/&amp;/g, '&') === m[1].replace(/&amp;/g, '&')));
 {
   const p = openPage({ links: ['exhibit|Explorer Booth, ₹1,29,000 + GST'] });
   p.links[0].listeners.click();

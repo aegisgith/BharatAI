@@ -44,7 +44,7 @@ check('the home menu has the Mumbai tab, and Home is the current tab', r.text.in
 r = await hit('/training-workshop');
 check('/training-workshop has the call for workshop partners and its form', r.status === 200 && r.text.includes('id="wp-form"') && r.text.includes('Call for Workshop'), r.status);
 r = await hit('/partner');
-check('/partner lists the Leaders’ Evening, Networking Lunch and AI Partner cards, and no Cocktail Evening card', ['Bharat AI Leaders’ Evening Partner', 'Networking Lunch Partner', '<h3>AI Partner</h3>'].every((w) => r.text.includes(w)) && !r.text.includes('Cocktail Evening Partner'), r.status);
+check('/partner lists the Leaders’ Evening, Networking Lunch and AI Partner cards, and no Cocktail Evening card', ['Bharat AI Leaders’ Evening Partner', 'Networking Lunch Partner', '<h4>AI Partner</h4>'].every((w) => r.text.includes(w)) && !r.text.includes('Cocktail Evening Partner'), r.status);
 r = await hit('/government');
 check('/government is for Delhi 2027: the dates, the form, and no price', /28(–|&ndash;)29 July 2027/.test(r.text) && r.text.includes('Bharat Mandapam') && r.text.includes('id="gv-form"') && !r.text.includes('₹'), r.status);
 
