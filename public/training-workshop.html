@@ -267,6 +267,8 @@
         .tw-price s { font-size: 0.5em; letter-spacing: 0; color: var(--dark-grey); }
         .tw-price small { font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; letter-spacing: 0; color: var(--dark-grey); }
         .tw-pass .btn { margin-top: auto; justify-content: center; }
+        /* "Get a Premium Delegate Pass" is wider than a 360px phone at the large button's size, and pushed the whole page sideways (9 Dec 2026). One line from 360px up; two only on a 320px phone. */
+        @media (max-width: 480px) { .tw-pass .btn-lg { padding: 0.9rem 1rem; font-size: 0.95rem; white-space: normal; text-align: center; text-wrap: balance; } }
         .tw-pass-notes { margin-top: 1.5rem; display: grid; gap: 0.75rem; max-width: 46rem; }
         .tw-pass-notes p { margin: 0; color: var(--dark-grey); line-height: 1.6; text-wrap: pretty; }
         .tw-pass-notes s { opacity: 0.8; }
