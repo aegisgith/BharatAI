@@ -33,7 +33,7 @@ check('the home page is Delhi: the venue, the dates, and no price (the organiser
 r = await hit('/partner');
 check('/partner carries the Delhi partnerships with their prices', r.text.includes('id="delhi"') && r.text.includes('₹1.2 Cr') && r.text.includes('Delhi 2027 · Sponsorship · '), r.status);
 r = await hit('/exhibition');
-check('/exhibition carries the Delhi booths with their prices', r.text.includes('id="delhi"') && r.text.includes('Book a booth in') && r.text.includes('/delhi-exhibit?booth=Mega%20Pavilion'), r.status);
+check('/exhibition carries the Delhi booths with their prices', r.text.includes('id="delhi"') && r.text.includes('Choose your booth') && r.text.includes('/delhi-exhibit?booth=Mega%20Pavilion'), r.status);
 r = await hit('/delhi-accommodation');
 check('/delhi-accommodation: hotels near Bharat Mandapam, the metro and the visa letter', r.status === 200 && r.text.includes('The Oberoi, New Delhi') && r.text.includes('Supreme Court') && r.text.includes('href="/delhi-visa"'), r.status);
 r = await hit('/');
@@ -50,7 +50,7 @@ check('/government is for Delhi 2027: the dates, the form, and no price', /28(�
 
 // 24 Nov 2026, the Delhi readiness review's first fixes: nothing a Delhi buyer opens sells Mumbai.
 r = await hit('/exhibition');
-check('/exhibition: titled for Delhi 2027, Mumbai\'s floor plan gone, every booth button goes to the Delhi application', r.text.includes('<title>Exhibition — Bharat AI Innovation Delhi 2027') && !r.text.includes('id="baiFloor"') && !r.text.includes('href="/inquiry') && r.text.includes('href="/delhi-exhibit?booth=mega"'), r.status);
+check('/exhibition: titled for Delhi 2027, Mumbai\'s floor plan gone, every booth button goes to the Delhi application', r.text.includes('<title>Exhibition — Bharat AI Innovation Delhi 2027') && !r.text.includes('id="baiFloor"') && !r.text.includes('href="/inquiry') && r.text.includes('href="/delhi-exhibit?booth=Mega%20Pavilion"'), r.status);
 r = await hit('/partner');
 check('/partner: titled for Delhi 2027, included passes at Delhi\'s prices', r.text.includes('<title>Partnership Opportunities — Bharat AI Innovation Delhi 2027') && r.text.includes('&#8377;19,999 + GST per pass') && !r.text.includes('&#8377;24,999') && !r.text.includes('Held at WTC Mumbai'), r.status);
 r = await hit('/inquiry?booth=mega');

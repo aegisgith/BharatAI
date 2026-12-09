@@ -58,9 +58,10 @@ const exhibition = read('public/exhibition.html');
 // Rs 25,000 with a 10-minute Showcase & Talk. Mumbai's closed /inquiry keeps Mumbai's seven as they were.
 const DELHI_ONLY = ['Startup Booth'], DELHI_REPRICED = ['Startup Pod'];
 const cards = [...exhibition.matchAll(/<div class="package-name">([^<]+)<\/div>\s*<div class="package-size">([^<]+)<\/div>\s*<div class="package-price"[^>]*>([\s\S]*?)<\/div>\s*<ul class="package-features">([\s\S]*?)<\/ul>/g)].filter((c) => !DELHI_ONLY.includes(c[1]));
-same('/exhibition sells the same seven, in the same order', cards.map((c) => c[1]), keys.map((k) => k.split(' - ')[0]));
-cards.forEach((c, i) => {
-  const b = booths[keys[i]];
+// Since the 9 Dec 2026 redesign /exhibition lists them cheapest first (Enterprise before Accelerator), so each card is matched by its name.
+same('/exhibition sells the same seven', cards.map((c) => c[1]).sort(), keys.map((k) => k.split(' - ')[0]).sort());
+cards.forEach((c) => {
+  const b = booths[keys.find((k) => k.split(' - ')[0] === c[1])];
   const name = c[1];
   check(name + ': the same size as /exhibition', c[2].replace(/ × /, ' x ').startsWith(b.size + ' (' + b.sqm), c[2] + ' / ' + b.size + ' ' + b.sqm);
   if (DELHI_REPRICED.includes(name)) return;

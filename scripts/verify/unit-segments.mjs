@@ -103,7 +103,7 @@ check('a page without the markers is left alone', S.fillSegments('no markers', '
 // ---- the static copy on /exhibition ----
 const exh = readFileSync(new URL('../../public/exhibition.html', import.meta.url), 'utf8').split('\r\n').join('\n');
 check('/exhibition carries the ready-made list between its markers (node scripts/gen-segments.mjs --ready-made)', S.fillSegments(exh, S.renderSegments(S.publicSegments(S.segmentsFrom(null).segments))) === exh);
-check('/exhibition says sectors and pavilions, not the old 8 zones', exh.includes('Sectors <span class="accent">and Pavilions</span>') && !exh.includes('8 Industry'));
+check('/exhibition says sectors and pavilions, not the old 8 zones', exh.includes('<h2 class="xh-h2">Sectors and pavilions</h2>') && !exh.includes('8 Industry'));
 
 // ---- the invitation ----
 const byName = (n) => full.people.find((p) => p.name === n || p.org === n);

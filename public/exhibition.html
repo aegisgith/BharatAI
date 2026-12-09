@@ -121,538 +121,308 @@
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
+    <script>document.documentElement.className += ' xh-js';</script>
+    <link rel="preload" as="image" href="/img/mumbai-2026/networking.webp" fetchpriority="high">
     <style>
-        /* ── Exhibition Extra Styles ── */
-        .zone-grid {
-            display: grid;
-            grid-template-columns: repeat(4,1fr);
-            gap: 1.25rem;
-        }
-        .zone-card {
-            background: white;
-            border: 1px solid var(--light);
-            border-radius: var(--r-xl);
-            padding: 1.5rem;
-            text-align: center;
-            transition: var(--t-med);
-            cursor: default;
-        }
-        .zone-card:hover {
-            border-color: rgba(255,107,0,0.25);
-            box-shadow: var(--shadow-md);
-            transform: translateY(-6px);
-        }
-        .zone-icon { font-size: 2rem; margin-bottom: 0.75rem; }
-        .zone-card h3 { font-size: 0.95rem; font-weight: 700; color: var(--charcoal); margin-bottom: 0.3rem; }
-        .zone-card p  { font-size: 0.8rem; color: var(--dark-grey); margin: 0; }
-        .zone-count {
-            display: inline-block;
-            margin-top: 0.65rem;
-            background: rgba(255,107,0,0.08);
-            color: var(--saffron);
-            border-radius: var(--r-full);
-            padding: 0.2rem 0.65rem;
-            font-size: 0.75rem;
-            font-weight: 700;
-        }
-
-        /* Booth Packages */
-        .packages-grid {
-            display: grid;
-            grid-template-columns: repeat(3,1fr);
-            gap: 1.5rem;
-        }
-        .package-card {
-            background: white;
-            border: 1px solid var(--light);
-            border-radius: var(--r-2xl);
-            padding: 2rem 1.5rem;
-            position: relative;
-            transition: var(--t-med);
-        }
-        .package-card.featured {
-            border-color: var(--saffron);
-            box-shadow: 0 0 0 4px rgba(255,107,0,0.08), var(--shadow-xl);
-            transform: scale(1.03);
-        }
-        .package-card:hover:not(.featured) {
-            border-color: rgba(255,107,0,0.2);
-            box-shadow: var(--shadow-lg);
-            transform: translateY(-6px);
-        }
-        .package-badge {
-            position: absolute;
-            top: -14px; left: 50%;
-            transform: translateX(-50%);
-            background: var(--grad-saffron);
-            color: white;
-            font-size: 0.75rem;
-            font-weight: 800;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            padding: 0.3rem 1rem;
-            border-radius: var(--r-full);
-            box-shadow: var(--shadow-saffron);
-            white-space: nowrap;
-        }
-        /* a sample picture of each booth size (scripts/delhi-floor/gen-booth-samples.py) */
-        .package-shot { position: relative; margin: -0.75rem -0.5rem 1.1rem; }
-        .package-shot img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: #eef1f6; }
-        .package-shot .tag { position: absolute; top: 0.6rem; left: 0.6rem; background: rgba(30,33,64,0.85); color: #fff; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.2rem 0.6rem; border-radius: 999px; }
-        .package-shot figcaption { margin-top: 0.55rem; font-size: 0.82rem; }
-        .package-shot figcaption a { color: var(--saffron); font-weight: 700; text-decoration: none; }
-        .package-shot figcaption a:hover { text-decoration: underline; }
-        .package-type {
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: var(--saffron);
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            margin-bottom: 0.5rem;
-        }
-        .package-name {
-            font-family: var(--font-display);
-            font-size: 1.35rem;
-            font-weight: 800;
-            color: var(--charcoal);
-            margin-bottom: 0.3rem;
-        }
-        .package-size {
-            font-size: 0.9rem;
-            color: var(--dark-grey);
-            margin-bottom: 0.25rem;
-        }
-        .package-area {
-            font-size: 0.78rem;
-            color: var(--mid-grey);
-            margin-bottom: 0.2rem;
-        }
-        .package-count {
-            display: inline-block;
-            font-size: 0.75rem;
-            font-weight: 700;
-            color: var(--saffron);
-            background: rgba(255,107,0,0.08);
-            padding: 0.2rem 0.6rem;
-            border-radius: var(--r-full);
-            margin-bottom: 1.25rem;
-        }
-        .package-price {
-            font-family: var(--font-display);
-            font-size: 1.8rem;
-            font-weight: 900;
-            color: var(--saffron);
-            line-height: 1;
-            margin-bottom: 1.25rem;
-        }
-        .package-price span { font-size: 0.85rem; font-weight: 600; color: var(--dark-grey); }
-        .package-features {
-            display: flex;
-            flex-direction: column;
-            gap: 0.6rem;
-            margin-bottom: 2rem;
-        }
-        .package-features li {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.6rem;
-            font-size: 0.88rem;
-            color: var(--dark-grey);
-        }
-        .package-features li::before {
-            content: '✓';
-            color: var(--saffron);
-            font-weight: 700;
-            flex-shrink: 0;
-            margin-top: 1px;
-        }
-
-        /* Why exhibit */
-        .why-exhibit-grid {
-            display: grid;
-            grid-template-columns: repeat(3,1fr);
-            gap: 1.5rem;
-        }
-
-        /* Exhibitor stats */
-        .exhibitor-stat-grid {
-            display: grid;
-            grid-template-columns: repeat(4,1fr);
-            gap: 1.5rem;
-        }
-        .exhibitor-stat-card {
-            background: var(--glass-white);
-            border: 1px solid var(--glass-border);
-            border-radius: var(--r-xl);
-            padding: 2rem 1.5rem;
-            text-align: center;
-            backdrop-filter: blur(12px);
-            transition: var(--t-med);
-        }
-        .exhibitor-stat-card:hover { background: var(--glass-white-md); transform: translateY(-4px); }
-        .exhibitor-stat-num {
-            font-family: var(--font-display);
-            font-size: 2.4rem;
-            font-weight: 900;
-            color: var(--saffron);
-            line-height: 1;
-            margin-bottom: 0.3rem;
-        }
-        .exhibitor-stat-label { font-size: 0.8rem; color: rgba(255,255,255,0.65); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
-
-        /* Floor plan preview */
-        .floor-plan-preview {
-            background: var(--grad-hero);
-            border-radius: var(--r-2xl);
-            padding: 3rem;
-            position: relative;
-            overflow: hidden;
-            text-align: center;
-        }
-        .floor-plan-preview::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
-                              linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
-            background-size: 40px 40px;
-        }
-        .hall-map {
-            position: relative;
-            z-index: 1;
-            display: grid;
-            grid-template-columns: repeat(4,1fr);
-            grid-template-rows: auto;
-            gap: 0.75rem;
-            max-width: 600px;
-            margin: 0 auto;
-        }
-        .hall-zone {
-            background: rgba(255,255,255,0.08);
-            border: 1px solid rgba(255,255,255,0.15);
-            border-radius: var(--r-lg);
-            padding: 1rem 0.75rem;
-            text-align: center;
-            transition: var(--t-med);
-            cursor: default;
-        }
-        .hall-zone:hover { background: rgba(255,107,0,0.2); border-color: rgba(255,107,0,0.4); }
-        .hall-zone span { font-size: 0.75rem; color: rgba(255,255,255,0.75); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; display: block; }
-        .hall-zone-icon { font-size: 1.4rem; margin-bottom: 0.35rem; }
-        .hall-main { grid-column: 1 / 3; background: rgba(255,107,0,0.15); border-color: rgba(255,107,0,0.3); }
-
-        @media (max-width: 1200px) { .packages-grid { grid-template-columns: repeat(2,1fr); } }
-        @media (max-width: 1024px) { .packages-grid { grid-template-columns: repeat(2,1fr); } }
-        @media (max-width: 768px) { .packages-grid { grid-template-columns: 1fr; } .package-card.featured { transform: none; } }
-        @media (max-width: 768px)  {
-            .zone-grid           { grid-template-columns: repeat(2,1fr); }
-            .why-exhibit-grid    { grid-template-columns: 1fr; }
-            .exhibitor-stat-grid { grid-template-columns: repeat(2,1fr); }
-            .hall-map            { grid-template-columns: repeat(2,1fr); }
-            .hall-main           { grid-column: 1 / 3; }
-            #value .feature-card[style*="grid-column"] { flex-direction: column; }
-        }
-        @media (max-width: 640px) {
-            #value > .container > div[style*="grid-template-columns:repeat(2"] { grid-template-columns: 1fr !important; }
-            #value .feature-card[style*="grid-column"] { grid-column: auto !important; }
-        }
-        @media (max-width: 480px)  { .zone-grid { grid-template-columns: repeat(2,1fr); } }
-
-        /* ── Premium Hero Override ── */
-        .exhibition-hero {
-            position: relative;
-            padding: 160px 0 90px;
-            overflow: hidden;
-            background: linear-gradient(135deg, #0D0F1A 0%, #0F1425 50%, #0D0F1A 100%);
-            z-index: 0;
-        }
-        .exhibition-hero::before {
-            content: '';
-            position: absolute; inset: 0;
-            background:
-                radial-gradient(ellipse 70% 60% at 70% 40%, rgba(43,140,255,0.1) 0%, transparent 60%),
-                radial-gradient(ellipse 50% 60% at 20% 60%, rgba(255,107,0,0.1) 0%, transparent 55%);
-        }
-        .exhibition-hero-grid {
-            position: absolute; inset: 0;
-            background-image:
-                linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
-            background-size: 55px 55px;
-        }
-        .exhibition-hero-content { position: relative; z-index: 2; text-align: center; }
-        .exhibition-hero-eyebrow {
-            display: inline-flex; align-items: center; gap: 0.6rem;
-            background: rgba(43,140,255,0.1);
-            border: 1px solid rgba(43,140,255,0.22);
-            border-radius: 100px; padding: 0.45rem 1.25rem;
-            font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
-            color: #5BA8FF; margin-bottom: 1.5rem;
-        }
-        .exhibition-hero h1 {
-            font-family: var(--font-display);
-            font-size: clamp(2.4rem, 5vw, 4rem); font-weight: 900;
-            color: white; line-height: 1.1; margin-bottom: 1.2rem;
-        }
-        .exhibition-hero h1 span { color: var(--saffron); }
-        .exhibition-hero-sub { font-size: 1.1rem; color: rgba(255,255,255,0.6); max-width: 620px; margin: 0 auto 2.5rem; line-height: 1.7; }
-        .hero-powered { display: flex; align-items: center; justify-content: center; gap: 0.7rem; margin: 0 0 1.4rem; }
-        .hero-powered span { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.85); white-space: nowrap; }
-        .hero-powered img { width: 156px; height: auto; border-radius: 6px; box-shadow: 0 8px 22px -8px rgba(0,0,0,0.7); }
-        @media (min-width: 1024px) { .hero-powered { gap: 0.9rem; margin-bottom: 1.6rem; } .hero-powered span { font-size: 0.8rem; } .hero-powered img { width: 196px; } }
-        .exhibition-hero-pills {
-            display: flex; align-items: center; justify-content: center; gap: 0.85rem; flex-wrap: wrap;
-        }
-        .exhibition-pill {
-            display: inline-flex; align-items: center; gap: 0.5rem;
-            background: rgba(255,255,255,0.06);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 100px; padding: 0.6rem 1.2rem;
-            font-size: 0.85rem; color: rgba(255,255,255,0.8); font-weight: 600;
-        }
-        .exhibition-pill i { color: #FF7A00; }
-        /* ── Zone grid enhanced ── */
-        .zone-card { position: relative; overflow: hidden; }
-        .zone-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,107,0,0.04), transparent); opacity: 0; transition: opacity 0.3s; }
-        .zone-card:hover::after { opacity: 1; }
-        /* Segments (8 Dec 2026): sectors and pavilions from Admin, Segments. */
-        .seg-group { margin-top: 2.5rem; }
-        .seg-group:first-of-type { margin-top: 0; }
-        .seg-group-title { font-size: 1.2rem; font-weight: 800; color: var(--charcoal); margin: 0 0 0.3rem; text-align: center; }
-        .seg-group-note { color: var(--dark-grey); font-size: 0.9rem; margin: 0 auto 1.25rem; max-width: 68ch; text-align: center; }
-        #segments-sector .zone-card { text-align: left; display: flex; flex-direction: column; }
-        #segments-sector .zone-card .zone-count { align-self: flex-start; margin-top: auto; }
-        #segments-sector .zone-card h3 { margin-bottom: 0.45rem; }
-        .zone-card .seg-line { margin: 0 0 0.35rem; line-height: 1.45; }
-        .zone-card .seg-line b { color: var(--charcoal); font-weight: 700; }
-        #segments-sector .zone-card .seg-line:last-of-type, #segments-sector .zone-card .seg-chairs { margin-bottom: 0.75rem; }
-        .seg-chairs { list-style: none; margin: 0.2rem 0 0; padding: 0.55rem 0 0; border-top: 1px solid var(--light); font-size: 0.8rem; color: var(--charcoal); }
-        .seg-chairs li { margin: 0.15rem 0; }
-        @media (max-width: 768px) { .zone-card { padding: 1rem 1.1rem; } .seg-group { margin-top: 2rem; } }
-
-        /* ======== Interactive Floor Plan ======== */
-        .bai-floor{
-          --fp-pod:#39a935;--fp-explorer:#e0483a;--fp-innovator:#f5921e;
-          --fp-standard:#f5a623;--fp-accelerator:#1fa9e6;--fp-enterprise:#8dc63f;--fp-mega:#2b2d8c;
-          --fp-premium:#7c3aed;
-          --fp-ink:#181b2e;--fp-muted:#5b6182;--fp-faint:#9aa0bd;
-          --fp-line:rgba(20,24,55,.12);--fp-card:#fff;--fp-page:#eef0f6;
-          --fp-brand:#f15a22;--fp-brand2:#ff8a3d;
-          position:relative;display:flex;flex-direction:column;
-          height:680px;overflow:hidden;
-          font-family:'Inter',system-ui,sans-serif;color:var(--fp-ink);background:var(--fp-page);
-          -webkit-font-smoothing:antialiased;
-          border-top:1px solid var(--fp-line);
-        }
-        /* Toolbar */
-        .fp-bar{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding:10px 16px;flex:none;
-          background:var(--fp-card);border-bottom:1px solid var(--fp-line);box-shadow:0 2px 12px -6px rgba(20,24,55,.18);z-index:10}
-        .fp-brand{display:flex;align-items:center;gap:10px}
-        .fp-dot{width:9px;height:9px;border-radius:50%;background:var(--fp-brand);box-shadow:0 0 0 4px rgba(241,90,34,.16)}
-        .fp-bt{font-weight:800;font-size:14px;letter-spacing:-.01em;line-height:1.1}
-        .fp-bs{font-size:12px;color:var(--fp-muted);margin-top:1px}
-        .fp-chips{display:flex;gap:6px;flex-wrap:wrap}
-        .fp-chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;color:var(--fp-muted);
-          background:var(--fp-page);border:1px solid var(--fp-line);padding:6px 11px;min-height:44px;min-width:44px;border-radius:999px;cursor:pointer;transition:.15s}
-        .fp-chip:hover{color:var(--fp-ink);border-color:rgba(20,24,55,.28)}
-        .fp-sw{width:9px;height:9px;border-radius:3px;flex:none}
-        .fp-chip-active{color:#fff!important;background:var(--fp-ink)!important;border-color:var(--fp-ink)!important}
-        .fp-ct{font-size:12px;opacity:.7;font-weight:700}
-        .fp-bar-right{display:flex;align-items:center;gap:14px;margin-left:auto}
-        .fp-toggle{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--fp-muted);cursor:pointer;user-select:none;min-height:44px}
-        .fp-tk{width:34px;height:20px;border-radius:999px;background:rgba(20,24,55,.16);border:1px solid var(--fp-line);position:relative;transition:.18s;display:inline-block}
-        .fp-tk::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.18s}
-        .fp-toggle-on .fp-tk{background:linear-gradient(100deg,var(--fp-brand),var(--fp-brand2));border-color:transparent}
-        .fp-toggle-on .fp-tk::after{left:17px}
-        .fp-toggle-on{color:var(--fp-ink)}
-        .fp-counter{display:flex;align-items:baseline;gap:3px}
-        .fp-big{font-weight:800;font-size:20px;color:var(--fp-brand);line-height:1}
-        .fp-tot{font-weight:700;font-size:13px;color:var(--fp-muted)}
-        .fp-cap{font-size:12px;color:var(--fp-muted);text-transform:uppercase;letter-spacing:.1em;margin-left:3px;font-weight:600}
-        /* Stage */
-        .fp-stage-wrap{position:relative;flex:1;min-height:0;cursor:grab;touch-action:none;overflow:hidden;background:
-          repeating-conic-gradient(#e9ebf2 0% 25%,#eef0f6 0% 50%) 0/24px 24px}
-        .fp-grabbing{cursor:grabbing!important}
-        .fp-stage{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
-        .fp-img{display:block;position:absolute;top:0;left:0;user-select:none;-webkit-user-drag:none;
-          border-radius:5px;box-shadow:0 24px 60px -30px rgba(20,24,55,.45)}
-        .fp-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:auto}
-        /* Hotspots */
-        /* Booth hotspots are sized by the map, not by us: floor-plan.js sets each
-           width from its fractional stage coordinate, so a Startup Pod is ~29px on
-           the 1600px stage and ~6px once fit() scales it onto a phone. Growing them
-           to 44px would overlap neighbouring booths and steal their clicks, which is
-           the WCAG 2.5.8 "Essential" exception. The equivalent path is the seven
-           package cards below, each ending in a full-width Enquire button. */
-        .fp-hot{position:absolute;padding:0;margin:0;border:2px solid transparent;border-radius:4px;background:transparent;cursor:pointer;
-          transition:box-shadow .12s,background .12s,border-color .12s;display:flex;align-items:flex-start;justify-content:flex-end}
-        .fp-av:hover{border-color:rgba(20,24,55,.85);box-shadow:0 0 0 3px rgba(255,255,255,.6),0 6px 18px rgba(20,24,55,.3);background:rgba(255,255,255,.12);z-index:5}
-        .fp-plot:hover{border-color:var(--fp-brand);box-shadow:0 0 0 3px rgba(255,255,255,.6);background:rgba(241,90,34,.08);z-index:5}
-        .fp-booked{cursor:pointer}
-        .fp-booked:hover{border-color:rgba(20,24,55,.6);background:rgba(20,24,55,.16)}
-        /* Held is a live negotiation, not a sale: warm brand hatch, tighter pitch,
-           clock glyph. Blocked is organiser-reserved: a flat grey wash, no hatch,
-           so it never reads as "somebody bought this". */
-        .fp-held:hover{border-color:rgba(241,90,34,.8);background:rgba(241,90,34,.15)}
-        .fp-blocked:hover{border-color:rgba(91,97,130,.75);background:rgba(91,97,130,.2)}
-        .fp-lk{width:clamp(7px,20%,13px);height:clamp(7px,20%,13px);color:#fff;margin:2px 2px 0 0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5));opacity:.85}
-        .fp-sel{border-color:var(--fp-ink)!important;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--fp-brand),0 8px 22px rgba(20,24,55,.4)!important;z-index:7;background:rgba(255,255,255,.1)}
-        .fp-booked::before{content:"";position:absolute;inset:0;border-radius:3px;pointer-events:none;
-          background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(20,24,55,.34) 6px 11px)}
-        .fp-held::before{background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(241,90,34,.6) 4px 8px)}
-        .fp-blocked::before{background:rgba(112,118,150,.4)}
-        .fp-filtering .fp-av,.fp-filtering .fp-booked{background:rgba(255,255,255,.55)}
-        .fp-lit{border-color:var(--hc)!important;background:transparent!important;box-shadow:0 0 0 3px color-mix(in oklab,var(--hc),transparent 55%);z-index:4}
-        .fp-lit::after{content:"";position:absolute;inset:0;border-radius:3px;background:var(--hc);opacity:.22;pointer-events:none}
-        .fp-faded{opacity:.32;filter:grayscale(.4)}
-        .fp-hide{opacity:0!important;pointer-events:none!important}
-        .fp-filtering .fp-hot:not(.fp-lit):not(.fp-plot){opacity:.28}
-        .fp-filtering{background:rgba(244,245,249,.34)}
-        /* Map controls */
-        .fp-mapctl{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:7px;z-index:8}
-        .fp-mbtn{width:44px;height:44px;border-radius:10px;background:var(--fp-card);border:1px solid var(--fp-line);color:var(--fp-ink);font-size:19px;display:grid;place-items:center;cursor:pointer;transition:.15s;box-shadow:0 4px 14px -6px rgba(20,24,55,.3)}
-        .fp-mbtn:hover{background:var(--fp-ink);color:#fff;border-color:var(--fp-ink)}
-        .fp-mbtn svg{width:16px;height:16px}
-        .fp-hint{position:absolute;left:16px;bottom:16px;z-index:8;font-size:12px;color:var(--fp-muted);display:flex;align-items:center;gap:7px;background:var(--fp-card);border:1px solid var(--fp-line);padding:7px 12px;border-radius:10px;box-shadow:0 4px 14px -8px rgba(20,24,55,.3)}
-        /* Panel */
-        .fp-scrim{position:absolute;inset:0;background:rgba(20,24,55,.32);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:.25s;z-index:18}
-        .fp-scrim-show{opacity:1!important;pointer-events:auto!important}
-        .fp-panel{position:absolute;top:0;right:0;height:100%;width:400px;max-width:92%;z-index:20;background:var(--fp-card);border-left:1px solid var(--fp-line);
-          box-shadow:-24px 0 60px -24px rgba(20,24,55,.4);transform:translateX(102%);transition:transform .32s cubic-bezier(.5,.05,.2,1);display:flex;flex-direction:column;overflow:hidden}
-        .fp-panel-open{transform:translateX(0)!important}
-        .fp-pn-head{position:relative;padding:22px 22px 18px;color:#fff;flex:none}
-        .fp-pn-close{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:8px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.2);color:#fff;cursor:pointer;display:grid;place-items:center;z-index:2;transition:.15s}
-        .fp-pn-close:hover{background:rgba(0,0,0,.34)}
-        .fp-pn-type{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.85}
-        .fp-pn-code{font-weight:800;font-size:28px;line-height:1;margin-top:5px;letter-spacing:-.02em}
-        .fp-pn-tag{display:inline-flex;align-items:center;gap:5px;margin-top:12px;font-size:12px;font-weight:700;background:rgba(0,0,0,.18);padding:5px 11px;border-radius:999px}
-        .fp-pn-body{padding:20px 22px;overflow-y:auto;flex:1}
-        .fp-pn-specs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px}
-        .fp-spec{background:var(--fp-page);border:1px solid var(--fp-line);border-radius:11px;padding:12px 13px}
-        .fp-k{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--fp-faint);font-weight:700}
-        .fp-v{font-weight:700;font-size:17px;margin-top:4px;color:var(--fp-ink)}
-        .fp-price{color:var(--fp-brand)!important}
-        .fp-pn-blurb{color:var(--fp-muted);font-size:13px;line-height:1.55;margin-bottom:18px}
-        .fp-section-t{font-weight:700;font-size:13.5px;margin-bottom:12px;display:flex;align-items:center;gap:7px;color:var(--fp-ink)}
-        .fp-section-t::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(var(--fp-brand),var(--fp-brand2))}
-        .fp-field{margin-bottom:12px}
-        .fp-field label{display:block;font-size:12px;font-weight:600;color:var(--fp-muted);margin-bottom:5px}
-        .fp-field input,.fp-field textarea{width:100%;min-height:44px;background:var(--fp-page);border:1px solid var(--fp-line);border-radius:9px;padding:10px 12px;color:var(--fp-ink);font-family:inherit;font-size:13px;outline:none;transition:.15s}
-        .fp-field input:focus,.fp-field textarea:focus{border-color:var(--fp-brand);background:#fff;box-shadow:0 0 0 3px rgba(241,90,34,.12)}
-        .fp-field textarea{resize:vertical;min-height:60px}
-        .fp-field input::placeholder,.fp-field textarea::placeholder{color:var(--fp-faint)}
-        .fp-field input[readonly]{color:var(--fp-muted)}
-        .fp-btn-submit{width:100%;border:none;border-radius:11px;padding:13px;font-weight:700;font-size:14px;color:#fff;cursor:pointer;
-          background:linear-gradient(100deg,var(--fp-brand),var(--fp-brand2));box-shadow:0 10px 28px -8px rgba(241,90,34,.5);transition:.16s;display:flex;align-items:center;justify-content:center;gap:7px}
-        .fp-btn-submit:hover{filter:brightness(1.05);transform:translateY(-1px)}
-        .fp-btn-submit svg{width:15px;height:15px}
-        .fp-pn-note{font-size:12px;color:var(--fp-faint);text-align:center;margin-top:10px;line-height:1.5}
-        .fp-pn-booked{display:flex;align-items:center;gap:9px;background:var(--fp-page);border:1px solid var(--fp-line);border-radius:11px;padding:13px;color:var(--fp-muted);font-size:12.5px;font-weight:500;margin-bottom:16px;line-height:1.45}
-        .fp-pn-booked svg{width:17px;height:17px;flex:none;color:var(--fp-faint)}
-        .fp-pn-success{padding:36px 22px;text-align:center;display:none}
-        .fp-pn-success-show{display:block!important}
-        .fp-pn-success .fp-ic{width:60px;height:60px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;background:linear-gradient(140deg,var(--fp-brand),var(--fp-brand2));color:#fff}
-        .fp-pn-success .fp-ic svg{width:28px;height:28px}
-        .fp-pn-success h3{font-weight:800;font-size:20px;margin-bottom:9px;color:var(--fp-ink)}
-        .fp-pn-success p{color:var(--fp-muted);font-size:13px;line-height:1.55}
-        .fp-linkbtn{margin-top:16px;background:var(--fp-page);border:1px solid var(--fp-line);color:var(--fp-ink);border-radius:9px;padding:10px 16px;font-weight:600;font-size:12.5px;cursor:pointer;min-height:44px}
-        .fp-linkbtn:hover{background:rgba(20,24,55,.06)}
-        /* Tooltip */
-        .fp-tip{position:absolute;z-index:30;pointer-events:none;background:var(--fp-ink);color:#fff;border-radius:9px;padding:8px 11px;font-size:12px;transform:translate(-50%,-120%);opacity:0;transition:opacity .12s;white-space:nowrap;box-shadow:0 10px 30px rgba(20,24,55,.4)}
-        .fp-tip-show{opacity:1!important}
-        .fp-tt-c{font-weight:700;color:#fff}
-        .fp-tt-r{display:flex;align-items:center;gap:6px;margin-top:2px;color:rgba(255,255,255,.7);font-size:12px}
-        .fp-tt-st{font-weight:700}
-        .fp-tt-st.fp-av{color:#ffb27a}.fp-tt-st.fp-bk{color:rgba(255,255,255,.55)}
-        .fp-tt-st.fp-st-available{color:#ffb27a}
-        .fp-tt-st.fp-st-held{color:#ffc94d}
-        .fp-tt-st.fp-st-sold{color:rgba(255,255,255,.62)}
-        .fp-tt-st.fp-st-blocked{color:rgba(255,255,255,.48)}
-        /* Panel status pill */
-        .fp-pn-tag-held{background:rgba(0,0,0,.3)}
-        .fp-pn-tag-sold,.fp-pn-tag-blocked{background:rgba(0,0,0,.34)}
-        /* Legend + live availability line */
-        .fp-legend{display:flex;align-items:center;gap:5px 16px;flex-wrap:wrap;flex:none;padding:8px 16px;
-          background:var(--fp-card);border-bottom:1px solid var(--fp-line);font-size:12px;color:var(--fp-muted);z-index:9}
-        .fp-lg-states{display:flex;align-items:center;gap:5px 16px;flex-wrap:wrap;min-width:0}
-        .fp-lg-i{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-        .fp-lg-sw{width:11px;height:11px;border-radius:3px;flex:none;border:1px solid rgba(20,24,55,.24)}
-        .fp-lg-available{background:#fff;border-color:rgba(20,24,55,.4)}
-        .fp-lg-held{background:repeating-linear-gradient(45deg,#fff 0 2px,rgba(241,90,34,.85) 2px 4px)}
-        .fp-lg-sold{background:repeating-linear-gradient(45deg,#fff 0 2px,rgba(20,24,55,.6) 2px 4px)}
-        .fp-lg-blocked{background:rgba(112,118,150,.55)}
-        .fp-lg-n{font-weight:700;color:var(--fp-ink);font-variant-numeric:tabular-nums}
-        /* The count and the live pill travel together: keeping the pill out of
-           .fp-lg-states is what stops it being clipped off the end of that row
-           on a phone, where the states scroll sideways. */
-        .fp-lg-meta{display:flex;align-items:center;gap:9px;margin-left:auto;flex:none;min-width:0}
-        .fp-lg-count{font-weight:600;color:var(--fp-ink);white-space:nowrap}
-        .fp-lg-count b{color:var(--fp-brand);font-weight:800;font-size:13.5px}
-        .fp-lg-live{display:none;align-items:center;gap:5px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
-          color:#12784a;background:rgba(18,120,74,.09);border:1px solid rgba(18,120,74,.24);padding:3px 9px;border-radius:999px}
-        .fp-lg-live-on{display:inline-flex}
-        .fp-lg-live::before{content:"";width:6px;height:6px;border-radius:50%;background:#12784a;animation:fpLivePulse 2.4s ease-in-out infinite}
-        @keyframes fpLivePulse{0%,100%{opacity:1}50%{opacity:.2}}
-        @media(prefers-reduced-motion:reduce){.fp-lg-live::before{animation:none}}
-        @media(max-width:760px){
-          .bai-floor{height:560px}
-          .fp-bs,.fp-bar-right .fp-cap{display:none}
-          /* One scrolling row, not four wrapped ones: at 44px a wrapped chip block
-             ran to 194px and left the map 262px of the 560px container. */
-          .fp-chips{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-          .fp-chips::-webkit-scrollbar{display:none}
-          .fp-chip{flex:none}
-          .fp-panel{width:100%;max-width:100%;top:auto;bottom:0;height:82%;border-left:none;border-top:1px solid var(--fp-line);border-radius:18px 18px 0 0;transform:translateY(102%)}
-          .fp-panel-open{transform:translateY(0)!important}
-          .fp-hint{display:none}
-          /* Exactly two rows: the urgency line, then the states on one row that
-             scrolls sideways rather than wrapping and stealing map height. */
-          .fp-legend{flex-direction:column;align-items:flex-start;gap:3px;padding:6px 12px;font-size:11px}
-          .fp-lg-states{flex-wrap:nowrap;gap:12px;max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-          .fp-lg-states::-webkit-scrollbar{display:none}
-          .fp-lg-meta{margin-left:0;order:-1}
-          .fp-lg-sw{width:10px;height:10px}
-        }
-    
-    /* Government at the exhibition */
-    .gov-exh-grid { display: grid; gap: 0.85rem; }
-    @media (min-width: 900px) { .gov-exh-grid { grid-template-columns: 1fr 1fr; gap: 1.25rem; } }
-    .gov-exh { display: flex; gap: 0.9rem; align-items: flex-start; padding: 1.15rem; background: #fff; border: 1px solid #E3E6F6; border-left: 5px solid #FF9933; border-radius: 14px; color: var(--dark-grey); line-height: 1.5; font-size: 0.95rem; text-decoration: none; }
-    .gov-exh.green { border-left-color: #138808; }
-    .gov-exh i { flex: none; font-size: 1.3rem; margin-top: 2px; color: #B54800; }
-    .gov-exh.green i { color: #0F6E07; }
-    .gov-exh b { display: block; font-family: var(--font-display); font-size: 1.12rem; color: var(--charcoal); line-height: 1.25; margin-bottom: 0.15rem; }
-
-    /* Delhi 2027 price lists (24 Nov 2026): moved here from the home page, which shows no prices */
-    .dx-sec { padding: 3.5rem 0; background: #fff; scroll-margin-top: 80px; }
-    .dx-head { max-width: 760px; margin: 0 auto 1.75rem; text-align: center; }
-    .dx-head > p { color: var(--dark-grey); line-height: 1.6; margin: 0.5rem 0 0; }
-    .dx-3d { position: relative; display: block; margin: 1.1rem auto 0; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #E2E8F0 url(/images/delhi-floor-3d/flyover.webp) center / cover no-repeat; border: 1px solid #E3E6F6; box-shadow: 0 18px 40px -18px rgba(26, 35, 126, 0.45); text-decoration: none; }
-    .dx-3d video { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
-    .dx-3d:hover video, .dx-3d:focus-visible video { transform: scale(1.03); }
-    .dx-3d:focus-visible { outline: 3px solid #C84F00; outline-offset: 3px; }
-    .dx-3d-tag { position: absolute; top: 12px; left: 12px; padding: 0.25rem 0.6rem; border-radius: 999px; background: rgba(15, 23, 42, 0.78); color: #fff; font-weight: 800; font-size: 0.8rem; letter-spacing: 0.05em; }
-    .dx-3d-cta { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px; padding: 0.55rem 1rem; border-radius: 999px; background: #C84F00; color: #fff; font-weight: 800; font-size: 0.95rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
-    .dx-sec .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-    @media (max-width: 480px) { .dx-3d { border-radius: 14px; } .dx-3d-cta { left: 8px; bottom: 8px; font-size: 0.85rem; padding: 0.45rem 0.8rem; } }
-    .dx-kicker { display: inline-block; margin: 0 0 0.75rem; padding: 0.35rem 0.85rem; border-radius: 999px; background: rgba(255,107,0,0.1); color: #C84F00; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-    .dx-head > p.dx-apply { max-width: 62ch; margin: 0.9rem auto 0; padding: 0.8rem 1rem; background: var(--off-white); border: 1px solid #E3E6F6; border-radius: 14px; color: var(--charcoal); text-align: left; }
-    .dx-sale-head { max-width: 1000px; margin: 1.5rem auto 0.6rem; font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; color: var(--charcoal); }
-    .dx-sale { list-style: none; max-width: 1000px; margin: 0 auto; padding: 0; background: #fff; border: 1px solid #E3E6F6; border-radius: 16px; overflow: hidden; }
-    .dx-sale-row { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; align-items: center; padding: 0.85rem 1rem; border-top: 1px solid #EEF0F7; }
-    .dx-sale-row:first-child { border-top: 0; }
-    .dx-sale-row > div { grid-column: 1 / -1; min-width: 0; }
-    .dx-sale-row b { display: block; font-size: 1rem; font-weight: 800; color: var(--charcoal); line-height: 1.3; }
-    .dx-sale-row span { display: block; font-size: 0.86rem; line-height: 1.4; color: var(--dark-grey); margin-top: 0.1rem; }
-    .dx-sale-row p { margin: 0; font-family: var(--font-display); font-size: 1.05rem; font-weight: 800; color: var(--charcoal); white-space: nowrap; }
-    .dx-sale-row small { font-size: 0.74rem; font-weight: 600; color: var(--dark-grey); }
-    .dx-sale-row .btn { min-height: 44px; justify-content: center; white-space: nowrap; }
-    .dx-small { max-width: 70ch; margin: 1rem auto 0; font-size: 0.9rem; line-height: 1.55; color: var(--dark-grey); text-align: center; }
-    @media (min-width: 900px) {
-        .dx-sale-row { grid-template-columns: minmax(0, 1fr) 9rem 11.5rem; gap: 1rem; padding: 0.8rem 1.25rem; }
-        .dx-sale-row > div { grid-column: auto; }
-        .dx-sale-row p { text-align: right; }
+    /* /exhibition, redesigned Dec 2026: one booth picker instead of three price lists, proof from Mumbai first,
+       then the Delhi floor, who comes, what a booth does, sectors, how booking works, questions. */
+    @font-face {
+        font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 400 800; font-stretch: 100%; font-display: swap;
+        src: url(/fonts/bricolage-grotesque-latin-400-800.woff2) format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
     }
+    :root {
+        --xh-ink: #0B0E20; --xh-ink2: #141938; --xh-text: #1E2140; --xh-muted: #4A5280; --xh-line: #E3E6F0;
+        --xh-soft: #F5F6FA; --xh-acc: #C84F00; --xh-acc-hi: #FF8A3D; --xh-green: #0F6E07; --xh-r: 16px;
+        --xh-disp: 'Bricolage Grotesque', var(--font-display), system-ui, sans-serif;
+    }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .xh-sec { padding: 5rem 0; scroll-margin-top: 72px; }
+    .xh-soft { background: var(--xh-soft); }
+    .xh-white { background: #fff; }
+    .xh-head { max-width: 760px; margin: 0 0 2.25rem; }
+    .xh-h2 { font-family: var(--xh-disp); font-weight: 800; font-size: clamp(1.75rem, 3.1vw, 2.6rem); line-height: 1.08; letter-spacing: -0.02em; color: var(--xh-text); margin: 0 0 0.65rem; }
+    .xh-lead { font-size: 1.05rem; line-height: 1.6; color: var(--xh-muted); max-width: 62ch; margin: 0; }
+    .xh-link { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-weight: 800; color: var(--xh-acc); text-decoration: none; }
+    .xh-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    @media (max-width: 767px) { .xh-sec { padding: 3.25rem 0; } .xh-head { margin-bottom: 1.5rem; } }
+
+    /* Hero */
+    .xh-hero { position: relative; overflow: hidden; color: #fff; background: linear-gradient(180deg, var(--xh-ink) 0%, var(--xh-ink2) 100%); padding: 7.25rem 0 0; }
+    .xh-hero-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 3.5rem; align-items: center; padding-bottom: 3.25rem; }
+    .xh-eyebrow { margin: 0 0 1.1rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #FFB27A; }
+    .xh-hero h1 { margin: 0 0 1.25rem; font-family: var(--xh-disp); font-weight: 800; font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1.02; letter-spacing: -0.03em; color: #fff; }
+    .xh-hero h1 span { color: var(--xh-acc-hi); }
+    .xh-hero-sub { margin: 0 0 2rem; max-width: 44ch; font-size: 1.15rem; line-height: 1.6; color: rgba(255,255,255,0.84); }
+    .xh-ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .xh-ctas .btn { min-height: 50px; }
+    .xh-ghost { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 50px; padding: 0.8rem 1.5rem; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.42); color: #fff; font-weight: 700; font-size: 0.92rem; text-decoration: none; transition: border-color .2s, background .2s; }
+    .xh-ghost:hover, .xh-ghost:focus-visible { border-color: #fff; background: rgba(255,255,255,0.07); color: #fff; }
+    .xh-media { position: relative; margin: 0; padding: 0 0 2.75rem 2.75rem; }
+    .xh-ph { margin: 0; border-radius: var(--xh-r); overflow: hidden; background: #1c2150; box-shadow: 0 24px 60px rgba(3,5,20,0.5); }
+    .xh-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .xh-ph-main { aspect-ratio: 3 / 2; }
+    .xh-ph-sub { position: absolute; left: 0; bottom: 2.75rem; width: 40%; aspect-ratio: 3 / 2; outline: 5px solid var(--xh-ink2); transform: translateY(42%); }
+    .xh-cap { position: absolute; right: 0; bottom: 0.4rem; margin: 0; font-size: 0.8rem; color: rgba(255,255,255,0.62); }
+    .xh-facts { border-top: 1px solid rgba(255,255,255,0.12); }
+    .xh-facts ul { list-style: none; margin: 0; padding: 1.6rem 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
+    .xh-facts b { display: block; font-family: var(--xh-disp); font-size: 1.4rem; font-weight: 800; line-height: 1.2; color: #fff; }
+    .xh-facts span { display: block; margin-top: 0.2rem; font-size: 0.88rem; color: rgba(255,255,255,0.72); }
+    @media (max-width: 960px) {
+        .xh-hero { padding-top: 6.25rem; }
+        .xh-hero-in { grid-template-columns: 1fr; gap: 2.25rem; }
+        .xh-media { padding: 0; }
+        .xh-ph-sub { display: none; }
+        .xh-cap { position: static; margin-top: 0.6rem; text-align: left; }
+        .xh-facts ul { grid-template-columns: 1fr 1fr; gap: 1.1rem 1rem; padding: 1.25rem 0; }
+        .xh-facts b { font-size: 1.15rem; }
+    }
+    @media (max-width: 480px) { .xh-hero h1 { font-size: 2.45rem; } .xh-hero-sub { font-size: 1.02rem; } .xh-ctas .btn, .xh-ctas .xh-ghost { width: 100%; justify-content: center; } }
+
+    /* Mumbai proof */
+    .xh-bento { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 1rem; }
+    .xh-bento figure { margin: 0; display: flex; flex-direction: column; }
+    .xh-bento .xh-bimg { flex: 1; min-height: 0; border-radius: var(--xh-r); overflow: hidden; background: #E9ECF4; }
+    .xh-bento img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .xh-bento figcaption { margin-top: 0.5rem; font-size: 0.84rem; color: var(--xh-muted); }
+    .xh-b1 { grid-row: span 2; }
+    .xh-b2 .xh-bimg, .xh-b3 .xh-bimg { aspect-ratio: 4 / 3; flex: none; }
+    .xh-b4 { grid-column: 2 / 4; }
+    .xh-b4 .xh-bimg { aspect-ratio: 21 / 9; flex: none; }
+    .xh-proof-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 1.25rem; }
+    @media (max-width: 860px) {
+        .xh-bento { grid-template-columns: 1fr 1fr; }
+        .xh-b1 { grid-column: 1 / -1; grid-row: auto; }
+        .xh-b1 .xh-bimg { aspect-ratio: 3 / 2; flex: none; }
+        .xh-b4 { grid-column: 1 / -1; }
+        .xh-b4 .xh-bimg { aspect-ratio: 16 / 9; }
+    }
+    #exhibitors.exh-section { padding-top: 1.5rem; }
+    #exhibitors .section-header { text-align: left; max-width: 760px; margin-left: 0; }
+    #exhibitors .section-title { font-family: var(--xh-disp); font-size: clamp(1.3rem, 2.2vw, 1.7rem); letter-spacing: -0.01em; }
+    #exhibitors .section-subtitle { margin-left: 0; }
+
+    /* Booth picker */
+    .xb-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 1.5rem; }
+    .xb-picks > span { font-weight: 800; color: var(--xh-text); margin-right: 0.25rem; }
+    .xb-pick { min-height: 44px; padding: 0.55rem 1.05rem; border: 1.5px solid #D5D9E8; border-radius: 999px; background: #fff; font: inherit; font-size: 0.9rem; font-weight: 700; color: var(--xh-text); cursor: pointer; transition: border-color .15s, color .15s; }
+    .xb-pick:hover, .xb-pick:focus-visible { border-color: var(--xh-acc); color: var(--xh-acc); }
+    .xb-tabs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 1rem; }
+    .xb-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-width: 0; padding: 0.8rem 0.8rem 0.75rem; border: 1.5px solid var(--xh-line); border-radius: 12px; background: #fff; font: inherit; text-align: left; color: var(--xh-text); cursor: pointer; transition: border-color .15s, background .15s; }
+    .xb-tab:hover { border-color: #C6CBE0; }
+    .xb-tab:focus-visible { outline: 3px solid var(--xh-acc); outline-offset: 2px; }
+    .xb-tab b { font-size: 0.86rem; font-weight: 800; line-height: 1.2; }
+    .xb-tab small { margin-top: auto; font-size: 0.8rem; font-weight: 700; color: var(--xh-muted); }
+    .xb-fpbox { display: flex; align-items: flex-end; height: 42px; margin-bottom: 0.15rem; }
+    .xb-fp { display: block; background: #2A2F5E; border-radius: 2px; }
+    .xb-fp-walls { background: #fff; border: 2px solid #2A2F5E; border-bottom-color: transparent; }
+    .xb-tab[aria-selected="true"] { border-color: var(--xh-acc); background: #FFF7F0; box-shadow: inset 0 0 0 1px var(--xh-acc); }
+    .xb-tab[aria-selected="true"] small { color: var(--xh-acc); }
+    .xb-tab[aria-selected="true"] .xb-fp { background: var(--xh-acc); }
+    .xb-tab[aria-selected="true"] .xb-fp-walls { background: #fff; border-color: var(--xh-acc); border-bottom-color: transparent; }
+    .xb-panel { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); margin: 0 0 1rem; background: #fff; border: 1px solid var(--xh-line); border-radius: 20px; overflow: hidden; box-shadow: 0 20px 50px rgba(30,33,64,0.07); scroll-margin-top: 90px; }
+    .xh-js .xb-panel { display: none; }
+    .xh-js .xb-panel.on { display: grid; }
+    .xb-visual { display: flex; flex-direction: column; background: #EEF1F8; border-right: 1px solid var(--xh-line); }
+    .xb-img { position: relative; aspect-ratio: 4 / 3; background: #E6EAF4; }
+    .xb-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .xb-img a.xb-img-2d { position: absolute; inset: 0; display: block; background: #fff; cursor: zoom-in; }
+    .xb-img a.xb-img-2d img { object-fit: contain; padding: 0.75rem; }
+    .xb-img [hidden], .xb-img a.xb-img-2d[hidden] { display: none; }
+    .xb-views { display: flex; gap: 0.4rem; padding: 0.75rem 1rem; }
+    .xb-view { min-height: 40px; padding: 0.4rem 0.95rem; border: 1.5px solid #CBD0E2; border-radius: 999px; background: #fff; font: inherit; font-size: 0.84rem; font-weight: 700; color: var(--xh-text); cursor: pointer; }
+    .xb-view[aria-pressed="true"] { background: var(--xh-text); border-color: var(--xh-text); color: #fff; }
+    .xb-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: auto 0 0; background: #fff; border-top: 1px solid var(--xh-line); }
+    .xb-stats > div { padding: 0.95rem 1rem; border-left: 1px solid var(--xh-line); }
+    .xb-stats > div:first-child { border-left: 0; }
+    .xb-stats dt { font-size: 0.74rem; font-weight: 700; color: var(--xh-muted); }
+    .xb-stats dd { margin: 0.15rem 0 0; font-size: 0.86rem; color: var(--xh-muted); }
+    .xb-stats b { font-family: var(--xh-disp); font-size: 1.55rem; font-weight: 800; color: var(--xh-text); line-height: 1; margin-right: 0.15rem; }
+    .xb-info { display: flex; flex-direction: column; padding: 2rem 2rem 1.75rem; min-width: 0; }
+    .xb-for { margin: 0 0 0.45rem; font-size: 0.86rem; font-weight: 800; color: var(--xh-acc); }
+    .xb-info .package-name { font-family: var(--xh-disp); font-size: 2rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--xh-text); }
+    .xb-info .package-size { margin: 0.35rem 0 1rem; font-size: 0.95rem; color: var(--xh-muted); }
+    .xb-info .package-price { margin: 0 0 1.3rem; font-family: var(--xh-disp); font-size: 2.35rem; font-weight: 800; line-height: 1; color: var(--xh-text); }
+    .xb-info .package-price span { font-family: var(--font-body); font-size: 0.9rem; font-weight: 600; color: var(--xh-muted); }
+    .xb-info .package-features { list-style: none; margin: 0 0 1.6rem; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem 1.1rem; }
+    .xb-info .package-features li { position: relative; padding-left: 1.45rem; font-size: 0.9rem; line-height: 1.4; color: var(--xh-text); }
+    .xb-info .package-features li::before { content: "\f00c"; position: absolute; left: 0; top: 0.1rem; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 0.8rem; color: var(--xh-green); }
+    .xb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+    .xb-promise { display: flex; align-items: flex-start; gap: 0.55rem; margin: 1.1rem 0 0; padding: 0.8rem 0.95rem; border-radius: 12px; background: #F2F8F0; font-size: 0.88rem; line-height: 1.45; color: var(--xh-text); }
+    .xb-promise i { margin-top: 0.15rem; color: var(--xh-green); }
+    .xb-actions .btn { min-height: 50px; }
+    .xb-3dlink { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-weight: 700; font-size: 0.92rem; color: var(--xh-text); text-decoration: underline; text-underline-offset: 3px; }
+    .xb-note { margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--xh-muted); }
+    .xb-compare { margin-top: 1.25rem; background: #fff; border: 1px solid var(--xh-line); border-radius: var(--xh-r); }
+    .xb-compare summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 56px; padding: 0.9rem 1.25rem; font-weight: 800; color: var(--xh-text); cursor: pointer; list-style: none; }
+    .xb-compare summary::-webkit-details-marker { display: none; }
+    .xb-compare summary i { transition: transform .2s; color: var(--xh-muted); }
+    .xb-compare[open] summary i { transform: rotate(180deg); }
+    .xb-scroll { overflow-x: auto; }
+    .xb-compare table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 0.92rem; }
+    .xb-compare thead th { padding: 0.7rem 1.25rem; background: var(--xh-soft); font-size: 0.78rem; font-weight: 700; color: var(--xh-muted); text-align: left; }
+    .xb-compare tbody th, .xb-compare td { padding: 0.8rem 1.25rem; border-top: 1px solid var(--xh-line); text-align: left; color: var(--xh-text); }
+    .xb-compare tbody th a { font-weight: 800; color: var(--xh-text); }
+    .xb-compare td span { display: block; font-size: 0.78rem; color: var(--xh-muted); }
+    .xb-compare td.n, .xb-compare thead th.n { text-align: right; font-weight: 800; white-space: nowrap; }
+    @media (max-width: 1100px) {
+        .xb-tabs { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 0.5rem; margin-left: -2px; }
+        .xb-tab { flex: 0 0 9.25rem; scroll-snap-align: start; }
+    }
+    @media (max-width: 900px) {
+        .xb-panel, .xh-js .xb-panel.on { grid-template-columns: 1fr; }
+        .xb-visual { border-right: 0; border-bottom: 1px solid var(--xh-line); }
+        .xb-info { padding: 1.4rem 1.2rem 1.4rem; }
+        .xb-info .package-name { font-size: 1.7rem; }
+        .xb-info .package-price { font-size: 2rem; }
+    }
+    @media (max-width: 560px) {
+        .xb-info .package-features { grid-template-columns: 1fr; }
+        .xb-actions .btn { width: 100%; justify-content: center; }
+        .xb-stats > div { padding: 0.8rem 0.7rem; }
+        .xb-stats b { font-size: 1.3rem; }
+    }
+
+    /* The Delhi floor */
+    .xf-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 2.75rem; align-items: start; }
+    .xf-video { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #0C0F22 url(/images/delhi-floor-3d/flyover.webp) center / cover; }
+    .xf-video video { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+    .xf-video:hover video, .xf-video:focus-visible video { transform: scale(1.025); }
+    .xf-video:focus-visible { outline: 3px solid var(--xh-acc); outline-offset: 3px; }
+    .xf-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-top: 1rem; }
+    .xf-under p { margin: 0; font-size: 0.88rem; color: var(--xh-muted); }
+    .xf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.35rem; }
+    .xf-list li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0.9rem; align-items: start; }
+    .xf-list li > i { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; background: #FFF1E6; color: var(--xh-acc); font-size: 1.05rem; }
+    .xf-list b { display: block; margin-bottom: 0.15rem; font-size: 1.02rem; font-weight: 800; color: var(--xh-text); }
+    .xf-list span { font-size: 0.93rem; line-height: 1.5; color: var(--xh-muted); }
+    @media (max-width: 960px) { .xf-grid { grid-template-columns: 1fr; gap: 2rem; } }
+
+    /* Who comes */
+    .xa-bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    .xa-tile { position: relative; display: flex; flex-direction: column; gap: 0.4rem; padding: 1.4rem; border: 1px solid var(--xh-line); border-radius: var(--xh-r); background: #fff; }
+    .xa-tile > i { font-size: 1.35rem; color: var(--xh-acc); margin-bottom: 0.35rem; }
+    .xa-tile b { font-family: var(--xh-disp); font-size: 1.18rem; font-weight: 800; line-height: 1.2; color: var(--xh-text); }
+    .xa-tile p { margin: 0; font-size: 0.92rem; line-height: 1.5; color: var(--xh-muted); }
+    .xa-gov { background: #F2F8F0; border-color: #CFE5C9; }
+    .xa-gov > i { color: var(--xh-green); }
+    .xa-world { background: #F2F3FB; border-color: #D9DCF0; }
+    .xa-world > i { color: #3949AB; }
+    .xa-wide { grid-column: span 2; }
+    .xa-hb { grid-column: span 2; grid-row: span 2; justify-content: flex-end; min-height: 340px; padding: 2rem; border: 0; color: #fff; overflow: hidden; background: #141938; }
+    .xa-hb::before { content: ""; position: absolute; inset: 0; background: url(/img/mumbai-2026/registration-queue-720.webp) center / cover; opacity: 0.5; }
+    .xa-hb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,14,32,0.15) 0%, rgba(11,14,32,0.92) 72%); }
+    .xa-hb > * { position: relative; z-index: 1; }
+    .xa-hb > i { color: var(--xh-acc-hi); }
+    .xa-hb b { font-size: 1.6rem; color: #fff; }
+    .xa-hb p { max-width: 46ch; font-size: 1rem; color: rgba(255,255,255,0.86); }
+    .xa-hb a { align-self: flex-start; margin-top: 0.6rem; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px; padding: 0.6rem 1.15rem; border-radius: 999px; background: #fff; color: var(--xh-text); font-weight: 800; font-size: 0.9rem; text-decoration: none; }
+    .xa-hb a:hover { background: #FFF1E6; }
+    @media (max-width: 1000px) { .xa-bento { grid-template-columns: 1fr 1fr; } .xa-hb { min-height: 300px; } }
+    @media (max-width: 560px) { .xa-bento { grid-template-columns: 1fr; } .xa-hb, .xa-wide { grid-column: auto; grid-row: auto; } .xa-hb { min-height: 320px; padding: 1.5rem; } }
+
+    /* What a booth does */
+    .xv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .xv-item { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 1rem; padding: 1.6rem; background: #fff; border: 1px solid var(--xh-line); border-radius: var(--xh-r); }
+    .xv-item > i { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 14px; background: var(--xh-text); color: #fff; font-size: 1.15rem; }
+    .xv-item b { display: block; margin-bottom: 0.3rem; font-family: var(--xh-disp); font-size: 1.2rem; font-weight: 800; color: var(--xh-text); }
+    .xv-item p { margin: 0; font-size: 0.95rem; line-height: 1.55; color: var(--xh-muted); }
+    .xv-first { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0; padding: 0; overflow: hidden; }
+    .xv-first figure { margin: 0; min-height: 260px; background: #E9ECF4; }
+    .xv-first figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .xv-first > div { display: flex; flex-direction: column; justify-content: center; gap: 0.3rem; padding: 2rem 2.25rem; }
+    .xv-first > div > i { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 0.6rem; border-radius: 14px; background: var(--xh-acc); color: #fff; font-size: 1.15rem; }
+    .xv-first b { font-size: 1.55rem; }
+    @media (max-width: 860px) { .xv-grid { grid-template-columns: 1fr; } .xv-first { grid-template-columns: 1fr; } .xv-first figure { min-height: 0; aspect-ratio: 16 / 9; } .xv-first > div { padding: 1.5rem; } }
+
+    /* Sectors and pavilions (the block between the segments markers comes from Admin, Segments) */
+    #zones .seg-group { margin-top: 2.25rem; }
+    #zones .seg-group:first-of-type { margin-top: 0; }
+    #zones .seg-group-title { margin: 0 0 0.3rem; font-family: var(--xh-disp); font-size: 1.3rem; font-weight: 800; color: var(--xh-text); text-align: left; }
+    #zones .seg-group-note { margin: 0 0 1.1rem; max-width: 70ch; font-size: 0.93rem; line-height: 1.55; color: var(--xh-muted); text-align: left; }
+    #zones .zone-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+    #zones .zone-card { display: flex; flex-direction: column; padding: 1rem 1.1rem; background: #fff; border: 1px solid var(--xh-line); border-radius: 14px; text-align: left; box-shadow: none; transform: none; }
+    #zones .zone-card h3 { margin: 0 0 0.45rem; font-size: 0.98rem; font-weight: 800; line-height: 1.3; color: var(--xh-text); }
+    #zones .zone-card p { margin: 0 0 0.3rem; font-size: 0.83rem; line-height: 1.45; color: var(--xh-muted); }
+    #zones .zone-card .seg-line b { color: var(--xh-text); font-weight: 700; }
+    #zones .zone-count { margin-top: auto; padding-top: 0.55rem; font-size: 0.76rem; font-weight: 800; color: var(--xh-green); background: none; border: 0; }
+    #zones .seg-chairs { list-style: none; margin: 0.3rem 0 0; padding: 0.5rem 0 0; border-top: 1px solid var(--xh-line); font-size: 0.8rem; color: var(--xh-text); }
+    #zones .seg-chairs li { margin: 0.15rem 0; }
+    #zones #segments-pavilion .zone-card { background: #FFF7F0; border-color: #FBDCC4; }
+    @media (min-width: 1025px) { #zones #segments-sector .zone-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .xg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+    .xg-tile { display: flex; gap: 1rem; align-items: flex-start; padding: 1.25rem 1.35rem; background: #fff; border: 1px solid var(--xh-line); border-left: 4px solid #FF9933; border-radius: 14px; color: var(--xh-text); text-decoration: none; transition: border-color .15s; }
+    .xg-tile.green { border-left-color: #138808; }
+    .xg-tile:hover { border-color: #C6CBE0; }
+    .xg-tile > i { flex: none; margin-top: 3px; font-size: 1.3rem; color: var(--xh-acc); }
+    .xg-tile.green > i { color: var(--xh-green); }
+    .xg-tile b { display: block; margin-bottom: 0.2rem; font-size: 1.02rem; font-weight: 800; }
+    .xg-tile span { font-size: 0.92rem; line-height: 1.5; color: var(--xh-muted); }
+    .xg-title { margin: 2.5rem 0 0; font-family: var(--xh-disp); font-size: 1.3rem; font-weight: 800; color: var(--xh-text); }
+    @media (max-width: 1024px) { #zones .zone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 760px) { .xg-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { #zones .zone-grid { grid-template-columns: 1fr; } }
+
+    /* How booking works */
+    .xw-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
+    .xw-steps li { position: relative; padding-top: 3.6rem; }
+    .xw-steps li::before { content: ""; position: absolute; top: 1.3rem; left: 3.1rem; right: -1.5rem; height: 2px; background: #F3C3A0; }
+    .xw-steps li:last-child::before { display: none; }
+    .xw-steps li > i { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--xh-acc); color: #fff; font-size: 1rem; }
+    .xw-steps b { display: block; margin-bottom: 0.35rem; font-family: var(--xh-disp); font-size: 1.15rem; font-weight: 800; color: var(--xh-text); }
+    .xw-steps p { margin: 0; font-size: 0.93rem; line-height: 1.55; color: var(--xh-muted); }
+    .xw-trust { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
+    .xw-trust span { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 0.9rem; border-radius: 999px; background: #fff; border: 1px solid var(--xh-line); font-size: 0.86rem; font-weight: 700; color: var(--xh-text); }
+    .xw-trust i { color: var(--xh-green); }
+    @media (max-width: 900px) {
+        .xw-steps { grid-template-columns: 1fr; gap: 1.4rem; }
+        .xw-steps li { padding: 0 0 0 3.6rem; min-height: 2.6rem; }
+        .xw-steps li::before { top: 2.9rem; bottom: -1.2rem; left: 1.25rem; right: auto; width: 2px; height: auto; }
+    }
+
+    /* Mumbai Innovation Talks, as a rail */
+    .xt-headrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+    .xt-arrows { display: flex; gap: 0.5rem; flex: none; }
+    .xt-arrows button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid #CBD0E2; background: #fff; color: var(--xh-text); cursor: pointer; }
+    .xt-arrows button:hover { border-color: var(--xh-acc); color: var(--xh-acc); }
+    #xt-rail .speakers-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 250px); grid-template-columns: none; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0.25rem 0.25rem 1rem; scrollbar-width: thin; }
+    #xt-rail .speaker-card { scroll-snap-align: start; opacity: 1; transform: none; }
+    @media (max-width: 640px) { .xt-arrows { display: none; } #xt-rail .speakers-grid { grid-auto-columns: 72%; } }
+
+    /* Questions */
+    .xq-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 3rem; align-items: start; }
+    .xq-list details { border-bottom: 1px solid var(--xh-line); }
+    .xq-list details:first-child { border-top: 1px solid var(--xh-line); }
+    .xq-list summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; padding: 0.9rem 0; font-weight: 800; font-size: 1.02rem; color: var(--xh-text); cursor: pointer; list-style: none; }
+    .xq-list summary::-webkit-details-marker { display: none; }
+    .xq-list summary i { flex: none; color: var(--xh-muted); transition: transform .2s; }
+    .xq-list details[open] summary i { transform: rotate(45deg); color: var(--xh-acc); }
+    .xq-list details p { margin: 0 0 1.1rem; max-width: 64ch; font-size: 0.96rem; line-height: 1.6; color: var(--xh-muted); }
+    .xq-list details p a { color: var(--xh-acc); font-weight: 700; }
+    @media (max-width: 860px) { .xq-grid { grid-template-columns: 1fr; gap: 1.25rem; } }
+
+    /* Final call */
+    .xc { padding: 4.5rem 0; color: #fff; background: linear-gradient(180deg, var(--xh-ink2) 0%, var(--xh-ink) 100%); }
+    .xc-in { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2.5rem; align-items: center; }
+    .xc h2 { margin: 0 0 0.6rem; font-family: var(--xh-disp); font-size: clamp(1.8rem, 3.4vw, 2.8rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; color: #fff; }
+    .xc p { margin: 0; font-size: 1.05rem; line-height: 1.6; color: rgba(255,255,255,0.8); }
+    .xc-side { display: flex; flex-direction: column; gap: 1rem; }
+    .xc-btns { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .xc-btns .btn { min-height: 50px; }
+    .xc-talk { font-size: 0.95rem; color: rgba(255,255,255,0.8); }
+    .xc-talk a { color: #fff; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 0.35rem 0; }
+    @media (max-width: 860px) { .xc-in { grid-template-columns: 1fr; gap: 1.5rem; } .xc-btns .btn, .xc-btns .xh-ghost { width: 100%; justify-content: center; } }
+
+    /* Phones: one apply bar once the hero has scrolled away */
+    .xh-bar { display: none; }
+    @media (max-width: 899px) {
+        .xh-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom)); background: rgba(255,255,255,0.97); border-top: 1px solid var(--xh-line); box-shadow: 0 -8px 24px rgba(30,33,64,0.1); transform: translateY(110%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
+        .xh-bar.on { transform: none; visibility: visible; transition: transform .25s ease; }
+        .xh-bar p { margin: 0; font-size: 0.86rem; line-height: 1.3; color: var(--xh-muted); }
+        .xh-bar p b { display: block; font-size: 0.98rem; color: var(--xh-text); }
+        .xh-bar .btn { min-height: 46px; padding: 0.7rem 1.2rem; white-space: nowrap; }
+    }
+    @media (prefers-reduced-motion: reduce) { .xh-bar, .xh-bar.on { transition: none; } .xf-video video { transition: none; } }
     </style>
 </head>
 <body>
@@ -687,69 +457,53 @@
         </div>
     </nav>
 
-    <!-- PREMIUM HERO -->
-    <section class="exhibition-hero" id="main-content">
-        <div class="exhibition-hero-grid"></div>
-        <div class="container exhibition-hero-content">
-            <div class="exhibition-hero-eyebrow"><i class="fas fa-store"></i> The Exhibition</div>
-            <h1>AI Innovation <span>Exhibition</span> Delhi 2027</h1>
-            <div class="hero-powered"><span>Mumbai 2026 was powered by</span><img width="640" height="212" decoding="async" src="/images/logo-idfc-first-bank.webp" alt="IDFC FIRST Bank"></div>
-            <p class="exhibition-hero-sub">The exhibition floor at Bharat Mandapam, New Delhi, on 28 and 29 July 2027. 5,000+ visitors over 2 days — enterprise buyers, government officials, investors, and AI professionals, all specifically registered to evaluate AI solutions.</p>
-            <div class="exhibition-hero-pills">
-                <span class="exhibition-pill"><i class="fas fa-th-large"></i> Every Key Sector</span>
-                <span class="exhibition-pill"><i class="fas fa-robot"></i> Live AI Demos</span>
-                <span class="exhibition-pill"><i class="fas fa-users"></i> Buyers, Builders, Government</span>
+    <!-- HERO -->
+    <section class="xh-hero" id="main-content">
+        <div class="container xh-hero-in">
+            <div>
+                <p class="xh-eyebrow">Bharat AI Innovation, 28-29 July 2027</p>
+                <h1>Exhibit your AI in <span>New Delhi</span></h1>
+                <p class="xh-hero-sub">Two days at Bharat Mandapam with enterprise leaders, government departments and investors. Booths from ₹25,000, each with time on stage.</p>
+                <div class="xh-ctas">
+                    <a href="#packages" class="btn btn-primary">Choose your booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    <a href="/delhi-floor" target="_blank" rel="noopener" class="xh-ghost">Walk the floor in 3D <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
+                </div>
+            </div>
+            <figure class="xh-media">
+                <div class="xh-ph xh-ph-main"><img src="/img/mumbai-2026/networking.webp" srcset="/img/mumbai-2026/networking-720.webp 720w, /img/mumbai-2026/networking.webp 1600w" sizes="(min-width: 960px) 600px, 100vw" width="1600" height="1066" alt="Delegates meeting and talking in a busy exhibition aisle" fetchpriority="high" decoding="async"></div>
+                <div class="xh-ph xh-ph-sub"><img src="/img/mumbai-2026/startup-pavilion-720.webp" width="720" height="480" alt="Visitors crowding the Startup Pavilion on the exhibition floor" decoding="async"></div>
+                <figcaption class="xh-cap">The exhibition floor at Mumbai 2026</figcaption>
+            </figure>
+        </div>
+        <div class="xh-facts">
+            <div class="container">
+                <ul>
+                    <li><b>28-29 July 2027</b><span>Wednesday and Thursday</span></li>
+                    <li><b>Bharat Mandapam</b><span>Pragati Maidan, New Delhi</span></li>
+                    <li><b>5,000+ visitors</b><span>expected over the two days</span></li>
+                    <li><b>Talk on stage</b><span>included with every booth</span></li>
+                </ul>
             </div>
         </div>
     </section>
 
-
-    <!-- DELHI 2027: booth sizes and prices, moved here from the home page (the organiser, 24 Nov 2026:
-         "exhibition price should go on exhibition page"). Applied for at /delhi-exhibit. -->
-    <section class="dx-sec" id="delhi">
+    <!-- PROOF: Mumbai 2026 -->
+    <section class="xh-sec xh-white" id="mumbai">
         <div class="container">
-            <div class="dx-head">
-                <span class="dx-kicker">Delhi 2027 · 28–29 July · Bharat Mandapam, New Delhi</span>
-                <h2 class="section-title">Book a booth in <span class="accent">New Delhi</span></h2>
-                <p>Eight booth sizes, from a ₹25,000 Startup Pod to the Mega Pavilion. Every booth is on the floor plan: walk the hall in 3D, see what is left and apply for the one you want.</p>
-                <p><a href="/delhi-floor" target="_blank" rel="noopener" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:0.5rem;min-height:44px;">Walk the floor in 3D <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a></p>
-                <!-- The 3D floor, moving (the organiser, 9 Dec 2026: show the model here, open it in a new page). A clip
-                     filmed from the model by scripts/delhi-floor/film-flyover.cjs, not the live 3D: that would load
-                     about 1 MB of code and the phone's graphics on this page. It waits for the page to load, and stays
-                     a still picture for reduced motion, data saving, or a browser without WebM. -->
-                <a class="dx-3d" href="/delhi-floor" target="_blank" rel="noopener">
-                    <video class="dx-3d-v" muted loop playsinline preload="none" poster="/images/delhi-floor-3d/flyover.webp" width="960" height="540" data-wide="/images/delhi-floor-3d/flyover-960.webm" data-narrow="/images/delhi-floor-3d/flyover-800.webm" aria-hidden="true"></video>
-                    <span class="dx-3d-tag">3D</span>
-                    <span class="dx-3d-cta">Open the 3D walkthrough <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></span>
-                    <span class="sr-only"> of the Delhi 2027 exhibition floor (opens in a new tab)</span>
-                </a>
-                <script>
-                (function () {
-                    var v = document.querySelector(".dx-3d-v");
-                    if (!v || !v.canPlayType || !v.canPlayType("video/webm")) return;
-                    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-                    if (navigator.connection && navigator.connection.saveData) return;
-                    function go() {
-                        v.src = window.innerWidth < 700 ? v.getAttribute("data-narrow") : v.getAttribute("data-wide");
-                        var p = v.play(); if (p && p.catch) p.catch(function () {});
-                    }
-                    if (document.readyState === "complete") setTimeout(go, 300); else window.addEventListener("load", function () { setTimeout(go, 300); });
-                })();
-                </script>
-                <p class="dx-apply">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p>
-                <p>We also invite qualified buyers to meet exhibitors in New Delhi. <a href="/hosted-buyers" style="display:inline-flex;align-items:center;gap:0.35rem;min-height:44px;font-weight:800;color:#B54800">The Hosted Buyer Programme <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+            <div class="xh-head">
+                <h2 class="xh-h2">We filled the floor in Mumbai first</h2>
+                <p class="xh-lead">Companies, startups and a central ministry showed their AI at World Trade Center Mumbai on 20 and 21 November 2026.</p>
             </div>
-            <ul class="dx-sale">
-                <li class="dx-sale-row"><div><b>Startup Pod</b><span>1.5 × 1.5 m open kiosk (24 sqft) · 1 exhibitor pass · 10 min Innovation Talk (5 to talk, 5 to show)</span></div><p>₹25,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Startup%20Pod" class="btn btn-outline btn-sm">Apply for this booth</a></li>
-                <li class="dx-sale-row"><div><b>Startup Booth</b><span>1.5 × 1.5 m, walls on three sides (24 sqft) · 1 exhibitor pass · 10 min Innovation Talk (5 to talk, 5 to show)</span></div><p>₹48,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Startup%20Booth" class="btn btn-outline btn-sm">Apply for this booth</a></li>
-                <li class="dx-sale-row"><div><b>Explorer Booth</b><span>2 × 2 m (43 sqft) · 1 exhibitor pass · 10 min Innovation Talk</span></div><p>₹1,29,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Explorer%20Booth" class="btn btn-outline btn-sm">Apply for this booth</a></li>
-                <li class="dx-sale-row"><div><b>Innovator Booth</b><span>3 × 2 m (65 sqft) · 2 exhibitor passes · 12 min Innovation Talk</span></div><p>₹1,95,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Innovator%20Booth" class="btn btn-outline btn-sm">Apply for this booth</a></li>
-                <li class="dx-sale-row"><div><b>Enterprise Booth</b><span>4 × 2 m (86 sqft) · 3 exhibitor passes · 15 min Innovation Talk</span></div><p>₹2,58,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Enterprise%20Booth" class="btn btn-outline btn-sm">Apply for this booth</a></li>
-                <li class="dx-sale-row"><div><b>Accelerator Booth</b><span>3 × 3 m (97 sqft) · 5 exhibitor passes · 20 min Innovation Talk</span></div><p>₹2,91,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Accelerator%20Booth" class="btn btn-outline btn-sm">Apply for this booth</a></li>
-                <li class="dx-sale-row"><div><b>Flagship Pavilion</b><span>6 × 2 m (129 sqft) · 8 exhibitor passes · 30 min Innovation Talk</span></div><p>₹3,87,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Flagship%20Pavilion" class="btn btn-outline btn-sm">Apply for this booth</a></li>
-                <li class="dx-sale-row"><div><b>Mega Pavilion</b><span>7 × 7.7 m (580 sqft) · 15 exhibitor passes · 40 min Innovation Talk</span></div><p>₹17,40,000 <small>+ GST</small></p><a href="/delhi-exhibit?booth=Mega%20Pavilion" class="btn btn-outline btn-sm">Apply for this booth</a></li>
-            </ul>
-            <p class="dx-small">Prices are in Indian rupees, plus GST. What each booth includes is shown under Booth packages, below.</p>
+            <div class="xh-bento">
+                <figure class="xh-b1"><div class="xh-bimg"><img src="/img/mumbai-2026/booth-crowd.webp" srcset="/img/mumbai-2026/booth-crowd-720.webp 720w, /img/mumbai-2026/booth-crowd.webp 1600w" sizes="(min-width: 860px) 520px, 100vw" width="1600" height="1066" alt="Visitors gathered at a lit exhibition booth" loading="lazy" decoding="async"></div><figcaption>Visitors at an exhibitor's booth</figcaption></figure>
+                <figure class="xh-b2"><div class="xh-bimg"><img src="/img/mumbai-2026/booth-robot-720.webp" width="720" height="480" alt="A robot greeting visitors at an exhibition booth" loading="lazy" decoding="async"></div><figcaption>Live demos on the floor</figcaption></figure>
+                <figure class="xh-b3"><div class="xh-bimg"><img src="/img/mumbai-2026/panel-telecom-720.webp" width="720" height="480" alt="A panel on AI in telecom, with TV cameras and a full audience in front of the stage" loading="lazy" decoding="async"></div><figcaption>TV cameras at a panel session</figcaption></figure>
+                <figure class="xh-b4"><div class="xh-bimg"><img src="/img/mumbai-2026/full-hall.webp" srcset="/img/mumbai-2026/full-hall-720.webp 720w, /img/mumbai-2026/full-hall.webp 1600w" sizes="(min-width: 860px) 680px, 100vw" width="1600" height="1066" alt="A full conference hall, seen from the back, listening to a session on the stage" loading="lazy" decoding="async"></div><figcaption>A full hall for the conference sessions</figcaption></figure>
+            </div>
+            <div class="xh-proof-links">
+                <a class="xh-link" href="/gallery">See the Mumbai photos <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                <a class="xh-link" href="/past-speakers">Who spoke in Mumbai <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
         </div>
     </section>
 
@@ -992,15 +746,476 @@
     </script>
     <!-- exhibitors:end -->
 
-    <!-- SEGMENTS (8 Dec 2026): Delhi's sectors and pavilions come from Admin, Segments
-         (src/routes/segments.ts). The worker redraws the block between the markers on every
-         visit (src/routes/site-live.ts); the copy here is written by scripts/gen-segments.mjs.
-         Never hand-edit between the markers: change the list in Admin. -->
-    <section class="section-pad" style="background:white;" id="zones">
+    <!-- THE BOOTH PICKER: Delhi's eight sizes and prices, one place on the page (prices: the organiser, 24 Nov 2026) -->
+    <section class="xh-sec xh-soft" id="delhi">
+        <div class="container" id="packages">
+            <div class="xh-head">
+                <h2 class="xh-h2">Choose your booth</h2>
+                <p class="xh-lead">Eight sizes. Each one comes with passes for your team and an Innovation Talk on stage. Prices are in rupees, plus 18% GST.</p>
+            </div>
+            <div class="xb-picks" aria-label="Help me choose">
+                <span>Not sure?</span>
+                <button type="button" class="xb-pick" data-pick="startup-pod">I run a startup</button>
+                <button type="button" class="xb-pick" data-pick="innovator-booth">I want to demo a product</button>
+                <button type="button" class="xb-pick" data-pick="flagship-pavilion">I am launching something big</button>
+            </div>
+            <div id="xb">
+                <div class="xb-tabs" role="tablist" aria-label="Booth sizes">
+                <button type="button" class="xb-tab" role="tab" id="tab-startup-pod" data-slug="startup-pod" aria-controls="booth-startup-pod" aria-selected="false" tabindex="-1">
+                    <span class="xb-fpbox" aria-hidden="true"><span class="xb-fp" style="width:8px;height:8px"></span></span>
+                    <b>Startup Pod</b>
+                    <small>₹25,000</small>
+                </button>
+                <button type="button" class="xb-tab" role="tab" id="tab-startup-booth" data-slug="startup-booth" aria-controls="booth-startup-booth" aria-selected="false" tabindex="-1">
+                    <span class="xb-fpbox" aria-hidden="true"><span class="xb-fp xb-fp-walls" style="width:8px;height:8px"></span></span>
+                    <b>Startup Booth</b>
+                    <small>₹48,000</small>
+                </button>
+                <button type="button" class="xb-tab" role="tab" id="tab-explorer-booth" data-slug="explorer-booth" aria-controls="booth-explorer-booth" aria-selected="false" tabindex="-1">
+                    <span class="xb-fpbox" aria-hidden="true"><span class="xb-fp" style="width:10px;height:10px"></span></span>
+                    <b>Explorer Booth</b>
+                    <small>₹1,29,000</small>
+                </button>
+                <button type="button" class="xb-tab" role="tab" id="tab-innovator-booth" data-slug="innovator-booth" aria-controls="booth-innovator-booth" aria-selected="false" tabindex="-1">
+                    <span class="xb-fpbox" aria-hidden="true"><span class="xb-fp" style="width:16px;height:10px"></span></span>
+                    <b>Innovator Booth</b>
+                    <small>₹1,95,000</small>
+                </button>
+                <button type="button" class="xb-tab" role="tab" id="tab-enterprise-booth" data-slug="enterprise-booth" aria-controls="booth-enterprise-booth" aria-selected="false" tabindex="-1">
+                    <span class="xb-fpbox" aria-hidden="true"><span class="xb-fp" style="width:21px;height:10px"></span></span>
+                    <b>Enterprise Booth</b>
+                    <small>₹2,58,000</small>
+                </button>
+                <button type="button" class="xb-tab" role="tab" id="tab-accelerator-booth" data-slug="accelerator-booth" aria-controls="booth-accelerator-booth" aria-selected="true">
+                    <span class="xb-fpbox" aria-hidden="true"><span class="xb-fp" style="width:16px;height:16px"></span></span>
+                    <b>Accelerator Booth</b>
+                    <small>₹2,91,000</small>
+                </button>
+                <button type="button" class="xb-tab" role="tab" id="tab-flagship-pavilion" data-slug="flagship-pavilion" aria-controls="booth-flagship-pavilion" aria-selected="false" tabindex="-1">
+                    <span class="xb-fpbox" aria-hidden="true"><span class="xb-fp" style="width:31px;height:10px"></span></span>
+                    <b>Flagship Pavilion</b>
+                    <small>₹3,87,000</small>
+                </button>
+                <button type="button" class="xb-tab" role="tab" id="tab-mega-pavilion" data-slug="mega-pavilion" aria-controls="booth-mega-pavilion" aria-selected="false" tabindex="-1">
+                    <span class="xb-fpbox" aria-hidden="true"><span class="xb-fp" style="width:36px;height:40px"></span></span>
+                    <b>Mega Pavilion</b>
+                    <small>₹17,40,000</small>
+                </button>
+                </div>
+
+            <div class="xb-panel" role="tabpanel" id="booth-startup-pod" data-slug="startup-pod" aria-labelledby="tab-startup-pod">
+                <div class="xb-visual">
+                    <div class="xb-img">
+                        <img class="xb-img-3d" src="/images/booths/startup-pod-3d.webp" srcset="/images/booths/startup-pod-3d-600.webp 600w, /images/booths/startup-pod-3d.webp 1200w" sizes="(min-width: 900px) 640px, 100vw" width="1200" height="900" alt="A sample Startup Pod in 3D, with the event branding" loading="lazy" decoding="async">
+                        <a class="xb-img-2d" href="/images/booths/startup-pod-2d.svg" target="_blank" rel="noopener" hidden><img src="/images/booths/startup-pod-2d.svg" width="1200" height="900" alt="The Startup Pod from above and from the aisle, with every size in metres and feet" loading="lazy" decoding="async"><span class="sr-only"> (opens the plan full size in a new tab)</span></a>
+                    </div>
+                    <div class="xb-views" role="group" aria-label="Choose a view">
+                        <button type="button" class="xb-view" data-view="3d" aria-pressed="true">3D sample</button>
+                        <button type="button" class="xb-view" data-view="2d" aria-pressed="false">Plan with sizes</button>
+                    </div>
+                    <dl class="xb-stats">
+                        <div><dt>Floor</dt><dd><b>24</b> sq ft</dd></div>
+                        <div><dt>Team passes</dt><dd><b>1</b> pass</dd></div>
+                        <div><dt>On stage</dt><dd><b>10</b> min talk</dd></div>
+                    </dl>
+                </div>
+                <div class="xb-info">
+                    <p class="xb-for">Best for: Early-stage startups showing one product</p>
+                    <div class="package-name">Startup Pod</div>
+                    <div class="package-size">1.5 × 1.5 m (2.25 sqm / 24 sqft)</div>
+                    <div class="package-price">₹25,000 <span>+ GST</span></div>
+                    <ul class="package-features">
+                        <li>Open 2.25 sqm kiosk</li>
+                        <li>Branded panel with your name</li>
+                        <li>A screen to show your product</li>
+                        <li>Innovation Talk (10 min: 5 to talk, 5 to show)</li>
+                        <li>1 exhibitor pass</li>
+                        <li>1 desk + 2 stools</li>
+                        <li>Power socket (5 amp)</li>
+                        <li>Listing in startup pavilion</li>
+                        <li>Digital exhibitor profile</li>
+                    </ul>
+                    <div class="xb-actions">
+                        <a href="/delhi-exhibit?booth=Startup%20Pod" class="btn btn-primary">Apply for this booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                        <a href="/delhi-floor" target="_blank" rel="noopener" class="xb-3dlink">Find one on the 3D floor <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
+                    </div>
+                    <p class="xb-promise"><i class="fas fa-circle-check" aria-hidden="true"></i><span>Applying is free. We reply within 2 working days, and you pay only after we approve.</span></p>
+                </div>
+            </div>
+            <div class="xb-panel" role="tabpanel" id="booth-startup-booth" data-slug="startup-booth" aria-labelledby="tab-startup-booth">
+                <div class="xb-visual">
+                    <div class="xb-img">
+                        <img class="xb-img-3d" src="/images/booths/startup-booth-3d.webp" srcset="/images/booths/startup-booth-3d-600.webp 600w, /images/booths/startup-booth-3d.webp 1200w" sizes="(min-width: 900px) 640px, 100vw" width="1200" height="900" alt="A sample Startup Booth in 3D, with the event branding" loading="lazy" decoding="async">
+                        <a class="xb-img-2d" href="/images/booths/startup-booth-2d.svg" target="_blank" rel="noopener" hidden><img src="/images/booths/startup-booth-2d.svg" width="1200" height="900" alt="The Startup Booth from above and from the aisle, with every size in metres and feet" loading="lazy" decoding="async"><span class="sr-only"> (opens the plan full size in a new tab)</span></a>
+                    </div>
+                    <div class="xb-views" role="group" aria-label="Choose a view">
+                        <button type="button" class="xb-view" data-view="3d" aria-pressed="true">3D sample</button>
+                        <button type="button" class="xb-view" data-view="2d" aria-pressed="false">Plan with sizes</button>
+                    </div>
+                    <dl class="xb-stats">
+                        <div><dt>Floor</dt><dd><b>24</b> sq ft</dd></div>
+                        <div><dt>Team passes</dt><dd><b>1</b> pass</dd></div>
+                        <div><dt>On stage</dt><dd><b>10</b> min talk</dd></div>
+                    </dl>
+                </div>
+                <div class="xb-info">
+                    <p class="xb-for">Best for: Startups that want walls for their branding</p>
+                    <div class="package-name">Startup Booth</div>
+                    <div class="package-size">1.5 × 1.5 m (2.25 sqm / 24 sqft)</div>
+                    <div class="package-price">₹48,000 <span>+ GST</span></div>
+                    <ul class="package-features">
+                        <li>Walls on three sides</li>
+                        <li>Hanging name board</li>
+                        <li>Innovation Talk (10 min: 5 to talk, 5 to show)</li>
+                        <li>1 exhibitor pass</li>
+                        <li>1 counter + 1 chair</li>
+                        <li>Power socket (5 amp)</li>
+                        <li>Listing in startup pavilion</li>
+                        <li>Digital exhibitor profile</li>
+                    </ul>
+                    <div class="xb-actions">
+                        <a href="/delhi-exhibit?booth=Startup%20Booth" class="btn btn-primary">Apply for this booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                        <a href="/delhi-floor" target="_blank" rel="noopener" class="xb-3dlink">Find one on the 3D floor <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
+                    </div>
+                    <p class="xb-promise"><i class="fas fa-circle-check" aria-hidden="true"></i><span>Applying is free. We reply within 2 working days, and you pay only after we approve.</span></p>
+                </div>
+            </div>
+            <div class="xb-panel" role="tabpanel" id="booth-explorer-booth" data-slug="explorer-booth" aria-labelledby="tab-explorer-booth">
+                <div class="xb-visual">
+                    <div class="xb-img">
+                        <img class="xb-img-3d" src="/images/booths/explorer-booth-3d.webp" srcset="/images/booths/explorer-booth-3d-600.webp 600w, /images/booths/explorer-booth-3d.webp 1200w" sizes="(min-width: 900px) 640px, 100vw" width="1200" height="900" alt="A sample Explorer Booth in 3D, with the event branding" loading="lazy" decoding="async">
+                        <a class="xb-img-2d" href="/images/booths/explorer-booth-2d.svg" target="_blank" rel="noopener" hidden><img src="/images/booths/explorer-booth-2d.svg" width="1200" height="900" alt="The Explorer Booth from above and from the aisle, with every size in metres and feet" loading="lazy" decoding="async"><span class="sr-only"> (opens the plan full size in a new tab)</span></a>
+                    </div>
+                    <div class="xb-views" role="group" aria-label="Choose a view">
+                        <button type="button" class="xb-view" data-view="3d" aria-pressed="true">3D sample</button>
+                        <button type="button" class="xb-view" data-view="2d" aria-pressed="false">Plan with sizes</button>
+                    </div>
+                    <dl class="xb-stats">
+                        <div><dt>Floor</dt><dd><b>43</b> sq ft</dd></div>
+                        <div><dt>Team passes</dt><dd><b>1</b> pass</dd></div>
+                        <div><dt>On stage</dt><dd><b>10</b> min talk</dd></div>
+                    </dl>
+                </div>
+                <div class="xb-info">
+                    <p class="xb-for">Best for: A first booth for a small company</p>
+                    <div class="package-name">Explorer Booth</div>
+                    <div class="package-size">2 × 2 m (4 sqm / 43 sqft)</div>
+                    <div class="package-price">₹1,29,000 <span>+ GST</span></div>
+                    <ul class="package-features">
+                        <li>4 sqm shell scheme booth</li>
+                        <li>Fascia name board</li>
+                        <li>Innovation Talk (10 min)</li>
+                        <li>1 exhibitor pass</li>
+                        <li>1 table + 2 chairs</li>
+                        <li>Power socket (5 amp)</li>
+                        <li>Listing in official catalogue</li>
+                        <li>Digital exhibitor profile</li>
+                    </ul>
+                    <div class="xb-actions">
+                        <a href="/delhi-exhibit?booth=Explorer%20Booth" class="btn btn-primary">Apply for this booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                        <a href="/delhi-floor" target="_blank" rel="noopener" class="xb-3dlink">Find one on the 3D floor <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
+                    </div>
+                    <p class="xb-promise"><i class="fas fa-circle-check" aria-hidden="true"></i><span>Applying is free. We reply within 2 working days, and you pay only after we approve.</span></p>
+                </div>
+            </div>
+            <div class="xb-panel" role="tabpanel" id="booth-innovator-booth" data-slug="innovator-booth" aria-labelledby="tab-innovator-booth">
+                <div class="xb-visual">
+                    <div class="xb-img">
+                        <img class="xb-img-3d" src="/images/booths/innovator-booth-3d.webp" srcset="/images/booths/innovator-booth-3d-600.webp 600w, /images/booths/innovator-booth-3d.webp 1200w" sizes="(min-width: 900px) 640px, 100vw" width="1200" height="900" alt="A sample Innovator Booth in 3D, with the event branding" loading="lazy" decoding="async">
+                        <a class="xb-img-2d" href="/images/booths/innovator-booth-2d.svg" target="_blank" rel="noopener" hidden><img src="/images/booths/innovator-booth-2d.svg" width="1200" height="900" alt="The Innovator Booth from above and from the aisle, with every size in metres and feet" loading="lazy" decoding="async"><span class="sr-only"> (opens the plan full size in a new tab)</span></a>
+                    </div>
+                    <div class="xb-views" role="group" aria-label="Choose a view">
+                        <button type="button" class="xb-view" data-view="3d" aria-pressed="true">3D sample</button>
+                        <button type="button" class="xb-view" data-view="2d" aria-pressed="false">Plan with sizes</button>
+                    </div>
+                    <dl class="xb-stats">
+                        <div><dt>Floor</dt><dd><b>65</b> sq ft</dd></div>
+                        <div><dt>Team passes</dt><dd><b>2</b> passes</dd></div>
+                        <div><dt>On stage</dt><dd><b>12</b> min talk</dd></div>
+                    </dl>
+                </div>
+                <div class="xb-info">
+                    <p class="xb-for">Best for: Companies demoing a product with a team of two</p>
+                    <div class="package-name">Innovator Booth</div>
+                    <div class="package-size">3 × 2 m (6 sqm / 65 sqft)</div>
+                    <div class="package-price">₹1,95,000 <span>+ GST</span></div>
+                    <ul class="package-features">
+                        <li>6 sqm shell scheme booth</li>
+                        <li>Branded fascia &amp; side panels</li>
+                        <li>Innovation Talk (12 min)</li>
+                        <li>2 exhibitor passes</li>
+                        <li>1 table + 2 chairs</li>
+                        <li>Power socket (5 amp)</li>
+                        <li>Listing in official catalogue</li>
+                        <li>Digital exhibitor profile</li>
+                        <li>Product demo area</li>
+                    </ul>
+                    <div class="xb-actions">
+                        <a href="/delhi-exhibit?booth=Innovator%20Booth" class="btn btn-primary">Apply for this booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                        <a href="/delhi-floor" target="_blank" rel="noopener" class="xb-3dlink">Find one on the 3D floor <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
+                    </div>
+                    <p class="xb-promise"><i class="fas fa-circle-check" aria-hidden="true"></i><span>Applying is free. We reply within 2 working days, and you pay only after we approve.</span></p>
+                </div>
+            </div>
+            <div class="xb-panel" role="tabpanel" id="booth-enterprise-booth" data-slug="enterprise-booth" aria-labelledby="tab-enterprise-booth">
+                <div class="xb-visual">
+                    <div class="xb-img">
+                        <img class="xb-img-3d" src="/images/booths/enterprise-booth-3d.webp" srcset="/images/booths/enterprise-booth-3d-600.webp 600w, /images/booths/enterprise-booth-3d.webp 1200w" sizes="(min-width: 900px) 640px, 100vw" width="1200" height="900" alt="A sample Enterprise Booth in 3D, with the event branding" loading="lazy" decoding="async">
+                        <a class="xb-img-2d" href="/images/booths/enterprise-booth-2d.svg" target="_blank" rel="noopener" hidden><img src="/images/booths/enterprise-booth-2d.svg" width="1200" height="900" alt="The Enterprise Booth from above and from the aisle, with every size in metres and feet" loading="lazy" decoding="async"><span class="sr-only"> (opens the plan full size in a new tab)</span></a>
+                    </div>
+                    <div class="xb-views" role="group" aria-label="Choose a view">
+                        <button type="button" class="xb-view" data-view="3d" aria-pressed="true">3D sample</button>
+                        <button type="button" class="xb-view" data-view="2d" aria-pressed="false">Plan with sizes</button>
+                    </div>
+                    <dl class="xb-stats">
+                        <div><dt>Floor</dt><dd><b>86</b> sq ft</dd></div>
+                        <div><dt>Team passes</dt><dd><b>3</b> passes</dd></div>
+                        <div><dt>On stage</dt><dd><b>15</b> min talk</dd></div>
+                    </dl>
+                </div>
+                <div class="xb-info">
+                    <p class="xb-for">Best for: Companies holding client meetings at the booth</p>
+                    <div class="package-name">Enterprise Booth</div>
+                    <div class="package-size">4 × 2 m (8 sqm / 86 sqft)</div>
+                    <div class="package-price">₹2,58,000 <span>+ GST</span></div>
+                    <ul class="package-features">
+                        <li>8 sqm custom-built booth</li>
+                        <li>Premium branding &amp; graphics</li>
+                        <li>3 exhibitor passes</li>
+                        <li>Lounge seating &amp; meeting area</li>
+                        <li>Meeting table &amp; seating</li>
+                        <li>Featured in event app &amp; website</li>
+                        <li>Innovation Talk (15 min)</li>
+                    </ul>
+                    <div class="xb-actions">
+                        <a href="/delhi-exhibit?booth=Enterprise%20Booth" class="btn btn-primary">Apply for this booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                        <a href="/delhi-floor" target="_blank" rel="noopener" class="xb-3dlink">Find one on the 3D floor <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
+                    </div>
+                    <p class="xb-promise"><i class="fas fa-circle-check" aria-hidden="true"></i><span>Applying is free. We reply within 2 working days, and you pay only after we approve.</span></p>
+                </div>
+            </div>
+            <div class="xb-panel on" role="tabpanel" id="booth-accelerator-booth" data-slug="accelerator-booth" aria-labelledby="tab-accelerator-booth">
+                <div class="xb-visual">
+                    <div class="xb-img">
+                        <img class="xb-img-3d" src="/images/booths/accelerator-booth-3d.webp" srcset="/images/booths/accelerator-booth-3d-600.webp 600w, /images/booths/accelerator-booth-3d.webp 1200w" sizes="(min-width: 900px) 640px, 100vw" width="1200" height="900" alt="A sample Accelerator Booth in 3D, with the event branding" loading="eager" decoding="async">
+                        <a class="xb-img-2d" href="/images/booths/accelerator-booth-2d.svg" target="_blank" rel="noopener" hidden><img src="/images/booths/accelerator-booth-2d.svg" width="1200" height="900" alt="The Accelerator Booth from above and from the aisle, with every size in metres and feet" loading="lazy" decoding="async"><span class="sr-only"> (opens the plan full size in a new tab)</span></a>
+                    </div>
+                    <div class="xb-views" role="group" aria-label="Choose a view">
+                        <button type="button" class="xb-view" data-view="3d" aria-pressed="true">3D sample</button>
+                        <button type="button" class="xb-view" data-view="2d" aria-pressed="false">Plan with sizes</button>
+                    </div>
+                    <dl class="xb-stats">
+                        <div><dt>Floor</dt><dd><b>97</b> sq ft</dd></div>
+                        <div><dt>Team passes</dt><dd><b>5</b> passes</dd></div>
+                        <div><dt>On stage</dt><dd><b>20</b> min talk</dd></div>
+                    </dl>
+                </div>
+                <div class="xb-info">
+                    <p class="xb-for">Best for: Live AI demos with a team of five</p>
+                    <div class="package-name">Accelerator Booth</div>
+                    <div class="package-size">3 × 3 m (9 sqm / 97 sqft)</div>
+                    <div class="package-price">₹2,91,000 <span>+ GST</span></div>
+                    <ul class="package-features">
+                        <li>9 sqm shell scheme booth</li>
+                        <li>Premium branding &amp; graphics</li>
+                        <li>Innovation Talk (20 min)</li>
+                        <li>5 exhibitor passes</li>
+                        <li>Lounge seating &amp; meeting area</li>
+                        <li>Demo zone for live AI showcase</li>
+                        <li>Media coverage priority</li>
+                        <li>Featured in event app and website</li>
+                        <li>Listed in exhibitor directory</li>
+                    </ul>
+                    <div class="xb-actions">
+                        <a href="/delhi-exhibit?booth=Accelerator%20Booth" class="btn btn-primary">Apply for this booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                        <a href="/delhi-floor" target="_blank" rel="noopener" class="xb-3dlink">Find one on the 3D floor <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
+                    </div>
+                    <p class="xb-promise"><i class="fas fa-circle-check" aria-hidden="true"></i><span>Applying is free. We reply within 2 working days, and you pay only after we approve.</span></p>
+                </div>
+            </div>
+            <div class="xb-panel" role="tabpanel" id="booth-flagship-pavilion" data-slug="flagship-pavilion" aria-labelledby="tab-flagship-pavilion">
+                <div class="xb-visual">
+                    <div class="xb-img">
+                        <img class="xb-img-3d" src="/images/booths/flagship-pavilion-3d.webp" srcset="/images/booths/flagship-pavilion-3d-600.webp 600w, /images/booths/flagship-pavilion-3d.webp 1200w" sizes="(min-width: 900px) 640px, 100vw" width="1200" height="900" alt="A sample Flagship Pavilion in 3D, with the event branding" loading="lazy" decoding="async">
+                        <a class="xb-img-2d" href="/images/booths/flagship-pavilion-2d.svg" target="_blank" rel="noopener" hidden><img src="/images/booths/flagship-pavilion-2d.svg" width="1200" height="900" alt="The Flagship Pavilion from above and from the aisle, with every size in metres and feet" loading="lazy" decoding="async"><span class="sr-only"> (opens the plan full size in a new tab)</span></a>
+                    </div>
+                    <div class="xb-views" role="group" aria-label="Choose a view">
+                        <button type="button" class="xb-view" data-view="3d" aria-pressed="true">3D sample</button>
+                        <button type="button" class="xb-view" data-view="2d" aria-pressed="false">Plan with sizes</button>
+                    </div>
+                    <dl class="xb-stats">
+                        <div><dt>Floor</dt><dd><b>129</b> sq ft</dd></div>
+                        <div><dt>Team passes</dt><dd><b>8</b> passes</dd></div>
+                        <div><dt>On stage</dt><dd><b>30</b> min talk</dd></div>
+                    </dl>
+                </div>
+                <div class="xb-info">
+                    <p class="xb-for">Best for: Large companies launching a product</p>
+                    <div class="package-name">Flagship Pavilion</div>
+                    <div class="package-size">6 × 2 m (12 sqm / 129 sqft)</div>
+                    <div class="package-price">₹3,87,000 <span>+ GST</span></div>
+                    <ul class="package-features">
+                        <li>12 sqm custom-built pavilion</li>
+                        <li>Full branding, graphics &amp; signage</li>
+                        <li>8 exhibitor passes + VIP access</li>
+                        <li>Private meeting room</li>
+                        <li>Full AV &amp; lighting setup</li>
+                        <li>Live demo stage</li>
+                        <li>Innovation Talk (30 min)</li>
+                        <li>Featured on homepage &amp; app</li>
+                        <li>Full media &amp; PR coverage</li>
+                    </ul>
+                    <div class="xb-actions">
+                        <a href="/delhi-exhibit?booth=Flagship%20Pavilion" class="btn btn-primary">Apply for this booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                        <a href="/delhi-floor" target="_blank" rel="noopener" class="xb-3dlink">Find one on the 3D floor <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
+                    </div>
+                    <p class="xb-promise"><i class="fas fa-circle-check" aria-hidden="true"></i><span>Applying is free. We reply within 2 working days, and you pay only after we approve.</span></p>
+                </div>
+            </div>
+            <div class="xb-panel" role="tabpanel" id="booth-mega-pavilion" data-slug="mega-pavilion" aria-labelledby="tab-mega-pavilion">
+                <div class="xb-visual">
+                    <div class="xb-img">
+                        <img class="xb-img-3d" src="/images/booths/mega-pavilion-3d.webp" srcset="/images/booths/mega-pavilion-3d-600.webp 600w, /images/booths/mega-pavilion-3d.webp 1200w" sizes="(min-width: 900px) 640px, 100vw" width="1200" height="900" alt="A sample Mega Pavilion in 3D, with the event branding" loading="lazy" decoding="async">
+                        <a class="xb-img-2d" href="/images/booths/mega-pavilion-2d.svg" target="_blank" rel="noopener" hidden><img src="/images/booths/mega-pavilion-2d.svg" width="1200" height="900" alt="The Mega Pavilion from above and from the aisle, with every size in metres and feet" loading="lazy" decoding="async"><span class="sr-only"> (opens the plan full size in a new tab)</span></a>
+                    </div>
+                    <div class="xb-views" role="group" aria-label="Choose a view">
+                        <button type="button" class="xb-view" data-view="3d" aria-pressed="true">3D sample</button>
+                        <button type="button" class="xb-view" data-view="2d" aria-pressed="false">Plan with sizes</button>
+                    </div>
+                    <dl class="xb-stats">
+                        <div><dt>Floor</dt><dd><b>580</b> sq ft</dd></div>
+                        <div><dt>Team passes</dt><dd><b>15</b> passes</dd></div>
+                        <div><dt>On stage</dt><dd><b>40</b> min talk</dd></div>
+                    </dl>
+                </div>
+                <div class="xb-info">
+                    <p class="xb-for">Best for: Market leaders who want a zone of their own</p>
+                    <div class="package-name">Mega Pavilion</div>
+                    <div class="package-size">7 × 7.7 m (53.90 sqm / 580 sqft)</div>
+                    <div class="package-price">₹17,40,000 <span>+ GST</span></div>
+                    <ul class="package-features">
+                        <li>53.90 sqm mega custom pavilion</li>
+                        <li>Title sponsorship of one zone</li>
+                        <li>15 exhibitor passes + VIP lounge</li>
+                        <li>Innovation Talk (40 min)</li>
+                        <li>Front-page homepage listing</li>
+                        <li>Brand on all event materials</li>
+                        <li>Press conference facility</li>
+                        <li>Invitations to the Bharat AI Leaders’ Evening (Day 1)</li>
+                        <li>Full media &amp; PR package</li>
+                    </ul>
+                    <div class="xb-actions">
+                        <a href="/delhi-exhibit?booth=Mega%20Pavilion" class="btn btn-primary">Apply for this booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                        <a href="/delhi-floor" target="_blank" rel="noopener" class="xb-3dlink">Find one on the 3D floor <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
+                    </div>
+                    <p class="xb-promise"><i class="fas fa-circle-check" aria-hidden="true"></i><span>Applying is free. We reply within 2 working days, and you pay only after we approve.</span></p>
+                </div>
+            </div>
+            </div>
+            <details class="xb-compare">
+                <summary>Compare all eight sizes side by side <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                <div class="xb-scroll">
+                    <table>
+                        <thead><tr><th scope="col">Booth</th><th scope="col">Size</th><th scope="col">Floor area</th><th scope="col">Team passes</th><th scope="col">Innovation Talk</th><th scope="col" class="n">Price + GST</th></tr></thead>
+                        <tbody>
+                        <tr><th scope="row"><a href="#booth-startup-pod" data-pick="startup-pod">Startup Pod</a></th><td>1.5 × 1.5 m</td><td>2.25 sqm <span>24 sq ft</span></td><td>1</td><td>10 min</td><td class="n">₹25,000</td></tr>
+                        <tr><th scope="row"><a href="#booth-startup-booth" data-pick="startup-booth">Startup Booth</a></th><td>1.5 × 1.5 m</td><td>2.25 sqm <span>24 sq ft</span></td><td>1</td><td>10 min</td><td class="n">₹48,000</td></tr>
+                        <tr><th scope="row"><a href="#booth-explorer-booth" data-pick="explorer-booth">Explorer Booth</a></th><td>2 × 2 m</td><td>4 sqm <span>43 sq ft</span></td><td>1</td><td>10 min</td><td class="n">₹1,29,000</td></tr>
+                        <tr><th scope="row"><a href="#booth-innovator-booth" data-pick="innovator-booth">Innovator Booth</a></th><td>3 × 2 m</td><td>6 sqm <span>65 sq ft</span></td><td>2</td><td>12 min</td><td class="n">₹1,95,000</td></tr>
+                        <tr><th scope="row"><a href="#booth-enterprise-booth" data-pick="enterprise-booth">Enterprise Booth</a></th><td>4 × 2 m</td><td>8 sqm <span>86 sq ft</span></td><td>3</td><td>15 min</td><td class="n">₹2,58,000</td></tr>
+                        <tr><th scope="row"><a href="#booth-accelerator-booth" data-pick="accelerator-booth">Accelerator Booth</a></th><td>3 × 3 m</td><td>9 sqm <span>97 sq ft</span></td><td>5</td><td>20 min</td><td class="n">₹2,91,000</td></tr>
+                        <tr><th scope="row"><a href="#booth-flagship-pavilion" data-pick="flagship-pavilion">Flagship Pavilion</a></th><td>6 × 2 m</td><td>12 sqm <span>129 sq ft</span></td><td>8</td><td>30 min</td><td class="n">₹3,87,000</td></tr>
+                        <tr><th scope="row"><a href="#booth-mega-pavilion" data-pick="mega-pavilion">Mega Pavilion</a></th><td>7 × 7.7 m</td><td>53.90 sqm <span>580 sq ft</span></td><td>15</td><td>40 min</td><td class="n">₹17,40,000</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+            <p class="xb-note">Need something else, or more than one booth? <a class="xh-link" href="/contact#exhibition">Ask for a custom package</a></p>
+        </div>
+    </section>
+
+    <!-- THE DELHI FLOOR: a 10-second clip filmed from the 3D model (scripts/delhi-floor/film-flyover.cjs), not the live 3D -->
+    <section class="xh-sec xh-white" id="floor">
         <div class="container">
-            <div class="section-header reveal">
-                <h2 class="section-title">Sectors <span class="accent">and Pavilions</span></h2>
-                <p class="section-subtitle">Organised by sector, so the buyers, builders and policymakers of one area of the economy meet in one place: roundtables, panel discussions and a zone on the floor for each</p>
+            <div class="xh-head">
+                <h2 class="xh-h2">See where your booth will stand</h2>
+                <p class="xh-lead">The booths, the four conference halls and the meeting tables share one floor at Bharat Mandapam. Walk it in 3D and pick a free booth before you apply.</p>
+            </div>
+            <div class="xf-grid">
+                <div>
+                    <a class="xf-video" href="/delhi-floor" target="_blank" rel="noopener">
+                        <video class="xf-v" muted loop playsinline preload="none" poster="/images/delhi-floor-3d/flyover.webp" width="960" height="540" data-wide="/images/delhi-floor-3d/flyover-960.webm" data-narrow="/images/delhi-floor-3d/flyover-800.webm" aria-hidden="true"></video>
+                        <span class="sr-only">Open the 3D walkthrough of the Delhi 2027 exhibition floor (opens in a new tab)</span>
+                    </a>
+                    <div class="xf-under">
+                        <p>The Delhi 2027 floor, filmed from our 3D model.</p>
+                        <a href="/delhi-floor" target="_blank" rel="noopener" class="btn btn-primary">Walk the floor in 3D <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
+                    </div>
+                </div>
+                <ul class="xf-list">
+                    <li><i class="fas fa-microphone-lines" aria-hidden="true"></i><div><b>Four conference halls on the floor</b><span>Homi J. Bhabha Hall, Kalam Theatre, Raman Theatre and Aryabhata Theatre. People walk out of every session onto the exhibition floor.</span></div></li>
+                    <li><i class="fas fa-handshake" aria-hidden="true"></i><div><b>A Meeting Zone</b><span>Tables for the meetings people book in the event app.</span></div></li>
+                    <li><i class="fas fa-building-columns" aria-hidden="true"></i><div><b>Government AI Showcase</b><span>Ministries and departments show their AI work on the same floor.</span></div></li>
+                    <li><i class="fas fa-rocket" aria-hidden="true"></i><div><b>Startup Pavilion</b><span>Startup Pods and Startup Booths side by side.</span></div></li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- WHO COMES -->
+    <section class="xh-sec xh-soft" id="audience">
+        <div class="container">
+            <div class="xh-head">
+                <h2 class="xh-h2">Who we are bringing to the floor</h2>
+                <p class="xh-lead">The people who use AI and the people who pay for it, from India and abroad.</p>
+            </div>
+            <div class="xa-bento">
+                <div class="xa-tile xa-hb">
+                    <i class="fas fa-user-tie" aria-hidden="true"></i>
+                    <b>Hosted buyers</b>
+                    <p>We invite qualified buyers from companies and government to New Delhi to meet exhibitors.</p>
+                    <a href="/hosted-buyers">The Hosted Buyer Programme <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </div>
+                <div class="xa-tile"><i class="fas fa-building" aria-hidden="true"></i><b>Enterprise leaders</b><p>Banks, insurers, hospitals, manufacturers and retailers.</p></div>
+                <div class="xa-tile xa-gov"><i class="fas fa-building-columns" aria-hidden="true"></i><b>Government</b><p>Central ministries, state departments and public sector companies.</p></div>
+                <div class="xa-tile"><i class="fas fa-sack-dollar" aria-hidden="true"></i><b>Investors</b><p>Funds and angel investors looking at AI companies.</p></div>
+                <div class="xa-tile xa-world"><i class="fas fa-globe" aria-hidden="true"></i><b>Embassies and delegations</b><p>International visitors looking for Indian AI partners.</p></div>
+                <div class="xa-tile xa-wide"><i class="fas fa-rocket" aria-hidden="true"></i><b>Startups and MSMEs</b><p>Founders and small businesses looking for tools, partners and customers.</p></div>
+                <div class="xa-tile xa-wide"><i class="fas fa-graduation-cap" aria-hidden="true"></i><b>Academia and media</b><p>Universities, researchers and the journalists who cover AI.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- WHAT A BOOTH DOES -->
+    <section class="xh-sec xh-white" id="value">
+        <div class="container">
+            <div class="xh-head">
+                <h2 class="xh-h2">What your booth does for you</h2>
+            </div>
+            <div class="xv-grid">
+                <div class="xv-item xv-first">
+                    <figure><img src="/img/mumbai-2026/talk-big-screen-720.webp" width="720" height="480" alt="A speaker showing a product on the big screen during an Innovation Talk in Mumbai" loading="lazy" decoding="async"></figure>
+                    <div>
+                        <i class="fas fa-microphone-lines" aria-hidden="true"></i>
+                        <b>Your own time on stage</b>
+                        <p>Every booth comes with an Innovation Talk in a conference hall on the same floor: 10 minutes with a Startup Pod, up to 40 minutes with the Mega Pavilion.</p>
+                    </div>
+                </div>
+                <div class="xv-item"><i class="fas fa-calendar-check" aria-hidden="true"></i><div><b>Meetings booked ahead</b><p>Visitors ask for meetings in the event app. You choose who to meet, at your booth or in the Meeting Zone.</p></div></div>
+                <div class="xv-item"><i class="fas fa-qrcode" aria-hidden="true"></i><div><b>Every lead kept</b><p>Your team scans visitors' badges with a phone. The list waits for you in your exhibitor dashboard.</p></div></div>
+                <div class="xv-item"><i class="fas fa-bullhorn" aria-hidden="true"></i><div><b>Seen before the doors open</b><p>Your logo on the exhibitor list on this website and in the event app, with a profile visitors can read.</p></div></div>
+                <div class="xv-item"><i class="fas fa-id-badge" aria-hidden="true"></i><div><b>Passes for your team</b><p>From 1 to 15 exhibitor passes by booth size. Your booth contact adds the team in the dashboard.</p></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEGMENTS (8 Dec 2026): Delhi's sectors and pavilions come from Admin, Segments. The worker redraws the block
+         between the markers on every visit; node scripts/gen-segments.mjs writes the static copy. Never hand-edit it. -->
+    <section class="xh-sec xh-soft" id="zones">
+        <div class="container">
+            <div class="xh-head">
+                <h2 class="xh-h2">Sectors and pavilions</h2>
+                <p class="xh-lead">Your booth sits with your sector, close to the buyers and the government bodies that work in it. Tell us your sector when you apply.</p>
             </div>
             <!-- segments:start -->
                 <div class="seg-group" id="segments-sector">
@@ -1035,74 +1250,51 @@
                 </div>
                 </div>
             <!-- segments:end -->
-        </div>
-    </section>
-
-    <!-- GOVERNMENT AT THE EXHIBITION: details and the form are on /government -->
-    <section id="government" style="background:var(--off-white);padding:3.5rem 0;">
-        <div class="container">
-            <div class="section-header reveal" style="margin-bottom:1.5rem;">
-                <h2 class="section-title">Government <span class="accent">at the exhibition</span></h2>
-            </div>
-            <div class="gov-exh-grid">
-                <a class="gov-exh reveal" href="/government#exhibition"><i class="fas fa-building-columns" aria-hidden="true"></i><span><b>Government Pavilion</b>A dedicated space in the exhibition area for Ministries and Departments to show their AI initiatives.</span></a>
-                <a class="gov-exh green reveal reveal-delay-1" href="/government#exhibition"><i class="fas fa-seedling" aria-hidden="true"></i><span><b>Government-Incubated Startups</b>AI startups from incubation centres under Ministries show their work.</span></a>
-            </div>
-        </div>
-    </section>
-
-    <!-- INTERACTIVE FLOOR PLAN -->
-
-    <!-- VALUE YOU DRIVE HOME -->
-    <section class="section-pad" style="background:white;" id="value">
-        <div class="container">
-            <div class="section-header reveal">
-                <h2 class="section-title">What Being on the <span class="accent">Floor Gives You</span></h2>
-                <p class="section-subtitle">Two days. India's senior AI buyers, policymakers, and media in one building.</p>
-            </div>
-            <div class="pillars-table reveal-stagger">
-                <div class="pillar-row">
-                    <div class="pillar-label">Innovation Stage</div>
-                    <div class="pillar-body"><p>8 minutes on the main stage. Policymakers, investors, and enterprise CXOs in the audience — not a side room. Included in select booth packages; available to all exhibitors at upgrade pricing.</p></div>
-                    <div class="pillar-meta"><span class="pillar-stat">Live audience</span></div>
-                </div>
-                <div class="pillar-row">
-                    <div class="pillar-label">Live Demos</div>
-                    <div class="pillar-body"><p>Demonstrate your product to 5,000+ visitors who specifically registered to evaluate AI solutions. Ministers, CTOs, and procurement heads walk the floor — your booth is the meeting room.</p></div>
-                    <div class="pillar-meta"><span class="pillar-stat">2 days of buyers</span></div>
-                </div>
-                <div class="pillar-row">
-                    <div class="pillar-label">Buyers in the Room</div>
-                    <div class="pillar-body"><p>MeitY Joint Secretary, Maharashtra AI leadership, CIOs from banking, insurance, and healthcare, and funded startup founders — the most senior AI buyers in India in one location, over two days.</p></div>
-                    <div class="pillar-meta"><span class="pillar-stat">Senior buyers</span></div>
-                </div>
-                <div class="pillar-row">
-                    <div class="pillar-label">Client Meetings</div>
-                    <div class="pillar-body"><p>Invite your existing and prospective clients to the floor. The setting does the work: ministers on stage and India&rsquo;s senior AI buyers on the floor build trust that a sales meeting cannot.</p></div>
-                    <div class="pillar-meta"><span class="pillar-stat">Complimentary passes</span></div>
-                </div>
-                <div class="pillar-row">
-                    <div class="pillar-label">Talent</div>
-                    <div class="pillar-body"><p>Top AI engineers, ML researchers, and data scientists from across India attend the conference. Your booth is visible to the talent pool you're competing for — before anyone else has met them.</p></div>
-                    <div class="pillar-meta"><span class="pillar-stat">Conference attendees</span></div>
-                </div>
-                <div class="pillar-row">
-                    <div class="pillar-label">New Verticals</div>
-                    <div class="pillar-body"><p>A zone for every key sector, from health and banking to manufacturing, energy and defence, with pavilions for startups and companies from abroad. Meet distribution partners in sectors you're expanding into — across all of them in two days.</p></div>
-                    <div class="pillar-meta"><span class="pillar-stat">Every sector</span></div>
+            <div id="government">
+                <h3 class="xg-title">Government at the exhibition</h3>
+                <div class="xg-grid">
+                    <a class="xg-tile gov-exh" href="/government#exhibition"><i class="fas fa-building-columns" aria-hidden="true"></i><span><b>Government Pavilion</b>A dedicated space in the exhibition area for Ministries and Departments to show their AI initiatives.</span></a>
+                    <a class="xg-tile gov-exh green" href="/government#exhibition"><i class="fas fa-seedling" aria-hidden="true"></i><span><b>Government-Incubated Startups</b>AI startups from incubation centres under Ministries show their work.</span></a>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- INNOVATION TALKS: the exhibitors' stage speakers. Cards come from scripts/gen-innovation-talks.mjs. -->
-    <section class="section-pad" style="background:white;" id="innovation-talks">
+    <!-- HOW BOOKING WORKS: the sale built 9 Dec 2026 (apply, approve, pay by CCAvenue, booth page) -->
+    <section class="xh-sec xh-white" id="how">
         <div class="container">
-            <div class="section-header reveal">
-                <span class="section-eyebrow"><i class="fas fa-microphone-alt"></i> Innovation Stage</span>
-                <h2 class="section-title">Innovation Talk &amp; Showcase <span class="accent">Speakers</span></h2>
-                <p class="section-subtitle">Exhibitors and government departments take the main stage, 8 to 40 minutes each, to show what they have built to the buyers, investors and policymakers in the room. Hall and times will be announced.</p>
+            <div class="xh-head">
+                <h2 class="xh-h2">How booking works</h2>
+                <p class="xh-lead">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy.</p>
             </div>
+            <ol class="xw-steps">
+                <li><i class="fas fa-pen-to-square" aria-hidden="true"></i><b>Apply</b><p>Your company, the booth you want and what you will show. You can pick your exact booth on the 3D floor.</p></li>
+                <li><i class="fas fa-clipboard-check" aria-hidden="true"></i><b>Hear back in 2 working days</b><p>If approved, we email you a link to pay. Your booth is held for you for 10 days.</p></li>
+                <li><i class="fas fa-credit-card" aria-hidden="true"></i><b>Pay online</b><p>Pay securely through CCAvenue. You get a receipt and a GST invoice straight away.</p></li>
+                <li><i class="fas fa-upload" aria-hidden="true"></i><b>Send your artwork</b><p>Your booth page gives the print size of every wall. Upload your logo and artwork there.</p></li>
+            </ol>
+            <div class="xw-trust">
+                <span><i class="fas fa-file-invoice" aria-hidden="true"></i> GST invoice with every booth</span>
+                <span><i class="fas fa-lock" aria-hidden="true"></i> Secure payment by CCAvenue</span>
+                <span><i class="fas fa-ruler-combined" aria-hidden="true"></i> Sizes in metres and feet</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- INNOVATION TALKS: the exhibitors' stage speakers in Mumbai. Cards come from scripts/gen-innovation-talks.mjs (and live from the app). -->
+    <section class="xh-sec xh-soft" id="innovation-talks">
+        <div class="container">
+            <div class="xt-headrow xh-head" style="max-width:none">
+                <div style="max-width:760px">
+                    <h2 class="xh-h2">On stage in Mumbai</h2>
+                    <p class="xh-lead">Exhibitors and government departments gave Innovation Talks to the people in the hall. Your booth in Delhi comes with one too.</p>
+                </div>
+                <div class="xt-arrows">
+                    <button type="button" data-rail="prev" aria-label="Previous speakers"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+                    <button type="button" data-rail="next" aria-label="More speakers"><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+                </div>
+            </div>
+            <div id="xt-rail">
             <!-- talks:start (generated by scripts/gen-innovation-talks.mjs: edit scripts/data/innovation-talks.json, not this block) -->
             <div class="speakers-grid">
             <div class="speaker-card reveal" style="text-align:center;align-items:center;">
@@ -1576,313 +1768,51 @@
             </div>
             </div>
             <!-- talks:end -->
-            <div class="reveal" style="text-align:center;margin-top:2.5rem;">
-                <a href="#packages" class="btn btn-primary">Every booth includes a slot <i class="fas fa-arrow-right"></i></a>
-                <a href="/delhi-exhibit" class="btn btn-outline">Apply for a Booth</a>
             </div>
         </div>
     </section>
 
-    <!-- BOOTH PACKAGES -->
-    <section class="section-pad" style="background:var(--off-white);" id="packages">
-        <div class="container">
-            <div class="section-header reveal">
-                <h2 class="section-title">Booth <span class="accent">Packages</span></h2>
-                <p class="section-subtitle">Eight formats from startup pods to mega pavilions — all prices exclude GST</p>
-                <p class="section-subtitle" style="margin-top:0.75rem;font-weight:600;color:var(--charcoal);">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p>
+    <!-- QUESTIONS -->
+    <section class="xh-sec xh-white" id="faq">
+        <div class="container xq-grid">
+            <div>
+                <h2 class="xh-h2">Questions before you apply</h2>
+                <p class="xh-lead">Anything else: call <a class="xh-link" href="tel:+918976580367">+91 89765 80367</a></p>
             </div>
-            <div class="packages-grid">
-                <!-- Startup Pod -->
-                <div class="package-card reveal reveal-delay-1">
-                    <figure class="package-shot"><img src="/images/booths/startup-pod-3d-600.webp" alt="A sample Startup Pod in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/startup-pod-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
-                    <div class="package-type">Starter</div>
-                    <div class="package-name">Startup Pod</div>
-                    <div class="package-size">1.5 × 1.5 m (2.25 sqm / 24 sqft)</div>
-                    <div class="package-price">₹25,000 <span>+ GST</span></div>
-                    <ul class="package-features">
-                        <li>Open 2.25 sqm kiosk</li>
-                        <li>Branded panel with your name</li>
-                        <li>A screen to show your product</li>
-                        <li>Innovation Talk (10 min: 5 to talk, 5 to show)</li>
-                        <li>1 exhibitor pass</li>
-                        <li>1 desk + 2 stools</li>
-                        <li>Power socket (5 amp)</li>
-                        <li>Listing in startup pavilion</li>
-                        <li>Digital exhibitor profile</li>
-                    </ul>
-                    <a href="/delhi-exhibit?booth=startup" class="btn btn-outline" style="width:100%;justify-content:center;">Apply Now <i class="fas fa-arrow-right"></i></a>
-                </div>
-
-                <!-- Startup Booth -->
-                <div class="package-card reveal reveal-delay-1">
-                    <figure class="package-shot"><img src="/images/booths/startup-booth-3d-600.webp" alt="A sample Startup Booth in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/startup-booth-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
-                    <div class="package-type">Starter</div>
-                    <div class="package-name">Startup Booth</div>
-                    <div class="package-size">1.5 × 1.5 m (2.25 sqm / 24 sqft)</div>
-                    <div class="package-price">₹48,000 <span>+ GST</span></div>
-                    <ul class="package-features">
-                        <li>Walls on three sides</li>
-                        <li>Hanging name board</li>
-                        <li>Innovation Talk (10 min: 5 to talk, 5 to show)</li>
-                        <li>1 exhibitor pass</li>
-                        <li>1 counter + 1 chair</li>
-                        <li>Power socket (5 amp)</li>
-                        <li>Listing in startup pavilion</li>
-                        <li>Digital exhibitor profile</li>
-                    </ul>
-                    <a href="/delhi-exhibit?booth=Startup%20Booth" class="btn btn-outline" style="width:100%;justify-content:center;">Apply Now <i class="fas fa-arrow-right"></i></a>
-                </div>
-
-                <!-- Explorer Booth -->
-                <div class="package-card reveal reveal-delay-2">
-                    <figure class="package-shot"><img src="/images/booths/explorer-booth-3d-600.webp" alt="A sample Explorer Booth in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/explorer-booth-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
-                    <div class="package-type">Explorer</div>
-                    <div class="package-name">Explorer Booth</div>
-                    <div class="package-size">2 × 2 m (4 sqm / 43 sqft)</div>
-                    <div class="package-price">₹1,29,000 <span>+ GST</span></div>
-                    <ul class="package-features">
-                        <li>4 sqm shell scheme booth</li>
-                        <li>Fascia name board</li>
-                        <li>Innovation Talk (10 min)</li>
-                        <li>1 exhibitor pass</li>
-                        <li>1 table + 2 chairs</li>
-                        <li>Power socket (5 amp)</li>
-                        <li>Listing in official catalogue</li>
-                        <li>Digital exhibitor profile</li>
-                    </ul>
-                    <a href="/delhi-exhibit?booth=explorer" class="btn btn-outline" style="width:100%;justify-content:center;">Apply Now <i class="fas fa-arrow-right"></i></a>
-                </div>
-
-                <!-- Innovator Booth -->
-                <div class="package-card reveal reveal-delay-3">
-                    <figure class="package-shot"><img src="/images/booths/innovator-booth-3d-600.webp" alt="A sample Innovator Booth in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/innovator-booth-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
-                    <div class="package-type">Innovator</div>
-                    <div class="package-name">Innovator Booth</div>
-                    <div class="package-size">3 × 2 m (6 sqm / 65 sqft)</div>
-                    <div class="package-price">₹1,95,000 <span>+ GST</span></div>
-                    <ul class="package-features">
-                        <li>6 sqm shell scheme booth</li>
-                        <li>Branded fascia & side panels</li>
-                        <li>Innovation Talk (12 min)</li>
-                        <li>2 exhibitor passes</li>
-                        <li>1 table + 2 chairs</li>
-                        <li>Power socket (5 amp)</li>
-                        <li>Listing in official catalogue</li>
-                        <li>Digital exhibitor profile</li>
-                        <li>Product demo area</li>
-                    </ul>
-                    <a href="/delhi-exhibit?booth=innovator" class="btn btn-outline" style="width:100%;justify-content:center;">Apply Now <i class="fas fa-arrow-right"></i></a>
-                </div>
-
-                <!-- Accelerator Booth -->
-                <div class="package-card featured reveal reveal-delay-1">
-                    <div class="package-badge">Popular</div>
-                    <figure class="package-shot"><img src="/images/booths/accelerator-booth-3d-600.webp" alt="A sample Accelerator Booth in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/accelerator-booth-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
-                    <div class="package-type">Accelerator</div>
-                    <div class="package-name">Accelerator Booth</div>
-                    <div class="package-size">3 × 3 m (9 sqm / 97 sqft)</div>
-                    <div class="package-price">₹2,91,000 <span>+ GST</span></div>
-                    <ul class="package-features">
-                        <li>9 sqm shell scheme booth</li>
-                        <li>Premium branding & graphics</li>
-                        <li>Innovation Talk (20 min)</li>
-                        <li>5 exhibitor passes</li>
-                        <li>Lounge seating & meeting area</li>
-                        <li>Demo zone for live AI showcase</li>
-                        <li>Media coverage priority</li>
-                        <li>Featured in event app and website</li>
-                        <li>Listed in exhibitor directory</li>
-                    </ul>
-                    <a href="/delhi-exhibit?booth=accelerator" class="btn btn-primary" style="width:100%;justify-content:center;">Apply Now <i class="fas fa-arrow-right"></i></a>
-                </div>
-
-                <!-- Enterprise Booth -->
-                <div class="package-card reveal reveal-delay-2">
-                    <figure class="package-shot"><img src="/images/booths/enterprise-booth-3d-600.webp" alt="A sample Enterprise Booth in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/enterprise-booth-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
-                    <div class="package-type">Enterprise</div>
-                    <div class="package-name">Enterprise Booth</div>
-                    <div class="package-size">4 × 2 m (8 sqm / 86 sqft)</div>
-                    <div class="package-price">₹2,58,000 <span>+ GST</span></div>
-                    <ul class="package-features">
-                        <li>8 sqm custom-built booth</li>
-                        <li>Premium branding & graphics</li>
-                        <li>3 exhibitor passes</li>
-                        <li>Lounge seating & meeting area</li>
-                        <li>Meeting table & seating</li>
-                        <li>Featured in event app & website</li>
-                        <li>Innovation Talk (15 min)</li>
-                    </ul>
-                    <a href="/delhi-exhibit?booth=enterprise" class="btn btn-outline" style="width:100%;justify-content:center;">Apply Now <i class="fas fa-arrow-right"></i></a>
-                </div>
-
-                <!-- Flagship Pavilion -->
-                <div class="package-card reveal reveal-delay-3">
-                    <figure class="package-shot"><img src="/images/booths/flagship-pavilion-3d-600.webp" alt="A sample Flagship Pavilion in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/flagship-pavilion-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
-                    <div class="package-type">Flagship</div>
-                    <div class="package-name">Flagship Pavilion</div>
-                    <div class="package-size">6 × 2 m (12 sqm / 129 sqft)</div>
-                    <div class="package-price">₹3,87,000 <span>+ GST</span></div>
-                    <ul class="package-features">
-                        <li>12 sqm custom-built pavilion</li>
-                        <li>Full branding, graphics & signage</li>
-                        <li>8 exhibitor passes + VIP access</li>
-                        <li>Private meeting room</li>
-                        <li>Full AV & lighting setup</li>
-                        <li>Live demo stage</li>
-                        <li>Innovation Talk (30 min)</li>
-                        <li>Featured on homepage & app</li>
-                        <li>Full media & PR coverage</li>
-                    </ul>
-                    <a href="/delhi-exhibit?booth=flagship" class="btn btn-outline" style="width:100%;justify-content:center;">Apply Now <i class="fas fa-arrow-right"></i></a>
-                </div>
-
-                <!-- Mega Pavilion -->
-                <div class="package-card reveal reveal-delay-1" style="border-color:var(--indigo);background:linear-gradient(135deg,#FAFAFF,white);">
-                    <div class="package-badge" style="background:linear-gradient(135deg,#4F46E5,#7C3AED);">Premium</div>
-                    <figure class="package-shot"><img src="/images/booths/mega-pavilion-3d-600.webp" alt="A sample Mega Pavilion in 3D, with the event branding" width="600" height="450" loading="lazy" decoding="async"><span class="tag">Sample</span><figcaption><a href="/images/booths/mega-pavilion-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
-                    <div class="package-type" style="color:var(--indigo);">Mega</div>
-                    <div class="package-name">Mega Pavilion</div>
-                    <div class="package-size">7 × 7.7 m (53.90 sqm / 580 sqft)</div>
-                    <div class="package-price" style="color:var(--indigo);">₹17,40,000 <span>+ GST</span></div>
-                    <ul class="package-features">
-                        <li>53.90 sqm mega custom pavilion</li>
-                        <li>Title sponsorship of one zone</li>
-                        <li>15 exhibitor passes + VIP lounge</li>
-                        <li>Innovation Talk (40 min)</li>
-                        <li>Front-page homepage listing</li>
-                        <li>Brand on all event materials</li>
-                        <li>Press conference facility</li>
-                        <li>Invitations to the Bharat AI Leaders’ Evening (Day 1)</li>
-                        <li>Full media & PR package</li>
-                    </ul>
-                    <a href="/delhi-exhibit?booth=mega" class="btn btn-secondary" style="width:100%;justify-content:center;">Apply Now <i class="fas fa-arrow-right"></i></a>
-                </div>
-            </div>
-
-            <!-- Booth Comparison Table -->
-            <div style="margin-top:3.5rem;" class="reveal">
-                <div style="text-align:center;margin-bottom:2rem;">
-                    <span style="display:inline-block;background:rgba(255,107,0,0.08);color:var(--saffron);font-size:0.78rem;font-weight:700;letter-spacing:0.08em;padding:0.35rem 1rem;border-radius:999px;text-transform:uppercase;margin-bottom:0.75rem;">All Packages</span>
-                    <h3 style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;color:var(--charcoal);margin:0;">Booth Comparison</h3>
-                </div>
-                <div style="overflow-x:auto;border-radius:20px;box-shadow:0 8px 40px rgba(0,0,0,0.09);">
-                <table style="width:100%;border-collapse:collapse;background:white;font-size:0.88rem;min-width:600px;">
-                    <thead>
-                        <tr style="background:linear-gradient(135deg,#0D0F1A,#1E2140);">
-                            <th style="color:rgba(255,255,255,0.6);padding:1.1rem 1.25rem;text-align:left;font-weight:600;font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;">#</th>
-                            <th style="color:rgba(255,255,255,0.6);padding:1.1rem 1rem;text-align:left;font-weight:600;font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;">Package</th>
-                            <th style="color:rgba(255,255,255,0.6);padding:1.1rem 1rem;text-align:center;font-weight:600;font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;">Size</th>
-                            <th style="color:rgba(255,255,255,0.6);padding:1.1rem 1rem;text-align:center;font-weight:600;font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;">Area</th>
-                            <th style="color:rgba(255,255,255,0.6);padding:1.1rem 1.25rem;text-align:right;font-weight:600;font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;">Price + GST</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr style="border-bottom:1px solid #F1F3F9;transition:background 0.15s;" onmouseover="this.style.background='#FFF8F3'" onmouseout="this.style.background='white'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">01</td>
-                            <td style="padding:1.1rem 1rem;">
-                                <span style="display:inline-block;background:#F0FDF4;color:#166534;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">STARTER</span><br>
-                                <span style="font-weight:700;color:var(--charcoal);font-size:0.95rem;">Startup Pod</span>
-                            </td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">1.5 × 1.5 m</td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">2.25 sqm<br><span style="font-size:0.75rem;color:#aaa;">24 sqft</span></td>
-                            <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹25,000</td>
-                        </tr>
-                        <tr style="border-bottom:1px solid #F1F3F9;background:#FAFBFC;transition:background 0.15s;" onmouseover="this.style.background='#FFF8F3'" onmouseout="this.style.background='#FAFBFC'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">02</td>
-                            <td style="padding:1.1rem 1rem;">
-                                <span style="display:inline-block;background:#F0FDF4;color:#166534;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">STARTER</span><br>
-                                <span style="font-weight:700;color:var(--charcoal);font-size:0.95rem;">Startup Booth</span>
-                            </td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">1.5 × 1.5 m</td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">2.25 sqm<br><span style="font-size:0.75rem;color:#aaa;">24 sqft</span></td>
-                            <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹48,000</td>
-                        </tr>
-                        <tr style="border-bottom:1px solid #F1F3F9;background:#FAFBFC;transition:background 0.15s;" onmouseover="this.style.background='#FFF8F3'" onmouseout="this.style.background='#FAFBFC'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">03</td>
-                            <td style="padding:1.1rem 1rem;">
-                                <span style="display:inline-block;background:#EFF6FF;color:#1d4ed8;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">EXPLORER</span><br>
-                                <span style="font-weight:700;color:var(--charcoal);font-size:0.95rem;">Explorer Booth</span>
-                            </td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">2 × 2 m</td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">4 sqm<br><span style="font-size:0.75rem;color:#aaa;">43 sqft</span></td>
-                            <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹1,29,000</td>
-                        </tr>
-                        <tr style="border-bottom:1px solid #F1F3F9;transition:background 0.15s;" onmouseover="this.style.background='#FFF8F3'" onmouseout="this.style.background='white'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">04</td>
-                            <td style="padding:1.1rem 1rem;">
-                                <span style="display:inline-block;background:#F5F3FF;color:#6d28d9;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">INNOVATOR</span><br>
-                                <span style="font-weight:700;color:var(--charcoal);font-size:0.95rem;">Innovator Booth</span>
-                            </td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">3 × 2 m</td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">6 sqm<br><span style="font-size:0.75rem;color:#aaa;">65 sqft</span></td>
-                            <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹1,95,000</td>
-                        </tr>
-                        <tr style="border-bottom:1px solid #FFE8D6;background:linear-gradient(90deg,#FFF8F3,#FFFAF7);transition:background 0.15s;" onmouseover="this.style.background='#FFF3EA'" onmouseout="this.style.background='linear-gradient(90deg,#FFF8F3,#FFFAF7)'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">05</td>
-                            <td style="padding:1.1rem 1rem;">
-                                <span style="display:inline-block;background:var(--saffron);color:white;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">⭐ MOST POPULAR</span><br>
-                                <span style="font-weight:700;color:var(--saffron);font-size:0.95rem;">Accelerator Booth</span>
-                            </td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">3 × 3 m</td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">9 sqm<br><span style="font-size:0.75rem;color:#aaa;">97 sqft</span></td>
-                            <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--saffron);font-size:1rem;">₹2,91,000</td>
-                        </tr>
-                        <tr style="border-bottom:1px solid #F1F3F9;background:#FAFBFC;transition:background 0.15s;" onmouseover="this.style.background='#FFF8F3'" onmouseout="this.style.background='#FAFBFC'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">06</td>
-                            <td style="padding:1.1rem 1rem;">
-                                <span style="display:inline-block;background:#F0F9FF;color:#0369a1;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">ENTERPRISE</span><br>
-                                <span style="font-weight:700;color:var(--charcoal);font-size:0.95rem;">Enterprise Booth</span>
-                            </td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">4 × 2 m</td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">8 sqm<br><span style="font-size:0.75rem;color:#aaa;">86 sqft</span></td>
-                            <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹2,58,000</td>
-                        </tr>
-                        <tr style="border-bottom:1px solid #F1F3F9;transition:background 0.15s;" onmouseover="this.style.background='#FFF8F3'" onmouseout="this.style.background='white'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">07</td>
-                            <td style="padding:1.1rem 1rem;">
-                                <span style="display:inline-block;background:#FEF9C3;color:#854d0e;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">FLAGSHIP</span><br>
-                                <span style="font-weight:700;color:var(--charcoal);font-size:0.95rem;">Flagship Pavilion</span>
-                            </td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">6 × 2 m</td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">12 sqm<br><span style="font-size:0.75rem;color:#aaa;">129 sqft</span></td>
-                            <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:var(--charcoal);font-size:1rem;">₹3,87,000</td>
-                        </tr>
-                        <tr style="background:linear-gradient(90deg,#F5F3FF,#FAF9FF);transition:background 0.15s;" onmouseover="this.style.background='#EDEAFF'" onmouseout="this.style.background='linear-gradient(90deg,#F5F3FF,#FAF9FF)'">
-                            <td style="padding:1.1rem 1.25rem;color:#aaa;font-size:0.78rem;font-weight:600;">08</td>
-                            <td style="padding:1.1rem 1rem;">
-                                <span style="display:inline-block;background:linear-gradient(135deg,#4F46E5,#7C3AED);color:white;font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;margin-bottom:0.3rem;letter-spacing:0.04em;">🏆 PREMIUM</span><br>
-                                <span style="font-weight:700;color:#4F46E5;font-size:0.95rem;">Mega Pavilion</span>
-                            </td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">7 × 7.7 m</td>
-                            <td style="padding:1.1rem 1rem;text-align:center;color:var(--dark-grey);font-size:0.88rem;">53.90 sqm<br><span style="font-size:0.75rem;color:#aaa;">580 sqft</span></td>
-                            <td style="padding:1.1rem 1.25rem;text-align:right;font-weight:800;color:#4F46E5;font-size:1rem;">₹17,40,000</td>
-                        </tr>
-                        <tr style="background:#F8F9FA;border-top:2px solid #E5E7EB;">
-                            <td colspan="4" style="padding:1rem 1.25rem;font-size:0.8rem;color:#888;">* Prices exclusive of GST (18%). Total booths: 78 across 977 sqm</td>
-                            <td style="padding:1rem 1.25rem;text-align:right;font-size:0.75rem;color:#888;">+ 18% GST</td>
-                        </tr>
-                    </tbody>
-                </table>
-                </div>
+            <div class="xq-list">
+                <details><summary>What does the price include? <i class="fas fa-plus" aria-hidden="true"></i></summary><p>The booth with the fittings listed for its size, passes for your team and your Innovation Talk. Prices are in rupees, plus 18% GST.</p></details>
+                <details><summary>Can I choose where my booth is? <i class="fas fa-plus" aria-hidden="true"></i></summary><p>Yes. Pick a free booth on the <a href="/delhi-floor" target="_blank" rel="noopener">3D floor</a> and apply from it. Your choice comes with your application, and we give it to you if it is still free when we approve.</p></details>
+                <details><summary>How soon will I hear back? <i class="fas fa-plus" aria-hidden="true"></i></summary><p>Within 2 working days. If we approve, we email you a link to pay, and your booth is held for 10 days.</p></details>
+                <details><summary>How do I pay? <i class="fas fa-plus" aria-hidden="true"></i></summary><p>Online, through CCAvenue. You get a receipt and a GST invoice as soon as the payment goes through.</p></details>
+                <details><summary>Can more people from my team come? <i class="fas fa-plus" aria-hidden="true"></i></summary><p>Each booth includes its own number of exhibitor passes, from 1 to 15. Anyone beyond that needs a <a href="/delhi-register#delegate">Delegate Pass</a>.</p></details>
+                <details><summary>When is my Innovation Talk? <i class="fas fa-plus" aria-hidden="true"></i></summary><p>The hall and the time are announced with the programme. The length depends on your booth: 10 minutes for the startup sizes, up to 40 minutes for the Mega Pavilion.</p></details>
+                <details><summary>What if I need to cancel? <i class="fas fa-plus" aria-hidden="true"></i></summary><p>Our <a href="/refund">refund and cancellation policy</a> explains what happens and when.</p></details>
             </div>
         </div>
     </section>
 
-    <!-- CTA -->
-    <section class="registration-cta">
-        <div class="registration-cta-orb cta-orb-1"></div>
-        <div class="registration-cta-orb cta-orb-2"></div>
-        <div class="container">
-            <div class="cta-content reveal">
-                <h2>Showcase Your AI Innovation to <span class="accent">India's AI Decision-Makers</span></h2>
-                <p>Limited booth spaces — reserve yours before they sell out</p>
-                <div class="cta-buttons">
-                    <a href="/delhi-exhibit" class="btn btn-primary btn-xl">Apply for a Booth <i class="fas fa-arrow-right"></i></a>
-                    <a href="/contact#exhibition" class="btn btn-ghost btn-xl">Request Custom Package</a>
+    <!-- FINAL CALL -->
+    <section class="xc" id="apply">
+        <div class="container xc-in">
+            <div>
+                <h2>Show your AI in New Delhi</h2>
+                <p>Apply in a few minutes. We reply within 2 working days.</p>
+            </div>
+            <div class="xc-side">
+                <div class="xc-btns">
+                    <a href="/delhi-exhibit" class="btn btn-primary">Apply for a booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    <a href="/contact#exhibition" class="xh-ghost">Ask for a custom package</a>
                 </div>
+                <p class="xc-talk">Prefer to talk? Call <a href="tel:+918976580367">+91 89765 80367</a> or write to <a href="mailto:info@bharataiinnovation.com">info@bharataiinnovation.com</a></p>
             </div>
         </div>
     </section>
+
+    <!-- Phones: one apply bar after the hero -->
+    <div class="xh-bar" id="xh-bar" aria-hidden="true">
+        <p><b>Booths from ₹25,000</b>plus GST, talk on stage included</p>
+        <a href="/delhi-exhibit" class="btn btn-primary">Apply for a booth</a>
+    </div>
 
     <!-- FOOTER -->
 <!-- partners-strip:start -->
@@ -1973,5 +1903,103 @@
     </footer>
 
     <script src="js/main.js?v=20261112b"></script>
+    <script>
+    (function () {
+        var reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+        // The booth picker: eight tabs, one panel shown. Without this script every panel shows.
+        var root = document.getElementById("xb");
+        if (root) {
+            var tabs = [].slice.call(root.querySelectorAll("[role=tab]"));
+            var panels = [].slice.call(root.querySelectorAll("[role=tabpanel]"));
+            var show = function (slug, focus) {
+                var hit = false;
+                tabs.forEach(function (t) { if (t.getAttribute("data-slug") === slug) hit = true; });
+                if (!hit) return false;
+                tabs.forEach(function (t) {
+                    var on = t.getAttribute("data-slug") === slug;
+                    t.setAttribute("aria-selected", on ? "true" : "false");
+                    t.tabIndex = on ? 0 : -1;
+                    if (on) {
+                        if (focus) t.focus();
+                        var bar = t.parentNode;
+                        if (bar.scrollWidth > bar.clientWidth + 2) bar.scrollLeft = t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2;
+                    }
+                });
+                panels.forEach(function (p) { p.classList.toggle("on", p.getAttribute("data-slug") === slug); });
+                return true;
+            };
+            tabs.forEach(function (t, i) {
+                t.addEventListener("click", function () { show(t.getAttribute("data-slug")); });
+                t.addEventListener("keydown", function (e) {
+                    var j = -1;
+                    if (e.key === "ArrowRight") j = (i + 1) % tabs.length;
+                    else if (e.key === "ArrowLeft") j = (i - 1 + tabs.length) % tabs.length;
+                    else if (e.key === "Home") j = 0;
+                    else if (e.key === "End") j = tabs.length - 1;
+                    if (j >= 0) { e.preventDefault(); show(tabs[j].getAttribute("data-slug"), true); }
+                });
+            });
+            // "Not sure?" buttons and the comparison table's names open that booth.
+            [].slice.call(document.querySelectorAll("[data-pick]")).forEach(function (b) {
+                b.addEventListener("click", function (e) {
+                    if (!show(b.getAttribute("data-pick"))) return;
+                    e.preventDefault();
+                    root.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+                });
+            });
+            // 3D sample or the plan with sizes, per booth.
+            root.addEventListener("click", function (e) {
+                var b = e.target.closest ? e.target.closest("[data-view]") : null;
+                if (!b) return;
+                var p = b.closest("[role=tabpanel]");
+                var v = b.getAttribute("data-view");
+                [].slice.call(p.querySelectorAll("[data-view]")).forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+                p.querySelector(".xb-img-3d").hidden = v !== "3d";
+                p.querySelector(".xb-img-2d").hidden = v !== "2d";
+            });
+            // /exhibition#booth-mega-pavilion opens on that booth.
+            var m = location.hash.match(/^#booth-([a-z-]+)$/);
+            if (m && show(m[1])) root.scrollIntoView({ block: "start" });
+            else { var cur = root.querySelector("[role=tab][aria-selected=true]"); if (cur) show(cur.getAttribute("data-slug")); }
+        }
+
+        // The 3D floor, moving: starts after the page has loaded; stays a still picture for reduced motion,
+        // data saving, or a browser without WebM.
+        var v = document.querySelector(".xf-v");
+        if (v && v.canPlayType && v.canPlayType("video/webm") && !reduce && !(navigator.connection && navigator.connection.saveData)) {
+            var go = function () {
+                v.src = window.innerWidth < 700 ? v.getAttribute("data-narrow") : v.getAttribute("data-wide");
+                var p = v.play(); if (p && p.catch) p.catch(function () {});
+            };
+            if (document.readyState === "complete") setTimeout(go, 300); else window.addEventListener("load", function () { setTimeout(go, 300); });
+        }
+
+        // The Mumbai talks rail: arrow buttons on wider screens.
+        var rail = document.querySelector("#xt-rail .speakers-grid");
+        [].slice.call(document.querySelectorAll("[data-rail]")).forEach(function (b) {
+            b.addEventListener("click", function () {
+                if (!rail) return;
+                var d = (b.getAttribute("data-rail") === "next" ? 1 : -1) * rail.clientWidth * 0.85;
+                if (rail.scrollBy) rail.scrollBy({ left: d, behavior: reduce ? "auto" : "smooth" }); else rail.scrollLeft += d;
+            });
+        });
+
+        // Phones: the apply bar shows once the hero is gone, and steps aside at the picker and the final call.
+        var bar = document.getElementById("xh-bar");
+        var hero = document.querySelector(".xh-hero");
+        var watch = [hero, document.getElementById("delhi"), document.getElementById("apply")];
+        if (bar && hero && "IntersectionObserver" in window) {
+            var seen = {};
+            var io = new IntersectionObserver(function (es) {
+                es.forEach(function (e) { seen[e.target.id || "hero"] = e.isIntersecting; });
+                var on = !seen.hero && !seen["main-content"] && !seen.delhi && !seen.apply;
+                bar.classList.toggle("on", on);
+                bar.setAttribute("aria-hidden", on ? "false" : "true");
+            });
+            watch.forEach(function (x) { if (x) io.observe(x); });
+        }
+    })();
+    </script>
 </body>
 </html>

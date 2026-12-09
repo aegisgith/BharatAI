@@ -231,17 +231,20 @@ check('every local file the page names exists', missing.length === 0, missing.jo
 const expo = read('public/exhibition.html');
 const expoBody = expo.slice(expo.indexOf('<body>'));
 const delhiPart = (s) => { const a = s.indexOf('<section class="dx-sec" id="delhi">'); return a < 0 ? '' : s.slice(a, s.indexOf('</section>', a)); };
+// 9 Dec 2026: /exhibition was redesigned. Each booth has its own panel (the package-* lines) and one
+// table compares all eight; the two must agree. /partner keeps its Delhi list.
+const expoDelhi = (() => { const a = expo.indexOf('<section class="xh-sec xh-soft" id="delhi">'); return a < 0 ? '' : expo.slice(a, expo.indexOf('</section>', a)); })();
 const partner = read('public/partner.html');
-const delhiRows = delhiPart(expo) + delhiPart(partner);
-check('/exhibition and /partner each carry the Delhi list', delhiPart(expo).includes('Book a booth in') && delhiPart(partner).includes('Partner with us in'));
-const saleRows = [...delhiRows.matchAll(/<li class="dx-sale-row"><div><b>(.*?)<\/b><span>(.*?)<\/span><\/div><p>(.*?)<\/p>/g)].map((m) => ({ name: m[1], line: m[2], price: m[3].replace(/<[^>]+>/g, '').trim() }));
+check('/exhibition and /partner each carry the Delhi list', expoDelhi.includes('Choose your booth') && expoDelhi.includes('class="xb-compare"') && delhiPart(partner).includes('Partner with us in'));
+const saleRows = [...delhiPart(partner).matchAll(/<li class="dx-sale-row"><div><b>(.*?)<\/b><span>(.*?)<\/span><\/div><p>(.*?)<\/p>/g)].map((m) => ({ name: m[1], line: m[2], price: m[3].replace(/<[^>]+>/g, '').trim() }));
+const boothRows = [...expoDelhi.matchAll(/<tr><th scope="row"><a href="#booth-[^"]+" data-pick="[^"]+">(.*?)<\/a><\/th><td>(.*?)<\/td>.*?<td class="n">(.*?)<\/td><\/tr>/g)].map((m) => ({ name: m[1], size: m[2], price: m[3] }));
 const packages = [...expoBody.matchAll(/<div class="package-name">(.*?)<\/div>\s*<div class="package-size">(.*?)<\/div>\s*<div class="package-price"[^>]*>(.*?)<span>/g)].map((m) => ({ name: m[1], size: m[2], price: m[3].replace(/<s[ >].*?<\/s>/, '').trim() }));
 // 9 Dec 2026: the cards are Delhi's eight booth sizes now, the ₹25,000 Startup Pod added (the organiser)
-check('/exhibition lists eight booth sizes', packages.length === 8, packages.length);
+check('/exhibition lists eight booth sizes, in the panels and in the table', packages.length === 8 && boothRows.length === 8, [packages.length, boothRows.length]);
 for (const b of packages) {
-  const d = saleRows.find((r) => r.name === b.name);
-  check(`${b.name}: same price as Mumbai (${b.price})`, d && d.price === b.price + ' + GST', JSON.stringify(d));
-  check(`${b.name}: same size as Mumbai (${b.size.split(' (')[0]})`, d && d.line.startsWith(b.size.split(' (')[0]), JSON.stringify(d));
+  const d = boothRows.find((r) => r.name === b.name);
+  check(`${b.name}: the table gives the same price (${b.price})`, d && d.price === b.price, JSON.stringify(d));
+  check(`${b.name}: the table gives the same size (${b.size.split(' (')[0]})`, d && d.size === b.size.split(' (')[0], JSON.stringify(d));
 }
 const tiers = [...partner.matchAll(/<h3>([^<]+)<\/h3>[\s\S]{0,700}?<div class="tier-price">(.*?)<\/div>/g)].map((m) => ({ name: m[1], price: m[2] }));
 check('Mumbai lists five partnership tiers', tiers.length === 5, JSON.stringify(tiers));
@@ -251,8 +254,8 @@ const options = [...partner.matchAll(/<h3>([^<]+)<\/h3>\s*<div class="option-pri
 // 9 Dec 2026: Trophy Partner went (no awards at Bharat AI Innovation; awards are AGBA's)
 check('Mumbai lists nine sponsorship options', options.length === 9, options.length);
 for (const o of options) check(`${o.name}: same title and price as Mumbai (${o.price})`, saleRows.some((r) => r.name === o.name && r.price === o.price), JSON.stringify(saleRows.find((r) => r.name === o.name)));
-check('nothing on Delhi\'s list is missing from Mumbai\'s', saleRows.length === packages.length + tiers.length + options.length, saleRows.length);
-check('every booth row applies for that booth, every partnership row opens the form on it', [...delhiPart(expo).matchAll(/<li class="dx-sale-row"><div><b>(.*?)<\/b>.*?<a href="([^"]+)"/g)].every((m) => m[2] === '/delhi-exhibit?booth=' + encodeURIComponent(m[1]).replace(/%20/g, '%20')) && [...delhiPart(partner).matchAll(/<li class="dx-sale-row"><div><b>(.*?)<\/b>.*?data-enquire="([^"]+)"/g)].every((m) => m[2].replace(/&amp;/g, '&') === m[1].replace(/&amp;/g, '&')));
+check('nothing on Delhi\'s list is missing from Mumbai\'s', saleRows.length === tiers.length + options.length, saleRows.length);
+check('every booth panel applies for that booth, every partnership row opens the form on it', packages.every((b) => expoBody.includes(`href="/delhi-exhibit?booth=${encodeURIComponent(b.name)}"`)) &&[...delhiPart(partner).matchAll(/<li class="dx-sale-row"><div><b>(.*?)<\/b>.*?data-enquire="([^"]+)"/g)].every((m) => m[2].replace(/&amp;/g, '&') === m[1].replace(/&amp;/g, '&')));
 {
   const p = openPage({ links: ['exhibit|Explorer Booth, ₹1,29,000 + GST'] });
   p.links[0].listeners.click();
@@ -293,7 +296,8 @@ const badMenu = withMenu.filter((f) => {
 // 24 Nov 2026: Delhi became the home page and the old home moved to /mumbai, in Delhi 2027's place.
 check('every menu has Mumbai once, after Campus Series, before Gallery, and no Delhi 2027 tab', badMenu.length === 0, badMenu.join(', '));
 check('Mumbai is the current tab only on its own page, Home on the home page', read('public/mumbai.html').includes('href="/mumbai" class="nav-link active"') && read('public/index.html').includes('href="/" class="nav-link active"') && withMenu.filter((f) => f !== 'mumbai.html' && read('public/' + f).includes('href="/mumbai" class="nav-link active"')).length === 0);
-const versions = new Set(withMenu.map((f) => (read('public/' + f).match(/style\.css\?v=([\w]+)/) || [])[1]));
+// the 3D floor carries only the menu's own rules (scripts/delhi-floor/site.py), not style.css
+const versions = new Set(withMenu.filter((f) => f !== 'delhi-floor.html').map((f) => (read('public/' + f).match(/style\.css\?v=([\w]+)/) || [])[1]));
 check('one stylesheet version on every page', versions.size === 1, [...versions].join(', '));
 const v = [...versions][0];
 check('the service worker stores that same version', read('public/sw.js').includes(`'/css/style.css?v=${v}'`), v);

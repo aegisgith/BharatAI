@@ -217,7 +217,7 @@ const count = () => q('SELECT COUNT(*) AS n FROM inquiries')[0].n;
   const appJs = (await hit('GET', '/app.js')).text;
   check('the app: booth buttons and the Exhibition enquiry open the application', appJs.includes("window.location.href = '/inquiry?booth='") && appJs.includes("if (type === 'exhibition') { window.location.href = '/inquiry#inquiry-form-card'; return; }"));
   const ex = read('public/exhibition.html');
-  check('/exhibition: each package\'s button opens the application on that booth', ['startup', 'explorer', 'innovator', 'accelerator', 'enterprise', 'flagship', 'mega'].every((k) => ex.includes(`href="/delhi-exhibit?booth=${k}"`)) && !ex.includes('href="/inquiry') && !ex.includes('>Enquire Now <'));
+  check('/exhibition: each package\'s button opens the application on that booth', ['Startup Pod', 'Startup Booth', 'Explorer Booth', 'Innovator Booth', 'Enterprise Booth', 'Accelerator Booth', 'Flagship Pavilion', 'Mega Pavilion'].every((k) => ex.includes(`href="/delhi-exhibit?booth=${encodeURIComponent(k)}"`)) && !ex.includes('href="/inquiry') && !ex.includes('>Enquire Now <'));
 }
 
 console.log(fails ? `\n${fails} failed` : '\nall passed');

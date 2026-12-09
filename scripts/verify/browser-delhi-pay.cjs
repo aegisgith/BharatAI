@@ -110,7 +110,9 @@ const fill = async (p, v) => {
       page.on('pageerror', (e) => errors.push(e.message));
       // The booth prices are on /exhibition#delhi since 24 Nov 2026.
       await page.goto(BASE + '/exhibition#delhi', { waitUntil: 'load' });
-      await page.locator('.dx-sale-row', { hasText: 'Innovator Booth' }).locator('a').click();
+      // Since the 9 Dec 2026 redesign: choose the booth, then its own Apply button.
+      await page.click('.xb-tab[data-slug="innovator-booth"]');
+      await page.locator('#booth-innovator-booth a', { hasText: 'Apply for this booth' }).click();
       await page.waitForURL('**/delhi-exhibit?booth=Innovator%20Booth');
       await page.waitForLoadState('load');
       check('booth: the row opens the application on that booth', (await page.inputValue('#da-booth')) === 'Innovator Booth');
