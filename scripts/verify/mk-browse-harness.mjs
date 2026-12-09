@@ -53,6 +53,9 @@ const ctx = { waitUntil() {}, passThroughOnException() {} };
 http.createServer(async (req, res) => {
   const url = new URL(req.url, BASE), p = url.pathname;
   try {
+    // run-all.mjs takes a harness as started when /app answers 200; this one serves no app, so
+    // until 9 Dec 2026 both marketplace suites were reported "did not start" without running.
+    if (p === '/app') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('mk-browse-harness'); }
     if (p === '/api/__mode') { mode = url.searchParams.get('m') || 'ok'; return json(res, 200, { mode, refused }); }
     if (p === '/api/__state') return json(res, 200, { mode, refused, inquiries });
     const slug = p.match(/^\/api\/mp\/listings\/by-slug\/([^/]+)\/([^/]+)$/);

@@ -161,7 +161,7 @@ const SUITES = [
   { name: 'server: the free-pass waiting list (register with the switch off and on, the two emails, no pass, the desk, the admin decision, the bulk run, the board), on real SQLite with 0056', args: ['smoke-waitlist.mjs'] },
   { name: 'integration: the waiting list closes 16 Nov, 5 PM, on real SQLite (the email to those on it: every free place taken, the close, no on-spot registration, the pass that fits and the Expo Pass, no hope; who bought is skipped; Admin confirms before the close, refused after; /register words before and after)', args: ['smoke-waitlist-close.mjs'] },
   { name: 'system: free passes full: the switch thrown, a person joins the waiting list, is confirmed with a slot by the minute clock and gets in, someone registered before is untouched, the switch off again', args: ['system-waitlist.mjs'] },
-  { name: 'browser: free passes full on a phone: /register says waiting list, a real registration lands on the waiting-list screen with the Delegate band, the app pass card says so and opens the Delegate steps', args: ['browser-waitlist.cjs'], harness: 'login-harness.mjs', port: 8846, portEnv: true },
+  { name: 'browser: free passes full on a phone: /register says waiting list, a real registration lands on the waiting-list screen with the Delegate band, the app pass card says so and opens the Delegate steps', args: ['browser-waitlist.cjs'], harness: 'login-harness.mjs', port: 8846, portEnv: true, env: { TEST_NOW: '2026-11-12T06:00:00Z' } },
   { name: 'browser: Register a guest on a phone (the team\'s menu only, a short number caught, a complimentary VIP Pass, Send on WhatsApp), then the guest\'s pass page draws the pass, its QR reads, Save the picture', args: ['browser-team-guest.cjs'], harness: 'login-harness.mjs', port: 9471, portEnv: true },
   { name: 'integration: /register asks who they are first, on real SQLite (the answer kept from the fixed list only, saved before any pass is chosen, before 0063; how many have registered: every row of the event once, the main event and the campus panels together, nothing else, cached a minute)', args: ['smoke-register-choose.mjs'] },
   { name: 'integration: the Expo Pass on real SQLite (Rs 999 + GST in the config, bought from a free Visitor Pass on the waiting list: paid, no lunch, off the list, the pass issued; the same pass refused, Delegate for the difference; unpaid it does not admit; /passes, /register and the app sell it)', args: ['smoke-expo-pass.mjs'] },
@@ -225,7 +225,7 @@ const SUITES = [
   { name: 'unit: a speaker\'s own talk page, each rule alone (the signed link, altered and expired, what may be saved and what never, refusals in plain words, what the page never shows)', args: ['unit-talk-self.mjs'] },
   { name: 'integration: a speaker\'s own talk page on real SQLite (the page, the link opening its talk and no other, a save and what it never touches, refusals, the audit log, a photo, the email with the button for a speaker and a booth contact, the automatic email previewed, before 0052)', args: ['smoke-talk-self.mjs'] },
   { name: 'system: one speaker from "please add your details" to a complete talk (the email that went, its link, everything filled in, the tab, the automatic email no longer counting her, the public list, the audit trail)', args: ['system-talk-self.mjs'] },
-  { name: 'browser: a speaker\'s own talk page on a phone and a laptop (the link from the email, Needed and In, a short mobile named, a photo, saved and back again, expired and altered links) and Admin\'s "Preview the email" for the automatic email', args: ['browser-talk-self.cjs'], harness: 'talk-self-harness.mjs', port: 8881, portEnv: true },
+  { name: 'browser: a speaker\'s own talk page on a phone and a laptop (the link from the email, Needed and In, a short mobile named, a photo, saved and back again, expired and altered links) and Admin\'s "Preview the email" for the automatic email', args: ['browser-talk-self.cjs'], harness: 'talk-self-harness.mjs', port: 8881, portEnv: true, env: { TEST_NOW: '2026-11-12T06:00:00Z' } },
   // Who an admin email is sent from (13 Nov 2026): the event's address or one of the organising team on our domain.
   { name: 'unit: who an admin email is sent from, each rule alone (our domain only, the team listed once, a typed or forged address refused, the old From unchanged, a blind copy to the event address, a name that cannot break the header)', args: ['unit-senders.mjs'] },
   { name: 'integration: who an admin email may be sent from, on real SQLite (admins only, the event address first, Organiser pass holders on our domain, outside addresses apart with the reason, not another event\'s team, the Settings sender)', args: ['smoke-senders.mjs'] },
@@ -267,14 +267,16 @@ const summary = [];
 for (const s of suites) {
   // A harness that reads HARNESS_PORT is always told its port: two suites share
   // phone-harness.mjs on different ports, and its own default is the phone suite's.
-  let harness = null, port = s.port, env = s.portEnv ? { HARNESS_PORT: String(s.port) } : {};
+  // s.env (9 Dec 2026) goes to the harness and the suite alike, e.g. TEST_NOW for a
+  // harness that moves its clock with clock.mjs only when told to.
+  let harness = null, port = s.port, env = { ...(s.env || {}), ...(s.portEnv ? { HARNESS_PORT: String(s.port) } : {}) };
   if (s.harness) {
     if (await portAnswers(port)) {
       if (!s.portEnv || await portAnswers(port + 1000)) {
         summary.push(`FAIL  ${s.name}: something is already listening on :${port} (a stale ${s.harness}, or another session's run? stop it, then run again)`);
         failed++; continue;
       }
-      port = port + 1000; env = { HARNESS_PORT: String(port) };
+      port = port + 1000; env = { ...(s.env || {}), HARNESS_PORT: String(port) };
       console.log(`:${s.port} is busy, running ${s.harness} on :${port}`);
     }
     harness = await run([s.harness], { background: true, quiet: true, env });

@@ -155,9 +155,10 @@ const adminInit = () => { if (window.top !== window) return; sessionStorage.setI
 
     // ---- their slot by email ----
     await sh.locator('[data-cm="slot-email"]').click();
-    check('the email preview is the email: both hall names, the session', await until(async () => {
+    // The event's hall name only since 15 Nov 2026 (the venue's own names, Peacock and Centrum, never).
+    check('the email preview is the email: the hall by its event name, the session', await until(async () => {
       const doc = await page.locator('#cm-m-preview').getAttribute('srcdoc');
-      return doc && doc.includes('Homi J. Bhabha Hall · Peacock Hall') && doc.includes('AI Democratizing');
+      return doc && doc.includes('Homi J. Bhabha Hall') && !/Peacock|Centrum/.test(doc) && doc.includes('AI Democratizing');
     }));
     await page.click('#cm-m-send');
     check('sent once, to the speaker', await until(async () => { const s = await (await fetch(BASE + '/__sent')).json(); return s.length === 1 && JSON.stringify(s[0]).includes('shailesh@example.test'); }));
@@ -234,8 +235,8 @@ const adminInit = () => { if (window.top !== window) return; sessionStorage.setI
     await until(() => page.locator('.cm-stats').isVisible(), 10000);
     await page.click('[data-cm="new-session"]');
     await until(() => page.locator('#cm-drawer.is-open').count());
-    await page.fill('#cm-s-pick', 'Khushan Shah');
-    check('a misspelt name offers "Did you mean" the pass holder', await until(async () => (await page.locator('.cm-pick-item.is-holder', { hasText: 'Kushan Shah' }).count()) === 1), await page.locator('#cm-s-pick-list').textContent());
+    // Typed again until the list answers: under a full run the reload above can redraw the drawer after the first typing (9 Dec 2026).
+    check('a misspelt name offers "Did you mean" the pass holder', await until(async () => { if (!(await page.locator('#cm-s-pick-list .cm-pick-item').count())) await page.fill('#cm-s-pick', 'Khushan Shah'); return (await page.locator('.cm-pick-item.is-holder', { hasText: 'Kushan Shah' }).count()) === 1; }, 15000), await page.locator('#cm-s-pick-list').textContent());
     await page.click('[data-cm="pick-new"]');
     await until(() => page.locator('#cm-n-name').count());
     await page.fill('#cm-n-org', 'Fynd');

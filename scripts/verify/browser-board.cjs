@@ -60,7 +60,10 @@ const rs = (paise) => '₹' + Math.round(paise / 100).toLocaleString('en-IN');
     check('Everyone: 2,764 hold it, 5 given free, 24 not paid, and the sum is 2,793 registered', /Everyone\s+2,764\s+5\s+24\s+0/.test(text) && /= 2,793 registered/.test(text), line(/Everyone[^\n]*/) + ' | ' + line(/=[^\n]*registered/));
     const tile = await page.evaluate(() => { const t = [...document.querySelectorAll('#section-overview .card-hover')].find(x => /Total Attendees/.test(x.innerText)); return t ? t.innerText : ''; });
     check('the Total Attendees tile and the board count the same people (2,793)', /2793|2,793/.test(tile), tile);
-    check('a pace line: today, the last 7 days, and about how many by the first day', /\+\d+ today/.test(text) && /\+\d+ in the last 7 days, about [\d.]+ a day/.test(text) && /about [\d,]+ by the first day/.test(text), line(/\+\d+ today[^\n]*/));
+    // "about N by the first day" is drawn only while the harness's event (20 Nov 2026) is
+    // still ahead on the real clock; after it the line must not forecast at all.
+    const ahead = Date.parse('2026-11-20T00:00:00Z') > Date.now() + 330 * 60000;
+    check('a pace line: today, the last 7 days, and ' + (ahead ? 'about how many by the first day' : 'no forecast once the first day has passed'), /\+\d+ today/.test(text) && /\+\d+ in the last 7 days, about [\d.]+ a day/.test(text) && (ahead ? /about [\d,]+ by the first day/.test(text) : !/by the first day/.test(text)), line(/\+\d+ today[^\n]*/));
     check('as of is stamped once, in IST', /as of \d+ \w+ 2026, \d+:\d\d [ap]m IST\b/.test(text) && !/IST IST/.test(text), line(/as of[^\n]*/));
 
     // ---- money from passes ----

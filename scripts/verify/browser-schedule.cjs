@@ -11,6 +11,16 @@ const check = (n, ok, d = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (o
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const SMALL = { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const LAPTOP = { viewport: { width: 1306, height: 760 } };
+// Who is on the page comes from the programme (scripts/data/schedule.json, drawn from Admin ->
+// Conference by npm run sync:programme), which changed as Mumbai happened (24 Nov and 8 Dec 2026:
+// the Governance panel and the second hall's first day). The checks read it rather than a line-up.
+const SCHED = require('../data/schedule.json');
+const peopleIn = (x) => (x.panel || []).length + (x.moderator ? 1 : 0) + (x.speaker ? 1 : 0) + (x.talk ? 1 : 0);
+const GOV = SCHED.sessions.find((x) => /AI for Viksit Bharat/.test(x.title || ''));
+const GOV_N = peopleIn(GOV), GOV_FIRST = GOV.panel[0];
+const HALL1_DAY1 = SCHED.sessions.filter((x) => x.hall === SCHED.halls[1].key && x.day === 1);
+const HALL1_N = HALL1_DAY1.reduce((n, x) => n + peopleIn(x), 0);
+const HALL1_FIRST = (() => { const x = HALL1_DAY1.find((y) => peopleIn(y)); return x.speaker ? x.speaker.name : x.talk ? x.talk.name : x.panel[0].name; })();
 
 (async () => {
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -75,13 +85,13 @@ const LAPTOP = { viewport: { width: 1306, height: 760 } };
         };
       });
       const phone = name !== 'laptop';
-      check(name + ': the panel lists ten people', gov.n === 10, String(gov.n));
+      check(name + ': the panel lists its ' + GOV_N + ' people, as the programme has it', gov.n === GOV_N, String(gov.n));
       check(name + ': ' + (phone ? 'one person to a line' : 'two people to a line'), gov.cols === (phone ? 1 : 2), String(gov.cols));
       check(name + ': the photo is small and round', Math.abs(gov.photo.w - 48) < 1 && Math.abs(gov.photo.h - 48) < 1 && gov.photo.radius === '50%', JSON.stringify(gov.photo));
       check(name + ': the name never runs under the photo', !gov.overlap);
       check(name + ': name, designation and department are readable sizes', gov.name >= 15 && gov.role >= 13.4 && gov.org >= 13.1 && (!phone || (gov.role >= 14 && gov.org >= 13.6)), JSON.stringify([gov.name, gov.role, gov.org]));
-      check(name + ': the first person is named with designation and department', /Shri Prakash Kumar/.test(gov.text) && /Additional Director/.test(gov.text) && /IndiaAI Mission, MeitY, Government of India/.test(gov.text), gov.text);
-      check(name + ': logos are drawn, inside their person, and no bigger than a small seal', gov.logos >= 8 && gov.logoInside && gov.logoMaxH <= 40.5 && gov.logoMaxW <= 92.5 && gov.logoMinH >= 12, JSON.stringify([gov.logos, gov.logoMaxW, gov.logoMaxH, gov.logoMinH]));
+      check(name + ': the first person is named with designation and department', gov.text.includes(GOV_FIRST.name) && gov.text.includes(GOV_FIRST.role) && gov.text.includes(GOV_FIRST.org), gov.text);
+      check(name + ': logos are drawn, inside their person, and no bigger than a small seal', gov.logos >= Math.ceil(gov.n / 2) && gov.logoInside && gov.logoMaxH <= 40.5 && gov.logoMaxW <= 92.5 && gov.logoMinH >= 12, JSON.stringify([gov.logos, gov.logoMaxW, gov.logoMaxH, gov.logoMinH]));
       check(name + ': the moderator is marked', gov.tag && gov.tag.text === 'Moderator' && gov.tag.h > 10, JSON.stringify(gov.tag));
       if (phone) {
         check(name + ': the time and the kind of session share the top line, the people have the full width under them', Math.abs((gov.time.t + gov.time.h / 2) - (gov.badge.t + gov.badge.h / 2)) < 8 && gov.info.t >= gov.time.b - 1 && gov.info.w > gov.itemBox.w - 48, JSON.stringify([gov.time, gov.badge, gov.info.w, gov.itemBox.w]));
@@ -113,7 +123,7 @@ const LAPTOP = { viewport: { width: 1306, height: 760 } };
         switchHall(0); switchDay('hall-0', 0);
         return t;
       });
-      check(name + ': the Expo Hall tab shows each talk with its speaker and company', tabs.expoShown && tabs.expoPeople >= 15 && /Innovation Talk:/.test(tabs.expoText), JSON.stringify(tabs));
+      check(name + ': the second hall\'s tab shows each of its ' + HALL1_N + ' people on day 1, the first one named', tabs.expoShown && tabs.expoPeople === HALL1_N && tabs.expoText.includes(HALL1_FIRST), JSON.stringify(tabs));
       check(name + ': the Full Schedule shows people on both days, each row with its hall', tabs.fullPeople >= 40 && tabs.fullHallTags >= 20 && tabs.day2People >= 15, JSON.stringify(tabs));
 
       // Tracks: press a session, and the schedule opens on its hall and day with it in view.

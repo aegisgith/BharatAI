@@ -8,6 +8,8 @@
 const path = require('path');
 const pw = require('./playwright.cjs');
 const BASE = 'http://localhost:' + (process.env.HARNESS_PORT || 8881);
+// run-all.mjs runs the harness's worker at TEST_NOW (clock.mjs, 9 Dec 2026): a link made "a minute ago" is a minute before that clock.
+const SHIFT_MS = process.env.TEST_NOW ? Date.parse(process.env.TEST_NOW) - Date.now() : 0;
 const PHOTO = path.join(__dirname, '..', '..', 'public', 'images', 'talks', 'aditi-saini.webp');
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 let fails = 0;
@@ -58,7 +60,7 @@ const linkFor = async (id, exp) => (await fetch(BASE + '/__link?id=' + id + (exp
     check('the photo loads', await page.evaluate(async () => { const i = document.querySelector('#ts-ava img'); return !!i && (await fetch(i.src)).ok; }));
     await wide('after saving');
 
-    await page.goto(BASE + '/app/my-talk?t=' + (await linkFor(7, Math.floor(Date.now() / 1000) - 60)), { waitUntil: 'domcontentloaded' });
+    await page.goto(BASE + '/app/my-talk?t=' + (await linkFor(7, Math.floor((Date.now() + SHIFT_MS) / 1000) - 60)), { waitUntil: 'domcontentloaded' });
     check('an expired link says so and how to get a new one', await until(async () => ((await page.locator('#ts-root').textContent()) || '').includes('expired')));
     await page.goto(BASE + '/app/my-talk?t=' + tok.replace(/^7\./, '8.'), { waitUntil: 'domcontentloaded' });
     check('a link changed by hand opens nothing and says what to do', await until(async () => ((await page.locator('#ts-root').textContent()) || '').includes('Open it again from the email')) && !((await page.content()).includes('Vishal')));

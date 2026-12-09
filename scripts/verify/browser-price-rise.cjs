@@ -16,7 +16,8 @@ const strikes = (page) => page.evaluate(() => Array.from(document.querySelectorA
   return { was: s.textContent.trim(), line: cs.textDecorationLine.includes('line-through'), next: (s.nextSibling && s.nextSibling.textContent || '').trim().slice(0, 12), w: s.getBoundingClientRect().width };
 }));
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-const NOW = { '₹999': '₹3,999', '₹4,999': '₹8,999', '₹9,999': '₹14,999', '₹19,999': '₹24,999' };
+// 'Free' -> '₹999': the Expo Pass since 14 Nov 2026 (ffcda70), shown as the free pass struck through.
+const NOW = { 'Free': '₹999', '₹999': '₹3,999', '₹4,999': '₹8,999', '₹9,999': '₹14,999', '₹19,999': '₹24,999' };
 const allRight = (list) => list.length > 0 && list.every(s => s.line && s.w > 0 && NOW[s.was] && s.next.startsWith(NOW[s.was]));
 
 (async () => {

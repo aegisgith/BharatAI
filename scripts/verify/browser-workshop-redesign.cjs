@@ -46,15 +46,31 @@ const flat = (html) => decode(bodyOf(html).replace(/<[^>]+>/g, ' ')).replace(/\s
     ') covers the conference and the networking lunch, without a workshop.', 'Learn from Industry Experts', 'Get Premium Delegate',
     '4 Hours', '90 minutes', '3 Hours', '5 Hours', 'Intermediate', 'Advanced', 'Beginner', 'Topics Covered',
   ]);
-  const lost = [...new Set(chunks(old))].filter((c) => !nowText.includes(c) && !meant.has(c));
-  check('every sentence of the older page is still on the page, or was meant to go', lost.length === 0, lost.join(' || '));
-  for (const s of ['Prices went up on 6 Nov and may go up again.', 'choose your seat in the app, in a few seconds', 'covers the conference and the networking lunch, without a workshop', 'Code alongside experts using real datasets, live APIs, and production-grade tools', 'Instructors who build AI at scale', 'Learn from Industry', 'Topics Covered', 'About the facilitator']) {
+  // Since 24 Nov 2026 (00142c8, "nothing a Delhi buyer opens sells Mumbai") the page is the record
+  // of Mumbai's workshops and says Delhi's list will be announced: its seats, prices and booking
+  // were taken off on purpose. The word-for-word guard against the 6 Nov page holds only while the
+  // page still sells Mumbai seats; after that, the page is checked for what it must say now.
+  const sellsMumbai = nowText.includes('Prices went up on 6 Nov and may go up again.');
+  if (sellsMumbai) {
+    const lost = [...new Set(chunks(old))].filter((c) => !nowText.includes(c) && !meant.has(c));
+    check('every sentence of the older page is still on the page, or was meant to go', lost.length === 0, lost.join(' || '));
+  } else {
+    check('after Mumbai: the page sells no Mumbai seat (no price, no seat to choose) and says it cannot be booked', !/₹|choose your seat in the app/.test(nowText) && nowText.includes('It is over and cannot be booked.'), '');
+    check('after Mumbai: every Mumbai workshop leader is still named, as the record', ['KrishnaKanth Naik', 'Ashish Tendulkar', 'Parijat Shukla', 'Virendra Pal'].every((n) => nowText.includes(n)), '');
+    check('after Mumbai: Delhi\'s workshop list is said to be coming', nowText.includes('The Delhi workshop list will be announced.'), '');
+  }
+  for (const s of (sellsMumbai ? ['Prices went up on 6 Nov and may go up again.', 'choose your seat in the app, in a few seconds', 'covers the conference and the networking lunch, without a workshop', 'Learn from Industry'] : [])
+    .concat(['Code alongside experts using real datasets, live APIs, and production-grade tools', 'Instructors who build AI at scale', 'Topics Covered', 'About the facilitator'])) {
     check('the page still says: ' + s, nowText.includes(s));
   }
   check('the page makes no claim of FAANG engineers any more', !/FAANG/.test(now));
   check('the copy of the older page is kept, with no motion in it', !old.includes('workshop-motion'));
-  check('and it is not published as a page', !fs.existsSync(path.join(ROOT, 'public', 'docs')));
-  const ids = ['cxo-guide', 'fde-workshop', 'asr-workshop', 'llm-fine-tuning', 'cxo-roundtable'];
+  // public/docs holds the IBM workshop's install guide (PDF, 15 Nov 2026, f26513f), published on
+  // purpose; what must never be published is the backup of the older page.
+  const published = (d) => fs.existsSync(d) ? fs.readdirSync(d, { recursive: true }).map(String) : [];
+  check('and it is not published as a page', !published(path.join(ROOT, 'public')).some((f) => /before-redesign|page-backups/.test(f)));
+  // The CXO's Guide came off the site and the app on 13 Nov 2026 (e25b87c); the IBM workshop took its place.
+  const ids = ['ibm-workshop', 'fde-workshop', 'asr-workshop', 'llm-fine-tuning', 'cxo-roundtable'];
   const src = fs.readFileSync(path.join(ROOT, 'src', 'index.tsx'), 'utf8');
   for (const id of ids) check('the app\'s link to #' + id + ' still lands on it', src.includes('training-workshop#' + id) && now.includes('id="' + id + '"'));
   check('the footer credits both libraries, which the free Skiper UI licence asks for', /tw-credit[\s\S]{0,120}skiper-ui\.com[\s\S]{0,160}VengeanceUI/.test(now));
@@ -160,7 +176,7 @@ const flat = (html) => decode(bodyOf(html).replace(/<[^>]+>/g, ' ')).replace(/\s
         const r = a.getBoundingClientRect();
         return { on: a.textContent.trim(), gap: Math.abs(l.left - r.left), w: Math.abs(l.width - r.width), inside: r.left >= -1 && r.right <= innerWidth + 1 };
       });
-      for (const [sel, label] of [['#cxo-guide', 'CXO Guide'], ['#fde-workshop', 'Prototype to Production'], ['#llm-fine-tuning', 'LLM Fine-Tuning'], ['#cxo-roundtable', 'CXO Roundtable'], ['#passes', 'Passes'], ['#workshop-partners', 'Lead a Workshop']]) {
+      for (const [sel, label] of [['#ibm-workshop', 'IBM Workshop'], ['#fde-workshop', 'Prototype to Production'], ['#llm-fine-tuning', 'LLM Fine-Tuning'], ['#cxo-roundtable', 'CXO Roundtable'], ['#passes', 'Delhi 2027 passes'], ['#workshop-partners', 'Lead a Workshop']]) {
         await goTo(p, sel);
         const s = await light();
         check(name + ': at ' + label + ', its link is lit, the light under it, in view', s.on === label && s.gap < 2 && s.w < 2 && s.inside, JSON.stringify(s));

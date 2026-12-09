@@ -18,6 +18,9 @@ const WAITLIST_UPSELL = 'Want to be sure of entry on both days? Get a Delegate P
 (async () => {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
   const ctx = await browser.newContext({ ...PHONE, serviceWorkers: 'block' });
+  // The week before Mumbai (9 Dec 2026): the app stops holding anyone back from 22:00 IST on
+  // 20 Nov, so the page runs at the moment the harness's worker runs at (TEST_NOW from run-all.mjs).
+  await ctx.clock.setFixedTime(new Date(process.env.TEST_NOW || '2026-11-12T06:00:00Z'));
   // The app's own clock check for the waiting list's close (16 Nov 2026): kept open here, as the harness keeps it.
   await ctx.addInitScript(() => { window.__WL_CLOSE = '2099-01-01T00:00:00Z'; });
   await ctx.route((u) => !String(u).startsWith(BASE), (r) => r.abort());
@@ -91,7 +94,8 @@ const WAITLIST_UPSELL = 'Want to be sure of entry on both days? Get a Delegate P
   const state = await page.evaluate(() => (document.getElementById('pcc-pass-state') || {}).textContent || '');
   const note = await page.evaluate(() => (document.getElementById('pcc-pass-note') || {}).textContent || '');
   check('app: the pass card says waiting list', /is on the waiting list/.test(state), state);
-  check('app: the card carries the organiser words', note.includes(WAITLIST_TEXT) && note.includes(WAITLIST_UPSELL), note);
+  // Since 16 Nov 2026 (35da82e) the card offers the way to a pass today, the Expo Pass, in place of the Delegate line.
+  check('app: the card carries the organiser words and the Expo Pass as the way in today', note.includes(WAITLIST_TEXT) && /The Expo Pass \(Rs [\d,]+ \+ GST\) gets you in on both days with a QR today; a Delegate Pass adds the full conference\./.test(note), note);
   check('app: no Download button', await page.evaluate(() => { const b = document.getElementById('pcc-download-btn'); return !!b && b.classList.contains('hidden'); }));
   check('app: the card asks for the profile and says why', note.includes('finish your profile with your photo and LinkedIn') && note.includes('We confirm places only for finished profiles.'), note);
   const missing = await page.evaluate(() => { if (typeof updateProfileCompletionCard === 'function') updateProfileCompletionCard(); return (document.getElementById('pc-missing') || {}).textContent || ''; });

@@ -275,16 +275,21 @@ const signInLink = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; c
     check('admin: Mark resolved with a reply', await until(async () => /Resolved/.test(await ap.locator('#admin-reports').innerText()) && /Reply: We have recorded your payment/.test(await ap.locator('#admin-reports').innerText())), '');
     // ---- partners in the app ----
     await ap.locator('.dash-sidebar-item[data-section="partners"]').click();
-    check('admin: Partners in the app starts with nobody', await until(async () => /No partners are shown in the app yet/.test(await ap.locator('#partners-rows').innerText())), await ap.locator('#partners-rows').innerText().catch(() => ''));
+    // Since 23 Nov 2026 (e0e5c03) the app shows the event's partners (src/lib/partners.ts) until
+    // the organisers save their own list, so the screen starts with those rows, not with nobody.
+    const rowsOf = () => ap.locator('[data-partner-row]');
+    check('admin: Partners in the app starts with the event\'s partners, each with a logo on this site', await until(async () => (await rowsOf().count()) > 0) && (await ap.locator('[data-partner-row] [data-f="logo"]').evaluateAll((l) => l.every((x) => /^\/images\//.test(x.value)))), await ap.locator('#partners-rows').innerText().catch(() => ''));
+    const before = await rowsOf().count();
     await ap.locator('#partner-add').click();
-    await ap.locator('[data-partner-row] [data-f="name"]').fill('Jade Global');
-    await ap.locator('[data-partner-row] [data-f="logo"]').fill('https://elsewhere.example/logo.png');
+    const added = rowsOf().last();
+    await added.locator('[data-f="name"]').fill('Jade Global');
+    await added.locator('[data-f="logo"]').fill('https://elsewhere.example/logo.png');
     await ap.locator('#partners-save').click();
-    check('admin: a logo from another site is refused, in words, and what was typed stays', await until(async () => /Not saved\. Row 1: the logo must be a picture on this site/.test(await ap.locator('#partners-msg').innerText())) && await ap.locator('[data-partner-row] [data-f="name"]').inputValue() === 'Jade Global', await ap.locator('#partners-msg').innerText());
-    await ap.locator('[data-partner-row] [data-f="label"]').fill('Panel Host Partner');
-    await ap.locator('[data-partner-row] [data-f="logo"]').fill('/images/exhibitors/jade-global.webp');
+    check('admin: a logo from another site is refused, in words, and what was typed stays', await until(async () => new RegExp('Not saved\\. Row ' + (before + 1) + ': the logo must be a picture on this site').test(await ap.locator('#partners-msg').innerText())) && await rowsOf().last().locator('[data-f="name"]').inputValue() === 'Jade Global', await ap.locator('#partners-msg').innerText());
+    await rowsOf().last().locator('[data-f="label"]').fill('Panel Host Partner');
+    await rowsOf().last().locator('[data-f="logo"]').fill('/images/exhibitors/jade-global.webp');
     await ap.locator('#partners-save').click();
-    check('admin: the partner is saved', await until(async () => /Saved\. 1 partner is now shown in the app\./.test(await ap.locator('#partners-msg').innerText())), await ap.locator('#partners-msg').innerText());
+    check('admin: the partner is saved', await until(async () => ('Saved. ' + (before + 1) + ' partners are now shown in the app.') === (await ap.locator('#partners-msg').innerText()).trim()), await ap.locator('#partners-msg').innerText());
     // ---- the Delhi edition in the app ----
     check('admin: the Delhi card is on, with our wording shown in grey', await until(async () => await ap.locator('#delhi-on').isChecked() && (await ap.locator('#delhi-title').getAttribute('placeholder')) === 'Next: Bharat AI Innovation Delhi 2027') && await ap.locator('#delhi-title').inputValue() === '' && (await ap.locator('#delhi-ex-cta').getAttribute('placeholder')) === 'See booths for Delhi', await ap.locator('#delhi-title').getAttribute('placeholder'));
     check('admin: it says how many have opened it', /Opened so far by 0 people in the app and 1 exhibitor account\. Each one is counted once\./.test(await ap.locator('#delhi-opened').innerText()), await ap.locator('#delhi-opened').innerText());
@@ -305,6 +310,9 @@ const signInLink = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; c
     // ================= an attendee: Our partners, and the workshop certificate =================
     // Wider than 900 both ways: on a touch laptop the app takes a smaller window for a phone and
     // shows the picture to save instead of downloading it (isTouchPhone).
+    // Since 25 Nov 2026 the workshop certificate carries the person's photo, and without one the
+    // app asks for a photo first; so Wendy has one (any picture the site serves will do).
+    await dbq("UPDATE attendees SET avatar_url = '/images/exhibitors/jade-global.webp' WHERE id = 900");
     const wctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true, serviceWorkers: 'block' });
     await wctx.addCookies([{ name: 'bai_session', value: appCookie(900), url: BASE }]);
     await wctx.addInitScript(() => { try { localStorage.setItem('agba_user', JSON.stringify({ id: 900, event_id: 1, name: 'Wendy Workshop', email: 'wendy@example.test', badge_type: 'Premium Delegate Pass', payment_status: 'paid' })); } catch (e) {} });
@@ -312,9 +320,9 @@ const signInLink = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; c
     const werrors = [];
     wp.on('pageerror', e => werrors.push(String(e)));
     await wp.goto(BASE + '/app', { waitUntil: 'domcontentloaded' });
-    check('app: Home shows the partner the organisers added, with its label and logo', await until(async () => await wp.locator('#app-partners').isVisible() && /Panel Host Partner/.test(await wp.locator('#app-partners').innerText()), 12000) && await wp.locator('#app-partners img').getAttribute('src') === '/images/exhibitors/jade-global.webp' && await wp.locator('#app-partners img').getAttribute('alt') === 'Jade Global', await wp.locator('#app-partners').innerText().catch(() => ''));
+    check('app: Home shows the partner the organisers added, with its label and logo', await until(async () => await wp.locator('#app-partners').isVisible() && /Panel Host Partner/.test(await wp.locator('#app-partners').innerText()), 12000) && await wp.locator('#app-partners img[alt="Jade Global"]').last().getAttribute('src') === '/images/exhibitors/jade-global.webp', await wp.locator('#app-partners').innerText().catch(() => ''));
     await wp.locator('#app-partners').scrollIntoViewIfNeeded();
-    const logoShown = await until(() => wp.evaluate(() => { const i = document.querySelector('#app-partners img'); return !!i && i.complete && i.naturalWidth > 0; }));
+    const logoShown = await until(() => wp.evaluate(() => { const all = document.querySelectorAll('#app-partners img[alt="Jade Global"]'), i = all[all.length - 1]; return !!i && i.complete && i.naturalWidth > 0; }));
     check('app: the partner logo really loads', logoShown, logoShown);
     await wp.waitForFunction(() => typeof currentUser !== 'undefined' && currentUser && currentUser.id === 900, null, { timeout: 15000 }).catch(() => {});
     await wp.evaluate(() => switchTab('myprofile'));

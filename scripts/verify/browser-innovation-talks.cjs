@@ -11,7 +11,7 @@ const pw = require('./playwright.cjs');
 const BASE = 'http://localhost:' + (process.env.HARNESS_PORT || 8863);
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 let fails = 0, passes = 0;
-const check = (n, ok, d) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '  <- ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 300))); if (ok) passes++; else fails++; };
+const check = (n, ok, d) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '  <- ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 300))); if (ok) passes++; else fails++; };
 const until = async (fn, ms = 10000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await fn()) return true; } catch {} await sleep(200); } return false; };
 const dbq = async (q) => (await fetch(BASE + '/__db?q=' + encodeURIComponent(q))).json();
 const sentMail = async () => (await fetch(BASE + '/__sent')).json();
@@ -25,6 +25,12 @@ const appCookie = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; co
   // As the speaker's own page saves a photo (routes/talk-self.ts): talks/<id>-<time>.<ext>.
   const amrId = (await dbq("SELECT id FROM innovation_talks WHERE speaker_name = 'Amritesh Kumar'"))[0].id;
   await dbq("UPDATE innovation_talks SET speaker_photo_url = '/api/uploads/talks/" + amrId + "-1731400000000.jpg' WHERE id = " + amrId);
+  // The counts and times come from the talks as loaded (innovation-talks.sql + innovation-talk-times.sql),
+  // so a new talk or a moved time in the agenda does not leave this test behind (9 Dec 2026).
+  const ALL_N = (await dbq('SELECT COUNT(*) AS n FROM innovation_talks WHERE event_id = 1'))[0].n;
+  const TIMED_N = (await dbq('SELECT COUNT(*) AS n FROM innovation_talks WHERE event_id = 1 AND starts_at IS NOT NULL'))[0].n;
+  const AMR_TIME = (await dbq('SELECT time_slot FROM innovation_talks WHERE id = ' + amrId))[0].time_slot.split(' · ')[1];
+  const UNTIMED = (await dbq('SELECT speaker_name FROM innovation_talks WHERE event_id = 1 AND starts_at IS NULL ORDER BY id LIMIT 1'))[0].speaker_name;
   const browser = await pw.chromium.launch({ channel: 'msedge', headless: true });
   try {
     // ================= the organisers, on a laptop =================
@@ -42,17 +48,17 @@ const appCookie = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; co
     const drawn = await until(async () => /Fri 20 Nov · Day 1/.test(await sec.innerText()), 20000);
     check('the tab draws the talks under their day', drawn, (await sec.innerText()).slice(0, 300));
     let text = await sec.innerText();
-    check('the counts: 48 talks, 21 with a time, 27 still need a time', /48 talks/.test(text) && /21 with a time/.test(text) && /27 still need a time/.test(text), text.slice(0, 300));
+    check(`the counts: ${ALL_N} talks, ${TIMED_N} with a time, ${ALL_N - TIMED_N} still need a time`, text.includes(ALL_N + ' talks') && text.includes(TIMED_N + ' with a time') && text.includes((ALL_N - TIMED_N) + ' still need a time'), text.slice(0, 300));
     check('a "No time yet" section lists the rest', /No time yet/.test(text));
     check('no old made-up session times on the page', !/10:00 – 11:30 AM|2:00 – 4:10 PM/.test(text));
     const amrRow = page.locator('tr', { hasText: 'Amritesh Kumar' });
     const amrText = await amrRow.innerText();
-    check('a row shows its time and its hall by event name only', /1:10 – 1:18 PM/.test(amrText) && /Aryabhata Theatre/.test(amrText) && !/Expo Hall/.test(amrText), amrText);
+    check('a row shows its time and its hall by event name only', amrText.includes(AMR_TIME) && /Aryabhata Theatre/.test(amrText) && !/Expo Hall/.test(amrText), amrText);
     check('CGI shows Kalam Theatre alone', (t => /Kalam Theatre/.test(t) && !/Centrum Hall A/.test(t))(await page.locator('tr', { hasText: 'Dr Rahul Ghodke' }).innerText()));
     check('a row says what is still missing', /Bio/.test(amrText) && /Mobile/.test(amrText), amrText);
     // The day apart from the time, the day in its own colour (the team, 12 Nov 2026).
     const amrCells = await amrRow.locator('td').allInnerTexts();
-    check('the day has its own column, coloured, apart from the time', (await amrRow.locator('td').nth(0).locator('span.rounded-lg').getAttribute('class')).includes('amber') && /Day 1/.test(amrCells[0]) && /Fri 20 Nov/.test(amrCells[0]) && /^1:10 – 1:18 PM$/.test(amrCells[1].trim()), amrCells.slice(0, 2));
+    check('the day has its own column, coloured, apart from the time', (await amrRow.locator('td').nth(0).locator('span.rounded-lg').getAttribute('class')).includes('amber') && /Day 1/.test(amrCells[0]) && /Fri 20 Nov/.test(amrCells[0]) && amrCells[1].trim() === AMR_TIME, amrCells.slice(0, 2));
     const heads = (await sec.locator('table').first().locator('thead th').allInnerTexts()).map(x => x.trim().toUpperCase());
     check('the headings read Day, then Time', heads[0] === 'DAY' && heads[1] === 'TIME', heads);
     // A Secretary (here a Deputy Secretary) is written to by a person only.
@@ -72,7 +78,7 @@ const appCookie = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; co
     await page.getByRole('button', { name: /^No time yet/ }).click();
     await sleep(300);
     text = await sec.innerText();
-    check('"No time yet" shows only talks without a time', !/Amritesh Kumar/.test(text) && /Vineet Upadhayay/.test(text));
+    check('"No time yet" shows only talks without a time', !/Amritesh Kumar/.test(text) && text.includes(UNTIMED), UNTIMED);
     await page.getByRole('button', { name: /^All/ }).click();
     await sleep(300);
 
@@ -118,7 +124,7 @@ const appCookie = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; co
     const annText = await page.locator('#af-content').inputValue();
     check('Announce opens the Announcements form with the talk, the time and the hall', /Vineet Upadhayay/.test(annText) && /Sat 21 Nov · 12:00 – 12:08 PM/.test(annText) && /Aryabhata Theatre/.test(annText) && !/Expo Hall/.test(annText), annText);
     await page.locator('#af-form button[type=submit]').click();
-    const posted = await until(async () => (await dbq("SELECT COUNT(*) AS n FROM announcements WHERE content LIKE '%Expo Hall%'"))[0].n === 1, 6000);
+    const posted = await until(async () => (await dbq("SELECT COUNT(*) AS n FROM announcements WHERE content LIKE '%Vineet Upadhayay%' AND content LIKE '%Aryabhata Theatre%'"))[0].n === 1, 6000);
     check('Create saves it as an announcement', posted);
     check('no script error on the admin page', errors.length === 0, errors);
     await ctx.close();
@@ -139,7 +145,7 @@ const appCookie = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; co
     const app = shown ? await box.innerText() : '';
     check('phone: the talks are listed under "Friday 20 November" and "Saturday 21 November"', shown && /Saturday 21 November/.test(app), app.slice(0, 300));
     check('phone: each card names its hall by event name only', /Aryabhata Theatre/.test(app) && /Kalam Theatre/.test(app) && !/Expo Hall|Centrum Hall/.test(app));
-    check('phone: under a day the card shows the time alone', /1:10 – 1:18 PM/.test(app) && !/Fri 20 Nov · 1:10/.test(app));
+    check('phone: under a day the card shows the time alone', app.includes(AMR_TIME) && !app.includes('Fri 20 Nov · ' + AMR_TIME));
     check('phone: talks with no time are under "Speakers announced", times to follow', /Speakers announced/.test(app) && /Times to follow/.test(app));
     check('phone: no old made-up session times', !/10:00 – 11:30 AM|2:00 – 4:10 PM|Morning Session|Afternoon Session/.test(app));
     check("phone: no speaker's mobile anywhere", !/98200 44444/.test(app));

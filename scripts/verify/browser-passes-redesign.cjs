@@ -98,8 +98,8 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   const first = await box(p, '#delegate .ps-price');
   check('phone: the Delegate price is on the first screen', first.bottom < 844, first.bottom);
   check('phone: Log In is on the screen', (await box(p, '.ps-login')).right <= 390);
-  check('phone: the menu has the site\'s links, Home going to the main website', (await p.locator('.ps-nav a').first().getAttribute('href')) === '/' && (await p.locator('.ps-nav a').count()) === 15);
-  check('phone: the menu marks Passes as the current page', (await p.locator('.ps-nav a[aria-current="page"]').innerText()) === 'Passes');
+  check('phone: the menu has the site\'s links, Home going to the main website', (await p.locator('.ps-nav a').first().getAttribute('href')) === '/' && (await p.locator('.ps-nav a').count()) === 14); // 14 since Passes and Hotels left the menu (24 Nov 2026)
+  check('phone: no menu link is marked as this page (Passes left the menu, 24 Nov 2026)', (await p.locator('.ps-nav a[aria-current="page"]').count()) === 0);
   check('phone: there is no button to the free form above the passes', (await p.evaluate(() => { const top = document.querySelector('#delegate').getBoundingClientRect().top; return [...document.querySelectorAll('a[href^="/register"]')].filter((a) => a.getBoundingClientRect().top < top).length; })) === 0);
 
   // Prices
@@ -234,7 +234,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   const widestL = await widestFor(p, 800);
   check('laptop: no sideways scroll', widestL <= 1366, widestL);
   check('laptop: the menu stays on one row', (await box(p, '.ps-head')).h < 80, (await box(p, '.ps-head')).h);
-  check('laptop: the moving line rests on Passes', await p.evaluate(() => { const n = document.querySelector('.ps-nav'); return n.style.getPropertyValue('--ps-lx') === n.querySelector('[aria-current]').offsetLeft + 'px'; }));
+  check('laptop: no menu link is marked as this page, so the moving line waits unseen', await p.evaluate(() => { const n = document.querySelector('.ps-nav'); return !n.querySelector('[aria-current]') && !n.style.getPropertyValue('--ps-lx'); }));
   const auroraA = await p.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.ps-aurora i')).transform).m41);
   await p.waitForTimeout(500);
   const auroraB = await p.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.ps-aurora i')).transform).m41);

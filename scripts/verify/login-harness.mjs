@@ -13,6 +13,10 @@ import { fileURLToPath } from 'node:url';
 import { makeWorld } from './login-world.mjs';
 import { SECRETS } from './pay-db.mjs';
 
+// A suite about the weeks before Mumbai (e.g. the waiting list) has run-all.mjs pass
+// TEST_NOW, and the worker here then runs at that moment (clock.mjs). Without it, the real clock.
+if (process.env.TEST_NOW) await import('./clock.mjs');
+
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 // run-all.mjs hands over another port when :8780 is taken (another session's run).
 const PORT = Number(process.env.HARNESS_PORT || 8780), BASE = 'http://localhost:' + PORT;

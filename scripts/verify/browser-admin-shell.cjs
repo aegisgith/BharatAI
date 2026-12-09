@@ -135,16 +135,22 @@ const signIn = (ctx) => ctx.addInitScript(() => { sessionStorage.setItem('tc_adm
     await page.click('#ov-brief .as-brief-chip[data-as-go="payments"]');
     check('a chip in the briefing opens its screen', await until(() => page.evaluate(() => currentSection === 'payments'), 5000));
     await page.click('[data-section="overview"]');
-    await until(() => page.evaluate(() => /Waiting on you/.test((document.getElementById('ov-board') || {}).innerText || '')), 15000);
-    await page.click('#ov-jump [data-as-jump="0"]');
-    await sleep(900);
-    const jumped = await page.evaluate(() => {
+    // Coming back to Overview redraws the board after its data returns: wait for the card itself, a
+    // moment for the redraw to finish, then give the smooth scroll up to 4 s (9 Dec 2026: a fixed
+    // 900 ms read the board mid-redraw, one run in two, and crashed on a heading not yet there).
+    const card = () => page.evaluate(() => {
       const h = [...document.querySelectorAll('#ov-board h3')].find(x => /Waiting on you/.test(x.textContent));
-      const card = h.closest('.glass').getBoundingClientRect();
+      const g = h && h.closest('.glass');
+      if (!g) return null;
       const bar = document.getElementById('ov-jump').getBoundingClientRect();
-      return { top: Math.round(card.top), barBottom: Math.round(bar.bottom), inner: innerHeight };
+      return { top: Math.round(g.getBoundingClientRect().top), barBottom: Math.round(bar.bottom), inner: innerHeight };
     });
-    check('Jump to "Waiting on you" brings it up, under the sticky bar, not behind it', jumped.top >= jumped.barBottom - 2 && jumped.top < jumped.inner / 2, jumped);
+    await until(async () => !!(await card()), 15000);
+    await sleep(1200);
+    await page.click('#ov-jump [data-as-jump="0"]');
+    let jumped = null;
+    await until(async () => { jumped = await card(); return !!jumped && jumped.top >= jumped.barBottom - 2 && jumped.top < jumped.inner / 2; }, 4000);
+    check('Jump to "Waiting on you" brings it up, under the sticky bar, not behind it', !!jumped && jumped.top >= jumped.barBottom - 2 && jumped.top < jumped.inner / 2, jumped);
     // Typing into the briefing and pressing Ask opens Ask with the question asked.
     await page.fill('#ov-brief .as-brief-ask input', 'How many have checked in?');
     await page.press('#ov-brief .as-brief-ask input', 'Enter');

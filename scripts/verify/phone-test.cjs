@@ -8,9 +8,11 @@ const path = require('path');
 const fs = require('fs');
 // A panel stops taking answers once it starts, so use one that is still ahead of
 // today; with none ahead, the last one, and phone-harness.mjs moves its clock to
-// two days before it (panel-clock.cjs). The browser keeps the real date: the
-// answer is decided by the worker, inside the harness.
-const RSVP_SLUG = require('./panel-clock.cjs').panelClock().slug;
+// two days before it (panel-clock.cjs). The answer is decided by the worker, inside the
+// harness. Since 9 Dec 2026 the phone's browser is moved by the same amount (time still
+// runs): after Mumbai the app sends the card link to /share, and the journey here is the
+// one before it.
+const { slug: RSVP_SLUG, shiftMs: SHIFT_MS } = require('./panel-clock.cjs').panelClock();
 const BASE = 'http://localhost:' + (process.env.HARNESS_PORT || 8772);   // run-all.mjs may hand over another port
 const SHOTS = path.join(__dirname, '.out', 'phone-shots');
 const PHOTO = path.join(__dirname, '..', '..', 'public', 'images', 'speaker-virendra-pal.webp');
@@ -23,6 +25,7 @@ const getState = (page) => page.evaluate(() => fetch('/api/__state').then(r => r
 
 async function phone(browser, { canShare }) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: UA });
+  if (SHIFT_MS) await ctx.addInitScript((ms) => { const R = Date; class S extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + ms); } static now() { return R.now() + ms; } } window.Date = S; }, SHIFT_MS);
   await ctx.addInitScript(({ canShare }) => {
     window.__shares = []; window.__clip = [];
     try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__clip.push(t); return Promise.resolve(); } } }); } catch (e) {}

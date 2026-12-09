@@ -5,6 +5,8 @@
 // then shows nothing missing, the automatic email no longer counts them, and the
 // public talk list carries what they wrote.
 // Run after `npm run build`:  node scripts/verify/system-talk-self.mjs
+// Before Mumbai 2026 (clock.mjs, 9 Dec 2026): from the event's first day the automatic email sends nothing.
+import './clock.mjs';
 import { makeWorld } from './talk-self-world.mjs';
 
 let fails = 0;

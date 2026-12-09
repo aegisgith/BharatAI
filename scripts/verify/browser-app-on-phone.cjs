@@ -71,7 +71,11 @@ const linkIn = (p) => ((body(p).match(/href="([^"]*token=[0-9a-f]{64}[^"]*)"/) |
 
   // ---- the email that brings them: the block is there and points at the steps ----
   let link = await freshLink();
-  check('the sign-in email carries "Save the Bharat AI app on your phone" and Show me how', /Save the Bharat AI app on your phone/.test(link.html) && /action=save-app/.test(link.html), link.html.slice(-600));
+  // The block stops at midnight in India after Day 2 (APP_ON_PHONE_END_MS in src/index.tsx;
+  // smoke-app-on-phone.mjs moves the clock across it). On the real clock after that the
+  // email must not carry it.
+  if (Date.now() < Date.parse('2026-11-21T18:30:00Z')) check('the sign-in email carries "Save the Bharat AI app on your phone" and Show me how', /Save the Bharat AI app on your phone/.test(link.html) && /action=save-app/.test(link.html), link.html.slice(-600));
+  else check('after Day 2 the sign-in email no longer carries "Save the Bharat AI app on your phone"', !/Save the Bharat AI app on your phone/.test(link.html) && !/action=save-app/.test(link.html), link.html.slice(-600));
 
   // ---- 1. Android, signed in ----
   let { ctx, page, errors } = await phone(ANDROID);

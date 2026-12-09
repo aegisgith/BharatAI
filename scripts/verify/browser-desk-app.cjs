@@ -31,7 +31,11 @@ const kept = (page) => page.evaluate(async () => { for (const k of await caches.
     check('each icon loads and is the size the manifest says', iconsOk && man.icons.length === 3, sizes.join(', '));
 
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-    await ctx.addCookies([{ name: 'bhai_staff', value: deskCookie(1), url: BASE }]);
+    // Planted with the flags the server's own Set-Cookie carries (HttpOnly; Secure;
+    // SameSite=Lax; smoke-desk-days.mjs checks those on a real sign-in). Until 9 Dec 2026
+    // this relied on /staff/scan setting it again, which happens only within 30 days of
+    // an event, so the check failed on the real clock once Mumbai was over.
+    await ctx.addCookies([{ name: 'bhai_staff', value: deskCookie(1), url: BASE, httpOnly: true, secure: true, sameSite: 'Lax' }]);
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
@@ -44,7 +48,8 @@ const kept = (page) => page.evaluate(async () => { for (const k of await caches.
     check('the page points the phone at the Badge Desk manifest', /\/staff\.webmanifest$/.test(linked), linked);
     check('a copy of the scanner is kept after opening it once', await until(() => kept(page), 20000), 'no copy in a desk- cache');
     const jar = (await ctx.cookies(BASE)).find(c => c.name === 'bhai_staff');
-    check('the sign-in cookie is still there, and cannot be read by page script', !!jar && jar.httpOnly === true, JSON.stringify(jar || {}));
+    const seen = await page.evaluate(() => document.cookie);
+    check('the sign-in cookie is still there, and cannot be read by page script', !!jar && jar.httpOnly === true && !/bhai_staff/.test(seen), JSON.stringify(jar || {}) + ' | document.cookie: ' + seen);
 
     // ---- the network is cut ----
     await cut(true); await ctx.setOffline(true);
@@ -75,7 +80,11 @@ const kept = (page) => page.evaluate(async () => { for (const k of await caches.
     await cut(false); await ctx.setOffline(false);
 
     // ---- signed out and online: sent to sign in, and nothing kept ----
-    await page.goto(BASE + '/staff/scan', { waitUntil: 'domcontentloaded' });
+    // The red page reloads itself when the network comes back, and under a full run that can
+    // land on top of this goto ("interrupted by another navigation"): either way, it ends at /staff.
+    await page.goto(BASE + '/staff/scan', { waitUntil: 'domcontentloaded' }).catch(() => {});
+    await until(() => /\/staff$/.test(page.url()), 10000);
+    await page.waitForLoadState('domcontentloaded').catch(() => {});
     check('signed out and online: the scanner sends the phone to the sign-in page and keeps no copy', /\/staff$/.test(page.url()) && !(await kept(page)), page.url());
     check('no page errors', errors.length === 0, errors.join(' | '));
     await ctx.close();

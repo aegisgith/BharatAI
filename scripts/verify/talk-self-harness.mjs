@@ -7,6 +7,9 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { makeWorld, tokenMaker, ROOT } from './talk-self-world.mjs';
+// run-all.mjs passes TEST_NOW (9 Dec 2026): the automatic email is about the weeks before the event,
+// so the worker here runs at that moment (clock.mjs). Without it, the real clock.
+if (process.env.TEST_NOW) await import('./clock.mjs');
 
 const W = await makeWorld();
 const T = await tokenMaker();

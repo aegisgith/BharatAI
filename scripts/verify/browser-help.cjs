@@ -15,6 +15,10 @@ const BASE = 'http://localhost:' + (process.env.HARNESS_PORT || 8778);
 const PHOTO = path.join(__dirname, '..', '..', 'public', 'images', 'speaker-virendra-pal.webp');
 const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36';
 const TOKEN = 'ab'.repeat(32);
+// phone-harness.mjs runs its worker two days before the last campus panel (panel-clock.cjs). Since
+// 9 Dec 2026 the phone's browser is moved by the same amount (time still runs): after Mumbai the app
+// sends ?action=social-card to /share, and the steps here are the ones before it.
+const SHIFT_MS = require('./panel-clock.cjs').panelClock().shiftMs;
 const BLAME = /\b(error|errors|problem|problems|issue|issues|fail|failed|failure|bug|bugs|broken|sorry|wrong|crash\w*)\b/i;
 let fails = 0;
 const check = (n, ok, d) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '  <- ' + d)); if (!ok) fails++; };
@@ -22,6 +26,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 async function phone(browser, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: UA, serviceWorkers: opts.sw ? 'allow' : 'block' });
+  if (SHIFT_MS) await ctx.addInitScript((ms) => { const R = Date; class S extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + ms); } static now() { return R.now() + ms; } } window.Date = S; }, SHIFT_MS);
   if (opts.user) await ctx.addInitScript((u) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('agba_user', JSON.stringify(u)); sessionStorage.setItem('seeded', '1'); } }, opts.user);
   await ctx.addInitScript(() => { try { localStorage.setItem('agba_social_card_offered', '1'); localStorage.setItem('bhai_upsell_5', '1'); } catch (e) {} });
   const page = await ctx.newPage();
@@ -143,7 +148,7 @@ const until = async (fn, ms) => { const end = Date.now() + ms; while (Date.now()
       action: typeof pendingAction === 'undefined' ? null : pendingAction,
       url: location.search,
     }));
-    check('dead link: the sign-in box opens on their address and says what to do', st.modal && st.email === riya.email && /expired/.test(st.note) && /fresh code/.test(st.note), JSON.stringify(st));
+    check('dead link: the sign-in box opens on their address and says what to do', st.modal && st.email === riya.email && /expired/.test(st.note) && /We can email you a fresh one now\./.test(st.note) && /Send me a new link/.test(st.note), JSON.stringify(st));
     check('dead link: the badge still waits for them, and the address bar is clean', st.action === 'social-card' && st.url === '' && seen.login.length === 1, JSON.stringify(st));
     await ctx.close();
   }

@@ -157,7 +157,9 @@ const fillFree = async (p, email, mobile, kind = 'corporate') => {
   let p = await open(phone, '/register');
   check('phone: the title reads whole, the only h1, big and in the heading font', (await p.getAttribute('h1', 'aria-label')) === 'Register for Bharat AI Innovation 2026' && (await p.locator('h1').innerText()).replace(/\s+/g, ' ').trim() === 'Register for Bharat AI Innovation 2026' && (await p.locator('h1').count()) === 1 && await p.evaluate(() => { const s = getComputedStyle(document.querySelector('.ps-w--big > span')); return parseFloat(s.fontSize) >= 56 && /Bricolage/.test(s.fontFamily); }));
   check('phone: says prices went up', /PRICES WENT UP ON 6 NOV/.test(await p.locator('.ps-tag').innerText()));
-  check('phone: Log In and the site\'s menu', (await box(p, '.ps-login')).right <= 390 && (await p.locator('.ps-nav a').count()) === 15 && (await p.locator('.ps-nav a[aria-current="page"]').innerText()) === 'Passes');
+  // The site's menu (siteHeaderHTML): 14 links since Passes and Hotels left it (24 Nov 2026, 6878558),
+  // so no link is marked as this page; Home is first and goes to the main website.
+  check('phone: Log In and the site\'s menu', (await box(p, '.ps-login')).right <= 390 && (await p.locator('.ps-nav a').count()) === 14 && (await p.locator('.ps-nav a').first().getAttribute('href')) === '/');
   check('phone: the form comes first: "I am a..." on the first screen, no switch and no pass list yet', await shown(p, '#rf-kind') && (await box(p, '#rf-kind')).top < 700 && !(await shown(p, '.rg-switch')) && !(await shown(p, '.rg-tier')), JSON.stringify(await box(p, '#rf-kind')));
   check('phone: nothing on the form speaks of a free pass or a waiting list', !/free|waiting list/i.test(await p.locator('.rg-card').innerText()), (await p.locator('.rg-card').innerText()).slice(0, 200));
   check('phone: six answers, each big enough to tap', (await p.locator('.rg-kind-row label').count()) === 6 && await p.evaluate(() => [...document.querySelectorAll('.rg-kind-row span')].every((s) => s.getBoundingClientRect().height >= 44 && s.scrollWidth <= s.clientWidth + 1)));
@@ -449,7 +451,8 @@ const fillFree = async (p, email, mobile, kind = 'corporate') => {
   check('laptop: no switch and no pass list before the form is filled in', !(await shown(p, '.rg-switch')) && await shown(p, '#rf-name') && !(await shown(p, '.rg-tier')));
   await p.evaluate(() => { document.getElementById('reg-form').classList.add('hidden'); rcSetUp('corporate', { name: 'Asha Rao', entry_status: 'waitlisted' }); rcShowAll(); document.getElementById('reg-choose').classList.remove('hidden'); });
   await p.waitForTimeout(700);
-  check('laptop: the menu is one row and the line rests on Passes', await p.evaluate(() => { const l = document.querySelector('.ps-light'), a = document.querySelector('.ps-nav [aria-current]'); const r = l.getBoundingClientRect(), s = a.getBoundingClientRect(); return Math.abs(r.left - s.left) < 2 && Math.abs(r.width - s.width) < 2; }));
+  // No menu link is this page since Passes left the menu (24 Nov 2026): the line waits unseen until the mouse comes.
+  check('laptop: no menu link is marked as this page, and the line waits unseen', await p.evaluate(() => !document.querySelector('.ps-nav [aria-current]') && document.querySelector('.ps-light').getBoundingClientRect().width === 0));
   await p.hover('.ps-nav a[href="/contact"]');
   await p.waitForTimeout(550);
   check('laptop: Spotlight Navbar: the line goes to the link under the mouse', await p.evaluate(() => { const r = document.querySelector('.ps-light').getBoundingClientRect(), s = document.querySelector('.ps-nav a[href="/contact"]').getBoundingClientRect(); return Math.abs(r.left - s.left) < 3; }));

@@ -132,6 +132,11 @@ r = await hit('GET', '/api/admin/payments-pending', undefined, ADMIN);
 const online = (r.json?.paid_online || []).filter(x => x.id === ME);
 check('Admin, Payments: her three payments wait for their tax invoices (a receipt is not one)', r.status === 200 && online.length === 3 && online.map(x => x.amount).sort((a, b) => a - b).join() === '5898.82,5900,11800', JSON.stringify(online.map(x => [x.pass_type, x.amount])));
 check('and she is not on the list of people who still have to pay', !(r.json?.results || []).some(x => x.id === ME), JSON.stringify((r.json?.results || []).map(x => x.id)));
+// "What sells" counts the last 14 days by the database's own clock (datetime('now')), which a
+// test cannot move, and her orders and prompts carry the world's 5 and 6 Nov. Until 9 Dec 2026
+// this passed only while those days were within 14 of the real date: they are put at yesterday.
+W.db.run("UPDATE payment_orders SET created_at = datetime('now', '-1 day') WHERE attendee_id = ?", [ME]);
+W.db.run("UPDATE admin_audit SET created_at = datetime('now', '-1 day') WHERE action = 'upgrade.prompt' AND entity_id = ?", [ME]);
 r = await hit('GET', '/api/admin/payments/funnel', undefined, ADMIN);
 const moved = (r.json?.orders || []).filter(o => o.upgrade && o.status === 'paid');
 check('"What sells" shows the prompt she met and her two moves up', (r.json?.prompts || []).some(x => x.reason === 'link') && moved.some(o => o.pass_type === 'Premium Delegate Pass' && o.previous_badge === 'Delegate Pass') && moved.some(o => o.pass_type === 'VIP Pass' && o.previous_badge === 'Premium Delegate Pass'), JSON.stringify(r.json?.orders).slice(0, 400));

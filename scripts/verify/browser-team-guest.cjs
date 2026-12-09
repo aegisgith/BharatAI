@@ -104,7 +104,8 @@ const tabText = (page, key) => page.locator('.tg-tab[data-tab="' + key + '"]').i
     pass: ([...document.querySelectorAll('.tg-sec')].find(a => /Open the pass/.test(a.textContent)) || {}).href || '',
   }));
   check('"Pass ready for Dr. Kavita Shah", VIP Pass, the number', done.head === 'Pass ready for Dr. Kavita Shah' && done.line.includes('VIP Pass') && done.line.includes('+91 91234 56789'), JSON.stringify(done));
-  check('on a phone, "Send on WhatsApp" opens WhatsApp on her number with the message', /Send on WhatsApp/.test(done.waText) && done.wa.startsWith('https://wa.me/919123456789?text=') && decodeURIComponent(done.wa.split('text=')[1]).startsWith('Hello Dr. Shah,'), done.wa.slice(0, 120));
+  // A doctor is greeted as Dr. and the first name (the organiser, 23 Nov 2026: "Dear Dr. Rajkumar"; dearName() in talk-brief.ts).
+  check('on a phone, "Send on WhatsApp" opens WhatsApp on her number with the message', /Send on WhatsApp/.test(done.waText) && done.wa.startsWith('https://wa.me/919123456789?text=') && decodeURIComponent(done.wa.split('text=')[1]).startsWith('Hello Dr. Kavita,'), done.wa.slice(0, 120));
   check('the Send tab counts her', /1 to send/.test(await tabText(page, 'send')), await tabText(page, 'send'));
   const row = (await sql("SELECT badge_type, payment_status, email FROM attendees WHERE name = 'Dr. Kavita Shah'"))[0];
   check('the row is a complimentary VIP Pass with the stand-in address', row && row.badge_type === 'VIP Pass' && row.payment_status === 'waived' && row.email === 'wa919123456789@no-email.invalid', JSON.stringify(row));
@@ -208,7 +209,7 @@ const tabText = (page, key) => page.locator('.tg-tab[data-tab="' + key + '"]').i
     sx: document.documentElement.scrollWidth, vw: window.innerWidth,
     w: (document.getElementById('gp-img') || { getBoundingClientRect: () => ({ width: 0 }) }).getBoundingClientRect().width,
   }));
-  check('the guest\'s page draws the pass, with "Save the picture"', pg.title === 'Your pass, Dr. Shah' && pg.img && pg.btn, JSON.stringify(pg) + ' ' + gErr.join(' | '));
+  check('the guest\'s page draws the pass, with "Save the picture"', pg.title === 'Your pass, Dr. Kavita' && pg.img && pg.btn, JSON.stringify(pg) + ' ' + gErr.join(' | '));
   check('the pass fills the phone without sideways scroll', pg.sx <= pg.vw && pg.w >= 300, JSON.stringify(pg));
   await g.addScriptTag({ url: BASE + '/js/vendor/jsQR.js' });
   const qr = await g.evaluate(async () => {

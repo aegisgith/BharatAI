@@ -9,6 +9,8 @@
 //  her slot; she downloads her pass; the desk admits her on the day. Meera is untouched
 //  throughout. The organiser turns the switch off; Ravi registers as before.
 // Run after `npm run build`:  node scripts/verify/system-waitlist.mjs
+// Before Mumbai 2026 (clock.mjs, 9 Dec 2026): the whole story happens in the week before the event.
+import './clock.mjs';
 import { waitlistWorld, ADMIN, CRON, settle, WAITLIST_TEXT, WAITLIST_UPSELL, DESK_TEXT } from './waitlist-world.mjs';
 import { checker } from './talks-world.mjs';
 const { check, done } = checker();
