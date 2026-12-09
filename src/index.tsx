@@ -46299,6 +46299,16 @@ function adminPageScript(): string {
     // Where another event keeps what a Mumbai-only screen holds (30 Nov 2026): Booth Requests and
     // Media point to that event's own place instead of an empty list.
     function openInquiriesOf(type) { inquiryFilterType = type; switchSection('inquiries'); }
+    // A desk that sends you to its own event's enquiries (Delhi 2027's visa letters, the summit's
+    // showcase applications) moves to that event's tab first: Inquiries lists only the chosen
+    // event's enquiries, and Mumbai is the tab until one is picked, so the list came up empty
+    // (9 Dec 2026). The filter waits in sessionStorage across the reload the tab switch makes.
+    function openInquiriesFor(type, ev) {
+      if (!ev || ev === EID) { openInquiriesOf(type); return; }
+      try { sessionStorage.setItem('admin_open_inq', type); } catch (e) {}
+      try { history.replaceState(null, '', location.pathname + location.search + '#inquiries'); } catch (e) {}
+      pickAdminEvent(ev);
+    }
     var EVENT_POINTERS = {
       'rooms': {
         3: { text: 'The AI Agent Summit has no boardrooms to book (decided 30 Nov 2026). Pass holders with the networking app arrange meetings with each other in the summit app.',
@@ -46896,7 +46906,7 @@ function adminPageScript(): string {
         try { await delhiDeskLoadAssets(); }
         catch (err) { sectionError(host, 'delhi2027', { message: err.message }, 'loadAdminDelhi()'); return; }
       }
-      await window.DelhiDesk.mount(host, { api: api, toast: toast, openInquiries: function (type) { inquiryFilterType = type; switchSection('inquiries'); } });
+      await window.DelhiDesk.mount(host, { api: api, toast: toast, openInquiries: function (type) { openInquiriesFor(type, 2); } });
     }
 
     // AI Agent Summit 2027 (event 3): its own dashboard in /js/admin-summit.js (one global,
@@ -46934,7 +46944,7 @@ function adminPageScript(): string {
         try { await summitDeskLoadAssets(); }
         catch (err) { sectionError(host, 'agentsummit', { message: err.message }, 'loadAdminSummit()'); return; }
       }
-      await window.SummitDesk.mount(host, { api: api, toast: toast, openInquiries: function (type) { inquiryFilterType = type; switchSection('inquiries'); } });
+      await window.SummitDesk.mount(host, { api: api, toast: toast, openInquiries: function (type) { openInquiriesFor(type, 3); } });
     }
 
     // ============ AUDIENCE PROFILE ============
@@ -57695,6 +57705,8 @@ function adminPageScript(): string {
       }
       var want = inquiryFilterType;
       inquiryFilterType = '';
+      // Left by openInquiriesFor before it switched the event tab.
+      try { if (!want) want = sessionStorage.getItem('admin_open_inq') || ''; sessionStorage.removeItem('admin_open_inq'); } catch (e) {}
       await window.InqDesk.mount(host, { api: api, toast: toast, operator: getOperator, initialType: want });
     }
 

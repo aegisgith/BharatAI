@@ -183,8 +183,15 @@ const mails = async () => (await fetch(BASE + '/__mail')).json();
     check('Export: a spreadsheet that opens as Unicode, a formula typed into the form made harmless', csv.charCodeAt(0) === 0xfeff && csv.includes('"Ref"') && csv.includes('"\'=HYPERLINK(""http://evil"",""click"")"'), csv.slice(0, 200));
 
     // ---- Delhi ----
+    // Since 30 Nov 2026 each event's enquiries are on its own tab, so the Delhi waitlist is on
+    // Delhi 2027's tab, not on Mumbai's (Admin's default). Back to Mumbai's after.
+    await page.evaluate(() => localStorage.setItem('admin_event', '2'));
+    await page.goto(BASE + '/admin#inquiries', { waitUntil: 'domcontentloaded' });
+    await page.reload({ waitUntil: 'domcontentloaded' }); // a goto that only changes the #hash does not reload
+    await until(async () => (await page.locator('[data-view="delhi"]').count()) > 0, 30000);
     await page.click('[data-view="delhi"]');
-    check('the Delhi waitlist has its own view', await until(async () => (await page.locator('.iq-row').count()) === 1 && /Delhi Visitor/.test(await page.locator('.iq-row').first().innerText())));
+    check('the Delhi waitlist has its own view, on the Delhi 2027 tab', await until(async () => (await page.locator('.iq-row').count()) === 1 && /Delhi Visitor/.test(await page.locator('.iq-row').first().innerText())));
+    await page.evaluate(() => localStorage.setItem('admin_event', '1'));
 
     // ---- a link from an email ----
     const rida = await byName('Rida Dange');

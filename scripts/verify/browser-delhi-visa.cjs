@@ -81,9 +81,18 @@ const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, 
     await a.waitForSelector('#section-delhi2027 [data-act="visa"]', { timeout: 30000 }).catch(() => {});
     const card = await a.evaluate(() => document.getElementById('section-delhi2027').innerText);
     check('Admin -> Delhi 2027: "1 request, 1 open" and the clearances named', /1 request, 1 open/.test(card) && /conference\.mha\.gov\.in/.test(card), card.slice(-400));
+    // Admin opens on Mumbai's tab, where Inquiries lists only Mumbai's enquiries, so the button moves
+    // to the Delhi tab first and the page reloads on the desk (openInquiriesFor, 9 Dec 2026).
     await a.click('#section-delhi2027 [data-act="visa"]');
-    await a.waitForFunction(() => document.getElementById('page-title').textContent === 'Inquiry Management' && /Amelia Jane Watson/.test(document.getElementById('section-inquiries').innerText), null, { timeout: 30000 }).catch(() => {});
-    const desk = await a.evaluate(() => ({ title: document.getElementById('page-title').textContent, text: document.getElementById('section-inquiries').innerText }));
+    let desk = { title: '', text: '' };
+    const deskBy = Date.now() + 30000;
+    while (Date.now() < deskBy) {
+      try { desk = await a.evaluate(() => ({ title: document.getElementById('page-title').textContent, text: (document.getElementById('section-inquiries') || {}).innerText || '' })); } catch (e) { /* the page is reloading */ }
+      if (desk.title === 'Inquiry Management' && /Amelia Jane Watson/.test(desk.text)) break;
+      await a.waitForTimeout(400);
+    }
+    const onDelhi = await a.evaluate(() => localStorage.getItem('admin_event')).catch(() => '');
+    check('"Open them in Inquiries" moves Admin to the Delhi 2027 tab', onDelhi === '2', onDelhi);
     check('"Open them in Inquiries" opens the desk on the visa letters, labelled as such', desk.title === 'Inquiry Management' && /Amelia Jane Watson/.test(desk.text) && /Visa letter/.test(desk.text), desk.text.slice(0, 300));
     check('no script errors on Admin', aerr.length === 0, aerr.join(' | '));
     await d.close();
