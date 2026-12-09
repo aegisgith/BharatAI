@@ -84,7 +84,24 @@ for (const [a, b] of [
 swap('<a href="/delhi-hi" hreflang="hi" lang="hi">हिन्दी में पढ़ें</a>', '<a href="/" hreflang="en" lang="en">Read in English</a>');
 
 // ---- the programme ----
-swap('What is on in <span class="accent">New Delhi</span>', '<span class="accent">नई दिल्ली</span> में क्या होगा');
+swap('What is on in <span class="ev-acc">New Delhi</span>', '<span class="ev-acc">नई दिल्ली</span> में क्या होगा');
+// 9 Dec 2026: the programme's opening link and the cards' round arrows (the Evevit-style cards)
+swap('>See the conference <i class="fas fa-arrow-right" aria-hidden="true"></i></a>', '>सम्मेलन के बारे में जानें <i class="fas fa-arrow-right" aria-hidden="true"></i></a>');
+for (const [a, b] of [
+  ['Innovation Talks &amp; Showcase by startups and corporates: see the exhibition', 'इनोवेशन टॉक्स और शोकेस (स्टार्टअप्स और कॉर्पोरेट्स द्वारा): और जानें'],
+  ['Innovation Talks &amp; Showcase by government departments, ministries and state governments: see the government showcase', 'इनोवेशन टॉक्स और शोकेस (सरकारी विभागों, मंत्रालयों और राज्य सरकारों द्वारा): और जानें'],
+  ['Keynotes: see the conference', 'मुख्य वक्तव्य: और जानें'],
+  ['Panel discussions: see the conference', 'पैनल चर्चाएँ: और जानें'],
+  ['AI workshops: see the workshops', 'एआई वर्कशॉप: और जानें'],
+  ['Closed-door roundtables: see the conference', 'बंद कमरे की गोलमेज़ बैठकें: और जानें'],
+  ['Exhibition: see the exhibition', 'प्रदर्शनी: और जानें'],
+  ['Cross-border dialogue: see India and the world', 'अंतरराष्ट्रीय संवाद: और जानें'],
+  ['B2B networking: see networking', 'B2B नेटवर्किंग: और जानें'],
+]) swap(`aria-label="${a}"`, `aria-label="${b}"`);
+// Devanagari needs room above and below its line, and has no capitals to tighten
+swap('letter-spacing: -0.035em; color: var(--charcoal); text-wrap: balance;', 'letter-spacing: 0; color: var(--charcoal); text-wrap: balance;');
+swap('font-size: clamp(2.35rem, 10.5vw, 4.7rem) !important; line-height: 0.94 !important;', 'font-size: clamp(2.1rem, 9vw, 4rem) !important; line-height: 1.2 !important;');
+swap('text-transform: uppercase; font-size: 1.05rem; line-height: 1.02; letter-spacing: -0.01em; }', 'text-transform: uppercase; font-size: 1.05rem; line-height: 1.3; letter-spacing: 0; }');
 swap('The full Bharat AI Innovation format, for two days at Bharat Mandapam.', 'भारत मंडपम में दो दिन, भारत एआई इनोवेशन का पूरा कार्यक्रम।');
 swap('<b>Innovation Talks &amp; Showcase</b><i class="by">By startups and corporates</i><span>Short talks on stage and a live look at what they have built.</span>',
   '<b>इनोवेशन टॉक्स और शोकेस</b><i class="by">स्टार्टअप्स और कॉर्पोरेट्स द्वारा</i><span>मंच पर छोटी वार्ताएँ और उनके बनाए समाधानों की लाइव झलक।</span>');

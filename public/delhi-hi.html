@@ -154,35 +154,56 @@
 
     /* --- The programme: photographs with the words on them, as on the home page --- */
     .dl-what { background: var(--off-white); }
-    .dl-what .section-header { margin-bottom: 1.75rem; }
+    /* 9 Dec 2026, the organiser ("this is looking gd"): the programme after the Evevit theme's cards. A big
+       heading on the left, one line and a link on the right; tall photo cards with a capital label on an
+       indigo fade, every second column a step lower, and a round arrow that opens the card's own page
+       (Hackathons has no page, so no arrow). */
+    .ev-intro { display: grid; gap: 0.9rem; margin: 0 0 1.75rem; }
+    .dl-what .ev-title {
+        margin: 0; text-align: left; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0; color: var(--charcoal); text-wrap: balance;
+        /* !important: style.css shrinks every h2 on a phone with !important (to 1.4-1.9rem) */
+        font-size: clamp(2.1rem, 9vw, 4rem) !important; line-height: 1.2 !important;
+    }
+    .ev-acc { color: #C84F00; }
+    .ev-side p { margin: 0 0 0.85rem; max-width: 40ch; font-size: 1.02rem; line-height: 1.6; color: var(--dark-grey); }
+    .ev-more { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 0.98rem; color: var(--charcoal); text-decoration: none; padding-bottom: 3px; border-bottom: 2px solid #C84F00; }
+    .ev-more i { color: #C84F00; font-size: 0.8rem; transform: rotate(-45deg); transition: transform 0.3s var(--ease-out); }
+    .ev-more:hover i { transform: none; }
     .dl-feature, .dl-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
     .dl-feature { margin-bottom: 0.75rem; }
-    .dl-tiles { grid-template-columns: 1fr 1fr; }
-    .dl-tile { position: relative; overflow: hidden; border-radius: 16px; background: var(--charcoal); aspect-ratio: 1 / 1.08; }
-    .dl-feature .dl-tile { aspect-ratio: 16 / 10; }
+    .dl-tiles { grid-template-columns: 1fr 1fr; padding-bottom: 2.25rem; }
+    .dl-tiles .dl-tile:nth-child(even) { translate: 0 2.25rem; }
+    .dl-tile { position: relative; overflow: hidden; border-radius: 20px; background: var(--indigo); aspect-ratio: 3 / 4; }
+    .dl-feature .dl-tile { aspect-ratio: 4 / 3; }
     .dl-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 0.7s var(--ease-out); }
     @media (hover: hover) and (pointer: fine) { .dl-tile:hover img { scale: 1.04; } }
-    .dl-tile > div { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.75rem 0.8rem 0.8rem; color: #fff; background: linear-gradient(180deg, rgba(10,12,28,0), rgba(10,12,28,0.92) 58%); }
-    .dl-tile b { display: block; font-family: var(--font-display); font-size: 1rem; line-height: 1.15; letter-spacing: -0.01em; }
-    .dl-tile i.by { display: block; font-style: normal; font-weight: 700; font-size: 0.82rem; line-height: 1.3; color: #FFB27A; margin-top: 0.2rem; }
-    .dl-tile span { display: block; font-size: 0.8rem; line-height: 1.35; color: rgba(255,255,255,0.88); margin-top: 0.25rem; }
-    .dl-feature .dl-tile b { font-size: 1.2rem; }
+    .dl-tile > div { position: absolute; left: 0; right: 0; bottom: 0; padding: 4.5rem 0.85rem 0.95rem; color: #fff; background: linear-gradient(180deg, rgba(57,73,171,0) 0%, rgba(48,63,159,0.62) 42%, rgba(26,35,126,0.97) 100%); }
+    .dl-tile b { display: block; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: 1.05rem; line-height: 1.3; letter-spacing: 0; }
+    .dl-tile i.by { display: block; font-style: normal; font-weight: 700; font-size: 0.82rem; line-height: 1.3; color: #FFC08A; margin-top: 0.2rem; }
+    .dl-tile span { display: block; font-size: 0.8rem; line-height: 1.35; color: rgba(255,255,255,0.86); margin-top: 0.25rem; }
+    .dl-feature .dl-tile b { font-size: 1.35rem; }
+    .ev-go { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+    .ev-go i { position: absolute; top: 0.7rem; right: 0.7rem; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--indigo); font-size: 0.85rem; transform: rotate(-45deg); box-shadow: 0 6px 18px rgba(10,12,40,0.25); transition: transform 0.35s var(--ease-out), background-color 0.25s, color 0.25s; }
+    .ev-go:focus-visible { outline: 3px solid #FF8A3D; outline-offset: 3px; }
+    @media (hover: hover) and (pointer: fine) { .ev-go:hover i { transform: none; background: #C84F00; color: #fff; } }
     .dl-also { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
     .dl-also li { font-size: 0.86rem; font-weight: 700; color: var(--charcoal); background: #fff; border: 1px solid #E3E6F6; border-radius: 999px; padding: 0.45rem 0.85rem; }
     .dl-also li.lead { background: none; border: 0; padding: 0.45rem 0.2rem; color: var(--dark-grey); font-weight: 600; flex-basis: 100%; text-align: center; }
     .dl-photo-note { text-align: center; font-size: 0.82rem; color: var(--mid-grey); margin: 0.9rem 0 0; }
     @media (min-width: 900px) {
-        .dl-feature { grid-template-columns: 1fr 1fr; gap: 1.1rem; margin-bottom: 1.1rem; }
+        .ev-intro { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: end; gap: 3rem; margin-bottom: 2.75rem; }
+        .dl-feature { grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
         .dl-feature .dl-tile { aspect-ratio: 16 / 9; }
-        .dl-feature .dl-tile b { font-size: 1.5rem; }
+        .dl-feature .dl-tile b { font-size: 2rem; }
         .dl-feature .dl-tile i.by { font-size: 1rem; }
         .dl-feature .dl-tile span { font-size: 0.95rem; max-width: 46ch; }
-        .dl-feature .dl-tile > div { padding: 4rem 1.35rem 1.15rem; }
-        .dl-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem; }
-        .dl-tile { aspect-ratio: 4 / 3.3; }
-        .dl-tile b { font-size: 1.12rem; }
-        .dl-tile span { font-size: 0.86rem; }
-        .dl-tile > div { padding: 3rem 1rem 0.9rem; }
+        .dl-feature .dl-tile > div { padding: 6rem 1.6rem 1.4rem; }
+        .dl-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; padding-bottom: 4rem; }
+        .dl-tiles .dl-tile:nth-child(even) { translate: 0 4rem; }
+        .dl-tile b { font-size: clamp(1.2rem, 1.75vw, 1.6rem); }
+        .dl-tile span { font-size: 0.9rem; }
+        .dl-tile > div { padding: 6rem 1.25rem 1.2rem; }
+        .ev-go i { top: 1rem; right: 1rem; width: 44px; height: 44px; font-size: 0.95rem; }
     }
 
     /* --- Passes, booths, partnerships: one plain price list, phone first --- */
@@ -806,32 +827,40 @@
     <!-- ===== THE PROGRAMME ===== -->
     <section class="dl-what dl-sec" id="programme">
         <div class="container">
-            <div class="section-header reveal">
-                <h2 class="section-title"><span class="accent">नई दिल्ली</span> में क्या होगा</h2>
-                <p class="section-subtitle">भारत मंडपम में दो दिन, भारत एआई इनोवेशन का पूरा कार्यक्रम।</p>
+            <div class="ev-intro reveal">
+                <h2 class="section-title ev-title"><span class="ev-acc">नई दिल्ली</span> में क्या होगा</h2>
+                <div class="ev-side">
+                    <p>भारत मंडपम में दो दिन, भारत एआई इनोवेशन का पूरा कार्यक्रम।</p>
+                    <a class="ev-more" href="/conference">सम्मेलन के बारे में जानें <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </div>
             </div>
             <ul class="dl-feature">
                 <li class="dl-tile reveal">
                     <img width="1600" height="1066" loading="lazy" decoding="async" src="img/mumbai-2026/talk-big-screen.webp" alt="A speaker showing a product on the big screen during an Innovation Talk in Mumbai">
                     <div><b>इनोवेशन टॉक्स और शोकेस</b><i class="by">स्टार्टअप्स और कॉर्पोरेट्स द्वारा</i><span>मंच पर छोटी वार्ताएँ और उनके बनाए समाधानों की लाइव झलक।</span></div>
+                    <a class="ev-go" href="/exhibition" aria-label="इनोवेशन टॉक्स और शोकेस (स्टार्टअप्स और कॉर्पोरेट्स द्वारा): और जानें"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </li>
                 <li class="dl-tile reveal reveal-delay-1">
-                    <img width="1600" height="1066" loading="lazy" decoding="async" src="img/mumbai-2026/panel-eye-screen.webp" alt="Five panellists on stage at Bharat AI Innovation in Mumbai, in front of a giant close-up of an eye on the screen">
+                    <img width="1200" height="800" loading="lazy" decoding="async" src="images/government/mumbai-2026/tribal-affairs-ganesh-nagarajan.webp" srcset="images/government/mumbai-2026/tribal-affairs-ganesh-nagarajan-720.webp 720w, images/government/mumbai-2026/tribal-affairs-ganesh-nagarajan.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" alt="Shri Ganesh Nagarajan, Deputy Secretary, Ministry of Tribal Affairs, Government of India, presenting Adi Vaani at an Innovation Talk in Mumbai" style="object-position: 50% 30%">
                     <div><b>इनोवेशन टॉक्स और शोकेस</b><i class="by">सरकारी विभागों, मंत्रालयों और राज्य सरकारों द्वारा</i><span>सरकारी टीमें एआई का उपयोग कैसे कर रही हैं, मंच पर।</span></div>
+                    <a class="ev-go" href="/government" aria-label="इनोवेशन टॉक्स और शोकेस (सरकारी विभागों, मंत्रालयों और राज्य सरकारों द्वारा): और जानें"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </li>
             </ul>
             <ul class="dl-tiles">
                 <li class="dl-tile reveal">
                     <img width="1600" height="1066" loading="lazy" decoding="async" src="img/mumbai-2026/keynote-main-stage.webp" alt="A keynote speaker on stage in Mumbai, in front of the Bharat AI Innovation screen">
                     <div><b>मुख्य वक्तव्य</b><span>भारत में एआई किस दिशा में जा रहा है।</span></div>
+                    <a class="ev-go" href="/conference" aria-label="मुख्य वक्तव्य: और जानें"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </li>
                 <li class="dl-tile reveal">
                     <img width="1600" height="1066" loading="lazy" decoding="async" src="img/mumbai-2026/panel-media.webp" alt="A nine-person panel in Mumbai on how AI is reshaping media and entertainment">
                     <div><b>पैनल चर्चाएँ</b><span>क्या काम आया, और क्या नहीं।</span></div>
+                    <a class="ev-go" href="/conference" aria-label="पैनल चर्चाएँ: और जानें"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </li>
                 <li class="dl-tile reveal">
                     <img width="1600" height="1066" loading="lazy" decoding="async" src="images/gallery/7C2A2447.webp" alt="A speaker leading a technical session in a seated room">
                     <div><b>एआई वर्कशॉप</b><span>व्यावहारिक, अनुभवी विशेषज्ञों के साथ।</span></div>
+                    <a class="ev-go" href="/training-workshop" aria-label="एआई वर्कशॉप: और जानें"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </li>
                 <li class="dl-tile reveal">
                     <img width="1600" height="1066" loading="lazy" decoding="async" src="images/gallery/7C2A2566.webp" alt="A room of people working at their laptops">
@@ -840,18 +869,22 @@
                 <li class="dl-tile reveal">
                     <img width="900" height="502" loading="lazy" decoding="async" src="images/venue-boardroom-1.webp" alt="An empty boardroom with a large round table and leather chairs">
                     <div><b>बंद कमरे की गोलमेज़ बैठकें</b><span>वरिष्ठ नेतृत्व के लिए छोटे सत्र।</span></div>
+                    <a class="ev-go" href="/conference" aria-label="बंद कमरे की गोलमेज़ बैठकें: और जानें"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </li>
                 <li class="dl-tile reveal">
                     <img width="1600" height="1066" loading="lazy" decoding="async" src="img/mumbai-2026/startup-pavilion.webp" alt="Visitors crowding the Startup Pavilion on the exhibition floor in Mumbai">
                     <div><b>प्रदर्शनी</b><span>ख़रीदारों के लिए एआई उत्पाद, लाइव।</span></div>
+                    <a class="ev-go" href="/exhibition" aria-label="प्रदर्शनी: और जानें"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </li>
                 <li class="dl-tile reveal">
                     <img width="1600" height="1066" loading="lazy" decoding="async" src="images/gallery/OMY_4001.webp" alt="An international speaker on stage, with partner logos behind him" style="object-position:68% center">
                     <div><b>अंतरराष्ट्रीय संवाद</b><span>एआई पर भारत और दुनिया।</span></div>
+                    <a class="ev-go" href="#international" aria-label="अंतरराष्ट्रीय संवाद: और जानें"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </li>
                 <li class="dl-tile reveal">
                     <img width="1600" height="1066" loading="lazy" decoding="async" src="img/mumbai-2026/networking.webp" alt="Delegates meeting and talking in a busy exhibition aisle in Mumbai">
                     <div><b>B2B नेटवर्किंग</b><span>आने से पहले ही मीटिंग तय करें।</span></div>
+                    <a class="ev-go" href="/networking" aria-label="B2B नेटवर्किंग: और जानें"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </li>
             </ul>
             <ul class="dl-also">
