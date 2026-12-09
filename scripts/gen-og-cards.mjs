@@ -122,14 +122,14 @@ export const CARDS = {
     chips: ['Mumbai 2026', 'Data Science Congress'],
   },
   'campus-series': {
+    // 9 Dec 2026: the page is about the panels before Delhi 2027 (the 2026 ones stay
+    // on it as the record), so the card carries the next edition's when/where.
     path: '/campus-series',
-    when: '20–21 Nov 2026',
-    where: 'WTC Mumbai',
     label: 'Campus Series',
-    headline: 'AI and Employability, on campus',
-    accent: 'on campus',
-    sub: 'Free pre-event panel discussions at universities across India, on the road to WTC Mumbai.',
-    chips: ['Mumbai · 21 Sep', 'New Delhi · 30 Sep'],
+    headline: 'Campus panels on the road to Delhi 2027',
+    accent: 'Delhi 2027',
+    sub: 'Free, open panel discussions at colleges across India, with time for students’ questions. Colleges can ask to host one now.',
+    chips: ['Free to attend', '90 minutes', 'Host a panel'],
   },
   insights: {
     path: '/insights',
