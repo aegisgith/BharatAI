@@ -598,7 +598,7 @@ function buildFoyer() {
 
 async function buildBackdrop() {
   try {
-    const img = new Image(); img.src = 'venue-outside.webp'; await img.decode();
+    const img = new Image(); img.src = ASSET + 'venue-outside.webp'; await img.decode();   // beside the page, or /delhi-floor/ on the website
     const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
     t.repeat.set(1, .5); t.offset.set(0, .25);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(150, 56), new THREE.MeshBasicMaterial({ map: t, fog: false }));
@@ -2341,7 +2341,7 @@ function eveUi() {
   el('snd').textContent = 'DJ music off';
   const h1 = document.querySelector('.head h1'), hp = document.querySelector('.head p');
   if (h1) h1.textContent = 'The cocktail evening on the Delhi 2027 floor';
-  if (hp) hp.textContent = 'In the evening the café in the middle of the hall becomes a cocktail bar, with a DJ, a lit dance floor and tall tables under string lights. Take the tour, look around freely or walk in at eye level. The DJ’s music plays only when you turn it on, at the top left of the view.';
+  if (hp) hp.textContent = 'On the evening of Day 1, Wednesday 28 July 2027, the café in the middle of the hall becomes a cocktail bar, with a DJ, a lit dance floor and tall tables under string lights. The drinks will be announced. Take the tour, look around freely or walk in at eye level. The DJ’s music plays only when you turn it on, at the top left of the view.';
   document.title = 'The Delhi 2027 cocktail evening in 3D';
 }
 
@@ -2401,7 +2401,7 @@ async function main() {
   buildChairs();
   progress('Bringing in the visitors', 82); await frame();
   // in the evening the booth pictures are the website's daytime samples (packed beside the page as booth-<kind>.jpg), not night shots
-  if (EVE) Object.keys(PLAN_SLUG).forEach(k => { SAMPLES[k] = onSite ? '/images/booths/' + PLAN_SLUG[k] + '-3d-600.jpg' : ASSET + 'booth-' + PLAN_SLUG[k] + '.jpg'; });
+  if (EVE) Object.keys(PLAN_SLUG).forEach(k => { SAMPLES[k] = (onSite || ASSET.charAt(0) === '/') ? '/images/booths/' + PLAN_SLUG[k] + '-3d-600.jpg' : ASSET + 'booth-' + PLAN_SLUG[k] + '.jpg'; });
   buildObstacles(); buildDecor(); buildPeople(); buildPicks(); buildBanners(); buildSelection(); buildChips();
   if (EVE) el('chips').querySelectorAll('img').forEach(im => im.addEventListener('error', () => { im.style.visibility = 'hidden'; }));
 

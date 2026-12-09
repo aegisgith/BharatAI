@@ -30,8 +30,9 @@ rep('<title>Delhi 2027 3D Walkthrough</title>', '''<title>Walk the Delhi 2027 ex
 for f in files:
     if f.endswith('.webp'): h = h.replace('src="' + f + '"', 'src="/delhi-floor/' + f + '"')
 rep('<script src="walk.js" defer></script>', '<script src="/delhi-floor/walk.js?v=' + ver + '" defer></script>')
-# the cocktail evening (?evening) stays off the website until the organiser says (9 Dec 2026); to show it, drop data-evening
-rep('<div id="stage" data-price="1"', '<div id="stage" data-price="1" data-assets="/delhi-floor/" data-evening="off"')
+# the cocktail evening (?evening and the Day / Cocktail evening switch) is on the website since 9 Dec 2026 (the organiser:
+# "make it live"; Day 1 evening, drinks to be announced). To hide it again, add data-evening="off" to the stage.
+rep('<div id="stage" data-price="1"', '<div id="stage" data-price="1" data-assets="/delhi-floor/"')
 h = h.replace('href="https://bharataiinnovation.com/delhi-exhibit?source=3d#apply" target="_blank" rel="noopener"', 'href="/delhi-exhibit?source=3d#apply"')
 h = h.replace('href="https://bharataiinnovation.com/"', 'href="/"')
 rep('<div class="when">Delhi 2027 · 28–29 July 2027<br>Bharat Mandapam, New Delhi</div>',
