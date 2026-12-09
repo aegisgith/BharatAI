@@ -118,7 +118,7 @@
     <link rel="stylesheet" href="css/style.css?v=20261124b">
     <link rel="stylesheet" href="css/conference-motion.css?v=20261106">
     <script>document.documentElement.className += ' cv-js';</script>
-    <link rel="preload" as="image" href="/img/gallery/mumbai-2026/hall-full-house.webp" imagesrcset="/img/gallery/mumbai-2026/hall-full-house-720.webp 720w, /img/gallery/mumbai-2026/hall-full-house.webp 1600w" imagesizes="(min-width: 961px) 52vw, 100vw" fetchpriority="high">
+    <link rel="preload" as="image" href="/img/gallery/dsc-2017/dsc-keynote-screens.webp" imagesrcset="/img/gallery/dsc-2017/dsc-keynote-screens-720.webp 720w, /img/gallery/dsc-2017/dsc-keynote-screens.webp 1600w" imagesizes="(min-width: 961px) 68vw, 100vw" fetchpriority="high">
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
@@ -159,7 +159,11 @@
     .cv-hero { position: relative; overflow: hidden; color: #fff; background: linear-gradient(180deg, var(--cv-ink) 0%, var(--cv-ink2) 100%); padding: 7.25rem 0 0; }
     .cv-hero .cf-aurora { opacity: 0.6; -webkit-mask-image: radial-gradient(ellipse at 0% 0%, #000 10%, transparent 60%); mask-image: radial-gradient(ellipse at 0% 0%, #000 10%, transparent 60%); }
     .cv-hero .container { position: relative; }
-    .cv-hero-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 3.5rem; align-items: center; padding-bottom: 3.25rem; }
+    .cv-hero .cf-aurora { z-index: 1; }
+    .cv-hero-top { position: relative; }
+    .cv-hero-in { position: relative; z-index: 2; display: flex; align-items: center; min-height: clamp(520px, 64vh, 660px); padding-bottom: 5.25rem; }
+    .cv-hero-copy { max-width: 620px; }
+    .cv-hero h1, .cv-hero-sub, .cv-eyebrow, .cv-hero-more { text-shadow: 0 2px 18px rgba(6,8,28,0.55); }
     .cv-eyebrow { margin: 0 0 1.1rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #FFB27A; }
     .cv-hero h1 { margin: 0 0 1.25rem; font-family: var(--cv-disp); font-weight: 800; font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1.02; letter-spacing: -0.03em; color: #fff; }
     .cv-hero h1 .cv-acc { color: var(--cv-acc-hi); }
@@ -170,22 +174,41 @@
     .cv-ghost:hover, .cv-ghost:focus-visible { border-color: #fff; background: rgba(255,255,255,0.07); color: #fff; }
     .cv-hero-more { margin: 1.2rem 0 0; font-size: 0.95rem; line-height: 1.5; color: rgba(255,255,255,0.75); }
     .cv-hero-more a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-    .cv-media { position: relative; margin: 0; padding: 0 0 2.75rem 2.75rem; }
-    .cv-ph { margin: 0; border-radius: var(--cv-r); overflow: hidden; background: #1c2150; box-shadow: 0 24px 60px rgba(3,5,20,0.5); }
-    .cv-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .cv-ph-main { aspect-ratio: 3 / 2; }
-    .cv-ph-sub { position: absolute; left: 0; bottom: 2.75rem; width: 40%; aspect-ratio: 3 / 2; outline: 5px solid var(--cv-ink2); transform: translateY(42%); }
-    .cv-cap { position: absolute; right: 0; bottom: 0.4rem; margin: 0; font-size: 0.8rem; color: rgba(255,255,255,0.62); }
+    /* The photos behind the hero (9 Dec 2026, the organiser: big stages, so it reads as a grand international conference). One fades into the next. */
+    .cv-show { position: absolute; z-index: 0; top: -7.25rem; right: 0; bottom: 0; width: 68%; overflow: hidden; background: var(--cv-ink); -webkit-mask-image: linear-gradient(90deg, transparent 0, rgba(0,0,0,0.4) 24%, #000 50%); mask-image: linear-gradient(90deg, transparent 0, rgba(0,0,0,0.4) 24%, #000 50%); }
+    .cv-show::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11,14,42,0.6) 0%, rgba(11,14,42,0) 52%), linear-gradient(180deg, rgba(11,14,42,0.35) 0%, rgba(11,14,42,0) 24%, rgba(11,14,42,0) 62%, var(--cv-ink2) 100%); }
+    .cv-show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); opacity: 0; transition: opacity 1.4s ease; }
+    .cv-show img:not([src]) { display: none; }
+    .cv-show img.is-on { opacity: 1; }
+    .cv-show-ui { position: absolute; z-index: 3; right: 0; bottom: 1.25rem; display: flex; align-items: flex-end; gap: 1rem; max-width: 66%; }
+    .cv-show-caps { display: grid; }
+    .cv-show-cap[hidden] { display: block; visibility: hidden; }
+    .cv-show-cap { grid-area: 1 / 1; align-self: end; margin: 0; font-size: 0.8rem; line-height: 1.4; text-align: right; color: rgba(255,255,255,0.78); text-shadow: 0 1px 10px rgba(6,8,28,0.8); }
+    .cv-show-cap b { display: block; font-size: 0.9rem; font-weight: 700; color: #fff; }
+    .cv-show-ctl { display: flex; flex: none; align-items: center; gap: 0.6rem; }
+    .cv-show-dots { display: flex; gap: 4px; }
+    .cv-show-dots button { position: relative; width: 30px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+    .cv-show-dots button::before, .cv-show-dots button::after { content: ""; position: absolute; left: 3px; right: 3px; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: rgba(255,255,255,0.32); }
+    .cv-show-dots button::after { background: var(--cv-acc-hi); transform: scaleX(0); transform-origin: left center; }
+    .cv-show-dots button.is-on::after { transform: scaleX(1); }
+    .cv-show-dots button:focus-visible, .cv-show-pp:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
+    .cv-show-pp { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.45); background: rgba(11,14,42,0.4); color: #fff; font-size: 0.8rem; cursor: pointer; }
+    .cv-show-pp:hover { border-color: #fff; }
+    .cv-show-pp .fa-play, .cv-hero.cv-playing .cv-show-pp .fa-pause { display: inline-block; }
+    .cv-show-pp .fa-pause, .cv-hero.cv-playing .cv-show-pp .fa-play { display: none; }
+    .cv-facts { position: relative; z-index: 2; }
     .cv-facts { border-top: 1px solid rgba(255,255,255,0.12); }
     .cv-facts ul { list-style: none; margin: 0; padding: 1.6rem 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
     .cv-facts b { display: block; font-family: var(--cv-disp); font-size: 1.4rem; font-weight: 800; line-height: 1.2; color: #fff; }
     .cv-facts span { display: block; margin-top: 0.2rem; font-size: 0.88rem; color: rgba(255,255,255,0.72); }
     @media (max-width: 960px) {
         .cv-hero { padding-top: 6.25rem; }
-        .cv-hero-in { grid-template-columns: 1fr; gap: 2.25rem; }
-        .cv-media { padding: 0; }
-        .cv-ph-sub { display: none; }
-        .cv-cap { position: static; margin-top: 0.6rem; }
+        .cv-hero-in { display: block; min-height: 0; padding-bottom: 1.75rem; }
+        .cv-show { top: -6.25rem; width: 100%; -webkit-mask-image: none; mask-image: none; }
+        .cv-show img { object-position: var(--pm, 50% 50%); }
+        .cv-show::after { background: linear-gradient(180deg, rgba(11,14,42,0.5) 0%, rgba(11,14,42,0.58) 30%, rgba(11,14,42,0.8) 62%, rgba(11,14,42,0.9) 82%, var(--cv-ink2) 100%); }
+        .cv-show-ui { position: static; max-width: none; margin-top: 2rem; flex-direction: column-reverse; align-items: flex-start; gap: 0.7rem; }
+        .cv-show-cap { text-align: left; }
         .cv-facts ul { grid-template-columns: 1fr 1fr; gap: 1.1rem 1rem; padding: 1.25rem 0; }
         .cv-facts b { font-size: 1.15rem; }
     }
@@ -193,8 +216,13 @@
     /* The motion chosen for this page on 6 Nov 2026 (css/conference-motion.css), on the new hero. */
     @media (prefers-reduced-motion: no-preference) {
         .cv-hero h1 .cf-w > span { animation: cf-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i) * 60ms + 100ms); }
+        .cv-show img.is-on { animation: cv-drift 9s ease-out both; }
+        .cv-hero.cv-playing .cv-show-dots button.is-on::after { animation: cv-fill 6.5s linear both; }
+        .cv-hero.cf-off .cv-show img.is-on, .cv-hero.cf-off .cv-show-dots button.is-on::after { animation-play-state: paused; }
         .cv-hero.cf-off .cf-aurora i { animation-play-state: paused; }
     }
+    @keyframes cv-drift { from { transform: scale(1.07); } to { transform: scale(1); } }
+    @keyframes cv-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
     /* The two days */
     .cv-formats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
@@ -980,12 +1008,20 @@
         </div>
     </nav>
 
-    <!-- HERO (9 Dec 2026): Delhi 2027 first. Mumbai's "Powered by" moved to the partners strip at the foot, as on /exhibition. -->
+    <!-- HERO (9 Dec 2026): Delhi 2027 first. Mumbai's "Powered by" moved to the partners strip at the foot, as on /exhibition.
+         Behind it, big-stage photos fade one into the next. A Data Science Congress photo always says so in its caption. -->
     <section class="cv-hero" id="main-content">
         <div class="cf-aurora" aria-hidden="true"><i></i></div>
+        <div class="cv-hero-top">
+        <div class="cv-show" aria-hidden="true">
+            <img class="is-on" style="--pos:50% 40%;--pm:47% 50%" width="1600" height="1067" fetchpriority="high" decoding="async" src="img/gallery/dsc-2017/dsc-keynote-screens.webp" srcset="img/gallery/dsc-2017/dsc-keynote-screens-720.webp 720w, img/gallery/dsc-2017/dsc-keynote-screens.webp 1600w" sizes="(min-width: 961px) 68vw, 100vw" alt="">
+            <img style="--pos:50% 45%;--pm:50% 50%" width="1600" height="1067" decoding="async" data-src="img/gallery/mumbai-2026/panel-viksit-bharat-full.webp" data-srcset="img/gallery/mumbai-2026/panel-viksit-bharat-full-720.webp 720w, img/gallery/mumbai-2026/panel-viksit-bharat-full.webp 1600w" sizes="(min-width: 961px) 68vw, 100vw" alt="">
+            <img style="--pos:22% 30%;--pm:30% 40%" width="1600" height="1067" decoding="async" data-src="img/gallery/dsc-2017/dsc-tetiana-kodliuk.webp" data-srcset="img/gallery/dsc-2017/dsc-tetiana-kodliuk-720.webp 720w, img/gallery/dsc-2017/dsc-tetiana-kodliuk.webp 1600w" sizes="(min-width: 961px) 68vw, 100vw" alt="">
+            <img style="--pos:50% 50%;--pm:42% 50%" width="1600" height="1067" decoding="async" data-src="img/gallery/dsc-2017/dsc-full-auditorium.webp" data-srcset="img/gallery/dsc-2017/dsc-full-auditorium-720.webp 720w, img/gallery/dsc-2017/dsc-full-auditorium.webp 1600w" sizes="(min-width: 961px) 68vw, 100vw" alt="">
+        </div>
         <div class="container">
             <div class="cv-hero-in">
-                <div>
+                <div class="cv-hero-copy">
                     <p class="cv-eyebrow">Bharat AI Innovation Delhi 2027 &middot; The Conference</p>
                     <h1><span class="cf-w"><span style="--i:0">Where</span></span> <span class="cf-w"><span style="--i:1">India</span></span> <span class="cf-w"><span style="--i:2">puts</span></span> <span class="cf-w"><span class="cv-acc" style="--i:3">AI</span></span> <span class="cf-w"><span class="cv-acc" style="--i:4">to</span></span> <span class="cf-w"><span class="cv-acc" style="--i:5">work</span></span></h1>
                     <p class="cv-hero-sub">Two days of keynotes, panels and Innovation Talks with leaders from government, industry and research, across 15 sector tracks. 28&ndash;29 July 2027 at Bharat Mandapam, New Delhi.</p>
@@ -995,13 +1031,79 @@
                     </div>
                     <p class="cv-hero-more">Coming with your team, department or students? <a href="#delegations">Book as a delegation</a></p>
                 </div>
-                <figure class="cv-media">
-                    <div class="cv-ph cv-ph-main"><img width="1600" height="1067" fetchpriority="high" decoding="async" src="img/gallery/mumbai-2026/hall-full-house.webp" srcset="img/gallery/mumbai-2026/hall-full-house-720.webp 720w, img/gallery/mumbai-2026/hall-full-house.webp 1600w" sizes="(min-width: 961px) 52vw, 100vw" alt="A full conference hall at Bharat AI Innovation Mumbai 2026, guests in the front row and TV cameras behind"></div>
-                    <div class="cv-ph cv-ph-sub" aria-hidden="true"><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/keynote-main-stage-720.webp" alt=""></div>
-                    <figcaption class="cv-cap">Mumbai 2026, World Trade Center</figcaption>
-                </figure>
+                <div class="cv-show-ui" role="group" aria-label="Photos from our past events">
+                    <div class="cv-show-caps">
+                        <p class="cv-show-cap"><b>Dr. Usama Fayyad&rsquo;s keynote</b>Data Science Congress, the predecessor to Bharat AI Innovation, which started in 2017</p>
+                        <p class="cv-show-cap" hidden><b>The AI for Viksit Bharat session, a full hall</b>Bharat AI Innovation Mumbai 2026, World Trade Center</p>
+                        <p class="cv-show-cap" hidden><b>Dr. Tetiana Kodliuk, V.I.Tech, on stage</b>Data Science Congress, the predecessor to Bharat AI Innovation, which started in 2017</p>
+                        <p class="cv-show-cap" hidden><b>A full main auditorium</b>Data Science Congress, the predecessor to Bharat AI Innovation, which started in 2017</p>
+                    </div>
+                    <div class="cv-show-ctl">
+                        <div class="cv-show-dots">
+                            <button type="button" class="is-on" aria-current="true" aria-label="Photo 1 of 4: Dr. Usama Fayyad&rsquo;s keynote"></button>
+                            <button type="button" aria-current="false" aria-label="Photo 2 of 4: Bharat AI Innovation Mumbai 2026"></button>
+                            <button type="button" aria-current="false" aria-label="Photo 3 of 4: Dr. Tetiana Kodliuk on stage"></button>
+                            <button type="button" aria-current="false" aria-label="Photo 4 of 4: a full main auditorium"></button>
+                        </div>
+                        <button type="button" class="cv-show-pp" aria-label="Pause the photos"><i class="fas fa-pause" aria-hidden="true"></i><i class="fas fa-play" aria-hidden="true"></i></button>
+                    </div>
+                </div>
             </div>
         </div>
+        </div>
+        <script>
+            /* The hero photos: the first loads with the page, the rest after it; one fades to the next every 6.5 seconds.
+               Still when the visitor asks for less motion, while the tab is hidden, and while the hero is off screen. */
+            (function () {
+                var hero = document.querySelector('.cv-hero');
+                var show = hero && hero.querySelector('.cv-show');
+                if (!show) return;
+                var slides = show.querySelectorAll('img');
+                var caps = hero.querySelectorAll('.cv-show-cap');
+                var dots = hero.querySelectorAll('.cv-show-dots button');
+                var pp = hero.querySelector('.cv-show-pp');
+                var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var at = 0, timer = 0, playing = false, loaded = false, WAIT = 6500;
+                function loadRest() {
+                    if (loaded) return;
+                    loaded = true;
+                    for (var i = 1; i < slides.length; i++) {
+                        var s = slides[i];
+                        if (!s.getAttribute('src') && s.getAttribute('data-src')) { s.setAttribute('srcset', s.getAttribute('data-srcset')); s.setAttribute('src', s.getAttribute('data-src')); }
+                    }
+                }
+                function go(n) {
+                    at = (n + slides.length) % slides.length;
+                    if (!slides[at].getAttribute('src')) loadRest();
+                    for (var i = 0; i < slides.length; i++) {
+                        var on = i === at;
+                        slides[i].classList.toggle('is-on', on);
+                        if (caps[i]) caps[i].hidden = !on;
+                        if (dots[i]) { dots[i].classList.toggle('is-on', on); dots[i].setAttribute('aria-current', on ? 'true' : 'false'); }
+                    }
+                }
+                function arm() { clearTimeout(timer); if (playing) timer = setTimeout(tick, WAIT); }
+                function tick() {
+                    var next = slides[(at + 1) % slides.length];
+                    if (document.hidden || hero.classList.contains('cf-off') || !next.complete || !next.naturalWidth) { loadRest(); timer = setTimeout(tick, 1000); return; }
+                    go(at + 1);
+                    arm();
+                }
+                function play(on) {
+                    playing = on;
+                    hero.classList.toggle('cv-playing', on);
+                    pp.setAttribute('aria-label', on ? 'Pause the photos' : 'Play the photos');
+                    arm();
+                }
+                for (var d = 0; d < dots.length; d++) {
+                    dots[d].addEventListener('click', (function (n) { return function () { go(n); arm(); }; })(d));
+                }
+                pp.addEventListener('click', function () { play(!playing); });
+                if (document.readyState === 'complete') setTimeout(loadRest, 600);
+                else window.addEventListener('load', function () { setTimeout(loadRest, 600); });
+                play(!calm);
+            })();
+        </script>
         <div class="cv-facts">
             <div class="container">
                 <ul>
@@ -1043,11 +1145,11 @@
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/keynote-main-stage-720.webp" alt="A speaker on the main stage at Bharat AI Innovation Mumbai 2026"><div><b>Keynotes</b><span>Leaders from government, industry and research on where AI in India goes next.</span></div></li>
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/panel-telecom-720.webp" alt="A panel on AI in telecom at Mumbai 2026, with TV cameras and a full audience"><div><b>Panel discussions</b><span>Four to six people on one question, with real examples you can use.</span></div></li>
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/talk-big-screen-720.webp" alt="A speaker showing a product on the big screen during an Innovation Talk in Mumbai"><div><b>Innovation Talks &amp; Showcase</b><span>Startups, companies and government teams show AI that already works: a short talk, then a live demo.</span></div></li>
-                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/panel-ai-workforce-lounge-720.webp" alt="Five leaders in conversation in a lounge setting at Mumbai 2026"><div><b>Closed-door roundtables</b><span>Small rooms where leaders from one sector agree what to do next. By invitation.</span></div></li>
-                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-listening-720.webp" alt="Delegates listening closely in a session hall in Mumbai"><div><b>Hands-on workshops</b><span>Build with an expert, with your own laptop. A workshop seat comes with the Premium Delegate and VIP passes.</span></div></li>
-                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/guests-lobby-720.webp" alt="Guests together in the lobby at Bharat AI Innovation Mumbai 2026"><div><b>Leaders&rsquo; Evening</b><span>An evening to meet and talk, for VIP Pass holders.</span></div></li>
+                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/dsc-2017/dsc-panel-red-stage-720.webp" alt="Five leaders in conversation on the red stage at Data Science Congress"><div><b>Closed-door roundtables</b><span>Small rooms where leaders from one sector agree what to do next. By invitation.</span></div></li>
+                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/dsc-2017/dsc-talk-developers-720.webp" alt="An expert explains a slide about millions of developers at Data Science Congress"><div><b>Hands-on workshops</b><span>Build with an expert, with your own laptop. A workshop seat comes with the Premium Delegate and VIP passes.</span></div></li>
+                <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/dsc-2017/dsc-everyone-on-stage-720.webp" alt="A large group celebrating on the main stage under the Data Science Congress 2017 screen"><div><b>Leaders&rsquo; Evening</b><span>An evening to meet and talk, for VIP Pass holders.</span></div></li>
             </ul>
-            <p class="cv-note">Photos from Bharat AI Innovation Mumbai 2026.</p>
+            <p class="cv-note">The first three photos are from Bharat AI Innovation Mumbai 2026. The last three are from Data Science Congress, the predecessor to Bharat AI Innovation, which started in 2017.</p>
         </div>
     </section>
 
@@ -1097,6 +1199,7 @@
                     <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/usama-fayyad.webp" alt=""><b>Dr. Usama Fayyad</b><span>The world’s first Chief Data Officer, Yahoo!</span><small>Data Science Congress</small></li>
                     <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/toby-walsh.webp" alt=""><b>Prof. Toby Walsh</b><span>AI professor, UNSW Sydney</span><small>Data Science Congress</small></li>
                     <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/rama-akkiraju.webp" alt=""><b>Rama Akkiraju</b><span>IBM Fellow</span><small>Data Science Congress</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/tetiana-kodliuk.webp" alt=""><b>Dr. Tetiana Kodliuk</b><span>Data Scientist, V.I.Tech</span><small>Data Science Congress</small></li>
                     <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/simon-hunter.webp" alt=""><b>Simon Hunter</b><span>President, Asian Screen Institute, Singapore</span><small>Mumbai 2026</small></li>
                 </ul>
                 <p class="dl-past-also">Also among our past speakers: Dr. Ruchir Puri, Chief Scientist, IBM Research; Rajat Monga, co-creator of Google’s TensorFlow; Dr. Azalia Mirhoseini, known for teaching AI to design chips; Dr. Gabor Melli, Sony PlayStation; and Dr. Amit Kumar Pandey, Hanson Robotics, makers of the Sophia robot.</p>
