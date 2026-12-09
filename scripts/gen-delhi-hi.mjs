@@ -351,7 +351,7 @@ swap('<p class="dl-past-lead">At Bharat AI Innovation in Mumbai, and before it a
 swap('id="past-world">From around the world</p>', 'id="past-world">दुनिया भर से</p>');
 swap('id="past-gov">From government</p>', 'id="past-gov">सरकार से</p>');
 swap('id="past-industry">From industry and research</p>', 'id="past-industry">उद्योग और शोध से</p>');
-swap('<small>Data Science Congress</small>', '<small>डेटा साइंस कांग्रेस</small>', 12);
+swap('<small>Data Science Congress</small>', '<small>डेटा साइंस कांग्रेस</small>', 18);
 swap('<small>Mumbai 2026</small>', '<small>मुंबई 2026</small>', 10);
 for (const [a, b] of [
   ["<span>Father of the Internet, Google</span>", "<span>इंटरनेट के जनक, Google</span>"],
@@ -359,6 +359,13 @@ for (const [a, b] of [
   ["<span>The world’s first Chief Data Officer, Yahoo!</span>", "<span>दुनिया के पहले चीफ़ डेटा ऑफ़िसर, Yahoo!</span>"],
   ["<span>AI professor, UNSW Sydney</span>", "<span>एआई प्रोफ़ेसर, UNSW सिडनी</span>"],
   ["<span>IBM Fellow</span>", "<span>IBM फ़ेलो</span>"],
+  // 9 Dec 2026: five who were a line of text now have faces, and Dr. Kodliuk joins them
+  ["<span>Chief Scientist, IBM Research</span>", "<span>चीफ़ साइंटिस्ट, IBM Research</span>"],
+  ["<span>Co-creator of TensorFlow, Google</span>", "<span>TensorFlow के सह-निर्माता, Google</span>"],
+  ["<span>Known for teaching AI to design chips</span>", "<span>एआई से चिप डिज़ाइन करवाने के काम के लिए जानी जाती हैं</span>"],
+  ["<span>CTO, Hanson Robotics, makers of Sophia</span>", "<span>सीटीओ, Hanson Robotics, सोफ़िया रोबोट के निर्माता</span>"],
+  ["<span>Senior Director, ML and AI, Sony PlayStation</span>", "<span>सीनियर डायरेक्टर, एमएल और एआई, Sony PlayStation</span>"],
+  ["<span>Data Scientist, V.I.Tech</span>", "<span>डेटा साइंटिस्ट, V.I.Tech</span>"],
   ["<span>President, Asian Screen Institute, Singapore</span>", "<span>अध्यक्ष, एशियन स्क्रीन इंस्टिट्यूट, सिंगापुर</span>"],
   ["<span>Then Union Minister of State for Electronics and IT</span>", "<span>तत्कालीन केंद्रीय इलेक्ट्रॉनिक्स और आईटी राज्य मंत्री</span>"],
   ["<span>Then Union Minister of State for Statistics</span>", "<span>तत्कालीन केंद्रीय सांख्यिकी राज्य मंत्री</span>"],
@@ -377,8 +384,6 @@ for (const [a, b] of [
   ["<span>MD and CEO, Bajaj Life Insurance</span>", "<span>एमडी और सीईओ, Bajaj Life Insurance</span>"],
   ["<span>Co-founder and CEO, NIRAMAI</span>", "<span>सह-संस्थापक और सीईओ, NIRAMAI</span>"],
 ]) swap(a, b);
-swap('<p class="dl-past-also">Also among our past speakers: Dr. Ruchir Puri, Chief Scientist, IBM Research; Rajat Monga, co-creator of Google’s TensorFlow; Dr. Azalia Mirhoseini, known for teaching AI to design chips; Dr. Gabor Melli, Sony PlayStation; and Dr. Amit Kumar Pandey, Hanson Robotics, makers of the Sophia robot.</p>',
-  '<p class="dl-past-also">हमारे पिछले वक्ताओं में ये भी: Dr. Ruchir Puri, चीफ़ साइंटिस्ट, IBM Research; Rajat Monga, Google के TensorFlow के सह-निर्माता; Dr. Azalia Mirhoseini, जो एआई से चिप डिज़ाइन करवाने के काम के लिए जानी जाती हैं; Dr. Gabor Melli, Sony PlayStation; और Dr. Amit Kumar Pandey, Hanson Robotics, सोफ़िया रोबोट के निर्माता।</p>');
 swap('Speak in Delhi <i', 'दिल्ली में वक्ता बनें <i');
 swap('>See all past speakers</a>', '>सभी पूर्व वक्ता देखें</a>');
 swap('>More photos from Mumbai</a>', '>मुंबई की और तस्वीरें</a>');

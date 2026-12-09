@@ -160,7 +160,7 @@ check('Before Delhi, Mumbai comes straight after the PM\'s words, before the pro
 const record = JSON.parse(read('scripts/data/mumbai-2026-speakers.json'));
 const spoke = new Set(record.speakers.map((s) => s.name.replace(/^(Dr\.|Shri|Smt\.|Prof\.|Mr\.|Ms\.)\s+/i, '').replace(/\s*\(IAS\)/, '').toLowerCase()));
 const faces = [...html.matchAll(/<li data-event="(mumbai|dsc)">[\s\S]*?<b>(.*?)<\/b>/g)].map((m) => ({ event: m[1], name: m[2].replace(/^(Dr\.|Shri|Smt\.|Prof\.|Justice)\s+/i, '').replace(/\s*\((IAS|Retd\.)\)/, '').toLowerCase() }));
-check('who has spoken: 22 faces in three rows, Data Science Congress and Mumbai both', faces.length === 22 && faces.some((f) => f.event === 'dsc') && faces.some((f) => f.event === 'mumbai') && (html.match(/class="dl-faces"/g) || []).length === 3, faces.length);
+check('who has spoken: 28 faces in three rows, Data Science Congress and Mumbai both', faces.length === 28 && faces.some((f) => f.event === 'dsc') && faces.some((f) => f.event === 'mumbai') && (html.match(/class="dl-faces"/g) || []).length === 3, faces.length);
 const unproven = faces.filter((f) => f.event === 'mumbai' && !spoke.has(f.name)).map((f) => f.name);
 check('every Mumbai face is someone the record shows spoke (published and in the event photos, or confirmed)', unproven.length === 0, unproven.join(', '));
 const notSeen = record.not_seen.map((n) => n.replace(/^(Dr\.|Shri|Smt\.|Prof\.|Mr\.|Ms\.)\s+/i, '').toLowerCase());
@@ -168,7 +168,9 @@ check('nobody the photos never showed is named as having spoken in Mumbai', !fac
 check('the line-up asks the next speakers in and points to every past speaker', html.includes('<a href="/conference#speak" class="btn btn-primary btn-lg">Speak in Delhi') && html.includes('<a href="/past-speakers" class="btn btn-ghost btn-lg">See all past speakers</a>'));
 // 7 Dec 2026, the organiser: "remove this youtube video" and "we should remove stage"
 check('no Mumbai film on the home page: no card, no player, nothing from YouTube, no video in the search data', !html.includes('dl-film') && !html.includes('IoHVCGPxaLY') && !html.includes('youtube-nocookie') && !html.includes('<iframe') && !graph.some((g) => g['@type'] === 'VideoObject'));
-check('the line-up is headed "Our past speakers", and the word stage is gone from it', html.includes('<h3>Our past <span class="accent">speakers</span></h3>') && html.includes('<p class="dl-past-also">Also among our past speakers: ') && !/our stages?\b/i.test(html));
+check('the line-up is headed "Our past speakers", and the word stage is gone from it', html.includes('<h3>Our past <span class="accent">speakers</span></h3>') && !/our stages?\b/i.test(html));
+// 9 Dec 2026, the organiser: "replicta ehere" (the /conference faces). The five once named in a line of text now have faces
+check('Puri, Monga, Mirhoseini, Pandey and Melli have faces, and the "Also among" line is gone', ['ruchir puri', 'rajat monga', 'azalia mirhoseini', 'amit kumar pandey', 'gabor melli', 'tetiana kodliuk'].every((n) => faces.some((f) => f.event === 'dsc' && f.name === n)) && !html.includes('dl-past-also'));
 // 8 Dec 2026, the organiser: "remove arcade pic" (the WTC entrance arch). The exhibition aisle took its place, so the grid stays full
 const mumbaiPhotos = (html.match(/<ul class="dl-mumbai-photos">([\s\S]*?)<\/ul>/) || [, ''])[1];
 const mumbaiSrcs = [...mumbaiPhotos.matchAll(/src="([^"]+)"/g)].map((x) => x[1]);

@@ -366,7 +366,7 @@
         .dl-dsc-photos li { border-radius: 12px; }
         .dl-dsc-photos li:first-child { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
     }
-    .dl-mumbai-more a, .dl-past-also a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,0.45); }
+    .dl-mumbai-more a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,0.45); }
     /* Our past speakers (7 Dec 2026): faces in three rows; a swipe row on a phone */
     .dl-past { margin: 3rem auto 0; padding-top: 2.6rem; border-top: 1px solid rgba(255,255,255,0.14); max-width: 1100px; }
     .dl-past h3 { font-family: var(--font-display); font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 800; letter-spacing: -0.02em; color: #fff; line-height: 1.15; margin: 0 0 0.6rem; text-wrap: balance; }
@@ -381,11 +381,10 @@
     .dl-faces b { color: #fff; font-size: 0.85rem; line-height: 1.3; font-weight: 800; }
     .dl-faces span { color: rgba(255,255,255,0.76); font-size: 0.76rem; line-height: 1.35; }
     .dl-faces small { margin-top: 0.15rem; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; line-height: 1.3; text-transform: uppercase; color: var(--saffron-light); }
-    .dl-mumbai .dl-past-also { margin: 1.1rem auto 0; max-width: 68ch; font-size: 0.92rem; color: rgba(255,255,255,0.78); }
     .dl-past .dl-mumbai-actions { margin-top: 2.2rem; }
     @media (min-width: 900px) {
-        .dl-faces { margin: 0; padding: 0.15rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 122px)); justify-content: center; gap: 1.2rem 1rem; overflow: visible; -webkit-mask-image: none; mask-image: none; }
-        .dl-faces li { flex: none; }
+        .dl-faces { margin: 0; padding: 0.15rem 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem 1rem; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+        .dl-faces li { flex: 0 0 122px; }
         .dl-faces img { width: 96px; height: 96px; }
     }
 
@@ -745,10 +744,15 @@
                     <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/juergen-schmidhuber.webp" alt=""><b>Dr. Juergen Schmidhuber</b><span>एआई के अग्रणी, IDSIA और KAUST</span><small>डेटा साइंस कांग्रेस</small></li>
                     <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/usama-fayyad.webp" alt=""><b>Dr. Usama Fayyad</b><span>दुनिया के पहले चीफ़ डेटा ऑफ़िसर, Yahoo!</span><small>डेटा साइंस कांग्रेस</small></li>
                     <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/toby-walsh.webp" alt=""><b>Prof. Toby Walsh</b><span>एआई प्रोफ़ेसर, UNSW सिडनी</span><small>डेटा साइंस कांग्रेस</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/ruchir-puri.webp" alt=""><b>Dr. Ruchir Puri</b><span>चीफ़ साइंटिस्ट, IBM Research</span><small>डेटा साइंस कांग्रेस</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/rajat-monga.webp" alt=""><b>Rajat Monga</b><span>TensorFlow के सह-निर्माता, Google</span><small>डेटा साइंस कांग्रेस</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/azalia-mirhoseini.webp" alt=""><b>Dr. Azalia Mirhoseini</b><span>एआई से चिप डिज़ाइन करवाने के काम के लिए जानी जाती हैं</span><small>डेटा साइंस कांग्रेस</small></li>
                     <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/rama-akkiraju.webp" alt=""><b>Rama Akkiraju</b><span>IBM फ़ेलो</span><small>डेटा साइंस कांग्रेस</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/amit-kumar-pandey.webp" alt=""><b>Dr. Amit Kumar Pandey</b><span>सीटीओ, Hanson Robotics, सोफ़िया रोबोट के निर्माता</span><small>डेटा साइंस कांग्रेस</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/gabor-melli.webp" alt=""><b>Dr. Gabor Melli</b><span>सीनियर डायरेक्टर, एमएल और एआई, Sony PlayStation</span><small>डेटा साइंस कांग्रेस</small></li>
+                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/tetiana-kodliuk.webp" alt=""><b>Dr. Tetiana Kodliuk</b><span>डेटा साइंटिस्ट, V.I.Tech</span><small>डेटा साइंस कांग्रेस</small></li>
                     <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/simon-hunter.webp" alt=""><b>Simon Hunter</b><span>अध्यक्ष, एशियन स्क्रीन इंस्टिट्यूट, सिंगापुर</span><small>मुंबई 2026</small></li>
                 </ul>
-                <p class="dl-past-also">हमारे पिछले वक्ताओं में ये भी: Dr. Ruchir Puri, चीफ़ साइंटिस्ट, IBM Research; Rajat Monga, Google के TensorFlow के सह-निर्माता; Dr. Azalia Mirhoseini, जो एआई से चिप डिज़ाइन करवाने के काम के लिए जानी जाती हैं; Dr. Gabor Melli, Sony PlayStation; और Dr. Amit Kumar Pandey, Hanson Robotics, सोफ़िया रोबोट के निर्माता।</p>
                 <p class="dl-past-group" id="past-gov">सरकार से</p>
                 <ul class="dl-faces" tabindex="0" aria-labelledby="past-gov">
                     <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/sanjay-dhotre.webp" alt=""><b>Shri Sanjay Dhotre</b><span>तत्कालीन केंद्रीय इलेक्ट्रॉनिक्स और आईटी राज्य मंत्री</span><small>डेटा साइंस कांग्रेस</small></li>
