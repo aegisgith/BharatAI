@@ -46569,7 +46569,7 @@ function adminPageScript(): string {
     }
     // Delhi booths (9 Dec 2026): applications, approval and payment links, logos and artwork, in
     // /js/admin-delhi-booths.js (one global, DelhiBoothsDesk, styles inside). Bump its version on any change.
-    var DELHI_BOOTHS_DESK_VERSION = '20261209';
+    var DELHI_BOOTHS_DESK_VERSION = '20261209b';
     var delhiBoothsDeskAsset = null;
     function delhiBoothsDeskLoad() {
       if (window.DelhiBoothsDesk) return Promise.resolve();

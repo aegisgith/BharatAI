@@ -23,6 +23,10 @@ const QS = new URLSearchParams(location.search);
 const EVE_OFF = ST.dataset.evening === 'off';
 const EVE = !EVE_OFF && (QS.has('evening') || (ST.dataset.evening === '1' && !QS.has('day')));
 let EVEDROP = false;   // while the booths and rooms are built for the evening, most of the day's people stay away
+// Phones draw fewer people with fewer facets (LITE; ?lite forces it), so a phone stays under half a million
+// triangles; a laptop that cannot keep up switches to the same after its first seconds (liteNow). 9 Dec 2026.
+const LITE = SMALL || QS.has('lite');
+let NO3D = false;     // this browser cannot show 3D: the page is the 2D plan alone (planOnly)
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = n => '₹' + Number(n).toLocaleString('en-IN');
@@ -38,10 +42,6 @@ const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 42
 const pick = a => a[Math.floor(rnd() * a.length)];
 
 function progress(msg, pct) { el('loadmsg').textContent = msg; el('loadbar').style.width = pct + '%'; }
-function fail(msg) {
-  el('load').classList.add('err');
-  el('loadmsg').textContent = msg || 'This 3D view needs WebGL, which this browser has turned off. Open the page in a recent Chrome, Edge, Safari or Firefox.';
-}
 
 const PK = D.pk;
 const booths = D.booths;
@@ -695,6 +695,8 @@ const ARMS = [[.06, .18, .06, .18], [.06, .18, .06, .18], [.28, 1.15, .28, 1.15]
 function person(x, z, rot, seated, opt) {
   const p = Object.assign({ x, z, rot: rot || 0, seat: !!seated, y0: 0, o: null, arms: seated ? [.42, .95, .42, .95] : pick(ARMS), yaw: seated ? (rnd() - .5) * .3 : (rnd() - .5) * .6 }, opt || {});
   if (EVEDROP && !p.eve && (seated || rnd() > .2)) return p;
+  // phones: fewer listeners in the halls and fewer visitors; staff, speakers and volunteers (placed with options) stay
+  if (LITE && !EVE && !opt && rnd() < (seated ? .45 : .2)) return p;
   if (!p.o) p.o = outfit();
   people.push(p); return p;
 }
@@ -1203,17 +1205,21 @@ function buildChairs() {
 const RIG = { hip: .92, sh: 1.39, th: .44, sn: .41, ua: .29, fa: .25 };
 const PARTS = ['pelvis', 'torso', 'neck', 'head', 'hair', 'long', 'skirt', 'kurta', 'front', 'tie', 'badge', 'lan', 'drape', 'thigh', 'shin', 'shoe', 'uarm', 'farm', 'hand', 'tray', 'phone', 'glass'];
 const BM = {}, WEND = {};
-function lathe(pts, sz) { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), 10); g.scale(1, 1, sz); return g; }
-function bodyGeos() {
+// facets of a figure: about 690 triangles on a laptop, 530 on a phone or a slow laptop (900 before 9 Dec 2026)
+const SEG_HI = { lathe: 8, hw: 10, hh: 7, hairH: 4, leg: 6, arm: 5, neck: 6, hand: [5, 3] };
+const SEG_LO = { lathe: 7, hw: 8, hh: 5, hairH: 3, leg: 5, arm: 4, neck: 5, hand: [4, 3] };
+function lathe(pts, sz, seg) { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg); g.scale(1, 1, sz); return g; }
+function bodyGeos(lite) {
+  const S = lite ? SEG_LO : SEG_HI;
   const G = {}, cyl = (r0, r1, h, s) => new THREE.CylinderGeometry(r0, r1, h, s || 7);
-  G.pelvis = lathe([[0, .83], [.14, .83], [.158, .9], [.16, 1.0], [0, 1.0]], .68);
-  G.torso = lathe([[0, .97], [.158, .97], [.163, 1.07], [.176, 1.2], [.196, 1.33], [.19, 1.41], [.15, 1.455], [.07, 1.48], [0, 1.48]], .62);
-  G.neck = cyl(.045, .05, .1, 8).translate(0, 1.5, 0);
-  G.head = new THREE.SphereGeometry(.1, 12, 8).scale(.9, 1.13, 1).translate(0, 1.615, -.005);
-  G.hair = new THREE.SphereGeometry(.108, 12, 5, 0, Math.PI * 2, 0, Math.PI * .5).scale(.95, 1.12, 1.1).rotateX(.5).translate(0, 1.622, .012);
+  G.pelvis = lathe([[0, .83], [.14, .83], [.158, .9], [.16, 1.0], [0, 1.0]], .68, S.lathe);
+  G.torso = lathe([[0, .97], [.158, .97], [.163, 1.07], [.176, 1.2], [.196, 1.33], [.19, 1.41], [.15, 1.455], [.07, 1.48], [0, 1.48]], .62, S.lathe);
+  G.neck = cyl(.045, .05, .1, S.neck).translate(0, 1.5, 0);
+  G.head = new THREE.SphereGeometry(.1, S.hw, S.hh).scale(.9, 1.13, 1).translate(0, 1.615, -.005);
+  G.hair = new THREE.SphereGeometry(.108, S.hw, S.hairH, 0, Math.PI * 2, 0, Math.PI * .5).scale(.95, 1.12, 1.1).rotateX(.5).translate(0, 1.622, .012);
   G.long = new THREE.BoxGeometry(.18, .25, .06).translate(0, 1.535, .088);
-  G.skirt = lathe([[0, .05], [.25, .05], [.235, .3], [.2, .62], [.165, .96], [0, .96]], .82);
-  G.kurta = lathe([[0, .5], [.2, .5], [.182, .7], [.166, .9], [.162, 1.02], [0, 1.02]], .72);
+  G.skirt = lathe([[0, .05], [.25, .05], [.235, .3], [.2, .62], [.165, .96], [0, .96]], .82, S.lathe);
+  G.kurta = lathe([[0, .5], [.2, .5], [.182, .7], [.166, .9], [.162, 1.02], [0, 1.02]], .72, S.lathe);
   G.front = new THREE.BoxGeometry(.07, .15, .01).translate(0, 1.325, -.121);
   G.tie = new THREE.BoxGeometry(.034, .24, .012).translate(0, 1.27, -.127);
   G.badge = new THREE.BoxGeometry(.075, .1, .008).translate(0, 1.17, -.137);
@@ -1222,12 +1228,12 @@ function bodyGeos() {
   ly.quad([.05, 1.45, -.095], [.07, 1.45, -.095], [.028, 1.22, -.134], [.008, 1.22, -.134], [0, 0, -1], WHITE);
   G.lan = ly.mesh(new THREE.MeshBasicMaterial()).geometry;
   G.drape = new THREE.BoxGeometry(.11, .64, .014).rotateZ(-.62).translate(.02, 1.17, -.119);
-  G.thigh = cyl(.074, .056, RIG.th, 7).translate(0, -RIG.th / 2, 0);
-  G.shin = cyl(.054, .04, RIG.sn, 7).translate(0, -RIG.sn / 2, 0);
+  G.thigh = cyl(.074, .056, RIG.th, S.leg).translate(0, -RIG.th / 2, 0);
+  G.shin = cyl(.054, .04, RIG.sn, S.leg).translate(0, -RIG.sn / 2, 0);
   G.shoe = new THREE.BoxGeometry(.09, .06, .23).translate(0, -RIG.sn - .04, -.055);
-  G.uarm = cyl(.052, .044, RIG.ua, 6).translate(0, -RIG.ua / 2, 0);
-  G.farm = cyl(.043, .034, RIG.fa, 6).translate(0, -RIG.fa / 2, 0);
-  G.hand = new THREE.SphereGeometry(.043, 6, 4).scale(.75, 1.2, .55).translate(0, -RIG.fa - .045, 0);
+  G.uarm = cyl(.052, .044, RIG.ua, S.arm).translate(0, -RIG.ua / 2, 0);
+  G.farm = cyl(.043, .034, RIG.fa, S.arm).translate(0, -RIG.fa / 2, 0);
+  G.hand = new THREE.SphereGeometry(.043, S.hand[0], S.hand[1]).scale(.75, 1.2, .55).translate(0, -RIG.fa - .045, 0);
   G.tray = cyl(.17, .17, .015, 18).translate(.21, 1.15, -.36);
   G.phone = new THREE.BoxGeometry(.075, .15, .012).rotateX(-.35).translate(.225, 1.2, -.4);
   G.glass = glassGeo();
@@ -1333,12 +1339,12 @@ function buildPeople() {
     partsOf(p).forEach(k => { (p.slots[k] = p.slots[k] || []).push(count[k]++); });
     if (i === walkers.length - 1) PARTS.forEach(k => { WEND[k] = count[k]; });
   });
-  const G = bodyGeos(), mat = new THREE.MeshStandardMaterial({ roughness: .8 });
+  const G = bodyGeos(LITE), mat = new THREE.MeshStandardMaterial({ roughness: .8 });
   const col = new THREE.Color();
   PARTS.forEach(k => {
     if (!count[k]) return;
     const m = new THREE.InstancedMesh(G[k], mat, count[k]);
-    m.frustumCulled = false; m.castShadow = !SMALL && !['badge', 'lan', 'front', 'tie', 'tray', 'hand', 'neck', 'glass'].includes(k);
+    m.frustumCulled = false; m.castShadow = !SMALL && ['pelvis', 'torso', 'head', 'skirt', 'kurta'].includes(k);   // only bodies throw shadows (9 Dec 2026)
     BM[k] = m; scene.add(m);
   });
   all.forEach(p => Object.keys(p.slots).forEach(k => p.slots[k].forEach(i => BM[k].setColorAt(i, col.set(partColor(p, k))))));
@@ -1742,22 +1748,31 @@ function buildSelection() {
   [selBox, selEdges, hoverEdges, pin].forEach(o => { o.visible = false; scene.add(o); });
 }
 function placeBox(o, x, z, w, h, hh) { o.position.set(x + w / 2, hh / 2, z + h / 2); o.scale.set(w + .08, hh, h + .08); o.visible = true; }
+function exploreCap() { el('cap-t').textContent = 'Explore'; el('cap-p').textContent = COARSE ? 'Drag to turn, pinch to zoom, two fingers to move. Tap a booth for its details.' : 'Drag to turn, scroll to zoom, right-drag to move. Click a booth for its details.'; }
 function setFilter(key) {
   filterKey = key === filterKey ? null : key;
   if (filterMesh) { scene.remove(filterMesh); filterMesh.dispose(); filterMesh = null; }
   document.querySelectorAll('#chips button, #plegend button').forEach(bt => bt.setAttribute('aria-pressed', bt.dataset.k === filterKey ? 'true' : 'false'));
-  if (!filterKey) { planFilter(); return; }
-  const list = booths.filter(b => b.p === filterKey);
-  filterMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: PK[filterKey].color, transparent: true, opacity: .3, depthWrite: false }), list.length);
+  if (!filterKey) { planFilter(); if (mode === 'explore') exploreCap(); return; }
+  const area = areaOf(filterKey), list = booths.filter(b => area ? b.pv === area : b.p === filterKey);
+  if (!scene || NO3D) { planFilter(); return; }
+  filterMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: area ? '#C84F00' : PK[filterKey].color, transparent: true, opacity: .3, depthWrite: false }), list.length);
   const M = new THREE.Matrix4();
   list.forEach((b, i) => { M.makeScale(b.w - .1, 3.4, b.h - .1); M.setPosition(b.x + b.w / 2, 1.7, b.y + b.h / 2); filterMesh.setMatrixAt(i, M); });
   scene.add(filterMesh);
   planFilter(); if (mode === 'plan') return;
   setMode('explore', true);
-  flyTo([44, 78, 96], [44, 0, 40]);
-  el('cap-t').textContent = list.length + ' × ' + PK[filterKey].name;
-  el('cap-p').textContent = 'Highlighted on the floor. Tap one to see where it is and how to apply.';
+  if (area) {
+    const xs = list.map(b => b.x + b.w / 2), zs = list.map(b => b.y + b.h / 2);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), span = Math.max(x1 - x0, z1 - z0);
+    flyTo([(x0 + x1) / 2 - 4, 14 + span * .75, z1 + 10 + span * .45], [(x0 + x1) / 2, 0, (z0 + z1) / 2]);
+  } else flyTo([44, 78, 96], [44, 0, 40]);
+  el('cap-t').textContent = area || 'Every ' + PK[filterKey].name;
+  el('cap-p').textContent = (area ? 'Every booth in this area is highlighted. ' : 'Highlighted on the floor. ') + 'Tap one to see where it is and how to apply.';
 }
+// a filter is a booth size ('pod') or an area of the floor ('pv:Global Pavilion')
+function areaOf(key) { return key && key.startsWith('pv:') ? key.slice(3) : ''; }
+const AREAS = [...new Set(booths.map(b => b.pv))];
 
 // ------------------------------------------------------------------ the whole expo as a flat plan (2D)
 const PLAN = { built: false, zoom: 1, svg: null, moved: false };
@@ -1836,7 +1851,11 @@ function planSel() {
   const n = PLAN.svg.querySelector(selected.type === 'b' ? '[data-b="' + selected.b.c + '"]' : '[data-z="' + selected.z.id + '"]');
   if (n) n.classList.add('on');
 }
-function planFilter() { if (PLAN.svg) PLAN.svg.querySelectorAll('.pb').forEach(n => n.classList.toggle('dim', !!filterKey && n.dataset.k !== filterKey)); }
+function planFilter() {
+  if (!PLAN.svg) return;
+  const area = areaOf(filterKey);
+  PLAN.svg.querySelectorAll('.pb').forEach(n => n.classList.toggle('dim', !!filterKey && (area ? byCode[n.dataset.b].pv !== area : n.dataset.k !== filterKey)));
+}
 
 // ------------------------------------------------------------------ a sample picture of each kind of booth, taken inside the model
 const SAMPLES = {};
@@ -1982,7 +2001,7 @@ function sndSet(on) {
   if (!SND.ctx) return;
   const g = SND.out.gain, t = SND.ctx.currentTime;
   g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
-  if (on) { SND.ctx.resume(); g.linearRampToValueAtTime(EVE ? .55 : .5, t + (EVE ? .4 : 1.5)); if (EVE) djStart(); else sndChord(); }
+  if (on) { count('music'); SND.ctx.resume(); g.linearRampToValueAtTime(EVE ? .55 : .5, t + (EVE ? .4 : 1.5)); if (EVE) djStart(); else sndChord(); }
   else { g.linearRampToValueAtTime(0, t + .6); setTimeout(() => { if (!SND.on) SND.ctx.suspend(); }, 900); }
 }
 el('snd').onclick = () => sndSet(!SND.on);
@@ -1996,6 +2015,7 @@ function planUrl(b) { return PLAN_SLUG[b.p] ? BASE + '/images/booths/' + PLAN_SL
 function applyUrl(b) { return BASE + '/delhi-exhibit?booth=' + encodeURIComponent(PK[b.p].name) + '&stand=' + encodeURIComponent(b.c) + '&source=3d#apply'; }
 function sidesText(b) { return b.o === 4 ? 'Island, open on all 4 sides' : b.o === 3 ? 'Open on 3 sides' : b.o === 2 ? 'Corner, open on 2 sides' : 'Open on 1 side'; }
 function showBooth(b, fly) {
+  if (!(selected && selected.type === 'b' && selected.b === b)) { count('booth'); count('booth_' + b.p); }
   selected = { type: 'b', b };
   const pk = PK[b.p], booked = b.status === 'confirmed', held = b.status === 'held';
   const st = booked ? 'Booked' + (b.company ? ' by ' + b.company : '') : held ? 'Not available just now' : 'Available';
@@ -2009,13 +2029,15 @@ function showBooth(b, fly) {
     (b.col ? '<p class="p-note">A 1.2 m column stands at the back of this booth.</p>' : '') +
     (planUrl(b) ? '<p class="p-note"><a target="_blank" rel="noopener" href="' + esc(planUrl(b)) + '">See the plan with sizes</a></p>' : '') +
     (booked ? '' : '<a class="btn" target="_blank" rel="noopener" href="' + esc(applyUrl(b)) + '">Apply for this booth</a>') +
-    '<div class="p-row"><button type="button" id="p-walk">' + (mode === 'plan' ? 'See it in 3D' : 'Walk to it') + '</button><button type="button" id="p-copy">Copy link</button></div>' +
+    '<div class="p-row">' + (NO3D ? '' : '<button type="button" id="p-walk">' + (mode === 'plan' ? 'See it in 3D' : 'Walk to it') + '</button>') + '<button type="button" id="p-copy">Copy link</button></div>' +
     '<p class="p-hint">We review every application and reply within 2 working days.</p>';
   panel.hidden = false;
-  el('p-walk').onclick = () => { if (mode === 'plan') { setMode('explore', true, true); flyToBooth(b); showBooth(b, false); } else walkToBooth(b); };
+  if (el('p-walk')) el('p-walk').onclick = () => { if (mode === 'plan') { setMode('explore', true, true); flyToBooth(b); showBooth(b, false); } else walkToBooth(b); };
   el('p-copy').onclick = e => copyLink(b.c, e.currentTarget);
-  placeBox(selBox, b.x, b.y, b.w, b.h, 3.1); placeBox(selEdges, b.x, b.y, b.w, b.h, 3.1);
-  pin.visible = true; pin.position.set(b.x + b.w / 2, b.p === 'mega' ? 6.6 : 4.4, b.y + b.h / 2);
+  if (selBox) {
+    placeBox(selBox, b.x, b.y, b.w, b.h, 3.1); placeBox(selEdges, b.x, b.y, b.w, b.h, 3.1);
+    pin.visible = true; pin.position.set(b.x + b.w / 2, b.p === 'mega' ? 6.6 : 4.4, b.y + b.h / 2);
+  }
   setHash(b.c); planSel();
   if (fly) { if (mode === 'plan') planFocus(b.x + b.w / 2, b.y + b.h / 2); else flyToBooth(b); }
 }
@@ -2026,18 +2048,19 @@ function showZone(z, fly) {
     '<div class="p-row"><button type="button" id="p-copy">Copy link</button></div>';
   panel.hidden = false;
   el('p-copy').onclick = e => copyLink(z.id, e.currentTarget);
-  placeBox(selBox, z.x, z.y, z.w, z.h, z.k === 'hall' ? 4.2 : 3.3); placeBox(selEdges, z.x, z.y, z.w, z.h, z.k === 'hall' ? 4.2 : 3.3);
-  pin.visible = false;
+  if (selBox) { placeBox(selBox, z.x, z.y, z.w, z.h, z.k === 'hall' ? 4.2 : 3.3); placeBox(selEdges, z.x, z.y, z.w, z.h, z.k === 'hall' ? 4.2 : 3.3); pin.visible = false; }
   setHash(z.id); planSel();
   if (fly && mode === 'plan') planFocus(z.x + z.w / 2, z.y + z.h / 2);
   else if (fly) flyTo([z.x + z.w / 2, 16, z.y + z.h + 12], [z.x + z.w / 2, 0, z.y + z.h / 2]);
 }
-function closePanel() { panel.hidden = true; selected = null; selBox.visible = selEdges.visible = pin.visible = false; setHash(''); planSel(); }
+function closePanel() { panel.hidden = true; selected = null; if (selBox) selBox.visible = selEdges.visible = pin.visible = false; setHash(''); planSel(); }
+// an Apply button on the card or on the page
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href*="delhi-exhibit"]'); if (a) { count(pbody.contains(a) ? 'apply' : 'apply_page'); sendUse(); } });
 el('pclose').onclick = closePanel;
 function setHash(h) { try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) { /* frames may refuse */ } }
 async function copyLink(code, btn) {
   const url = (onSite ? location.origin + location.pathname : location.href.split('#')[0]) + '#' + code;
-  try { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied'; } catch (e) { btn.textContent = 'Copy failed'; }
+  try { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied'; count('copy'); } catch (e) { btn.textContent = 'Copy failed'; }
   setTimeout(() => { btn.textContent = 'Copy link'; }, 2200);
 }
 
@@ -2100,7 +2123,7 @@ function updateTour(now) {
     camera.position.copy(camTarget).add(v); camera.lookAt(camTarget);
   }
   if (tour.playing && now > tour.until) {
-    if (tour.i < STOPS.length - 1) goStop(tour.i + 1); else { tour.playing = false; updatePlay(); }
+    if (tour.i < STOPS.length - 1) goStop(tour.i + 1); else { tour.playing = false; updatePlay(); count('tour_end'); }
   }
 }
 function updatePlay() { const b = el('cap-play'); b.textContent = tour.playing ? 'Pause' : (tour.i >= STOPS.length - 1 ? 'Replay' : 'Play'); b.setAttribute('aria-pressed', tour.playing ? 'true' : 'false'); }
@@ -2111,13 +2134,13 @@ function setMode(m, quiet, noFly) {
   ['tour', 'explore', 'walk', 'plan'].forEach(k => el('m-' + k).setAttribute('aria-pressed', k === m ? 'true' : 'false'));
   ST.dataset.mode = m;
   ['plan', 'ptools', 'plegend'].forEach(k => { el(k).hidden = m !== 'plan'; });
-  if (m === 'plan') { controls.enabled = false; tour.playing = false; tour.base = null; updatePlay(); tip.hidden = true; buildPlan(); planSel(); planFilter(); return; }
+  if (m === 'plan') { if (controls) controls.enabled = false; tour.playing = false; tour.base = null; updatePlay(); tip.hidden = true; buildPlan(); planSel(); planFilter(); return; }
   controls.enabled = m === 'explore' && !flight;
   if (m !== 'tour') { tour.playing = false; tour.base = null; updatePlay(); }
   if (m === 'tour') { el('cap').classList.remove('hint'); tour.playing = !RM; goStop(prev === 'tour' ? tour.i : tour.i); return; }
   el('cap').classList.add('hint');
   if (m === 'explore') {
-    el('cap-n').textContent = ''; if (!quiet) { el('cap-t').textContent = 'Explore'; el('cap-p').textContent = COARSE ? 'Drag to turn, pinch to zoom, two fingers to move. Tap a booth for its details.' : 'Drag to turn, scroll to zoom, right-drag to move. Click a booth for its details.'; }
+    el('cap-n').textContent = ''; if (!quiet) exploreCap();
     controls.target.copy(camTarget);
     if (camera.position.y < 4 && !noFly) flyTo([camTarget.x - 10, 22, camTarget.z + 18], [camTarget.x, 0, camTarget.z]);
   }
@@ -2131,7 +2154,7 @@ function setMode(m, quiet, noFly) {
     } else syncLook();
   }
 }
-['tour', 'explore', 'walk', 'plan'].forEach(k => { el('m-' + k).onclick = () => setMode(k); });
+['tour', 'explore', 'walk', 'plan'].forEach(k => { el('m-' + k).onclick = () => { if (k !== mode) count('mode_' + k); setMode(k); }; });
 el('cap-prev').onclick = () => { if (mode !== 'tour') setMode('tour'); tour.playing = false; goStop(tour.i - 1); };
 el('cap-next').onclick = () => { if (mode !== 'tour') setMode('tour'); tour.playing = false; goStop(tour.i + 1); };
 el('cap-play').onclick = () => {
@@ -2261,24 +2284,37 @@ function onUp(e) {
 function buildChips() {
   const order = ['pod', 'sbo', 'exp', 'inn', 'ent', 'acc', 'flag', 'mega'];
   el('chips').innerHTML = order.map(k => {
-    const p = PK[k], n = booths.filter(b => b.p === k).length;
-    return '<button type="button" data-k="' + k + '" aria-pressed="false"><img data-smp="' + k + '" width="560" height="420" alt="A sample ' + esc(p.name) + ' as built in the 3D model" src="' + (SAMPLES[k] || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==') + '"><i style="background:' + p.color + '"></i><b>' + esc(p.name) + '</b><span>' + fm(p.w) + ' × ' + fm(p.d) + ' m (' + Math.round(p.w * p.d * 10.7639) + ' sq ft)' + (SHOW_PRICE ? ' · ' + inr(p.price) + ' + GST' : '') + '</span><span>' + n + ' on the floor</span></button>';
+    const p = PK[k];
+    return '<button type="button" data-k="' + k + '" aria-pressed="false"><img data-smp="' + k + '" width="560" height="420" alt="A sample ' + esc(p.name) + ' as built in the 3D model" src="' + (SAMPLES[k] || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==') + '"><i style="background:' + p.color + '"></i><b>' + esc(p.name) + '</b><span>' + fm(p.w) + ' × ' + fm(p.d) + ' m (' + Math.round(p.w * p.d * 10.7639) + ' sq ft)' + (SHOW_PRICE ? ' · ' + inr(p.price) + ' + GST' : '') + '</span><span>' + p.passes + ' exhibitor pass' + (p.passes > 1 ? 'es' : '') + '</span></button>';
   }).join('');
-  el('chips').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt) { setFilter(bt.dataset.k); ST.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); } });
+  el('chips').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt) { count('chip'); setFilter(bt.dataset.k); ST.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); } });
 }
 function findIt(q) {
   q = String(q || '').trim(); if (!q) return false;
+  const unfilter = () => { if (filterKey) setFilter(filterKey); };   // a booth or a room found: an earlier highlight goes
   const m = q.toUpperCase().replace(/\s+/g, '').match(/^([A-E])([1-5])-?(\d{1,2})$/);
-  if (m) { const code = m[1] + m[2] + '-' + m[3].padStart(2, '0'); if (byCode[code]) { showBooth(byCode[code], true); return true; } }
+  if (m) { const code = m[1] + m[2] + '-' + m[3].padStart(2, '0'); if (byCode[code]) { unfilter(); showBooth(byCode[code], true); return true; } }
   const ql = q.toLowerCase();
   const z = zones.find(z => z.n.toLowerCase().includes(ql) || z.id.toLowerCase() === ql);
-  if (z) { if (mode === 'tour') setMode('explore', true); showZone(z, true); return true; }
+  if (z) { unfilter(); if (mode === 'tour') setMode('explore', true); showZone(z, true); return true; }
+  const one = list => (list.length === 1 ? list[0] : null);
+  const kind = Object.keys(PK).find(k => PK[k].name.toLowerCase() === ql) || one(Object.keys(PK).filter(k => PK[k].name.toLowerCase().includes(ql)));
+  if (kind) { if (filterKey !== kind) setFilter(kind); el('findmsg').textContent = 'Every ' + PK[kind].name + ' is highlighted.'; return true; }
+  const area = AREAS.find(a => a.toLowerCase() === ql) || one(AREAS.filter(a => a.toLowerCase().includes(ql)));
+  if (area) { if (filterKey !== 'pv:' + area) setFilter('pv:' + area); el('findmsg').textContent = 'Every booth in ' + area + ' is highlighted.'; return true; }
+  const co = ql.length > 2 && booths.find(b => b.company && b.company.toLowerCase().includes(ql));
+  if (co) { unfilter(); showBooth(co, true); return true; }
   return false;
 }
+// suggestions under the box: the sizes, the areas and the halls
+el('findlist').innerHTML = Object.keys(PK).map(k => PK[k].name).concat(AREAS, zones.filter(z => z.k === 'hall' || z.k === 'vip' || z.k === 'meet').map(z => z.n))
+  .map(n => '<option value="' + esc(n) + '"></option>').join('');
 el('findf').addEventListener('submit', e => {
   e.preventDefault();
+  el('findmsg').textContent = '';
   const ok = findIt(el('find').value);
-  el('findmsg').textContent = ok ? '' : 'No booth or room called “' + el('find').value.trim() + '”. Booth numbers look like B4-05.';
+  count(ok ? 'find' : 'find_miss');
+  if (!ok) el('findmsg').textContent = 'Nothing called “' + el('find').value.trim() + '”. Try a booth number like B4-05, a size like Startup Pod, or an area like Global Pavilion.';
 });
 document.querySelectorAll('[data-view]').forEach(bt => bt.addEventListener('click', () => {
   const v = bt.dataset.view;
@@ -2303,13 +2339,103 @@ async function liveStatus() {
   } catch (e) { /* the walkthrough works without it */ }
 }
 
+// ------------------------------------------------------------------ no 3D: the 2D plan alone
+// A browser with 3D off (some office PCs and remote desktops), or a graphics chip that gives up, still gets the
+// whole floor as the 2D plan, drawn from the same data, with every booth's card and Apply (9 Dec 2026).
+function siteSamples() { Object.keys(PLAN_SLUG).forEach(k => { SAMPLES[k] = (onSite || ASSET.charAt(0) === '/') ? '/images/booths/' + PLAN_SLUG[k] + '-3d-600.jpg' : ASSET + 'booth-' + PLAN_SLUG[k] + '.jpg'; }); }
+async function planOnly(why) {
+  if (NO3D) return; NO3D = true;
+  await liveStatus().catch(() => {});
+  ST.classList.add('no3d', 'ready');
+  ['load', 'cap', 'snd', 'tip', 'when'].forEach(k => { if (el(k)) el(k).hidden = true; });
+  ['tour', 'explore', 'walk'].forEach(k => { const b = el('m-' + k); b.disabled = true; b.title = 'Needs 3D, which this browser cannot show'; });
+  const note = document.createElement('p'); note.className = 'no3d-note'; note.setAttribute('role', 'status');
+  note.textContent = why || 'This browser cannot show the 3D view, so here is the floor as a 2D plan. Tap a booth or a room for its details.';
+  ST.parentNode.insertBefore(note, ST);
+  siteSamples();
+  mode = 'plan'; ST.dataset.mode = 'plan';
+  ['tour', 'explore', 'walk', 'plan'].forEach(k => el('m-' + k).setAttribute('aria-pressed', k === 'plan' ? 'true' : 'false'));
+  ['plan', 'ptools', 'plegend'].forEach(k => { el(k).hidden = false; });
+  buildPlan(); planSel(); planFilter();
+  if (!el('chips').children.length) buildChips();
+  const h = String(QS.get('booth') || decodeURIComponent((location.hash || '').slice(1)));
+  if (h && !selected) findIt(h);
+  countOpen('no3d');
+}
+
+// ------------------------------------------------------------------ a slow graphics chip
+// A laptop that cannot keep up (slower than about 24 frames a second once the booth samples are taken) gets the
+// phone's figures, no shadows and fewer pixels, once; the people stay where they are. ?full keeps it as it is.
+const PERF = { n: 0, t: 0, from: Infinity, done: LITE || QS.has('full'), on: LITE };
+function perfStep(raw, now) {
+  if (now < PERF.from || sampleQ.length || raw > 250) return;   // a stall (a tab switch, scrolling away) says nothing about the chip
+  PERF.n++; PERF.t += raw;
+  if (PERF.n < 90) return;
+  PERF.done = true;
+  if (PERF.t / PERF.n > 42) liteNow();
+}
+function liteNow() {
+  if (PERF.on || !renderer) return; PERF.on = PERF.done = true;
+  const G = bodyGeos(true);
+  PARTS.forEach(k => { const m = BM[k]; if (!m || !G[k]) return; m.geometry.dispose(); m.geometry = G[k]; m.castShadow = false; });
+  renderer.shadowMap.enabled = false;
+  scene.traverse(o => { if (o.isLight) o.castShadow = false; if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
+  count('lite'); sendUse();
+}
+
+// ------------------------------------------------------------------ every booth as a list
+// The way through the floor for a keyboard or a screen reader, by size; no totals (9 Dec 2026).
+function buildList() {
+  const host = el('blistin'); if (!host || host.dataset.built) return; host.dataset.built = '1';
+  const st = b => b.status === 'confirmed' ? 'Booked' + (b.company ? ' by ' + b.company : '') : b.status === 'held' ? 'Not available just now' : 'Available';
+  host.innerHTML = Object.keys(PK).map(k => {
+    const list = booths.filter(b => b.p === k).sort((a, c) => a.c.localeCompare(c.c, 'en', { numeric: true }));
+    return list.length ? '<h3><i style="background:' + PK[k].color + '"></i>' + esc(PK[k].name) + '</h3><ul>' +
+      list.map(b => '<li><button type="button" data-b="' + b.c + '">' + esc(b.c) + '<span>' + esc(b.pv) + ' · ' + fm(b.w) + ' × ' + fm(b.h) + ' m · ' + esc(st(b)) + '</span></button></li>').join('') + '</ul>' : '';
+  }).join('');
+  host.addEventListener('click', e => {
+    const bt = e.target.closest('button[data-b]'); if (!bt) return;
+    count('list_booth');
+    ST.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
+    showBooth(byCode[bt.dataset.b], true); el('pclose').focus({ preventScroll: true });
+  });
+}
+el('blist').addEventListener('toggle', () => { if (el('blist').open) { buildList(); count('list'); } });
+el('skipplan').addEventListener('click', e => { e.preventDefault(); el('blist').open = true; el('blist').querySelector('summary').focus(); });
+
+// ------------------------------------------------------------------ how the floor is used (Admin -> Delhi Booths)
+// Daily totals only: no name, no address, nothing about the person (src/routes/delhi-booths.ts, floor_use).
+// The website only; ?debug and the copies outside the website count nothing. 9 Dec 2026.
+const USE = {}, COUNT = onSite && !QS.has('debug');
+function count(k) { if (COUNT) USE[k] = (USE[k] || 0) + 1; }
+function sendUse() {
+  const keys = Object.keys(USE); if (!COUNT || !keys.length) return;
+  const body = JSON.stringify(USE); keys.forEach(k => { delete USE[k]; });
+  try { if (!(navigator.sendBeacon && navigator.sendBeacon('/api/floor3d/use', new Blob([body], { type: 'application/json' })))) fetch('/api/floor3d/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {}); }
+  catch (e) { /* counting never gets in the way */ }
+}
+let opened = false;   // the device and where the visit came from count once, even if 3D gives up later
+function countOpen(k) {
+  count(k);
+  if (!opened) {
+    opened = true; count(SMALL ? 'phone' : 'desktop'); if (EVE) count('evening');
+    const r = document.referrer || '';
+    count(QS.get('from') === 'delhi-app' ? 'from_app' : /\/exhibition/.test(r) ? 'from_exhibition' : /bharataiinnovation\.com/.test(r) ? 'from_site' : 'from_outside');
+  }
+  sendUse();
+}
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendUse(); });
+addEventListener('pagehide', sendUse);
+
 // ------------------------------------------------------------------ main
 let visible = true, last = performance.now();
 function themeBg() { if (EVE) return '#0a0d1c'; const c = getComputedStyle(ST).backgroundColor; return /^rgb/.test(c) ? c : '#dfe5ec'; }
 function applyTheme() { const c = C(themeBg()); scene.background = c; scene.fog.color = c; }
 function loop(now) {
+  if (NO3D) return;
   requestAnimationFrame(loop);
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const raw = now - last, dt = Math.min(.05, raw / 1000); last = now;
   if (!visible || document.hidden || mode === 'plan') return;
   updateFlight(now);
   if (mode === 'explore' && !flight) { controls.update(); camTarget.copy(controls.target); }
@@ -2322,6 +2448,7 @@ function loop(now) {
   if (backdrop) backdrop.visible = camera.position.y < 9.5 && camera.position.x < 4;
   if (sampleQ.length && !flight && (sampleTick++ % 3) === 0) sampleStep();
   renderer.render(scene, camera);
+  if (!PERF.done) perfStep(raw, now);
 }
 
 // the Day / Evening switch above the view, and the page's words for the evening
@@ -2349,12 +2476,12 @@ async function main() {
   eveUi();
   progress('Starting the 3D view', 4);
   try { renderer = new THREE.WebGLRenderer({ canvas: el('c3d'), antialias: true, powerPreference: 'high-performance' }); }
-  catch (e) { fail(); return; }
+  catch (e) { planOnly(); return; }
   maxAniso = renderer.capabilities.getMaxAnisotropy();
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, SMALL ? 1.5 : 2));
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = !SMALL; renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The 3D view stopped because the device ran short of graphics memory. Reload the page to start again.'); el('load').hidden = false; });
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); planOnly('The 3D view stopped because this device ran short of graphics memory, so here is the floor as a 2D plan. Reload the page to try the 3D again.'); });
 
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#dfe5ec', 160, 420);
@@ -2401,7 +2528,7 @@ async function main() {
   buildChairs();
   progress('Bringing in the visitors', 82); await frame();
   // in the evening the booth pictures are the website's daytime samples (packed beside the page as booth-<kind>.jpg), not night shots
-  if (EVE) Object.keys(PLAN_SLUG).forEach(k => { SAMPLES[k] = (onSite || ASSET.charAt(0) === '/') ? '/images/booths/' + PLAN_SLUG[k] + '-3d-600.jpg' : ASSET + 'booth-' + PLAN_SLUG[k] + '.jpg'; });
+  if (EVE) siteSamples();
   buildObstacles(); buildDecor(); buildPeople(); buildPicks(); buildBanners(); buildSelection(); buildChips();
   if (EVE) el('chips').querySelectorAll('img').forEach(im => im.addEventListener('error', () => { im.style.visibility = 'hidden'; }));
 
@@ -2426,13 +2553,15 @@ async function main() {
   goStop(0, true);
   el('load').hidden = true;
   ST.classList.add('ready');
+  PERF.from = performance.now() + 2500;
+  countOpen('open');
   if (h && !findIt(h)) { /* unknown hash: start the tour */ }
   else if (h) { tour.playing = false; updatePlay(); }
-  if (location.search.includes('debug')) window.__w = { view: (c, t, W, H) => sampleShot({ view: [c, t] }, W || 1200, H || 800), goStop, setMode, flyTo, booth: c => showBooth(byCode[c], true), cam: () => [camera.position.toArray(), camTarget.toArray()], dj: () => [DJ.step, EV.beat], info: () => renderer.info.render,
+  if (location.search.includes('debug')) window.__w = { view: (c, t, W, H) => sampleShot({ view: [c, t] }, W || 1200, H || 800), goStop, setMode, flyTo, booth: c => showBooth(byCode[c], true), cam: () => [camera.position.toArray(), camTarget.toArray()], dj: () => [DJ.step, EV.beat], info: () => renderer.info.render, lite: () => PERF.on, liteNow, planOnly,
     // triangles each part of the scene asks for (people by body part), to find what makes a phone slow
     weight: () => { const r = {}; scene.traverse(o => { if (!o.isMesh || !o.visible) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = o.isInstancedMesh ? (Object.keys(BM).find(q => BM[q] === o) ? 'person:' + Object.keys(BM).find(q => BM[q] === o) : 'inst:' + o.count) : 'mesh'; r[k] = (r[k] || 0) + Math.round(n); }); return r; },
     sample: (k, W, H, code, dk) => { const b = code ? byCode[code] : booths.filter(x => x.p === k && !x.col && x.status !== 'confirmed' && x.status !== 'held').sort((a, c) => (c.o - a.o) || (a.ph - c.ph))[0]; return b ? sampleShot({ k, b, dk }, W || 1200, H || 900, .92) : ''; } };
   if (!EVE) setTimeout(sampleStart, 1800);
   requestAnimationFrame(loop);
 }
-main().catch(e => { console.error(e); fail('The 3D view could not start: ' + (e && e.message ? e.message : e)); });
+main().catch(e => { console.error(e); planOnly('The 3D view could not start in this browser, so here is the floor as a 2D plan.'); });

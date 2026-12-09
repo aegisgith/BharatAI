@@ -7,6 +7,10 @@
  * by wall, at the exact print size. The team opens each file here and approves it or asks for a
  * change.
  *
+ * "3D floor use" (9 Dec 2026): daily totals of what people do on /delhi-floor (visits, phones,
+ * booths opened, Apply, searches), from /api/admin/delhi-booths/floor-use (table floor_use, 0074).
+ * Admin only: never on a public page.
+ *
  * Server: src/routes/delhi-booths.ts (/api/admin/delhi-booths...). The admin page loads this file
  * the first time the section opens and calls DelhiBoothsDesk.mount(element, { api, toast,
  * authHeaders }). One global. Styles inside.
@@ -14,7 +18,7 @@
 (function (w) {
   'use strict';
 
-  var opts = null, host = null, data = null, filter = 'open', openId = 0, busy = false, links = {};
+  var opts = null, host = null, data = null, filter = 'open', openId = 0, busy = false, links = {}, use = null;
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -74,6 +78,10 @@
       '.dbd-panels li b{min-width:110px}',
       '.dbd-tag{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#12306e;color:#fff}',
       '.dbd-empty{color:var(--muted);padding:16px;text-align:center}',
+      '.dbd-stat small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}',
+      '.dbd-use{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 18px;font-size:13.5px}',
+      '.dbd-use li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}',
+      '.dbd-use li b{white-space:nowrap}',
       '@media (max-width:640px){.dbd-card{padding:14px}.dbd-booth{grid-template-columns:1fr}}',
     ].join('\n');
     document.head.appendChild(s);
@@ -185,7 +193,46 @@
       tabs.map(function (t) { return '<button class="dbd-tab" data-act="filter" data-v="' + t[0] + '" aria-pressed="' + (filter === t[0]) + '">' + esc(t[1]) + ' (' + t[2] + ')</button>'; }).join('') + '</div>' +
       (list.length ? list.map(appCard).join('') : '<p class="dbd-empty">Nothing here.</p>') + '</section>' +
       '<section class="dbd-card"><h2><i class="fas fa-palette"></i> Sold booths: logos and artwork</h2><p class="dbd-lead">Each company sends its logo and one file per wall from its booth page. Open a file, then approve it or say what to change (they see your note on their page).</p>' +
-      ((data.sold || []).length ? data.sold.map(boothCard).join('') : '<p class="dbd-empty">No booth is sold yet.</p>') + '</section></div>';
+      ((data.sold || []).length ? data.sold.map(boothCard).join('') : '<p class="dbd-empty">No booth is sold yet.</p>') + '</section>' +
+      useCard() + '</div>';
+  }
+
+  // ---------- 3D floor use: totals for the last 7 and 30 days (India dates), nothing about anyone.
+  var USE_SIZES = { pod: 'Startup Pod', sbo: 'Startup Booth', exp: 'Explorer Booth', inn: 'Innovator Booth', ent: 'Enterprise Booth', acc: 'Accelerator Booth', flag: 'Flagship Pavilion', mega: 'Mega Pavilion' };
+  var USE_LINES = [
+    ['phone', 'Visits on a phone'], ['desktop', 'Visits on a computer'], ['evening', 'Opened the cocktail evening'],
+    ['no3d', 'Could not run 3D, saw the 2D plan'], ['lite', 'Slow device, lighter crowd'],
+    ['from_exhibition', 'Came from /exhibition'], ['from_site', 'Came from another page of the site'], ['from_app', 'Came from the Delhi app'], ['from_outside', 'Came from outside the site (a shared link)'],
+    ['mode_tour', 'Pressed Tour'], ['tour_end', 'Watched the tour to the end'], ['mode_walk', 'Walked the floor'], ['mode_plan', 'Switched to the 2D plan'], ['mode_explore', 'Pressed Explore'],
+    ['booth', 'Booths opened'], ['apply', 'Pressed Apply on a booth'], ['apply_page', 'Pressed Apply elsewhere on the page'],
+    ['find', 'Searches that found something'], ['find_miss', 'Searches that found nothing'], ['chip', 'Picked a booth size above the floor'],
+    ['list', 'Opened the booth list'], ['list_booth', 'Picked a booth from the list'], ['copy', 'Copied a booth link'], ['music', 'Turned the music on or off']
+  ];
+  function useSum(days) {
+    var t = {};
+    if (!use || !use.rows) return t;
+    var from = new Date(Date.parse(use.today + 'T00:00:00Z') - (days - 1) * 86400000).toISOString().slice(0, 10);
+    use.rows.forEach(function (r) { if (r.day >= from) t[r.k] = (t[r.k] || 0) + Number(r.n || 0); });
+    return t;
+  }
+  function useCard() {
+    var head = '<section class="dbd-card"><h2><i class="fas fa-cube"></i> 3D floor use</h2>';
+    if (!use) return head + '<p class="dbd-empty">Loading…</p></section>';
+    if (use.error) return head + '<p class="dbd-empty">Could not load: ' + esc(use.error) + '</p></section>';
+    if (!use.ready) return head + '<p class="dbd-lead" style="color:#8a1c12"><b>Not counting yet.</b> The table is not in the database. Run migrations/0074_floor_use.sql on production (see its header).</p></section>';
+    var d = useSum(1), wk = useSum(7), mo = useSum(30);
+    function v(t, k) { return k.reduce(function (s, x) { return s + (t[x] || 0); }, 0); }
+    function tile(label, k) { return '<div class="dbd-stat"><b>' + v(wk, k) + '</b><span>' + esc(label) + '</span><small>today ' + v(d, k) + ' · 30 days ' + v(mo, k) + '</small></div>'; }
+    var visits = ['open', 'no3d'];
+    var lines = USE_LINES.concat(Object.keys(USE_SIZES).map(function (k) { return ['booth_' + k, 'Opened ' + (/^[AEIOU]/.test(USE_SIZES[k]) ? 'an ' : 'a ') + USE_SIZES[k]]; }));
+    return head + '<p class="dbd-lead">What people do on <a href="/delhi-floor" target="_blank" rel="noopener">/delhi-floor</a>, added up by day. Big numbers are the last 7 days. Only counts: no names, no addresses, nothing about the person. Only the team sees this.</p>' +
+      '<div class="dbd-stats">' + tile('visits', visits) + tile('booths opened', ['booth']) + tile('pressed Apply', ['apply', 'apply_page']) + tile('searches', ['find', 'find_miss']) + tile('could not run 3D', ['no3d']) + '</div>' +
+      '<ul class="dbd-use">' + lines.map(function (l) { return '<li><span>' + esc(l[1]) + '</span><b>' + (wk[l[0]] || 0) + ' <span class="dbd-sub" style="display:inline">/ ' + (mo[l[0]] || 0) + '</span></b></li>'; }).join('') + '</ul>' +
+      '<p class="dbd-sub" style="margin-top:8px">Each line: last 7 days / last 30 days.</p></section>';
+  }
+  async function loadUse() {
+    try { use = ok(await opts.api.get('/api/admin/delhi-booths/floor-use')); } catch (err) { use = { error: err.message || String(err) }; }
+    if (data) render();   // before the booths arrive (or if they failed) the page shows its own message
   }
 
   async function load() {
@@ -271,6 +318,7 @@
         });
       }
       render();
+      loadUse();
       try { await load(); } catch (err) { host.innerHTML = '<div class="dbd"><div class="dbd-card dbd-empty">Could not load the Delhi booths: ' + esc(err.message) + ' <button class="dbd-btn" onclick="loadAdminDelhiBooths()">Try again</button></div></div>'; }
     },
   };

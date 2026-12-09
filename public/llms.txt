@@ -309,7 +309,7 @@ Digital media partner: The Mainstream.
 - [Mumbai 2026](https://bharataiinnovation.com/mumbai): The Mumbai edition, 20-21 November 2026 at World Trade Center Mumbai: speakers, exhibitors, partners and photographs
 - [About](https://bharataiinnovation.com/about): About the event and Aegis Knowledge Trust
 - [Conference](https://bharataiinnovation.com/conference): 10+ tracks, schedule across 4 halls, 2 days
-- [Exhibition](https://bharataiinnovation.com/exhibition): 93 booths, 8 industry zones, booth packages
+- [Exhibition](https://bharataiinnovation.com/exhibition): Delhi 2027 booths of every size, from a Startup Pod to a Mega Pavilion, sector areas and pavilions, booth packages
 - [Training & Workshop](https://bharataiinnovation.com/training-workshop): AI/ML hands-on training workshops. Featured sessions: "AI, Trust and Evolving Skills using IBM Bob", a 90-minute hands-on workshop by IBM led by KrishnaKanth Naik (Program Manager, IBM Career Education) on checking the security of the Skills an agentic AI uses (Fri 20 Nov, 11:30, Raman Theatre; bring a laptop with IBM Bob installed); "From Prototype to Production: Building Enterprise AI with Forward-Deployed Engineers", a 90-minute live-coding workshop by Dr. Ashish Tendulkar (PhD, IIT Bombay; Google AI); "Automatic Speech Recognition (Speech-to-Text)", a 90-minute hands-on workshop by Dr. Parijat Shukla (PhD in Machine Learning, Iowa State University); "LLM Fine-Tuning, Hands-On", a 2-hour hands-on workshop in Google Colab by Virendra Pal (AI and FinTech Expert; alumnus, Aegis School of Data Science and AI); plus a closed-door, 60-minute CXO Roundtable, "Building the Enterprise AI Workforce: Talent, Delivery and the Rise of Forward-Deployed Engineering", moderated by Bhupesh Daheria (CEO, Aegis School of Data Science & AI; Aegis Super Intelligence Lab) with Dr. Vinay Kulkarni and Dr. Ashish Tendulkar, for L&D Heads, Delivery Heads, Chief AI Officers, Chief Data Officers, CIOs and CTOs
 - [Partner](https://bharataiinnovation.com/partner): Sponsorship tiers, individually priced branding and activation options, AI Leadership Panel, startup path
 - [AI Readiness Certification](https://bharataiinnovation.com/ai-readiness): Independent AI maturity rating and certification, an Aegis Graham Bell Awards initiative
@@ -344,6 +344,6 @@ Generative AI, LLMs, ChatGPT, GPT-4, Claude, Gemini, RAG, AI agents, multimodal 
 
 - Meet senior policymakers including representatives from MeitY and IndiaAI Mission
 - Network with 5,000+ AI professionals, founders, researchers, and enterprise leaders
-- See live demos across 93 booths in 8 AI industry zones
+- See live demos across the exhibition floor, in sector areas and pavilions
 - Attend deep-dive technical workshops on GenAI, LLMs, MLOps, and AI deployment
 - Establish partnerships across India's growing AI ecosystem

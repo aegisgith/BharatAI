@@ -123,6 +123,22 @@ button,input{font:inherit;color:inherit}
 .apply .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 40px;align-items:center}
 .apply h2{color:#fff}.apply p{margin:8px 0 0;color:#d7dbff;max-width:64ch}
 .note{color:var(--mute);font-size:14px;padding:22px 0 40px}
+/* no 3D in this browser: the plan alone, with a line saying why (9 Dec 2026) */
+.no3d-note{margin:0 0 10px;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:15px}
+#stage.no3d #c3d{visibility:hidden}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+/* every booth as a list, and the way past the plan to it */
+.skip{position:absolute;left:-9999px;top:8px;z-index:6;padding:10px 14px;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;text-decoration:none}
+.skip:focus{left:8px}
+.blist{margin:14px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.blist summary{cursor:pointer;padding:10px 16px;font-weight:700;min-height:44px;display:flex;align-items:center}
+#blistin{padding:0 16px 14px}
+#blistin h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:14px 0 6px}
+#blistin h3 i{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.2)}
+#blistin ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 12px}
+#blistin button{width:100%;text-align:left;border:0;background:none;color:inherit;padding:6px 8px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer;min-height:40px}
+#blistin button span{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+#blistin button:hover,#blistin button:focus-visible{background:var(--soft)}
 @media (max-width:760px){.photos{grid-template-columns:minmax(0,1fr)}.photos figure{flex-direction:row}.photos img{width:42%;aspect-ratio:1}}
 @media (max-width:600px){
   .top img{height:36px}.when{font-size:13px}
@@ -170,8 +186,9 @@ button,input{font:inherit;color:inherit}
       <button type="button" id="t-eve" aria-pressed="false">Cocktail evening</button>
     </div>
     <form id="findf" role="search">
-      <label for="find" class="sr" style="position:absolute;left:-9999px">Find a booth or room</label>
-      <input id="find" type="search" placeholder="Booth number, like B4-05" autocomplete="off" enterkeyhint="search">
+      <label for="find" class="sr" style="position:absolute;left:-9999px">Find a booth, a booth size, an area or a room</label>
+      <input id="find" type="search" placeholder="Booth, size or area" autocomplete="off" enterkeyhint="search" list="findlist">
+      <datalist id="findlist"></datalist>
       <button type="submit">Find</button>
       <p id="findmsg" role="status"></p>
     </form>
@@ -180,6 +197,7 @@ button,input{font:inherit;color:inherit}
   <div id="stage" data-price="1" data-mode="tour">
     <canvas id="c3d" aria-label="3D model of the exhibition floor. Use the tour buttons, or tab to the booth sizes and the search box below."></canvas>
     <button type="button" id="snd" class="card" aria-pressed="false">Music off</button>
+    <a class="skip" id="skipplan" href="#blist">Skip the plan: every booth as a list</a>
     <div id="plan" hidden><div id="planin"></div></div>
     <div id="ptools" class="card" hidden><button type="button" id="pz-out" aria-label="Zoom out">−</button><button type="button" id="pz-in" aria-label="Zoom in">+</button><button type="button" id="pz-fit">Fit</button><span>Tap a booth or a room</span></div>
     <div id="plegend" class="card" hidden aria-label="Booth kinds"></div>
@@ -205,6 +223,10 @@ button,input{font:inherit;color:inherit}
       <noscript><p>This 3D view needs JavaScript.</p></noscript>
     </div>
   </div>
+  <details id="blist" class="blist">
+    <summary>Every booth as a list, by size</summary>
+    <div id="blistin"></div>
+  </details>
 </section>
 
 <section class="band">

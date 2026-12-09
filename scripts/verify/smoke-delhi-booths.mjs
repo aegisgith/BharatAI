@@ -186,5 +186,30 @@ check('Admin sees it paid', paidApp && paidApp.state === 'paid', JSON.stringify(
 r = await hit('POST', '/api/admin/delhi-booths/' + appId + '/release', {}, ADMIN);
 check('a paid booth cannot be released here', r.status === 409, r.text);
 
+// ---- How the 3D floor is used (9 Dec 2026, 0074_floor_use.sql): daily totals only, Admin only ----
+const use = (body, origin = 'https://bharataiinnovation.com') => raw('POST', '/api/floor3d/use', typeof body === 'string' ? body : JSON.stringify(body), { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) });
+r = await use({ open: 1, phone: 1 });
+check('floor use: before the table exists, the page gets 204 and nothing is kept', r.status === 204, String(r.status));
+r = await hit('GET', '/api/admin/delhi-booths/floor-use', undefined, ADMIN);
+check('floor use: the desk says the table is not loaded yet', r.status === 200 && r.json && r.json.ready === false, r.text);
+db.exec(read('migrations/0074_floor_use.sql'));
+db.exec(read('migrations/0074_floor_use.sql'));
+r = await use({ open: 1, phone: 1, booth: 999, booth_pod: 2, name: 5, email: 1, apply: 'x' });
+check('floor use: a batch is taken', r.status === 204, String(r.status));
+await use({ open: 1, desktop: 1 });
+await use({ open: 1 }, 'https://elsewhere.example');
+await use({ open: 1 }, '');
+await use('{"open":' + '1'.repeat(2100) + '}');
+await use('[1,2]');
+const used = Object.fromEntries(q('SELECT k, n FROM floor_use').map((x) => [x.k, Number(x.n)]));
+check('floor use: only the known counts, added up (open 2, phone 1, desktop 1, booth capped at 50, booth_pod 2); other sites, bad bodies and unknown keys add nothing',
+  used.open === 2 && used.phone === 1 && used.desktop === 1 && used.booth === 50 && used.booth_pod === 2 && Object.keys(used).length === 5, JSON.stringify(used));
+const istToday = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+check('floor use: one row per day and count, on the India date', n('SELECT COUNT(DISTINCT day) FROM floor_use') === 1 && q('SELECT day FROM floor_use')[0].day === istToday, JSON.stringify(q('SELECT DISTINCT day FROM floor_use')));
+r = await hit('GET', '/api/admin/delhi-booths/floor-use', undefined, ADMIN);
+check('floor use: Admin reads the totals', r.status === 200 && r.json && r.json.ready === true && r.json.today === istToday && r.json.rows.length === 5, r.text);
+r = await hit('GET', '/api/admin/delhi-booths/floor-use');
+check('floor use: nobody else can read them', r.status === 401 || r.status === 403, String(r.status));
+
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);

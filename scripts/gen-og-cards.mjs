@@ -59,7 +59,7 @@ export const CARDS = {
     headline: 'Book a booth in New Delhi',
     accent: 'New Delhi',
     sub: 'Show your AI to enterprise buyers, government departments and investors on the exhibition floor.',
-    chips: ['Startup Pod from ₹48,000 + GST', 'Innovation Stage talks'],
+    chips: ['Startup Pod from ₹25,000 + GST', 'Innovation Stage talks'],
   },
   partner: {
     path: '/partner',
@@ -162,8 +162,8 @@ export const CARDS = {
     label: 'Exhibit',
     headline: 'Book your booth',
     accent: 'booth',
-    sub: '93 booths across 8 industry zones, in front of enterprise buyers, government departments and investors.',
-    chips: ['Startup Pod from ₹48,000 + GST'],
+    sub: 'Booths of every size, in front of enterprise buyers, government departments and investors.',
+    chips: ['Startup Pod from ₹25,000 + GST'],
   },
   marketplace: {
     path: '/marketplace',
@@ -228,6 +228,18 @@ export const CARDS = {
     accent: '1.4 billion',
     sub: 'Bring your AI initiative to the national stage.',
     chips: ['Talks', 'Roundtables', 'Pavilions'],
+  },
+  // The 3D floor (9 Dec 2026). Its picture is a view of the floor itself, made with
+  // scripts/delhi-floor (?debug, window.__w.view([44,14,80], [44,1,42], 1600, 482)).
+  // Never how many booths there are, in the words or the picture.
+  'delhi-floor': {
+    path: '/delhi-floor',
+    label: 'Delhi 2027 · 3D floor',
+    headline: 'Walk the exhibition floor in 3D',
+    accent: 'in 3D',
+    sub: 'Pick your booth at Bharat Mandapam, from a Startup Pod to a Mega Pavilion.',
+    chips: ['Startup Pod to Mega Pavilion'],
+    photo: 'scripts/delhi-floor/og-floor.webp',
   },
   // A different edition, so it carries its own date and place.
   delhi: {

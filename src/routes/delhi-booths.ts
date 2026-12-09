@@ -37,7 +37,8 @@ import { titledName } from '../lib/greet'
 // Module rules (index.tsx): this file cannot import from index.tsx; everything comes through
 // configureDelhiBooths() as closures. No migration: the approval and payment live on the
 // application's metadata, the artwork list in app_settings ('delhi_booth_art:<code>'), the
-// files in R2 (UPLOADS, booth-art/...), as the summit's packages do.
+// files in R2 (UPLOADS, booth-art/...), as the summit's packages do. The one table of its own is
+// floor_use (0074): the 3D floor's daily use counts, shown on the desk.
 
 type Hooks = {
   audit: (c: any, action: string, entity?: string, entityId?: any, detail?: any, actorOverride?: { actor: string; kind: string }) => Promise<void>
@@ -414,6 +415,51 @@ app.post('/api/admin/delhi-booths/:id/release', async (c) => {
   if (decline) await c.env.DB.prepare("UPDATE inquiries SET status = 'lost' WHERE id = ?").bind(id).run()
   await h.audit(c, decline ? 'delhi.booth.decline' : 'delhi.booth.release', 'inquiry', id, { code: o?.code || null })
   return c.json({ ok: true })
+})
+
+// ---------- How the 3D floor is used (9 Dec 2026, migration 0074_floor_use.sql)
+// The floor (scripts/delhi-floor/src/main.js, "how the floor is used") sends small batches of
+// counts: { open: 1, phone: 1, booth: 2, booth_pod: 1 }. Only these keys, at most 50 each per
+// batch, added to today's total (India date). Nothing about the person is kept. Shown only in
+// Admin -> Delhi booths. Until the table exists the route answers 204 and keeps nothing.
+const FLOOR_USE_KEYS = new Set([
+  'open', 'no3d', 'lite', 'phone', 'desktop', 'evening',
+  'from_app', 'from_exhibition', 'from_site', 'from_outside',
+  'mode_tour', 'mode_explore', 'mode_walk', 'mode_plan', 'tour_end',
+  'booth', 'booth_pod', 'booth_sbo', 'booth_exp', 'booth_inn', 'booth_ent', 'booth_acc', 'booth_flag', 'booth_mega',
+  'apply', 'apply_page', 'find', 'find_miss', 'chip', 'copy', 'list', 'list_booth', 'music',
+])
+const FLOOR_ORIGIN = /^https:\/\/(www\.)?bharataiinnovation\.com$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
+const istDay = (ms = Date.now()) => new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 10)
+
+app.post('/api/floor3d/use', async (c) => {
+  const done = () => c.body(null, 204)
+  if (!FLOOR_ORIGIN.test(c.req.header('origin') || '')) return done()
+  const raw = await c.req.text().catch(() => '')
+  if (!raw || raw.length > 2000) return done()
+  let got: any
+  try { got = JSON.parse(raw) } catch { return done() }
+  if (!got || typeof got !== 'object' || Array.isArray(got)) return done()
+  const day = istDay()
+  const rows = Object.keys(got).filter((k) => FLOOR_USE_KEYS.has(k)).map((k) => [k, Math.min(50, Math.floor(Number(got[k]) || 0))] as [string, number]).filter(([, n]) => n > 0)
+  if (!rows.length) return done()
+  const sql = 'INSERT INTO floor_use (day, k, n) VALUES (?, ?, ?) ON CONFLICT(day, k) DO UPDATE SET n = n + excluded.n'
+  try {
+    await c.env.DB.batch(rows.map(([k, n]) => c.env.DB.prepare(sql).bind(day, k, n)))
+  } catch (e: any) {
+    if (!/no such table/i.test(String(e?.message || ''))) console.error('floor_use', e?.message || e)
+  }
+  return done()
+})
+
+app.get('/api/admin/delhi-booths/floor-use', async (c) => {
+  try {
+    const rows = ((await c.env.DB.prepare('SELECT day, k, n FROM floor_use WHERE day >= ? ORDER BY day DESC, k').bind(istDay(Date.now() - 29 * 86400e3)).all()).results || []) as any[]
+    return c.json({ ready: true, today: istDay(), rows })
+  } catch (e: any) {
+    if (/no such table/i.test(String(e?.message || ''))) return c.json({ ready: false, today: istDay(), rows: [] })
+    throw e
+  }
 })
 
 // The booth page for any confirmed Delhi booth: a paid application, the Aegis group's, or a sale

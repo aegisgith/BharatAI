@@ -1547,6 +1547,24 @@ The organiser asked for "3d walk through for cocktail evening at place of cafe a
 - **The tour card is small** (the organiser: it was in the way of the model): 330 px wide on wider screens; on phones its words stop at two lines and the buttons stay 40 px high to tap.
 - **The site's top menu is on /delhi-floor** (the organiser: "we should have top menu bar on this page as well"). `site.py` copies the `<nav>` from `public/exhibition.html` at every run, with only the menu's own rules from `css/style.css`, so the page keeps its look. The header logo moved into the menu. A change to the site menu reaches /delhi-floor the next time `site.py` runs. The standalone copy in Downloads has no menu.
 
+### What the SWOT changed on /delhi-floor (9 Dec 2026)
+
+The organiser asked for a SWOT of the 3D walk and the 2D plan, then: "go ahead take best call". Built:
+
+- **No 3D? The 2D plan.** If the browser cannot run WebGL (or 3D stops part way), the page shows the 2D plan with a short note, greys out Tour, Explore and Walk, and keeps everything else: the size cards, the booth card, Apply, Find, the list. `planOnly()` in `main.js`.
+- **A lighter crowd.** People are about 90% of what the graphics draw. Phones and `?lite` draw fewer people with simpler bodies and no shadows (about 476k triangles on a phone, was about 900k). A computer that runs slowly in its first seconds switches itself to the same light crowd (`PERF`, `liteNow()`); `?full` turns that off.
+- **Find takes more than booth numbers:** a size ("Startup Pod"), an area ("Global Pavilion"), a hall, or a company's name once its booth is sold. Suggestions appear as you type.
+- **Every booth as a list**, by size, under the plan, with a "Skip the plan" link for keyboards and screen readers. Each line opens the booth.
+- **The share picture** is `public/images/og/delhi-floor.jpg`: a view of the floor itself, card `delhi-floor` in `scripts/gen-og-cards.mjs` (the view is `scripts/delhi-floor/og-floor.webp`). The /exhibition and /inquiry cards now say "Startup Pod from ₹25,000 + GST", and /inquiry's no longer says how many booths there are.
+- **Counting what people do** (Admin → Delhi booths → "3D floor use"): daily totals only, such as visits, phones, booths opened, Apply, searches, the 2D fallback. No name, no address, nothing about the person, and only on the website (not `?debug`, not the Downloads copy). The page posts small batches to `POST /api/floor3d/use` (`src/routes/delhi-booths.ts`, fixed list of keys, 50 at most per key per batch, India dates) into the table `floor_use` (`migrations/0074_floor_use.sql`). Not `app_settings`: the App Settings form saves back every value it showed, so counts kept there would roll back. Until the table exists, nothing is kept and the desk says so. Never on a public page.
+- Not done: an MP4 copy of the flyover for old iPhones (skipped for now). The drinks at the cocktail evening and the date ITPO signs off the plan are the organiser's.
+
+To load the table (the ledger is behind, so the file, not `migrations apply`):
+
+```
+npx wrangler d1 execute bharatai-production --remote --file=migrations/0074_floor_use.sql
+```
+
 ### To go live
 
 Production D1, by the organiser or with their approval, after a backup:

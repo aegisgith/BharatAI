@@ -24,7 +24,10 @@ rep('<title>Delhi 2027 3D Walkthrough</title>', '''<title>Walk the Delhi 2027 ex
 <meta property="og:title" content="Walk the Delhi 2027 exhibition floor in 3D">
 <meta property="og:description" content="Booths of every size, four conference halls and a VIP Lounge at Bharat Mandapam, New Delhi, 28–29 July 2027. Pick your booth and apply.">
 <meta property="og:url" content="https://bharataiinnovation.com/delhi-floor">
-<meta property="og:image" content="https://bharataiinnovation.com/images/og/exhibition.jpg">
+<meta property="og:image" content="https://bharataiinnovation.com/images/og/delhi-floor.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Delhi 2027 exhibition floor at Bharat Mandapam in 3D: booth rows, people and the conference halls behind">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="index, follow, max-image-preview:large">''')
 for f in files:
