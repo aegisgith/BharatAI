@@ -63,6 +63,8 @@ const widest = (p, ms) => p.evaluate((t) => new Promise((done) => { let most = 0
     'Cloud, infrastructure, data-platform and AI-tooling companies — the technology the event visibly runs on.',
     'account-based marketing — ten named accounts, one room, ninety minutes.',
     'Non-cash and in-kind partnerships that extend the event’s reach — for technology providers, associations, incubators and publishers.',
+    // 9 Dec 2026: no awards at Bharat AI Innovation (they are AGBA's), so no Trophy Partner and no award category.
+    'Award Category Sponsor', 'Awards moment', 'Trophy Partner', 'Trophies and the on-stage awards moment carry your brand', 'Your leadership presents alongside ministers and winners', 'Photo and video assets you can use after the event', 'brands that want association with the winners, not the crowd.',
     // Each button now names what it asks about.
     'Enquire — Title Partner', 'Enquire — Powered Partner', 'Enquire — Knowledge Partner', 'Enquire — Associate Partner', 'Enquire — Innovation Partner',
     'Enquire →', 'Enquire — Leaders Round Table →', 'Enquire — Leaders’ Evening Partner →', 'Enquire — Networking Lunch Partner →', 'Enquire — AI Partner →', 'Enquire — Lanyard →', 'Enquire — Conference Bag →', 'Enquire — Trophy Partner →', 'Enquire — Round Table →',
@@ -92,7 +94,8 @@ const widest = (p, ms) => p.evaluate((t) => new Promise((done) => { let most = 0
   const tiers = (h) => [...h.matchAll(/<h3>([^<]+)<\/h3>[\s\S]{0,700}?<div class="tier-price">(.*?)<\/div>/g)].map((m) => m[1] + ' = ' + m[2]);
   const options = (h) => [...h.matchAll(/<h3>([^<]+)<\/h3>\s*<div class="option-price">(.*?)<\/div>/g)].map((m) => m[1] + ' = ' + m[2]);
   check('all five tiers keep their name and price', tiers(now).length === 5 && tiers(now).join('|') === tiers(old).join('|'), tiers(now).join('|'));
-  check('all ten options keep their name and price', options(now).length === 10 && options(now).join('|') === options(old).join('|'), options(now).join('|'));
+  // 9 Dec 2026: Trophy Partner went, the only option dropped (no awards at Bharat AI Innovation; awards are AGBA's)
+  check('the nine options left keep their name and price', options(now).length === 9 && options(now).join('|') === options(old).filter((o) => !/^Trophy Partner = /.test(o)).join('|'), options(now).join('|'));
   check('the Startup Pod still shows its old price struck through', /&#8377;38,000<\/s> &#8377;48,000/.test(now));
   const llms = read('public/llms.txt');
   const priceOf = (name) => (llms.match(new RegExp('\\*\\*' + name + ' Pass\\*\\* — ₹([\\d,]+)')) || [])[1];

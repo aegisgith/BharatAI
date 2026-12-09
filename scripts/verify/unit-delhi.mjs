@@ -248,7 +248,8 @@ check('Mumbai lists five partnership tiers', tiers.length === 5, JSON.stringify(
 for (const t of tiers) check(`${t.name}: same title and price as Mumbai (${t.price})`, saleRows.some((r) => r.name === t.name && r.price === t.price), JSON.stringify(saleRows.find((r) => r.name === t.name)));
 const clean = (v) => v.replace(/&amp;/g, '&').replace(/&rsquo;/g, '’').replace(/&#8377;/g, '₹').replace(/<span>/g, '').replace(/<\/span>/g, '').trim();
 const options = [...partner.matchAll(/<h3>([^<]+)<\/h3>\s*<div class="option-price">(.*?)<\/div>/g)].map((m) => ({ name: clean(m[1]), price: clean(m[2]) }));
-check('Mumbai lists ten sponsorship options', options.length === 10, options.length);
+// 9 Dec 2026: Trophy Partner went (no awards at Bharat AI Innovation; awards are AGBA's)
+check('Mumbai lists nine sponsorship options', options.length === 9, options.length);
 for (const o of options) check(`${o.name}: same title and price as Mumbai (${o.price})`, saleRows.some((r) => r.name === o.name && r.price === o.price), JSON.stringify(saleRows.find((r) => r.name === o.name)));
 check('nothing on Delhi\'s list is missing from Mumbai\'s', saleRows.length === packages.length + tiers.length + options.length, saleRows.length);
 check('every booth row applies for that booth, every partnership row opens the form on it', [...delhiPart(expo).matchAll(/<li class="dx-sale-row"><div><b>(.*?)<\/b>.*?<a href="([^"]+)"/g)].every((m) => m[2] === '/delhi-exhibit?booth=' + encodeURIComponent(m[1]).replace(/%20/g, '%20')) && [...delhiPart(partner).matchAll(/<li class="dx-sale-row"><div><b>(.*?)<\/b>.*?data-enquire="([^"]+)"/g)].every((m) => m[2].replace(/&amp;/g, '&') === m[1].replace(/&amp;/g, '&')));
