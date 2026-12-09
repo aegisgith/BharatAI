@@ -13,7 +13,10 @@
 //  - the booth page: sizes, the plan, the sample, every wall to print; logo and artwork uploads,
 //    artwork never public; Admin approves; a forged or old link opens nothing;
 //  - the exhibitor dashboard: the Delhi booth card (size, the 3D floor, the booth page, how far
-//    the artwork has got), no money on it, the right number of passes, no Mumbai branding sizes.
+//    the artwork has got), no money on it, the right number of passes, no Mumbai branding sizes;
+//    a company at Mumbai and Delhi picks which one the dashboard manages (Delhi once Mumbai is over);
+//  - Book a booth inside the app: the website form's choices, the person's own applications (in
+//    review, approved with Pay now, paid with the booth page), nobody else's, never signed out.
 // Run after `npm run build`:  node scripts/verify/smoke-delhi-booths.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import crypto from 'node:crypto';
@@ -37,7 +40,7 @@ const UPLOADS = {
   async head(key) { return store.has(key) ? { key } : null; },
 };
 const W = await makeWorld({ extraEnv: { ...SECRETS, UPLOADS } });
-const { hit, q, sent, db, worker, env, ctx } = W;
+const { hit, q, sent, db, worker, env, ctx, as } = W;
 db.run("INSERT INTO events (id, title, start_date, end_date) VALUES (2, 'Bharat AI Innovation Delhi 2027', '2027-07-28', '2027-07-29')");
 for (const [k, v] of [['inv_legal_name', 'Aegis Knowledge Trust'], ['inv_gstin', '27AAATA1234B1Z5'], ['inv_state', 'Maharashtra'], ['inv_state_code', '27']]) db.run('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)', [k, v]);
 const raw = async (method, path, body, headers = {}) => {
@@ -205,7 +208,72 @@ check('dashboard: an Explorer Booth gives one pass, and Mumbai\'s branding sizes
 r = await hit('GET', '/api/mp/dashboard/booth', undefined, mpAs(502));
 check('dashboard: another company sees no Delhi booth', !(r.json && r.json.delhi && r.json.delhi.length), r.text.slice(0, 200));
 r = await hit('GET', '/marketplace/dashboard');
-check('dashboard: the page has the Delhi booth card and the new script', r.text.includes('id="dash-delhi-booth"') && r.text.includes('marketplace-dashboard.js?v=16'), '');
+check('dashboard: the page has the Delhi booth card and the new script', r.text.includes('id="dash-delhi-booth"') && r.text.includes('marketplace-dashboard.js?v=17'), '');
+
+// ---- A company at Mumbai and Delhi (9 Dec 2026): the dashboard manages one event at a time ----
+db.run("INSERT INTO exhibitors (id, event_id, company_name, contact_email) VALUES (801, 1, 'Acme AI', 'kavya@acme.example')");
+db.run('UPDATE mp_companies SET exhibitor_id = 801 WHERE id = 501');
+const withEvent = (ev) => ({ Cookie: mpAs(501).Cookie + '; mp_event=' + ev });
+r = await hit('GET', '/api/mp/dashboard/booth', undefined, mpAs(501));
+const evs = (r.json && r.json.events) || [];
+check('two events: Mumbai is over, so the dashboard opens on Delhi, and offers both',
+  r.status === 200 && Number(r.json.event && r.json.event.id) === 2 && evs.length === 2 && evs.find((e) => e.id === 2)?.current === true && evs.find((e) => e.id === 1)?.over === true, r.text.slice(0, 300));
+r = await hit('GET', '/api/mp/dashboard/team', undefined, mpAs(501));
+check('...and its team and passes are Delhi\'s (the Explorer Booth\'s one pass)', r.status === 200 && r.json.passes === 1 && r.json.booth === 'A4-09', r.text.slice(0, 200));
+r = await hit('GET', '/api/mp/dashboard/booth', undefined, withEvent(1));
+check('picking Mumbai: the dashboard manages Mumbai, and the Delhi booth card stays', r.status === 200 && Number(r.json.event && r.json.event.id) === 1 && (r.json.delhi || []).length === 1, r.text.slice(0, 200));
+r = await hit('GET', '/api/mp/dashboard/team', undefined, withEvent(1));
+check('...its team is Mumbai\'s', r.status === 200 && r.json.booth !== 'A4-09', r.text.slice(0, 200));
+r = await hit('GET', '/api/mp/dashboard/booth', undefined, withEvent(7));
+check('an event the company is not at cannot be picked: Delhi again', Number(r.json && r.json.event && r.json.event.id) === 2, r.text.slice(0, 120));
+r = await hit('GET', '/api/mp/dashboard/booth', undefined, { Cookie: mpAs(502).Cookie + '; mp_event=2' });
+check('another company cannot pick its way to this one', !(r.json && r.json.company_name) && !(r.json && r.json.delhi && r.json.delhi.length), r.text.slice(0, 120));
+
+// ---- Book a booth inside the app (9 Dec 2026) ----
+r = await hit('GET', '/api/booth-application/options');
+const opt = r.json || {};
+const site = read('public/delhi-exhibit.html');
+const noDims = (s) => String(s).replace(/[0-9.]+ × [0-9.]+ m/, 'D');
+const siteBooths = [...site.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].filter((m) => m[1] !== 'Undecided' && / \+ GST$/.test(m[2]));
+check('app form: the eight sizes, worded and priced as the website form words them',
+  r.status === 200 && (opt.booths || []).length === 8 && siteBooths.length === 8 && siteBooths.every((m) => (opt.booths || []).some((b) => b.value === m[1] && noDims(b.label) === noDims(m[2]))),
+  JSON.stringify((opt.booths || []).map((b) => b.label)));
+check('app form: every list the application route checks', ['company_types', 'revenues', 'stages', 'users', 'markets', 'industries'].every((k) => Array.isArray(opt[k]) && opt[k].length > 1) && opt.revenues.includes(APPLY.revenue) && opt.industries.includes(APPLY.industry), r.text.slice(0, 200));
+r = await hit('GET', '/api/app/delhi-booth/mine');
+check('app: signed out, nobody\'s applications are shown', r.status === 401, String(r.status));
+db.run("INSERT INTO attendees (id, event_id, name, email, badge_type, payment_status) VALUES (7101, 1, 'Meera Rao', 'meera@gamma.example', 'Visitor Pass', 'paid'), (7102, 1, 'Nobody Else', 'nobody@else.example', 'Visitor Pass', 'paid')");
+r = await hit('POST', '/api/booth-application', { ...APPLY, company: 'Gamma Vision', name: 'Meera Rao', email: 'meera@gamma.example', mobile: '98200 77881', booth: 'Innovator Booth', stand: '', source: 'app' });
+await settle(120);
+const gammaId = Number(q('SELECT id FROM inquiries ORDER BY id DESC LIMIT 1')[0].id);
+check('app: the application sent from the app is an ordinary Delhi application, marked as from the app',
+  r.status === 201 && JSON.parse(q('SELECT metadata FROM inquiries WHERE id = ?', gammaId)[0].metadata).edition === 'delhi-2027' && JSON.parse(q('SELECT metadata FROM inquiries WHERE id = ?', gammaId)[0].metadata).source === 'app', r.text);
+r = await hit('GET', '/api/app/delhi-booth/mine', undefined, as(7101));
+let mine = (r.json && r.json.applications) || [];
+check('app: in review, with nothing to pay yet', r.status === 200 && mine.length === 1 && mine[0].state === 'new' && mine[0].ref === 'BHAI-INQ-' + String(gammaId).padStart(5, '0') && mine[0].wanted === 'Innovator Booth' && !mine[0].pay && !mine[0].page, r.text);
+r = await hit('POST', '/api/admin/delhi-booths/' + gammaId + '/approve', { code: 'A4-08', inr: 195000 }, ADMIN);
+await settle(120);
+r = await hit('GET', '/api/app/delhi-booth/mine', undefined, as(7101));
+mine = (r.json && r.json.applications) || [];
+check('app: approved, it carries Pay now, the booth, its size, how long it is held and the 3D floor',
+  mine.length === 1 && mine[0].state === 'approved' && /^\/delhi-booth\/pay\?t=/.test(mine[0].pay) && mine[0].code === 'A4-08' && mine[0].name === 'Innovator Booth' && /sq ft/.test(mine[0].size) && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(mine[0].until || '') && mine[0].floor === '/delhi-floor?booth=A4-08&from=app', r.text);
+check('app: no money in the list (the pay page shows it)', !/amount|price|inr|paise|gst|\u20b9/i.test(JSON.stringify(mine)), JSON.stringify(mine));
+r = await hit('GET', mine[0].pay || '/delhi-booth/pay?t=x');
+check('app: Pay now opens the pay page for that booth', r.status === 200 && r.text.includes('A4-08') && r.text.includes('name="legal_name"'), String(r.status));
+r = await hit('GET', '/api/app/delhi-booth/mine', undefined, as(7102));
+check('app: somebody else sees none of it', r.status === 200 && (r.json.applications || []).length === 0, r.text);
+db.run("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('delhi_app', 'on')");
+const asDelhi = (id) => ({ Cookie: as(id).Cookie.replace('bai_session=', 'bai_session_2='), 'X-Bhai-Event': '2' });
+r = await hit('GET', '/api/app/delhi-booth/mine', undefined, asDelhi(buyer.id));
+mine = (r.json && r.json.applications) || [];
+check('app (Delhi): the buyer sees the booth as paid, with the booth page for the logo and artwork',
+  r.status === 200 && mine.length === 1 && mine[0].state === 'paid' && mine[0].code === 'A4-09' && /^\/delhi-booth\?t=/.test(mine[0].page) && !mine[0].pay, r.text);
+r = await hit('GET', mine[0] ? mine[0].page : '/delhi-booth?t=x');
+check('app (Delhi): that booth page opens', r.status === 200 && r.text.includes('Counter front'), String(r.status));
+r = await hit('POST', '/api/booth-application', { ...APPLY, booth: 'Startup Pod', stand: '', source: 'app' });
+await settle(120);
+r = await hit('GET', '/api/mp/dashboard/booth', undefined, mpAs(501));
+const pending = (r.json && r.json.delhi_apps) || [];
+check('dashboard: an application not yet paid shows above the booth, in review, with nothing to pay', r.status === 200 && pending.length === 1 && pending[0].state === 'new' && pending[0].wanted === 'Startup Pod' && !pending[0].pay && (r.json.delhi || []).length === 1, r.text.slice(0, 300));
 
 // ---- Admin, after the sale ----
 r = await hit('GET', '/api/admin/delhi-booths', undefined, ADMIN);

@@ -26,10 +26,11 @@ check('the photo is Bharat Mandapam, not the Data Science Congress stage', hero.
 check('the front screen is marked, so the script keeps these words', hero.includes('data-after="mumbai"'), 'data-after');
 check('Register shows the Delhi note and hides the Mumbai form', app.includes('class="space-y-4 hidden reg-over"') && app.includes('#register-form.reg-over > :not(.reg-over-note)') && app.includes('href="/delhi-register?source=app-register"'), 'register');
 check('Book Booth goes to the Delhi booths, in the menu and the footer', (app.match(/href="\/delhi-exhibit"[^>]*>Book Booth|<a href="\/delhi-exhibit">Book Booth/g) || []).length === 2 && !/href="\/inquiry"[^>]*>Book Booth/.test(app), 'book booth');
-const passes = app.slice(app.indexOf('id="pass-comparison-section"'), app.indexOf('<!-- Exhibition & Inquiry Section -->'));
+// The page is sent without its HTML comments (9 Dec 2026), so the section ends at the next card's title.
+const passes = app.slice(app.indexOf('id="pass-comparison-section"'), app.indexOf('Exhibit With Us</h3>'));
 check('the pass section sells Delhi at its prices', passes.includes('Passes for Delhi 2027') && ['Rs 4,999', 'Rs 9,999', 'Rs 19,999', 'Rs 999'].every(p => passes.includes(p)) && passes.includes('href="/delhi-register?source=app-passes"'), passes.slice(0, 400));
 check('no Mumbai pass, price rise or Mumbai checkout is left in it', !/Choose Your Pass|Prices went up|\/register\?source=app-passes|openPaidPassForm/.test(passes), 'old pass section');
-check('Exhibit With Us names Delhi and opens the Delhi booths', app.includes('Show your AI on the floor at Bharat Mandapam, New Delhi') && app.includes('href="/delhi-exhibit?from=app"') && !app.includes('exhibition floor at WTC Mumbai'), 'exhibit card');
+check('Exhibit With Us names Delhi and opens the Delhi booths', app.includes('Show your AI on the floor at Bharat Mandapam, New Delhi') && app.includes('data-book-booth onclick="openBoothApply()"') && !app.includes('exhibition floor at WTC Mumbai'), 'exhibit card');
 const js = await get('/app.js');
 check('/app.js leaves the Delhi words alone', js.includes("!document.getElementById('hero-band').hasAttribute('data-after')) document.getElementById('event-desc').textContent = event.description"), 'script');
 

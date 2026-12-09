@@ -3,7 +3,7 @@ import { organiserTeam, cleanOwnerName, teamMemberNamed } from '../lib/team'
 import { titledName } from '../lib/greet'
 import { defaultAppPartners, poweredByForApp } from '../lib/partners'
 import { companyOfPerson } from './exhibitor-photos'
-import { delhiBoothsForDashboard, DELHI_BOOTH_EVENT } from './delhi-booths'
+import { delhiBoothsForDashboard, delhiApplicationsFor, DELHI_BOOTH_EVENT } from './delhi-booths'
 
 type Bindings = {
   DB: D1Database
@@ -755,6 +755,12 @@ mp.get('/marketplace/signin', async (c) => {
   // What tells the admin's Exhibitors list that someone has got in: an account made
   // from the booth record never gets a password, so that cannot say it.
   try { await hooks.audit?.(c, SIGNED_IN, 'mp_company', company.id, undefined, { actor: 'marketplace', kind: 'system' }) } catch { /* the sign-in stands either way */ }
+  // Leads and Booth photos are the linked exhibitor's event (Mumbai's results emails): the
+  // dashboard opens on that event even when the company has a later one too.
+  if (['leads', 'photos'].includes(String(c.req.query('go') || '')) && company.exhibitor_id) {
+    const ev = await c.env.DB.prepare('SELECT event_id FROM exhibitors WHERE id = ?').bind(company.exhibitor_id).first().catch(() => null) as any
+    if (ev && Number(ev.event_id)) c.header('Set-Cookie', dashEventCookie(Number(ev.event_id)), { append: true })
+  }
   // The "add your team" email lands on the Team screen.
   if (c.req.query('go') === 'team' && company.exhibitor_id) return c.redirect('/marketplace/dashboard#team')
   if (c.req.query('go') === 'leads' && company.exhibitor_id) return c.redirect('/marketplace/dashboard#leads')
@@ -1838,13 +1844,59 @@ const teamMissing = (m: any): string[] => [
   ...(m.mobile ? [] : ['Mobile']), ...(m.linkedin_url ? [] : ['LinkedIn']),
 ]
 
+// An account can exhibit at more than one event (9 Dec 2026: a Mumbai exhibitor who books a Delhi
+// booth). The exhibitors it may act for: the one it is linked to, any with its email, and any whose
+// booth was bought with its email. One per event (the linked one first, then the newest), with
+// whether the event is over.
+type AccountExhibitor = { id: number; company_name: string; booth_number: string; event_id: number; title: string; start: string; over: boolean }
+const accountExhibitors = async (c: any, company: any): Promise<{ list: AccountExhibitor[]; linkedId: number }> => {
+  const linked = await resolveExhibitor(c, company)
+  const linkedId = Number(linked?.id) || 0
+  const mail = String(company?.email || '').trim().toLowerCase()
+  const cols = 'e.id, e.company_name, e.booth_number, e.event_id, ev.title, ev.start_date, ev.end_date FROM exhibitors e LEFT JOIN events ev ON ev.id = e.event_id'
+  let rows: any[] = []
+  try {
+    rows = ((await c.env.DB.prepare(`SELECT ${cols} WHERE e.id = ? OR (? <> '' AND trim(ifnull(e.contact_email, '')) <> '' AND lower(trim(e.contact_email)) = ?) ORDER BY e.id DESC LIMIT 20`)
+      .bind(linkedId, mail, mail).all()).results || []) as any[]
+  } catch { rows = [] }
+  if (mail) {
+    try {
+      rows = rows.concat(((await c.env.DB.prepare(`SELECT ${cols} WHERE e.id IN (SELECT exhibitor_id FROM booth_allocations WHERE exhibitor_id IS NOT NULL AND status = 'confirmed' AND lower(trim(ifnull(email, ''))) = ?) ORDER BY e.id DESC LIMIT 20`)
+        .bind(mail).all()).results || []) as any[])
+    } catch { /* no booth_allocations table: the email and the link are enough */ }
+  }
+  const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10)
+  const byEvent = new Map<number, AccountExhibitor>()
+  rows.sort((a, b) => (Number(b.id) === linkedId ? 1 : 0) - (Number(a.id) === linkedId ? 1 : 0) || Number(b.id) - Number(a.id))
+  for (const r of rows) {
+    const ev = Number(r.event_id) || 1
+    if (byEvent.has(ev)) continue
+    byEvent.set(ev, { id: Number(r.id), company_name: String(r.company_name || ''), booth_number: String(r.booth_number || ''), event_id: ev,
+      title: String(r.title || ''), start: String(r.start_date || '').slice(0, 10), over: !!r.end_date && String(r.end_date).slice(0, 10) < today })
+  }
+  return { list: [...byEvent.values()], linkedId }
+}
+// The event the dashboard shows: the one picked with its switch (the mp_event cookie, only ever
+// one of this account's own), else the linked exhibitor's while its event is still to come, else
+// the next event the company exhibits at, else the linked one.
+const DASH_EVENT = 'mp_event'
+const dashEventCookie = (ev: number) => `${DASH_EVENT}=${ev}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`
+const chosenExhibitor = (c: any, list: AccountExhibitor[], linkedId: number): AccountExhibitor | null => {
+  if (!list.length) return null
+  const want = Number(getCookie(c, DASH_EVENT) || 0)
+  const picked = want ? list.find(x => x.event_id === want) : null
+  if (picked) return picked
+  const linked = list.find(x => x.id === linkedId) || null
+  if (linked && !linked.over) return linked
+  const next = list.filter(x => !x.over).sort((a, b) => (a.start || '9999').localeCompare(b.start || '9999'))[0]
+  return next || linked || list[0]
+}
 // The exhibitor row behind a signed-in account, with its event. Any linked exhibitor
 // may keep a team; passes wait for a confirmed stand or a number set by the organisers.
 const teamExhibitorOf = async (c: any, company: any): Promise<{ id: number; company_name: string; booth_number: string; event_id: number } | null> => {
-  const ex = await resolveExhibitor(c, company)
-  if (!ex) return null
-  const row = await c.env.DB.prepare('SELECT id, company_name, booth_number, event_id FROM exhibitors WHERE id = ?').bind(ex.id).first().catch(() => null) as any
-  return row ? { id: Number(row.id), company_name: String(row.company_name || ''), booth_number: String(row.booth_number || ''), event_id: Number(row.event_id) || 1 } : null
+  const { list, linkedId } = await accountExhibitors(c, company)
+  const ex = chosenExhibitor(c, list, linkedId)
+  return ex ? { id: ex.id, company_name: ex.company_name, booth_number: ex.booth_number, event_id: ex.event_id } : null
 }
 
 // The floor plan's display names and sizes, for exhibitors known only from the sheet.
@@ -2189,6 +2241,11 @@ mp.get('/api/mp/dashboard/booth', async (c) => {
     payment,
     // The company's Delhi 2027 booths: size, the 3D floor, the booth page for logo and artwork.
     delhi: await delhiBoothsForDashboard(c, ex.id, String(t.company?.email || '')).catch(() => []),
+    // Its Delhi applications not yet paid for: in review, or approved with the pay link.
+    delhi_apps: (await delhiApplicationsFor(c, String(t.company?.email || ''), 'dashboard').catch(() => [])).filter(a => a.state !== 'paid'),
+    // Every event this company exhibits at, for the dashboard's switch (shown when there are two).
+    events: (await accountExhibitors(c, t.company).catch(() => ({ list: [] as AccountExhibitor[], linkedId: 0 }))).list
+      .map(x => ({ id: x.event_id, title: x.title, over: x.over, current: x.event_id === ex.event_id })),
   })
 })
 

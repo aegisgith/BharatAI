@@ -87,7 +87,7 @@
       + '<button type="button" class="dld-btn" data-act="pass-link">One person&rsquo;s link</button></p></div>';
     // The Delhi app (6 Dec 2026): closed until the organiser opens it.
     var a = appInfo;
-    var appCard = '<div class="dld-card"><h2><i class="fas fa-mobile-screen" aria-hidden="true"></i> The Delhi app</h2>'
+    var appCard = '<div class="dld-card"><h2><i class="fas fa-mobile-alt" aria-hidden="true"></i> The Delhi app</h2>'
       + '<p class="dld-lead">Delhi&rsquo;s own app, at <b>bharataiinnovation.com/app/delhi</b>: who is coming, connections, messages, meetings on 28 and 29 July, and the entry pass. Everyone with a Delhi pass is in it. As in Mumbai, a free pass sees a glimpse of who is coming and can answer anyone who asks; asking first comes with a paid pass. A pass that was never paid signs in to pay and is not listed, because without paying there is no way in. Mumbai&rsquo;s app is not changed.</p>'
       + (a ? '<p class="dld-note">' + (a.open ? '<span class="dld-ok">Open</span> to everyone with a Delhi pass.' : '<span class="dld-off">Closed</span>. Only the organising team (an Organiser pass for Delhi) can sign in, to look it over.') + '</p>'
         + '<p class="dld-note">' + Number(a.networking) + (Number(a.networking) === 1 ? ' person' : ' people') + ' in the directory now, ' + Number(a.to_pay) + ' still to pay (not listed), ' + Number(a.team) + ' on the organising team.</p>'

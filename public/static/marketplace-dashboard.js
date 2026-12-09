@@ -629,7 +629,15 @@ const renderBooth = () => {
   const delhi = Array.isArray(b.delhi) ? b.delhi : []
   const delhiHere = !!(ev && Number(ev.id) === 2 && delhi.length)
   const boothAction = delhiHere ? `<a class="booth-go" href="${esc(delhi[0].page)}" target="_blank" rel="noopener">Logo and artwork <i class="fas fa-arrow-right"></i></a>` : b.label ? go('branding', 'Branding sizes') : ''
-  box.innerHTML = `<p class="booth-eyebrow">Your booth at</p>
+  // A company exhibiting at two events (9 Dec 2026: a Mumbai exhibitor who booked Delhi) picks
+  // which one the dashboard manages: its team, passes, leads, visitor passes and photos follow.
+  // The choice is a cookie the server reads, and only ever one of this company's own events.
+  const events = Array.isArray(b.events) ? b.events : []
+  const evName = (e) => Number(e.id) === 1 ? 'Mumbai 2026' : Number(e.id) === 2 ? 'Delhi 2027' : (e.title || 'Event ' + e.id)
+  const switcher = events.length > 1 ? `<div role="group" aria-label="Which event this page manages" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px">${events.map(e =>
+      `<button type="button" data-dash-event="${Number(e.id)}" aria-pressed="${e.current ? 'true' : 'false'}" class="${e.current ? 'mp-btn-primary' : 'mp-btn-secondary'} text-sm py-2 px-4" style="min-height:44px">${esc(evName(e))}</button>`).join('')}</div>
+    <p class="booth-note" style="margin:0 0 14px">You exhibit at both. Your team, passes, leads and photos below are for the one in orange.</p>` : ''
+  box.innerHTML = `${switcher}<p class="booth-eyebrow">Your booth at</p>
     <h3 class="booth-title">${esc(ev ? ev.title : 'Bharat AI Innovation')}</h3>
     ${when ? `<p class="booth-when">${esc(when)}</p>` : ''}
     <dl class="booth-list">
@@ -645,9 +653,14 @@ const renderBooth = () => {
     ${pay && pay.pending ? '<p class="booth-note">Paid after deducting TDS? That part shows as pending until we receive your TDS certificate. Please send it in reply to our email.</p>' : ''}`
   box.classList.remove('hidden')
   box.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => switchSection(btn.getAttribute('data-goto'))))
+  box.querySelectorAll('[data-dash-event]').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.getAttribute('aria-pressed') === 'true') return
+    document.cookie = 'mp_event=' + Number(btn.getAttribute('data-dash-event')) + '; Path=/; Max-Age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '')
+    location.reload()
+  }))
   // For an exhibitor this page is the company's home for the event, not only the marketplace.
   const sub = document.querySelector('.dash-welcome p'); if (sub && ev) sub.textContent = 'Your exhibitor page for ' + ev.title
-  renderDelhiBooths(delhi)
+  renderDelhiBooths(delhi, Array.isArray(b.delhi_apps) ? b.delhi_apps : [])
 }
 
 // ── The Delhi 2027 booth (9 Dec 2026) ──
@@ -655,17 +668,33 @@ const renderBooth = () => {
 // company holds: a sample picture of its size, the size in metres and feet, its area of the
 // floor, how far the logo and artwork have got, and two ways on: the booth on the 3D floor, and
 // its booth page (exact print size of every wall, the uploads). No booth count, no money here.
-const renderDelhiBooths = (list) => {
+// Applications not yet paid for come first (9 Dec 2026): in review, or approved with Pay now (the
+// approval email's own pay link: the amount with GST, then CCAvenue).
+const renderDelhiBooths = (list, apps = []) => {
   const box = document.getElementById('dash-delhi-booth'); if (!box) return
-  if (!list || !list.length) { box.classList.add('hidden'); box.innerHTML = ''; return }
+  list = list || []
+  if (!list.length && !apps.length) { box.classList.add('hidden'); box.innerHTML = ''; return }
   const row = (label, value, action) => `<div class="booth-row"><dt>${label}</dt><dd><span>${value}</span>${action || ''}</dd></div>`
-  const link = (href, label, icon) => `<a href="${esc(href)}" target="_blank" rel="noopener" class="${icon === 'cubes' ? 'mp-btn-primary' : 'mp-btn-secondary'} text-sm py-2 px-4" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:none"><i class="fas fa-${icon}"></i> ${label}</a>`
+  const link = (href, label, icon, primary, sameTab) => `<a href="${esc(href)}"${sameTab ? '' : ' target="_blank" rel="noopener"'} class="${primary ? 'mp-btn-primary' : 'mp-btn-secondary'} text-sm py-2 px-4" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:none"><i class="fas fa-${icon}"></i> ${label}</a>`
+  const day = (d) => { try { return new Date(String(d).slice(0, 10) + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }) } catch { return String(d || '') } }
+  const appCard = (a) => {
+    const head = a.code ? `Booth ${esc(a.code)}${a.name ? ' · ' + esc(a.name) : ''}` : esc(a.wanted && a.wanted !== 'Undecided' ? a.wanted : 'Booth application')
+    const line = a.state === 'approved' ? `Approved. The booth is held for you${a.until ? ' until ' + esc(day(a.until)) : ''}. Pay to make it yours: the next page shows the amount with GST, then takes you to CCAvenue to pay.`
+      : a.state === 'new' ? 'We are looking at it and reply within 2 working days, by email.'
+      : 'The booth was held for 10 days and the time ran out before payment. To hold it again, write to register@bharataiinnovation.com.'
+    return `<p class="booth-eyebrow">Your Delhi 2027 booth application · ${esc(a.ref)}</p>
+    <h3 class="booth-title">${head}</h3>
+    ${a.size ? `<p class="booth-note" style="margin-top:4px">${esc(a.size)}</p>` : ''}
+    <p class="booth-note">${line}</p>
+    ${(a.state === 'approved' && a.pay) || a.floor ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">${a.state === 'approved' && a.pay ? link(a.pay, 'Pay now', 'lock', true, true) : ''}${a.floor ? link(a.floor, 'See it in 3D', 'cubes', false) : ''}</div>` : ''}`
+  }
+  const hr = '<hr style="border:0;border-top:1px solid var(--mp-border);margin:18px 0">'
   const artText = (d) => {
     const files = d.walls === 1 ? (d.received ? 'Your design is in' : 'Design not sent yet') : `${d.received} of ${d.walls} files in`
     const more = [d.approved ? `${d.approved} approved` : '', d.change ? `${d.change} to change` : ''].filter(Boolean).join(', ')
     return `${files}${more ? ' · ' + more : ''} · Logo ${d.logo ? 'in' : 'not yet'}`
   }
-  box.innerHTML = list.map((d, i) => `${i ? '<hr style="border:0;border-top:1px solid var(--mp-border);margin:18px 0">' : ''}
+  box.innerHTML = apps.map((a, i) => (i ? hr : '') + appCard(a)).join('') + (apps.length && list.length ? hr : '') + list.map((d, i) => `${i ? hr : ''}
     <p class="booth-eyebrow">Your booth on the Delhi 2027 floor</p>
     <h3 class="booth-title">Booth ${esc(d.code)} · ${esc(d.name)}</h3>
     <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-top:10px">
@@ -677,8 +706,8 @@ const renderDelhiBooths = (list) => {
       </dl>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-      ${link(d.floor, 'See it in 3D', 'cubes')}
-      ${link(d.page, 'Logo and artwork', 'upload')}
+      ${link(d.floor, 'See it in 3D', 'cubes', true)}
+      ${link(d.page, 'Logo and artwork', 'upload', false)}
     </div>
     <p class="booth-note">The picture is a sample of this size with the event branding: your booth carries your logo and artwork. Send them from the booth page by ${esc(d.art_by)}.</p>`).join('')
   box.classList.remove('hidden')

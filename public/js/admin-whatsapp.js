@@ -122,7 +122,7 @@
     var h = p.header || {};
     var top = p.image || (h.type === 'image' && h.url) ? '<img src="' + esc(p.image || h.url) + '" alt="" loading="lazy">'
       : h.type === 'video' ? '<div class="wad-media"><i class="fas fa-play" aria-hidden="true"></i><span>' + esc(h.filename || 'Video') + '</span></div>'
-      : h.type === 'document' ? '<div class="wad-media wad-media-doc"><i class="fas fa-file" aria-hidden="true"></i><span>' + esc(h.filename || 'Document.pdf') + '</span></div>'
+      : h.type === 'document' ? '<div class="wad-media wad-media-doc"><i class="fas fa-file-alt" aria-hidden="true"></i><span>' + esc(h.filename || 'Document.pdf') + '</span></div>'
       : h.type === 'text' && h.text ? '<b class="wad-bubble-top">' + esc(h.text) + '</b>' : '';
     var btns = p.buttons && p.buttons.length ? p.buttons : (p.button ? [{ type: 'url', text: p.button }] : []);
     return '<div class="wad-phone"><div class="wad-bubble">' + top
@@ -515,7 +515,7 @@
     }).join('') + '</div></div>';
     if (TOP_FILE[h.type]) {
       top += h.url
-        ? '<p class="wad-sub wad-added"><i class="fas ' + (h.type === 'image' ? 'fa-image' : h.type === 'video' ? 'fa-play' : 'fa-file') + '" aria-hidden="true"></i> ' + esc(h.filename || 'Added') + ' <button type="button" class="wad-link" data-act="form-nofile">Remove</button></p>'
+        ? '<p class="wad-sub wad-added"><i class="fas ' + (h.type === 'image' ? 'fa-image' : h.type === 'video' ? 'fa-play' : 'fa-file-alt') + '" aria-hidden="true"></i> ' + esc(h.filename || 'Added') + ' <button type="button" class="wad-link" data-act="form-nofile">Remove</button></p>'
           + (h.type === 'document' ? '<label class="wad-field"><span>The file name people see</span><input type="text" maxlength="60" data-form-field="header.filename" value="' + esc(h.filename || '') + '" placeholder="Bharat AI Innovation sponsorship deck.pdf"></label>' : '')
         : '<label class="wad-field"><span>' + esc(TOP_FILE[h.type][1]) + '</span><input type="file" accept="' + TOP_FILE[h.type][0] + '" data-form-field="headerFile"' + (f.uploading ? ' disabled' : '') + '></label>'
           + (f.uploading ? '<p class="wad-sub">Adding the file...</p>' : '');

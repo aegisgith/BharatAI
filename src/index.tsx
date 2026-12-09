@@ -24,7 +24,7 @@ import workshopReminder, { configureWorkshopReminder, autoWorkshopReminders, not
 import teamGuests, { configureTeamGuests, isNoEmail, NO_EMAIL_SQL, NO_EMAIL_ERROR } from './routes/team-guests'
 import exhibitorMail, { configureExhibitorMail, exhibitorMailTick } from './routes/exhibitor-mail'
 import segmentsRoutes, { configureSegments } from './routes/segments'
-import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult } from './routes/delhi-booths'
+import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult, delhiBoothChoices } from './routes/delhi-booths'
 import talkSelf, { configureTalkSelf, talkDetailsLink } from './routes/talk-self'
 import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-media'
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
@@ -626,6 +626,7 @@ app.route('/', segmentsRoutes)
 // then the booth page (size, logo, artwork per wall); Admin -> Delhi booths. routes/delhi-booths.ts.
 configureDelhiBooths({
   audit: (...a: any[]) => (audit as any)(...a),
+  me: (c: any) => sessionAttendee(c),
   sendEmail: (c: any, to: string, subject: string, html: string, o?: any) => sendAdminEmail(c, to, subject, html, o),
   settingValue: (c: any, k: string) => settingValue(c, k),
   onlinePaymentsOn: (c: any) => onlinePaymentsOn(c),
@@ -25197,6 +25198,14 @@ function boothApplicantHtml(ev: { name: string; when: string }, a: { id: any; na
     </div></body></html>`
 }
 
+// The form's choices, for Book a booth inside the app (9 Dec 2026): the lists the route below
+// checks, and Delhi's sizes worded as /delhi-exhibit words them, so the two forms never disagree.
+app.get('/api/booth-application/options', (c) => {
+  c.header('Cache-Control', 'public, max-age=3600')
+  return c.json({ booths: delhiBoothChoices(BOOTH_APP_BOOTHS), company_types: BOOTH_APP_COMPANY_TYPES, revenues: BOOTH_APP_REVENUES,
+    stages: BOOTH_APP_STAGES, users: BOOTH_APP_USERS, markets: BOOTH_APP_MARKETS, industries: INDUSTRIES })
+})
+
 app.post('/api/booth-application', async (c) => {
   const b = await c.req.json().catch(() => ({})) as any
   const text = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
@@ -32733,6 +32742,13 @@ app.get('/app.js', (c) => c.body(pageScript('app').text, 200, pageScriptHeaders(
 app.get('/admin.js', (c) => c.body(pageScript('admin').text, 200, pageScriptHeaders(c, 'admin')))
 
 type DelhiAppParts = { open?: boolean; programme?: boolean; exhibitors?: boolean; workshops?: boolean }
+// The app page's HTML comments are notes for us, about 15 KB of them, and every phone downloaded
+// them on every visit (9 Dec 2026). They are taken out as the page is sent, after delhiAppHTML()
+// and summitAppHTML() have done their work; the source keeps them. Script blocks stay whole.
+function withoutComments(html: string): string {
+  return html.split(/(<script[^>]*>[^]*?<\/script>)/i).map((part, i) => (i % 2 ? part : part.replace(/<!--[^]*?-->/g, ''))).join('')
+}
+
 function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
   // After Mumbai (organiser, 23 Nov 2026: "change app to Delhi 2027 and say Mumbai is over"):
   // the front screen thanks Mumbai and sells Delhi, Register points to Delhi. Off while
@@ -33952,7 +33968,7 @@ ${['Delegate Pass', 'Premium Delegate Pass', 'VIP Pass', 'Academic Pass'].map(p 
               </ul>
               <div class="flex gap-2">
 ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition no-underline"><i class="fas fa-cubes mr-1"></i>Walk the floor in 3D</a>
-                <a href="/delhi-exhibit?from=app" class="px-4 py-2 rounded-lg text-xs font-semibold bg-white/5 text-gray-300 hover:bg-white/10 transition border border-white/10 no-underline"><i class="fas fa-th-large mr-1"></i>Apply for a booth</a>
+                <button type="button" data-book-booth onclick="openBoothApply()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-white/5 text-gray-300 hover:bg-white/10 transition border border-white/10"><i class="fas fa-th-large mr-1"></i><span data-label>Book a booth</span></button>
 ` : `                <button onclick="switchTab('exhibition'); setTimeout(()=>switchExhibitionSubtab('booth-catalog'),100)" class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition border border-amber-500/30">
                   <i class="fas fa-th-large mr-1"></i>View Booth Packages
                 </button>
@@ -35620,7 +35636,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
 
 </body>
 </html>`
-  return ev === SUMMIT_EVENT_ID ? summitAppHTML(html) : ev === DELHI_EVENT_ID ? delhiAppHTML(html, opts) : html
+  return withoutComments(ev === SUMMIT_EVENT_ID ? summitAppHTML(html) : ev === DELHI_EVENT_ID ? delhiAppHTML(html, opts) : html)
 }
 
 /* Delhi 2027's app (event 2, 6 Dec 2026; the organiser: "start working on" Delhi's app). As the
@@ -36428,6 +36444,8 @@ function mainPageScript(): string {
       if (currentUser) setTimeout(function () { ensureSavedPass(); }, 6000);
       // A stashed panel claim runs on every sign-in path, whatever else was asked.
       if (currentUser && pendingPanelClaim()) setTimeout(function () { applyPendingPanelClaim(); }, 800);
+      // A Delhi booth application's state on the Book a booth buttons (9 Dec 2026).
+      if (currentUser) setTimeout(function () { refreshBookButtons(); }, 1200);
       const act = pendingAction || new URLSearchParams(window.location.search).get('action');
       // The two buttons in the panel email. Only once there is a signed-in user;
       // until then the action waits, exactly as download-pass does.
@@ -40533,12 +40551,196 @@ function mainPageScript(): string {
         + '<i class="fas fa-cubes text-primary-400 text-lg"></i>'
         + '<span class="flex-1 min-w-0"><span class="block font-semibold">Walk the Delhi 2027 floor in 3D</span>'
         + '<span class="block text-xs text-gray-400 mt-0.5">Every booth, its size and who has it. To go straight to a company, tap Find on the floor on its card below.</span></span>'
-        + '<i class="fas fa-external-link-alt text-gray-400 text-xs"></i></a>';
+        + '<i class="fas fa-external-link-alt text-gray-400 text-xs"></i></a>'
+        + '<div class="mt-3 flex flex-wrap items-center gap-3"><button type="button" data-book-booth onclick="openBoothApply()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white transition" style="min-height:44px"><i class="fas fa-store mr-1.5"></i><span data-label>Book a booth</span></button>'
+        + '<span data-book-booth-note class="text-xs text-gray-400">Apply here. Once we approve it, you pay here too.</span></div>';
+      refreshBookButtons();
     }
     // A Delhi booth number is its code on the floor (A2-01 and so on): only those get a floor link.
     function delhiCode(v) {
       const m = String(v || '').toUpperCase().match(/[A-E][1-5]-[0-9]{2}/);
       return m ? m[0] : '';
+    }
+
+    // ── Book a booth inside the app (9 Dec 2026) ──
+    // The organiser asked for booking and paying in the app, not only on the website and in the
+    // emails. One button, Book a booth (the Delhi Exhibitors tab, and Exhibit With Us on Home):
+    // someone signed in first sees what they have applied for (in review, approved with Pay now,
+    // paid with the booth page), then the form. The form asks what /delhi-exhibit asks and goes to
+    // the same route (/api/booth-application); its choices come from /api/booth-application/options,
+    // so the two never disagree. Pay now is the approval email's own pay link, to the CCAvenue page.
+    let bapOptions = null;
+    let bapMine = null;
+    const BAP_REQUIRED = [
+      ['bap-booth', 'Please choose a booth size, or Not sure yet.'], ['bap-company', 'Please add your company name.'],
+      ['bap-website', 'Please add your website.'], ['bap-type', 'Please choose what best describes you.'],
+      ['bap-revenue', 'Please choose your annual revenue.'], ['bap-product', 'Please add the name of the product or solution.'],
+      ['bap-what', 'Please say in a line what it does.'], ['bap-stage', 'Please choose how far along it is.'],
+      ['bap-users', 'Please choose who uses it.'], ['bap-market', 'Please choose the market.'],
+      ['bap-industry', 'Please choose the industry you sell to.'], ['bap-name', 'Please write your name.'],
+      ['bap-designation', 'Please add your designation.'], ['bap-email', 'Please add your email.'],
+      ['bap-mobile', 'Please add your mobile number.'], ['bap-city', 'Please add your city.']
+    ];
+    function bapShow(html) {
+      const mc = document.getElementById('modal-container'), mb = document.getElementById('modal-box');
+      if (!mc || !mb) return;
+      mb.innerHTML = html;
+      mc.classList.remove('hidden');
+      mb.scrollTop = 0;
+    }
+    function bapHide() { const mc = document.getElementById('modal-container'); if (mc) mc.classList.add('hidden'); }
+    async function loadBoothMine() {
+      if (!currentUser) { bapMine = []; return bapMine; }
+      try { const r = await api.get('/api/app/delhi-booth/mine'); bapMine = (r && Array.isArray(r.applications)) ? r.applications : []; }
+      catch (e) { bapMine = []; }
+      return bapMine;
+    }
+    function boothDay(d) {
+      try { return new Date(String(d).slice(0, 10) + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }); }
+      catch (e) { return String(d || ''); }
+    }
+    // The application that matters most: one to pay, then a booth that is theirs, then one in review.
+    function boothTopApplication(list) {
+      const by = function (s) { return (list || []).find(function (a) { return a.state === s; }); };
+      return by('approved') || by('paid') || by('new') || by('lapsed') || null;
+    }
+    // The Book a booth buttons say where the person is: Pay for your booth, Your booth, or Book a booth.
+    async function refreshBookButtons(force) {
+      const btns = document.querySelectorAll('[data-book-booth]');
+      if (!btns.length || !currentUser) return;
+      const list = (bapMine && !force) ? bapMine : await loadBoothMine();
+      const top = boothTopApplication(list);
+      const label = !top ? 'Book a booth' : top.state === 'approved' ? 'Pay for your booth' : top.state === 'paid' ? 'Your booth' : 'Your booth application';
+      btns.forEach(function (b) { const s = b.querySelector('[data-label]'); if (s) s.textContent = label; });
+      const note = !top ? '' : top.state === 'approved' ? 'Booth ' + top.code + ' is held for you' + (top.until ? ' until ' + boothDay(top.until) : '') + '.'
+        : top.state === 'paid' ? 'Booth ' + top.code + ' is yours.' : top.state === 'new' ? 'We reply within 2 working days.' : 'The hold on your booth ran out.';
+      document.querySelectorAll('[data-book-booth-note]').forEach(function (n) { if (note) n.textContent = note; });
+    }
+    function bapButton(href, label, icon, primary, newTab) {
+      return '<a href="' + esc(href) + '"' + (newTab ? ' target="_blank" rel="noopener"' : '')
+        + ' class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold no-underline transition '
+        + (primary ? 'bg-primary-600 hover:bg-primary-500 text-white' : 'glass hover:bg-white/10') + '" style="min-height:44px">'
+        + '<i class="fas ' + icon + '"></i>' + esc(label) + '</a>';
+    }
+    // The applicant's words for where it stands (the desk's own words are for the team).
+    const BAP_STATE = { new: 'In review', approved: 'Approved: waiting for payment', paid: 'Paid', lapsed: 'The hold ran out' };
+    function boothMineCard(a) {
+      const head = a.code ? 'Booth ' + a.code + (a.name ? ' · ' + a.name : '') : (a.wanted && a.wanted !== 'Undecided' ? a.wanted : 'Booth application');
+      let line = '', btns = '';
+      if (a.state === 'new') line = 'We are looking at it and reply within 2 working days, by email.';
+      else if (a.state === 'approved') {
+        line = 'Approved. The booth is held for you' + (a.until ? ' until ' + boothDay(a.until) : '') + '. Pay to make it yours: the next page shows the amount with GST, then takes you to CCAvenue to pay.';
+        if (a.pay) btns = bapButton(a.pay, 'Pay now', 'fa-lock', true, false);
+      } else if (a.state === 'paid') {
+        line = 'Paid: the booth is yours. Send your logo and artwork from the booth page.';
+        if (a.page) btns = bapButton(a.page, 'Logo and artwork', 'fa-upload', true, true);
+      } else if (a.state === 'lapsed') line = 'The booth was held for 10 days and the time ran out before payment. To hold it again, write to register@bharataiinnovation.com.';
+      if (a.floor) btns += bapButton(a.floor, 'See it in 3D', 'fa-cubes', false, true);
+      return '<div class="glass rounded-xl p-4 mb-3">'
+        + '<p class="text-[11px] uppercase tracking-wide text-gray-400">' + esc(a.ref) + (BAP_STATE[a.state] ? ' · ' + esc(BAP_STATE[a.state]) : '') + '</p>'
+        + '<p class="font-semibold mt-1">' + esc(head) + '</p>'
+        + (a.size ? '<p class="text-xs text-gray-400 mt-0.5">' + esc(a.size) + '</p>' : '')
+        + '<p class="text-sm text-gray-400 mt-2">' + esc(line) + '</p>'
+        + (btns ? '<div class="flex flex-wrap gap-2 mt-3">' + btns + '</div>' : '')
+        + '</div>';
+    }
+    function bapHead(title) {
+      return '<div class="flex items-start justify-between gap-3 mb-3"><h3 class="font-bold text-lg">' + esc(title) + '</h3>'
+        + '<button type="button" onclick="bapHide()" aria-label="Close" class="w-10 h-10 shrink-0 rounded-full glass hover:bg-white/10 flex items-center justify-center"><i class="fas fa-times"></i></button></div>';
+    }
+    function bapSelect(id, label, list, placeholder) {
+      return '<div class="mb-3"><label for="' + id + '" class="text-xs text-gray-400 mb-1 block">' + esc(label) + ' <span class="text-red-400">*</span></label>'
+        + '<select id="' + id + '" class="w-full px-3 py-2.5 rounded-lg text-sm"><option value="">' + esc(placeholder) + '</option>'
+        + (list || []).map(function (o) { const v = typeof o === 'string' ? o : o.value; const l = typeof o === 'string' ? o : o.label; return '<option value="' + esc(v) + '">' + esc(l) + '</option>'; }).join('')
+        + '</select></div>';
+    }
+    function bapInput(id, label, value, type, extra, optional) {
+      const tag = type === 'textarea'
+        ? '<textarea id="' + id + '" rows="2" class="w-full px-3 py-2.5 rounded-lg text-sm"' + (extra || '') + '>' + esc(value || '') + '</textarea>'
+        : '<input id="' + id + '" type="' + (type || 'text') + '" value="' + esc(value || '') + '" class="w-full px-3 py-2.5 rounded-lg text-sm"' + (extra || '') + '>';
+      return '<div class="mb-3"><label for="' + id + '" class="text-xs text-gray-400 mb-1 block">' + esc(label)
+        + (optional ? ' <span class="text-gray-500">(optional)</span>' : ' <span class="text-red-400">*</span>') + '</label>' + tag + '</div>';
+    }
+    async function openBoothApply(skipMine) {
+      bapShow('<div class="p-6 text-center text-sm text-gray-400"><i class="fas fa-spinner fa-spin mr-2"></i>Opening...</div>');
+      if (!skipMine && currentUser) {
+        const mine = await loadBoothMine();
+        refreshBookButtons();
+        if (mine.length) {
+          bapShow('<div class="p-5">' + bapHead('Your booth at Delhi 2027') + mine.map(boothMineCard).join('')
+            + '<button type="button" onclick="openBoothApply(true)" class="w-full mt-1 py-3 rounded-xl text-sm font-medium glass hover:bg-white/10 transition"><i class="fas fa-plus mr-1.5"></i>Apply for another booth</button></div>');
+          return;
+        }
+      }
+      if (!bapOptions) {
+        try { const got = await api.get('/api/booth-application/options'); if (got && Array.isArray(got.booths)) bapOptions = got; } catch (e) { bapOptions = null; }
+        if (!bapOptions) { bapHide(); showToast('Could not open the form. Check your connection and try again.', 'error'); return; }
+      }
+      const u = currentUser || {};
+      const o = bapOptions;
+      bapShow('<form id="bap-form" class="p-5" novalidate>' + bapHead('Book a booth at Delhi 2027')
+        + '<p class="text-sm text-gray-400 mb-4">Bharat Mandapam, New Delhi, 28 and 29 July 2027. We read every application and reply within 2 working days. Once we approve it, you pay here or from the email.</p>'
+        + bapSelect('bap-booth', 'Booth size', o.booths.concat([{ value: 'Undecided', label: 'Not sure yet' }]), 'Choose a size')
+        + '<p class="text-xs mb-4"><a href="/delhi-floor?from=app-apply" target="_blank" rel="noopener" class="text-primary-400"><i class="fas fa-cubes mr-1"></i>See every size on the 3D floor</a></p>'
+        + bapInput('bap-company', 'Company name', u.company, 'text', ' autocomplete="organization"')
+        + bapInput('bap-website', 'Website', '', 'text', ' inputmode="url" autocomplete="url" placeholder="yourcompany.com"')
+        + bapSelect('bap-type', 'What best describes you', o.company_types, 'Choose one')
+        + bapSelect('bap-revenue', 'Annual revenue', o.revenues, 'Choose one')
+        + bapInput('bap-product', 'Product or solution name', '', 'text')
+        + bapInput('bap-what', 'What it does, in a line', '', 'textarea')
+        + bapSelect('bap-stage', 'How far along it is', o.stages, 'Choose one')
+        + bapSelect('bap-users', 'Who uses it', o.users, 'Choose one')
+        + bapSelect('bap-market', 'Market', o.markets, 'Choose one')
+        + bapSelect('bap-industry', 'The industry you sell to', o.industries, 'Choose one')
+        + bapInput('bap-talk', 'What you would show on the Innovation Stage', '', 'textarea', '', true)
+        + bapInput('bap-name', 'Your name', u.name, 'text', ' autocomplete="name"')
+        + bapInput('bap-designation', 'Designation', u.job_title, 'text', ' autocomplete="organization-title"')
+        + bapInput('bap-email', 'Email', u.email, 'email', ' autocomplete="email"')
+        + bapInput('bap-mobile', 'Mobile', u.mobile || u.phone, 'tel', ' autocomplete="tel" inputmode="tel"')
+        + bapInput('bap-city', 'City', u.city, 'text', ' autocomplete="address-level2"')
+        + bapInput('bap-message', 'Anything else', '', 'textarea', '', true)
+        + '<p id="bap-error" role="alert" class="hidden text-sm text-red-400 mb-3"></p>'
+        + '<button type="submit" id="bap-send" class="w-full py-3 rounded-xl text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white transition" style="min-height:48px"><i class="fas fa-paper-plane mr-1.5"></i>Send the application</button>'
+        + '</form>');
+      const form = document.getElementById('bap-form');
+      if (form) form.addEventListener('submit', function (e) { e.preventDefault(); submitBoothApply(); });
+    }
+    async function submitBoothApply() {
+      const v = function (id) { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+      const err = document.getElementById('bap-error');
+      const btn = document.getElementById('bap-send');
+      const fail = function (msg, id) {
+        if (err) { err.textContent = msg; err.classList.remove('hidden'); }
+        document.querySelectorAll('#bap-form [aria-invalid]').forEach(function (x) { x.removeAttribute('aria-invalid'); });
+        const el = id ? document.getElementById(id) : err;
+        if (el) { if (id) el.setAttribute('aria-invalid', 'true'); el.scrollIntoView({ block: 'center' }); if (id) el.focus(); }
+      };
+      for (let i = 0; i < BAP_REQUIRED.length; i++) { if (!v(BAP_REQUIRED[i][0])) return fail(BAP_REQUIRED[i][1], BAP_REQUIRED[i][0]); }
+      if (v('bap-email').indexOf('@') < 1 || v('bap-email').indexOf('.') < 0) return fail('Please check your email. It should look like name@example.com.', 'bap-email');
+      if (v('bap-mobile').replace(/[^0-9]/g, '').length < 10) return fail('Please check your mobile number. It needs at least 10 digits.', 'bap-mobile');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5"></i>Sending...'; }
+      let r = null;
+      try {
+        r = await api.post('/api/booth-application', {
+          event: 'delhi', booth: v('bap-booth'), stand: '', company: v('bap-company'), website: v('bap-website'), company_type: v('bap-type'),
+          revenue: v('bap-revenue'), product: v('bap-product'), what: v('bap-what'), stage: v('bap-stage'), users: v('bap-users'), market: v('bap-market'),
+          industry: v('bap-industry'), talk: v('bap-talk'), name: v('bap-name'), designation: v('bap-designation'), email: v('bap-email'),
+          mobile: v('bap-mobile'), city: v('bap-city'), message: v('bap-message'), source: IS_DELHI ? 'delhi-app' : 'app'
+        });
+      } catch (e) { r = null; }
+      if (!r || !r.success) {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane mr-1.5"></i>Send the application'; }
+        return fail((r && r.error) || 'It did not send. Check your connection and try again.');
+      }
+      bapMine = null;
+      refreshBookButtons(true);
+      bapShow('<div class="p-6 text-center">'
+        + '<div class="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4"><i class="fas fa-check-circle text-3xl text-green-400"></i></div>'
+        + '<h3 class="font-bold text-lg mb-2">Application sent</h3>'
+        + '<p class="text-sm text-gray-400 mb-1">Your reference is <b>' + esc(r.ref || '') + '</b>.</p>'
+        + '<p class="text-sm text-gray-400 mb-5">We reply within 2 working days, by email to ' + esc(v('bap-email')) + '. Once we approve it, Pay now is in that email and here, under Book a booth.</p>'
+        + '<div class="flex flex-wrap gap-2 justify-center">' + bapButton('/delhi-floor?from=app-apply', 'Walk the floor in 3D', 'fa-cubes', false, true)
+        + '<button type="button" onclick="bapHide()" class="px-5 rounded-xl text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white" style="min-height:44px">Done</button></div></div>');
     }
 
     function debounceExhibitorSearch() {
@@ -46362,7 +46564,7 @@ function adminPageScript(): string {
         results += '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">'
           + statCard('Answered', Number(s.answered || 0), 'fa-clipboard-check', 'primary')
           + statCard('Checked in', Number(s.came || 0), 'fa-door-open', 'green')
-          + statCard('Recommend score', r.score === null || r.score === undefined ? '-' : r.score, 'fa-thumbs-up', 'amber')
+          + statCard('Recommend score', r.score === null || r.score === undefined ? '-' : r.score, 'fa-heart', 'amber')
           + statCard('Average (0-10)', r.average === null || r.average === undefined ? '-' : r.average, 'fa-star', 'purple') + '</div>'
           + '<p class="text-sm text-gray-300 mb-1">Most useful: ' + tally(s.useful) + '</p>'
           + '<p class="text-sm text-gray-300 mb-1">Met someone to follow up: ' + tally(s.met) + '</p>'
@@ -46474,7 +46676,7 @@ function adminPageScript(): string {
     // WhatsApp: sending from our own number and the replies live in /js/admin-whatsapp.js
     // (one global, WaDesk) with their own stylesheet, loaded the first time the section
     // opens. Bump WA_DESK_VERSION on any change to either.
-    var WA_DESK_VERSION = '20261208e';
+    var WA_DESK_VERSION = '20261209a';
     var waDeskAssets = null;
     function waDeskLoadAssets() {
       if (window.WaDesk) return Promise.resolve();
@@ -46662,7 +46864,7 @@ function adminPageScript(): string {
     // Delhi 2027: partner and discount codes, in /js/admin-delhi.js (one global, DelhiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump
     // DELHI_DESK_VERSION on any change to either.
-    var DELHI_DESK_VERSION = '20261206b';
+    var DELHI_DESK_VERSION = '20261209a';
     var delhiDeskAssets = null;
     function delhiDeskLoadAssets() {
       if (window.DelhiDesk) return Promise.resolve();

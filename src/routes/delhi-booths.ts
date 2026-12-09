@@ -42,6 +42,8 @@ import { titledName } from '../lib/greet'
 
 type Hooks = {
   audit: (c: any, action: string, entity?: string, entityId?: any, detail?: any, actorOverride?: { actor: string; kind: string }) => Promise<void>
+  // Who is signed in to the event app (Mumbai's cookie, or Delhi's from the Delhi app): their email.
+  me?: (c: any) => Promise<{ email: string } | null>
   sendEmail: (c: any, to: string, subject: string, html: string, opts?: any) => Promise<any>
   settingValue: (c: any, key: string) => Promise<string>
   onlinePaymentsOn: (c: any) => Promise<any>
@@ -123,6 +125,7 @@ const mm = (v: number) => Math.round(v * 1000).toLocaleString('en-IN')
 // feet and square feet beside every metre size (the organiser, 9 Dec 2026: "give dimensions in sq ft as well")
 const ft1 = (v: number) => (Math.round(v * 3.28084 * 10) / 10).toLocaleString('en-IN', { maximumFractionDigits: 1 })
 const sqft = (v: number) => Math.round(v * 10.7639).toLocaleString('en-IN')
+const sizePlain = (s: { width: number; depth: number }) => `${m1(s.width)} × ${m1(s.depth)} m (${ft1(s.width)} × ${ft1(s.depth)} ft), ${m1(s.width * s.depth)} sq m (${sqft(s.width * s.depth)} sq ft)`
 const px75 = (metres: number) => Math.round(metres * 1000 / 25.4 * 75).toLocaleString('en-IN')
 
 export type Panel = { id: string; label: string; w: number; h: number; what: string }
@@ -281,6 +284,12 @@ const ROWS = (rows: [string, string][]) => `<table style="width:100%;border-coll
 
 // ==================== ADMIN: the desk ====================
 
+// An application's state: paid, declined, approved (its booth held), lapsed (the hold ran out) or new.
+const stateOf = (r: any, m: any, o: any, held: { status: string; hold_expires_at: any } | null): string =>
+  m.booth_paid_at ? 'paid'
+    : ['lost', 'closed'].includes(String(r.status)) ? 'declined'
+    : o ? (held && !holdLapsed(held) ? 'approved' : 'lapsed')
+    : 'new'
 const STATE_WORDS: Record<string, string> = { new: 'New', approved: 'Approved, waiting for payment', lapsed: 'Approved, hold ran out', paid: 'Paid', declined: 'Declined' }
 
 app.get('/api/admin/delhi-booths', async (c) => {
@@ -310,10 +319,7 @@ app.get('/api/admin/delhi-booths', async (c) => {
     const m = parseMeta(r.metadata)
     const o = offerOf(m)
     const held = o && o.alloc_id ? byAlloc.get(Number(o.alloc_id)) : null
-    const state = m.booth_paid_at ? 'paid'
-      : ['lost', 'closed'].includes(String(r.status)) ? 'declined'
-      : o ? (held && !holdLapsed({ status: held.alloc_status, hold_expires_at: held.hold_expires_at }) ? 'approved' : 'lapsed')
-      : 'new'
+    const state = stateOf(r, m, o, held ? { status: held.alloc_status, hold_expires_at: held.hold_expires_at } : null)
     return {
       id: r.id, ref: refOf(r.id), state, state_words: STATE_WORDS[state], created_at: r.created_at,
       company: r.organization, name: r.name, email: r.email, phone: r.phone, website: m.website || '',
@@ -827,7 +833,7 @@ export async function delhiBoothsForDashboard(c: any, exhibitorId: number, email
     const page = await delhiBoothPageLink(c, Number(r.alloc_id))
     out.push({
       code: String(r.code), name: k ? k.name : String(r.name || ''),
-      size: s ? `${m1(s.width)} × ${m1(s.depth)} m (${ft1(s.width)} × ${ft1(s.depth)} ft), ${m1(s.width * s.depth)} sq m (${sqft(s.width * s.depth)} sq ft)` : '',
+      size: s ? sizePlain(s) : '',
       area: (s && s.pavilion) || String(r.zone || ''),
       sample: sampleOf(r.type_key) ? sampleOf(r.type_key) + '-3d-600.webp' : '',
       floor: '/delhi-floor?booth=' + encodeURIComponent(String(r.code)) + '&from=dashboard',
@@ -839,6 +845,79 @@ export async function delhiBoothsForDashboard(c: any, exhibitorId: number, email
   }
   return out
 }
+
+// ---------- The applicant's own view: the app and the exhibitor dashboard (9 Dec 2026)
+// The organiser asked for booking and paying inside the app, not only on the website and in the
+// emails. Every Delhi application made with this email, and what can be done next: wait for the
+// review, pay (the same signed pay link as the approval email, to the CCAvenue page), or open the
+// booth. Declined ones are left out (the email said so). No money here: the pay page shows it.
+export type MyBoothApplication = {
+  ref: string; state: string; state_words: string; wanted: string; at: string
+  code: string; name: string; size: string; until: string | null; pay: string; page: string; floor: string
+}
+export async function delhiApplicationsFor(c: any, email: string, from: 'app' | 'dashboard'): Promise<MyBoothApplication[]> {
+  const mail = String(email || '').trim().toLowerCase()
+  if (!mail) return []
+  const live = await h.lifecycle(c).catch(() => false)
+  const apps = ((await c.env.DB.prepare(
+    `SELECT id, status, metadata, created_at FROM inquiries
+      WHERE inquiry_type = 'booth_inquiry' AND lower(trim(email)) = ? AND json_extract(metadata, '$.edition') = 'delhi-2027'
+      ORDER BY id DESC LIMIT 10`
+  ).bind(mail).all().catch(() => ({ results: [] }))).results || []) as any[]
+  const out: MyBoothApplication[] = []
+  for (const r of apps) {
+    const m = parseMeta(r.metadata), o = offerOf(m)
+    const held = o && o.alloc_id ? await c.env.DB.prepare(
+      `SELECT id, status${live ? ', hold_expires_at' : ', NULL AS hold_expires_at'} FROM booth_allocations WHERE id = ?${live ? ' AND released_at IS NULL' : ''}`
+    ).bind(Number(o.alloc_id)).first().catch(() => null) as any : null
+    const state = stateOf(r, m, o, held ? { status: held.status, hold_expires_at: held.hold_expires_at } : null)
+    if (state === 'declined') continue
+    const code = o ? String(o.code || '').toUpperCase() : ''
+    const booth = code ? await boothRow(c, code) : null
+    const s = code ? boothShape(code) : null, k = booth ? kindOf(booth.type_key) : null
+    const path = (u: string) => u.replace(/^https?:[/][/][^/]+/, '')
+    out.push({
+      ref: refOf(r.id), state, state_words: STATE_WORDS[state] || '', wanted: String(m.booth_type || ''), at: String(r.created_at || ''),
+      code, name: k ? k.name : '', size: s ? sizePlain(s) : '',
+      until: state === 'approved' && held && held.hold_expires_at ? String(held.hold_expires_at).slice(0, 10) : null,
+      pay: state === 'approved' ? path(await delhiBoothPayLink(c, Number(r.id))) : '',
+      page: state === 'paid' && held ? path(await delhiBoothPageLink(c, Number(held.id))) : '',
+      floor: code ? '/delhi-floor?booth=' + encodeURIComponent(code) + '&from=' + from : '',
+    })
+  }
+  return out
+}
+
+// The booth sizes for the application form inside the app, worded as /delhi-exhibit words them:
+// the size each one has on most of the floor (larger side first), with its price as /exhibition
+// lists it. The prices come from the route that checks the form (BOOTH_APP_BOOTHS, index.tsx).
+export function delhiBoothChoices(prices: Record<string, number>): { value: string; label: string; sample: string }[] {
+  const dims = new Map<string, Map<string, number>>()
+  for (const f of Object.values(FLOOR)) {
+    const by = dims.get(f[0]) || new Map<string, number>()
+    const key = Math.max(f[1], f[2]) + 'x' + Math.min(f[1], f[2])
+    by.set(key, (by.get(key) || 0) + 1)
+    dims.set(f[0], by)
+  }
+  const out: { value: string; label: string; sample: string; price: number }[] = []
+  for (const [typeKey, k] of Object.entries(KINDS)) {
+    const price = prices[k.name]
+    if (!price) continue
+    const top = [...(dims.get(k.key) || new Map()).entries()].sort((a, b) => b[1] - a[1])[0]
+    const [w, d] = top ? top[0].split('x').map(Number) : [0, 0]
+    const size = w && d ? `, ${m1(w)} × ${m1(d)} m (${sqft(w * d)} sq ft)${k.build === 'kiosk' ? ' open kiosk' : ''}` : ''
+    out.push({ value: k.name, label: `${k.name}${size}, ₹${Math.round(price).toLocaleString('en-IN')} + GST`, sample: sampleOf(typeKey) + '-3d-600.webp', price })
+  }
+  return out.sort((a, b) => a.price - b.price).map(({ value, label, sample }) => ({ value, label, sample }))
+}
+
+// GET /api/app/delhi-booth/mine: the signed-in app person's Delhi booth applications ("Book a booth").
+app.get('/api/app/delhi-booth/mine', async (c) => {
+  const me = h.me ? await h.me(c).catch(() => null) : null
+  if (!me || !me.email) return c.json({ error: 'Please sign in to see your booth application.' }, 401)
+  c.header('Cache-Control', 'private, no-store')
+  return c.json({ applications: await delhiApplicationsFor(c, me.email, 'app') })
+})
 
 async function pageFromToken(c: any, t: unknown): Promise<{ alloc: any; booth: any; exhibitor: any } | null> {
   const id = await tokenId(c, 'delhi-booth-page', t)

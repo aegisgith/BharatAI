@@ -1572,8 +1572,17 @@ The organiser asked whether the 3D floor and the booths were joined up with the 
 - **Delhi app → Exhibitors.** Mumbai's "Hall C — Floor Plan" toggle (empty for Delhi) is now a "Walk the Delhi 2027 floor in 3D" link (`delhiFloorLink()` in `src/index.tsx`). Each exhibitor card whose booth number is a floor code (A4-09 and so on, `delhiCode()`) has a full-width "Find on the floor" button that opens `/delhi-floor?booth=CODE`. No booth count anywhere.
 - **Exhibitor dashboard → "Your booth on the Delhi 2027 floor"** (`#dash-delhi-booth`, `renderDelhiBooths()` in `public/static/marketplace-dashboard.js`). It shows the booth number and name, the size in metres and feet, the area, the sample picture, how far the artwork has got, "See it in 3D" and "Logo and artwork" (the signed booth page). The data comes from `delhiBoothsForDashboard()` in `routes/delhi-booths.ts`, the `delhi` field of `/api/mp/dashboard/booth`. It finds the company's Delhi booths by its linked exhibitor or by its email, so a Mumbai exhibitor who buys a Delhi booth sees it too. There is no money on this card: the payment row is on the card above it.
 - **Delhi exhibitors:** a Startup Booth now gives 1 pass (`TEAM_PASSES.startup`). Mumbai's "Branding sizes" are hidden for a Delhi exhibitor, because each Delhi booth's walls are on its own booth page.
-- Tests: `smoke-delhi-booths.mjs` (the dashboard card, no money, the passes, another company sees nothing) and `smoke-delhi-app.mjs` (`delhiCode()` and the link).
-- Known: a Mumbai exhibitor's team and passes on the dashboard stay Mumbai's (the account links to one exhibitor). Booking and paying for a booth is still on the website, from the emailed link, not inside the app.
+- **Book a booth inside the app** (same day). It is a button in two places: the Delhi app's Exhibitors tab, and "Exhibit With Us" on the Mumbai app's Home.
+  - Someone signed in first sees their own Delhi applications (`GET /api/app/delhi-booth/mine`, `delhiApplicationsFor()` in `routes/delhi-booths.ts`). Each one is in review, or approved with **Pay now**, or paid with its booth page. Pay now is the approval email's own signed pay link: the pay page, then CCAvenue.
+  - Then the form. It asks what /delhi-exhibit asks and goes to the same `/api/booth-application` (source `app` or `delhi-app`). Its choices come from `GET /api/booth-application/options`, so the two forms never disagree.
+  - The button's label follows the person: "Book a booth", "Your booth application", "Pay for your booth", "Your booth".
+  - The exhibitor dashboard's Delhi card shows applications not yet paid too (`delhi_apps`), with Pay now.
+- **A company at Mumbai and Delhi** picks which one the dashboard manages, with a "Mumbai 2026 | Delhi 2027" switch at the top of the booth card. Team, passes, leads, visitor passes, photos and the lead scanner all follow it.
+  - The choice is the `mp_event` cookie, and only ever one of the company's own exhibitors: linked, same email, or a booth bought with its email (`accountExhibitors()` in `routes/marketplace.ts`).
+  - With no choice made, it opens on the linked exhibitor while its event is still to come, else on the next event the company exhibits at. So after Mumbai, it opens on Delhi.
+  - The Leads and Booth photos sign-in links (Mumbai's results emails) set the choice back to the linked exhibitor's event.
+- **The app page is sent without its HTML comments** (`withoutComments()` in `src/index.tsx`): about 15 KB of notes that every phone downloaded on every visit. Comments in `mainPageHTML()` are still fine to write. Never use one as an anchor in a test of the served page.
+- Tests: `smoke-delhi-booths.mjs` (the dashboard card with no money, the passes, the event switch, the app's own applications, the form's choices against /delhi-exhibit) and `smoke-delhi-app.mjs` (`delhiCode()` and the link).
 
 ### To go live
 
