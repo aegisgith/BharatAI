@@ -159,8 +159,9 @@ const bodyOf = (m) => m?.Content?.Body?.[0]?.Content || '';
     const { ctx, page } = await phone();
     await page.goto(BASE + '/exhibition.html', { waitUntil: 'load' });
     await sleep(500);
-    const href = await page.evaluate(() => [...document.querySelectorAll('a[href="/inquiry"]')].map((a) => a.textContent.trim())[0]);
-    check('exhibitor: /exhibition has its Book a Booth button', /Book a Booth/.test(href || ''), href);
+    // Since 24 Nov 2026 the menu's Book a Booth opens Delhi's application, not Mumbai's /inquiry.
+    const cta = await page.evaluate(() => [...document.querySelectorAll('a.nav-cta')].map((a) => a.textContent.trim() + ' ' + a.getAttribute('href'))[0]);
+    check('exhibitor: /exhibition has its Book a Booth button, to the Delhi application', cta === 'Book a Booth /delhi-exhibit', cta);
     await page.goto(BASE + '/inquiry', { waitUntil: 'load' });
     await sleep(700);
     await page.locator('.bk-pkg').nth(5).tap();
