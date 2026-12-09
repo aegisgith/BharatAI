@@ -732,6 +732,8 @@ export function marketplaceDashboardPageHTML(): string {
       </div>
       <!-- Exhibitors only: the company's booth at a glance (event, booth, passes, stage, payment). -->
       <div id="dash-booth" class="dash-card booth-card hidden"></div>
+      <!-- Exhibitors with a Delhi 2027 booth: its size, the 3D floor, the booth page for logo and artwork (9 Dec 2026). -->
+      <div id="dash-delhi-booth" class="dash-card booth-card hidden"></div>
       <!-- Exhibitors only: the things their booth includes, and how far they have got. -->
       <div id="dash-todo" class="dash-card hidden"></div>
       <!-- Every account: the next edition, while the organisers keep it on. -->
@@ -1002,7 +1004,7 @@ export function marketplaceDashboardPageHTML(): string {
   </div>
 
   <script src="/static/team-guest.js?v=20261119"></script>
-  <script src="/static/marketplace-dashboard.js?v=15"></script>
+  <script src="/static/marketplace-dashboard.js?v=16"></script>
   <script src="/static/booth-photos.js?v=20261124"></script>
   <script src="/static/exhibitor-mail.js?v=20261208"></script>
 </body>

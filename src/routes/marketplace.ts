@@ -3,6 +3,7 @@ import { organiserTeam, cleanOwnerName, teamMemberNamed } from '../lib/team'
 import { titledName } from '../lib/greet'
 import { defaultAppPartners, poweredByForApp } from '../lib/partners'
 import { companyOfPerson } from './exhibitor-photos'
+import { delhiBoothsForDashboard, DELHI_BOOTH_EVENT } from './delhi-booths'
 
 type Bindings = {
   DB: D1Database
@@ -1809,7 +1810,8 @@ mp.patch('/api/mp/admin/stage-talks/:exhibitorId', async (c) => {
 // floor plan's legacy type_key ('accelerator' = Enterprise Booth, 'standard' =
 // Accelerator Booth). The Premium Booth is not on that page: no number until the
 // organisers set one.
-const TEAM_PASSES: Record<string, number> = { pod: 1, explorer: 1, innovator: 2, accelerator: 3, standard: 5, enterprise: 8, mega: 15 }
+// 'startup' is Delhi's Startup Booth (9 Dec 2026); Delhi uses Mumbai's other keys with the same passes.
+const TEAM_PASSES: Record<string, number> = { pod: 1, startup: 1, explorer: 1, innovator: 2, accelerator: 3, standard: 5, enterprise: 8, mega: 15 }
 const TEAM_BADGES = ['Exhibitor', 'Exhibition Speaker']
 const TEAM_COLS = 'id, event_id, exhibitor_id, first_name, last_name, designation, company, email, mobile, linkedin_url, photo_url, at_booth, speaker, attendee_id, pass, pass_given, pass_note, pass_photo_url, added_by, created_at, updated_at'
 // A speaker photo the site already has, put on an imported row: kept, never typed in.
@@ -2006,7 +2008,8 @@ const dashboardTeamJson = async (c: any, ex: { id: number; company_name: string;
     issued: members.filter(m => TEAM_BADGES.includes(m.pass) && m.pass_given).length,
     can_add: allow.passes === null || used < allow.passes,
     deadline: await teamDeadline(c),
-    branding: teamBranding(allow),
+    // Mumbai's table of sizes; a Delhi booth's walls are on its own booth page (the Delhi card).
+    branding: ex.event_id === DELHI_BOOTH_EVENT ? null : teamBranding(allow),
     // Whether each person has signed in to Bharat AI Connect yet (their own account).
     members: await withAppSignIn(c, members.map(teamMemberJson), members),
   }
@@ -2184,6 +2187,8 @@ mp.get('/api/mp/dashboard/booth', async (c) => {
     speakers: members.filter(m => Number(m.speaker)).length, photos_missing: members.filter(m => !m.photo_url).length,
     stage: stage ? { minutes: stage.minutes, slot: talk?.starts_at ? (talk.time_slot || stageSlotLabel(talk.starts_at, Number(talk.duration_min) || stage.minutes || 0)) : null, topic: talk?.topic || '' } : null,
     payment,
+    // The company's Delhi 2027 booths: size, the 3D floor, the booth page for logo and artwork.
+    delhi: await delhiBoothsForDashboard(c, ex.id, String(t.company?.email || '')).catch(() => []),
   })
 })
 

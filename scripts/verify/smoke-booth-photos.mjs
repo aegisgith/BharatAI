@@ -330,7 +330,7 @@ await tick();
 check('the marketplace admin account never gets a code', sent.length === n0, '');
 check('an app sign-in never reads these codes (they sit under no event)', rows("SELECT COUNT(*) AS n FROM login_tokens WHERE event_id = 1")[0].n === 0 && rows("SELECT COUNT(*) AS n FROM login_tokens WHERE event_id = -7")[0].n >= 5, '');
 r = await hit('GET', '/marketplace/dashboard?email=tara%40excorp.test');
-check('the dashboard page loads its code sign-in script', r.status === 200 && /marketplace-dashboard\.js\?v=14/.test(r.text) && /fa-images"><\/i> Photos<\/button>/.test(r.text), r.status);
+check('the dashboard page loads its code sign-in script', r.status === 200 && /marketplace-dashboard\.js\?v=[0-9]+/.test(r.text) && /fa-images"><\/i> Photos<\/button>/.test(r.text), r.status);
 { const js = read('public/static/marketplace-dashboard.js');
   check('...which asks for the email, then the code, and never sends one by itself', /\/api\/mp\/auth\/code'/.test(js) && /\/api\/mp\/auth\/code\/verify'/.test(js) && /autocomplete="one-time-code"/.test(js) && !/showCodeSignIn\(\)[\s\S]{0,80}send\(\)/.test(js), ''); }
 

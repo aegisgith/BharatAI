@@ -1565,6 +1565,16 @@ To load the table (the ledger is behind, so the file, not `migrations apply`):
 npx wrangler d1 execute bharatai-production --remote --file=migrations/0074_floor_use.sql
 ```
 
+### The booth in the Delhi app and the exhibitor dashboard (9 Dec 2026)
+
+The organiser asked whether the 3D floor and the booths were joined up with the app and Admin. Admin already was. Now the app and the dashboard are too:
+
+- **Delhi app → Exhibitors.** Mumbai's "Hall C — Floor Plan" toggle (empty for Delhi) is now a "Walk the Delhi 2027 floor in 3D" link (`delhiFloorLink()` in `src/index.tsx`). Each exhibitor card whose booth number is a floor code (A4-09 and so on, `delhiCode()`) has a full-width "Find on the floor" button that opens `/delhi-floor?booth=CODE`. No booth count anywhere.
+- **Exhibitor dashboard → "Your booth on the Delhi 2027 floor"** (`#dash-delhi-booth`, `renderDelhiBooths()` in `public/static/marketplace-dashboard.js`). It shows the booth number and name, the size in metres and feet, the area, the sample picture, how far the artwork has got, "See it in 3D" and "Logo and artwork" (the signed booth page). The data comes from `delhiBoothsForDashboard()` in `routes/delhi-booths.ts`, the `delhi` field of `/api/mp/dashboard/booth`. It finds the company's Delhi booths by its linked exhibitor or by its email, so a Mumbai exhibitor who buys a Delhi booth sees it too. There is no money on this card: the payment row is on the card above it.
+- **Delhi exhibitors:** a Startup Booth now gives 1 pass (`TEAM_PASSES.startup`). Mumbai's "Branding sizes" are hidden for a Delhi exhibitor, because each Delhi booth's walls are on its own booth page.
+- Tests: `smoke-delhi-booths.mjs` (the dashboard card, no money, the passes, another company sees nothing) and `smoke-delhi-app.mjs` (`delhiCode()` and the link).
+- Known: a Mumbai exhibitor's team and passes on the dashboard stay Mumbai's (the account links to one exhibitor). Booking and paying for a booth is still on the website, from the emailed link, not inside the app.
+
 ### To go live
 
 Production D1, by the organiser or with their approval, after a backup:

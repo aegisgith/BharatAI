@@ -382,6 +382,16 @@ check('its categories name only what the list shows', JSON.stringify(r.json) ===
 r = await hit('/api/exhibitors/501/visit', { d: 20, delhi: true, method: 'POST', body: { attendee_id: 20, event_id: 2, interested: true } });
 check('Visit Booth shares a Delhi pass holder\'s details with a Delhi exhibitor', r.status === 201 && rows('SELECT event_id FROM booth_visits WHERE exhibitor_id = 501 AND attendee_id = 20')[0]?.event_id === 2, r.status + ' ' + r.text.slice(0, 120));
 check('the app code: no floor plan for Delhi, and its empty list books a booth in Delhi', appJs.includes('if (!IS_DELHI) renderAppFloorPlan();') && appJs.includes('/delhi-floor?from=delhi-app') && appJs.includes("DELHI_EXHIBITORS ? ['exhibition'] : []"), '');
+// 9 Dec 2026: the toggle becomes the 3D floor link, and a card whose booth is a Delhi floor code
+// gets "Find on the floor" (/delhi-floor?booth=CODE). Mumbai's numbers ("12") get no link.
+const dcSrc = (appJs.match(/function delhiCode\(v\) \{[^]*?return m \? m\[0\] : '';\s*\}/) || [''])[0];
+let delhiCode = () => 'missing';
+try { delhiCode = new Function(dcSrc + '; return delhiCode;')(); } catch {}
+check('the app code: the Delhi floor link above the list, and Find on the floor for a Delhi booth code only',
+  appJs.includes('else delhiFloorLink();') && appJs.includes('function delhiFloorLink()') && appJs.includes('/delhi-floor?booth=') && appJs.includes('Find on the floor')
+  && delhiCode('A4-09') === 'A4-09' && delhiCode('b2-14') === 'B2-14' && delhiCode('Booth E1-03') === 'E1-03' && delhiCode('12') === '' && delhiCode('') === '' && delhiCode(null) === '' && delhiCode('F1-01') === '',
+  dcSrc.slice(0, 120));
+check('the app page: the floor toggle Delhi swaps is there (the box around #floor-plan)', /<div class="mb-6">[^<]*<button onclick="document.getElementById\('floor-plan'\)/.test(exhPage) && exhPage.includes('id="floor-plan"'), '');
 db.run("UPDATE app_settings SET value = '0' WHERE key = 'exhibitor_directory_public'");
 r = await hit('/app/delhi');
 check('the exhibitor list switched off: no Exhibitors tab', !/data-exhibitors/.test(r.text.slice(0, 400)), r.text.slice(0, 120));

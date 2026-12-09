@@ -33951,7 +33951,7 @@ ${['Delegate Pass', 'Premium Delegate Pass', 'VIP Pass', 'Academic Pass'].map(p 
                 <li><i class="fas fa-check text-amber-400 mr-1.5 text-[10px]"></i>Live demo area, networking lounge, branding</li>
               </ul>
               <div class="flex gap-2">
-${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition no-underline"><i class="fas fa-cube mr-1"></i>Walk the floor in 3D</a>
+${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition no-underline"><i class="fas fa-cubes mr-1"></i>Walk the floor in 3D</a>
                 <a href="/delhi-exhibit?from=app" class="px-4 py-2 rounded-lg text-xs font-semibold bg-white/5 text-gray-300 hover:bg-white/10 transition border border-white/10 no-underline"><i class="fas fa-th-large mr-1"></i>Apply for a booth</a>
 ` : `                <button onclick="switchTab('exhibition'); setTimeout(()=>switchExhibitionSubtab('booth-catalog'),100)" class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition border border-amber-500/30">
                   <i class="fas fa-th-large mr-1"></i>View Booth Packages
@@ -40450,8 +40450,8 @@ function mainPageScript(): string {
     async function loadExhibitors() {
       if (IS_SUMMIT) { loadSummitCompanies(); return; }
       // Not awaited: the exhibitor list should not wait on the hall image. Delhi's app has no
-      // plan here: its floor is /delhi-floor (3D, 9 Dec 2026) and its stands are applied for on /delhi-exhibit.
-      if (!IS_DELHI) renderAppFloorPlan();
+      // plan here: its floor is /delhi-floor (3D, 9 Dec 2026), so the toggle becomes a link to it.
+      if (!IS_DELHI) renderAppFloorPlan(); else delhiFloorLink();
       const search = document.getElementById('exhibitor-search')?.value || '';
       try {
         const [exhibitors, categories] = await Promise.all([
@@ -40500,6 +40500,7 @@ function mainPageScript(): string {
               <button onclick="visitBooth(\${ex.id})" class="flex-1 py-2 rounded-lg text-xs font-medium bg-primary-600/20 text-primary-300 hover:bg-primary-600/30 transition"><i class="fas fa-door-open mr-1"></i>Visit Booth</button>
               \${safeUrl(ex.website_url) ? \`<a href="\${safeUrl(ex.website_url)}" target="_blank" rel="noopener" class="py-2 px-3 rounded-lg text-xs font-medium glass hover:bg-white/10 transition"><i class="fas fa-external-link-alt"></i></a>\` : ''}
             </div>
+            \${IS_DELHI && delhiCode(ex.booth_number) ? \`<a href="/delhi-floor?booth=\${delhiCode(ex.booth_number)}&from=delhi-app" target="_blank" rel="noopener" class="mt-2 w-full flex items-center justify-center py-2 rounded-lg text-xs font-medium glass hover:bg-white/10 transition no-underline" style="min-height:40px"><i class="fas fa-map-marker-alt mr-1.5"></i>Find on the floor</a>\` : ''}
           </div>
         \`}).join('') || ((selectedExhibitorCategory || search)
           ? '<div class="text-center text-gray-500 py-12 col-span-full"><i class="fas fa-search text-4xl mb-3 block opacity-40"></i><p>No exhibitors match that filter.</p><button onclick="clearExhibitorFilters()" class="mt-3 text-primary-400 text-xs hover:underline font-medium">Clear filters</button></div>'
@@ -40519,6 +40520,26 @@ function mainPageScript(): string {
       loadExhibitors();
     }
     function goBoothCatalog() { switchExhibitionSubtab('booth-catalog'); }
+
+    // Delhi 2027 (9 Dec 2026): the floor is the 3D page, not a plan inside the app. The toggle that
+    // opened Mumbai's hall becomes one link to it. Never a booth count here. The toggle is the
+    // box around #floor-plan (no id of its own: /app stays inside its size budget).
+    function delhiFloorLink() {
+      const plan = document.getElementById('floor-plan');
+      const box = plan && plan.parentElement;
+      if (!box || box.dataset.delhi) return;
+      box.dataset.delhi = '1';
+      box.innerHTML = '<a href="/delhi-floor?from=delhi-app" target="_blank" rel="noopener" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm glass hover:bg-white/10 transition-all no-underline" style="min-height:44px">'
+        + '<i class="fas fa-cubes text-primary-400 text-lg"></i>'
+        + '<span class="flex-1 min-w-0"><span class="block font-semibold">Walk the Delhi 2027 floor in 3D</span>'
+        + '<span class="block text-xs text-gray-400 mt-0.5">Every booth, its size and who has it. To go straight to a company, tap Find on the floor on its card below.</span></span>'
+        + '<i class="fas fa-external-link-alt text-gray-400 text-xs"></i></a>';
+    }
+    // A Delhi booth number is its code on the floor (A2-01 and so on): only those get a floor link.
+    function delhiCode(v) {
+      const m = String(v || '').toUpperCase().match(/[A-E][1-5]-[0-9]{2}/);
+      return m ? m[0] : '';
+    }
 
     function debounceExhibitorSearch() {
       clearTimeout(searchTimeout);
@@ -45457,7 +45478,7 @@ function adminPageHTML(): string {
         <i class="fas fa-th-large w-5 text-center shrink-0"></i><span class="sidebar-label">Booth Requests</span>
       </button>
       <button onclick="switchSection('delhibooths')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="delhibooths" title="Delhi booths: approve applications, payment links, logos and artwork">
-        <i class="fas fa-cube w-5 text-center shrink-0"></i><span class="sidebar-label">Delhi booths</span>
+        <i class="fas fa-cubes w-5 text-center shrink-0"></i><span class="sidebar-label">Delhi booths</span>
       </button>
       <button onclick="switchSection('floor-plan')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="floor-plan" title="Floor Plan">
         <i class="fas fa-map w-5 text-center shrink-0"></i><span class="sidebar-label">Floor Plan</span>
@@ -46569,7 +46590,7 @@ function adminPageScript(): string {
     }
     // Delhi booths (9 Dec 2026): applications, approval and payment links, logos and artwork, in
     // /js/admin-delhi-booths.js (one global, DelhiBoothsDesk, styles inside). Bump its version on any change.
-    var DELHI_BOOTHS_DESK_VERSION = '20261209b';
+    var DELHI_BOOTHS_DESK_VERSION = '20261209c';
     var delhiBoothsDeskAsset = null;
     function delhiBoothsDeskLoad() {
       if (window.DelhiBoothsDesk) return Promise.resolve();

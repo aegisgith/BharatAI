@@ -11,10 +11,13 @@
 //    CCAvenue order for event 2 at our own price;
 //  - the gateway answers: the booth is sold, the company exhibits, receipt and emails;
 //  - the booth page: sizes, the plan, the sample, every wall to print; logo and artwork uploads,
-//    artwork never public; Admin approves; a forged or old link opens nothing.
+//    artwork never public; Admin approves; a forged or old link opens nothing;
+//  - the exhibitor dashboard: the Delhi booth card (size, the 3D floor, the booth page, how far
+//    the artwork has got), no money on it, the right number of passes, no Mumbai branding sizes.
 // Run after `npm run build`:  node scripts/verify/smoke-delhi-booths.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
-import { makeWorld, ADMIN, SESSION_SECRET, settle } from './login-world.mjs';
+import crypto from 'node:crypto';
+import { makeWorld, ADMIN, ADMIN_SECRET, SESSION_SECRET, settle } from './login-world.mjs';
 import { SECRETS, kitEncrypt, gatewayAnswer } from './pay-db.mjs';
 
 let fails = 0;
@@ -178,6 +181,31 @@ dump('approval-email.html', ab);
 check('asking for a change shows them what to change', r.text.includes('Logo too close to the edge'), '');
 r = await up('counter', PNG, 'counter-v2.png', 'not.a.token');
 check('an upload without a working link is refused', r.status === 401 || r.status === 403 || r.status === 404, String(r.status));
+
+// ---- The exhibitor dashboard (9 Dec 2026): the Delhi booth card ----
+const MPS = env.MP_SESSION_SECRET || ADMIN_SECRET;
+const mpAs = (id) => ({ Cookie: 'mp_session=' + id + '.' + crypto.createHmac('sha256', MPS).update(String(id)).digest('hex') });
+db.run("INSERT INTO mp_companies (id, company_name, email, password_hash) VALUES (501, 'Acme AI', 'Kavya@Acme.example', '')");
+db.run("INSERT INTO mp_companies (id, company_name, email, password_hash) VALUES (502, 'Someone Else', 'other@else.example', '')");
+r = await hit('GET', '/api/mp/dashboard/booth', undefined, mpAs(501));
+const dd = (r.json && r.json.delhi) || [];
+const d0 = dd[0] || {};
+check('dashboard: the buyer sees their Delhi booth, its size in metres and feet, its area and the sample picture',
+  r.status === 200 && dd.length === 1 && d0.code === 'A4-09' && d0.name === 'Explorer Booth' && / m \(/.test(d0.size) && /sq ft/.test(d0.size) && !!d0.area && d0.sample === '/images/booths/explorer-booth-3d-600.webp', r.text.slice(0, 400));
+check('dashboard: See it in 3D opens the floor on their booth; Logo and artwork opens their booth page',
+  d0.floor === '/delhi-floor?booth=A4-09&from=dashboard' && /^\/delhi-booth\?t=/.test(d0.page || ''), JSON.stringify(d0));
+check('dashboard: how far the artwork has got (one file in, one to change, the logo in)',
+  d0.walls >= 1 && d0.received === 1 && d0.change === 1 && d0.approved === 0 && d0.logo === true && !!d0.art_by, JSON.stringify(d0));
+check('dashboard: no money on the Delhi card', !/amount|price|paise|inr|gst|\u20b9/i.test(JSON.stringify(dd)), JSON.stringify(dd));
+r = await hit('GET', d0.page || '/delhi-booth?t=x');
+check('dashboard: the booth page link works', r.status === 200 && r.text.includes('Counter front'), String(r.status));
+r = await hit('GET', '/api/mp/dashboard/team', undefined, mpAs(501));
+check('dashboard: an Explorer Booth gives one pass, and Mumbai\'s branding sizes are not shown for Delhi',
+  r.status === 200 && r.json && r.json.passes === 1 && r.json.branding === null, r.text.slice(0, 300));
+r = await hit('GET', '/api/mp/dashboard/booth', undefined, mpAs(502));
+check('dashboard: another company sees no Delhi booth', !(r.json && r.json.delhi && r.json.delhi.length), r.text.slice(0, 200));
+r = await hit('GET', '/marketplace/dashboard');
+check('dashboard: the page has the Delhi booth card and the new script', r.text.includes('id="dash-delhi-booth"') && r.text.includes('marketplace-dashboard.js?v=16'), '');
 
 // ---- Admin, after the sale ----
 r = await hit('GET', '/api/admin/delhi-booths', undefined, ADMIN);

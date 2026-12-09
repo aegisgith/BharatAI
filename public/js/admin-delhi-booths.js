@@ -192,7 +192,7 @@
       '<section class="dbd-card"><h2><i class="fas fa-file-signature"></i> Applications</h2><div class="dbd-tabs">' +
       tabs.map(function (t) { return '<button class="dbd-tab" data-act="filter" data-v="' + t[0] + '" aria-pressed="' + (filter === t[0]) + '">' + esc(t[1]) + ' (' + t[2] + ')</button>'; }).join('') + '</div>' +
       (list.length ? list.map(appCard).join('') : '<p class="dbd-empty">Nothing here.</p>') + '</section>' +
-      '<section class="dbd-card"><h2><i class="fas fa-palette"></i> Sold booths: logos and artwork</h2><p class="dbd-lead">Each company sends its logo and one file per wall from its booth page. Open a file, then approve it or say what to change (they see your note on their page).</p>' +
+      '<section class="dbd-card"><h2><i class="fas fa-image"></i> Sold booths: logos and artwork</h2><p class="dbd-lead">Each company sends its logo and one file per wall from its booth page. Open a file, then approve it or say what to change (they see your note on their page).</p>' +
       ((data.sold || []).length ? data.sold.map(boothCard).join('') : '<p class="dbd-empty">No booth is sold yet.</p>') + '</section>' +
       useCard() + '</div>';
   }
@@ -216,7 +216,7 @@
     return t;
   }
   function useCard() {
-    var head = '<section class="dbd-card"><h2><i class="fas fa-cube"></i> 3D floor use</h2>';
+    var head = '<section class="dbd-card"><h2><i class="fas fa-cubes"></i> 3D floor use</h2>';
     if (!use) return head + '<p class="dbd-empty">Loading…</p></section>';
     if (use.error) return head + '<p class="dbd-empty">Could not load: ' + esc(use.error) + '</p></section>';
     if (!use.ready) return head + '<p class="dbd-lead" style="color:#8a1c12"><b>Not counting yet.</b> The table is not in the database. Run migrations/0074_floor_use.sql on production (see its header).</p></section>';

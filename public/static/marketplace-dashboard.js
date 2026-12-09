@@ -625,14 +625,18 @@ const renderBooth = () => {
   const go = (section, label) => `<button type="button" class="booth-go" data-goto="${section}">${label} <i class="fas fa-arrow-right"></i></button>`
   const row = (label, value, action) => `<div class="booth-row"><dt>${label}</dt><dd><span>${value}</span>${action || ''}</dd></div>`
   const invoices = pay ? pay.booths.filter(x => x.invoice).map(x => esc(x.invoice)).join(', ') : ''
+  // A Delhi booth's walls are on its own booth page, not in Mumbai's table of branding sizes.
+  const delhi = Array.isArray(b.delhi) ? b.delhi : []
+  const delhiHere = !!(ev && Number(ev.id) === 2 && delhi.length)
+  const boothAction = delhiHere ? `<a class="booth-go" href="${esc(delhi[0].page)}" target="_blank" rel="noopener">Logo and artwork <i class="fas fa-arrow-right"></i></a>` : b.label ? go('branding', 'Branding sizes') : ''
   box.innerHTML = `<p class="booth-eyebrow">Your booth at</p>
     <h3 class="booth-title">${esc(ev ? ev.title : 'Bharat AI Innovation')}</h3>
     ${when ? `<p class="booth-when">${esc(when)}</p>` : ''}
     <dl class="booth-list">
-      ${row('Booth', esc([b.booth ? 'No. ' + b.booth : '', b.label].filter(Boolean).join(' · ') || 'The organisers will confirm it'), b.label ? go('branding', 'Branding sizes') : '')}
+      ${row('Booth', esc([b.booth ? 'No. ' + b.booth : '', b.label].filter(Boolean).join(' · ') || 'The organisers will confirm it'), boothAction)}
       ${row('Passes', b.passes === null || b.passes === undefined ? 'The organisers will confirm how many' : `${esc(b.issued)} of ${esc(b.passes)} issued${b.photos_missing ? ` · ${esc(b.photos_missing)} photo${b.photos_missing === 1 ? '' : 's'} missing` : ''}`, go('team', 'Your Team'))}
       ${b.stage ? row('Stage talk', esc(`${b.stage.minutes ? b.stage.minutes + ' minutes' : 'Innovation Talk'} · ${b.stage.slot || 'time to be announced'}`), go('stage', 'Stage Talk')) : ''}
-      ${leadsInfo && leadsInfo.exhibitor ? row('Leads', esc(`${leadsInfo.summary.total} so far${leadsInfo.summary.hot ? ` · ${leadsInfo.summary.hot} hot` : ''}`), go('leads')) : ''}
+      ${leadsInfo && leadsInfo.exhibitor ? row('Leads', esc(`${leadsInfo.summary.total} so far${leadsInfo.summary.hot ? ` · ${leadsInfo.summary.hot} hot` : ''}`), go('leads', 'Your Leads')) : ''}
       ${pay
         ? row('Payment', `<b class="pay-paid">Paid ${inr(pay.paid)}</b> · <b class="${pay.pending ? 'pay-pending' : 'pay-paid'}">${pay.pending ? 'Pending ' + inr(pay.pending) : 'Nothing pending'}</b><br><small>Total ${inr(pay.total)} including GST${invoices ? ' · Invoice ' + invoices : ''}</small>`)
         : row('Payment', 'Shown here once our accounts team records it')}
@@ -643,6 +647,41 @@ const renderBooth = () => {
   box.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => switchSection(btn.getAttribute('data-goto'))))
   // For an exhibitor this page is the company's home for the event, not only the marketplace.
   const sub = document.querySelector('.dash-welcome p'); if (sub && ev) sub.textContent = 'Your exhibitor page for ' + ev.title
+  renderDelhiBooths(delhi)
+}
+
+// ── The Delhi 2027 booth (9 Dec 2026) ──
+// The organiser: the booth and the 3D floor belong in the dashboard too. Each Delhi booth the
+// company holds: a sample picture of its size, the size in metres and feet, its area of the
+// floor, how far the logo and artwork have got, and two ways on: the booth on the 3D floor, and
+// its booth page (exact print size of every wall, the uploads). No booth count, no money here.
+const renderDelhiBooths = (list) => {
+  const box = document.getElementById('dash-delhi-booth'); if (!box) return
+  if (!list || !list.length) { box.classList.add('hidden'); box.innerHTML = ''; return }
+  const row = (label, value, action) => `<div class="booth-row"><dt>${label}</dt><dd><span>${value}</span>${action || ''}</dd></div>`
+  const link = (href, label, icon) => `<a href="${esc(href)}" target="_blank" rel="noopener" class="${icon === 'cubes' ? 'mp-btn-primary' : 'mp-btn-secondary'} text-sm py-2 px-4" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:none"><i class="fas fa-${icon}"></i> ${label}</a>`
+  const artText = (d) => {
+    const files = d.walls === 1 ? (d.received ? 'Your design is in' : 'Design not sent yet') : `${d.received} of ${d.walls} files in`
+    const more = [d.approved ? `${d.approved} approved` : '', d.change ? `${d.change} to change` : ''].filter(Boolean).join(', ')
+    return `${files}${more ? ' · ' + more : ''} · Logo ${d.logo ? 'in' : 'not yet'}`
+  }
+  box.innerHTML = list.map((d, i) => `${i ? '<hr style="border:0;border-top:1px solid var(--mp-border);margin:18px 0">' : ''}
+    <p class="booth-eyebrow">Your booth on the Delhi 2027 floor</p>
+    <h3 class="booth-title">Booth ${esc(d.code)} · ${esc(d.name)}</h3>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-top:10px">
+      ${d.sample ? `<img src="${esc(d.sample)}" width="600" height="450" loading="lazy" alt="A sample ${esc(d.name)} with the event branding" style="width:200px;max-width:100%;height:auto;border-radius:12px;flex:none;border:1px solid var(--mp-border)">` : ''}
+      <dl class="booth-list" style="flex:1 1 260px;min-width:0">
+        ${d.size ? row('Size', esc(d.size)) : ''}
+        ${d.area ? row('Area', esc(d.area)) : ''}
+        ${row('Artwork', esc(artText(d)))}
+      </dl>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      ${link(d.floor, 'See it in 3D', 'cubes')}
+      ${link(d.page, 'Logo and artwork', 'upload')}
+    </div>
+    <p class="booth-note">The picture is a sample of this size with the event branding: your booth carries your logo and artwork. Send them from the booth page by ${esc(d.art_by)}.</p>`).join('')
+  box.classList.remove('hidden')
 }
 
 // ── Each person's pass and social card ──

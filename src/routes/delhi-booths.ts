@@ -792,6 +792,54 @@ async function writeArt(c: any, code: string, art: Art) {
   ).bind(ART_KEY(code), JSON.stringify(art)).run()
 }
 
+// ---------- The exhibitor dashboard's Delhi booth card (routes/marketplace.ts, 9 Dec 2026)
+// The organiser asked for the booth to be in the app and Admin, not only in the emails. The
+// company's confirmed Delhi booths: those of the exhibitor its dashboard account is linked to,
+// and any its contact address bought (a Mumbai exhibitor's account stays linked to Mumbai).
+// Plain text and no money (the payment is on the card above it); the signed booth page is where
+// the logo and artwork go, at the exact print sizes.
+export type DashBooth = {
+  code: string; name: string; size: string; area: string; sample: string; floor: string; page: string
+  walls: number; received: number; approved: number; change: number; logo: boolean; art_by: string
+}
+export async function delhiBoothsForDashboard(c: any, exhibitorId: number, email: string): Promise<DashBooth[]> {
+  const live = await h.lifecycle(c).catch(() => false)
+  const mail = String(email || '').trim().toLowerCase()
+  let rows: any[] = []
+  try {
+    rows = ((await c.env.DB.prepare(
+      `SELECT ba.id AS alloc_id, b.code, b.type_key, b.name, b.zone, e.logo_url
+         FROM booth_allocations ba JOIN booths b ON b.id = ba.booth_id
+         LEFT JOIN exhibitors e ON e.id = ba.exhibitor_id
+        WHERE ba.event_id = ? AND ba.status = 'confirmed'${live ? ' AND ba.released_at IS NULL' : ''}
+          AND (ba.exhibitor_id = ? OR (? <> '' AND (lower(trim(ifnull(ba.email, ''))) = ? OR lower(trim(ifnull(e.contact_email, ''))) = ?)))
+        ORDER BY b.sort_order, b.id LIMIT 12`
+    ).bind(DELHI_BOOTH_EVENT, Number(exhibitorId) || 0, mail, mail, mail).all()).results || []) as any[]
+  } catch (e: any) {
+    if (!/no such (table|column)/i.test(String(e?.message || ''))) throw e
+  }
+  const out: DashBooth[] = []
+  for (const r of rows) {
+    const s = boothShape(String(r.code)), k = kindOf(r.type_key)
+    const panels = boothPanels(String(r.code), String(r.type_key))
+    const art = await readArt(c, String(r.code))
+    const states = panels.map((p) => (art.files[p.id] ? String(art.files[p.id].state || 'received') : ''))
+    const page = await delhiBoothPageLink(c, Number(r.alloc_id))
+    out.push({
+      code: String(r.code), name: k ? k.name : String(r.name || ''),
+      size: s ? `${m1(s.width)} × ${m1(s.depth)} m (${ft1(s.width)} × ${ft1(s.depth)} ft), ${m1(s.width * s.depth)} sq m (${sqft(s.width * s.depth)} sq ft)` : '',
+      area: (s && s.pavilion) || String(r.zone || ''),
+      sample: sampleOf(r.type_key) ? sampleOf(r.type_key) + '-3d-600.webp' : '',
+      floor: '/delhi-floor?booth=' + encodeURIComponent(String(r.code)) + '&from=dashboard',
+      page: page.replace(/^https?:\/\/[^/]+/, ''),
+      walls: panels.length, received: states.filter(Boolean).length,
+      approved: states.filter((x) => x === 'approved').length, change: states.filter((x) => x === 'change').length,
+      logo: !!((art.logo && art.logo.url) || r.logo_url), art_by: k && k.build === 'space' ? DESIGN_BY : ART_BY,
+    })
+  }
+  return out
+}
+
 async function pageFromToken(c: any, t: unknown): Promise<{ alloc: any; booth: any; exhibitor: any } | null> {
   const id = await tokenId(c, 'delhi-booth-page', t)
   if (!id) return null
