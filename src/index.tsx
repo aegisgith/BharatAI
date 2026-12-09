@@ -25163,7 +25163,7 @@ const BOOTH_APP_EVENTS: Record<string, { label: string; name: string; when: stri
 // ('Explorer Booth - 2x2m - Rs.1,29,000'), Delhi's the name; both start with the name.
 // The organiser, 8 Dec 2026: the startup space is two options, the open Startup Pod at
 // Rs 25,000 and the Startup Booth (walls on three sides) at Rs 48,000, each with a
-// 10-minute Innovation Showcase & Talk (5 minutes to talk, 5 to show).
+// 10-minute Innovation Talk (5 minutes to talk, 5 to show). Every size's slot is an Innovation Talk (9 Dec).
 const BOOTH_APP_BOOTHS: Record<string, number> = {
   'Startup Pod': 25000, 'Startup Booth': 48000, 'Explorer Booth': 129000, 'Innovator Booth': 195000, 'Accelerator Booth': 291000,
   'Enterprise Booth': 258000, 'Flagship Pavilion': 387000, 'Mega Pavilion': 1740000,
@@ -32305,7 +32305,7 @@ ${siteHeaderHTML('/exhibition')}
           <ul class="rg-ticks">
             <li><i class="fas fa-check" aria-hidden="true"></i>Basic booth structure &amp; branding</li>
             <li><i class="fas fa-check" aria-hidden="true"></i>Electricity</li>
-            <li><i class="fas fa-check" aria-hidden="true"></i>An Innovation Talk &amp; Showcase on the main stage</li>
+            <li><i class="fas fa-check" aria-hidden="true"></i>An Innovation Talk on the main stage</li>
             <li><i class="fas fa-check" aria-hidden="true"></i>Exhibitor passes that include everything on a Delegate Pass</li>
             <li><i class="fas fa-check" aria-hidden="true"></i>Listing in event directory &amp; app</li>
             <li><i class="fas fa-check" aria-hidden="true"></i>AI Marketplace product listing</li>
@@ -32327,7 +32327,7 @@ ${siteHeaderHTML('/exhibition')}
         <li>
           <img src="/img/t/ziOcVT9u.webp" width="720" height="480" loading="lazy" decoding="async" alt="A speaker on stage at Data Science Congress">
           <h3>Your talk on the main stage</h3>
-          <p>Every booth includes an Innovation Talk &amp; Showcase, 8 to 40 minutes by size, to show what you have built to the buyers, investors and policymakers in the room.</p>
+          <p>Every booth includes an Innovation Talk, 8 to 40 minutes by size, to show what you have built to the buyers, investors and policymakers in the room.</p>
         </li>
         <li>
           <img src="/img/t/7PN2Sjyw.webp" width="720" height="540" loading="lazy" decoding="async" alt="Attendees in the registration lobby at Data Science Congress">

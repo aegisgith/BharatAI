@@ -780,7 +780,7 @@ export function marketplaceDashboardPageHTML(): string {
         <fieldset class="team-roles">
           <legend>Their role <span class="team-req">(choose one or both)</span></legend>
           <label class="team-role"><input type="checkbox" id="team-at-booth"> <span><strong>At the booth</strong><small>Exhibitor</small></span></label>
-          <label class="team-role"><input type="checkbox" id="team-speaker"> <span><strong>On stage</strong><small>Speaker at your Innovation Talk &amp; Showcase</small></span></label>
+          <label class="team-role"><input type="checkbox" id="team-speaker"> <span><strong>On stage</strong><small>Speaker at your Innovation Talk</small></span></label>
         </fieldset>
         <div class="form-grid" style="padding:0">
           <div class="form-field"><label for="team-first">First name <span class="team-req">*</span></label><input id="team-first" maxlength="60" autocomplete="off" autocapitalize="words"></div>
@@ -1002,7 +1002,7 @@ export function marketplaceDashboardPageHTML(): string {
   </div>
 
   <script src="/static/team-guest.js?v=20261119"></script>
-  <script src="/static/marketplace-dashboard.js?v=14"></script>
+  <script src="/static/marketplace-dashboard.js?v=15"></script>
   <script src="/static/booth-photos.js?v=20261124"></script>
   <script src="/static/exhibitor-mail.js?v=20261208"></script>
 </body>
@@ -1171,7 +1171,7 @@ export function marketplaceAdminPageHTML(): string {
     <section id="section-stage" class="dash-section hidden">
       <div class="dash-section-header"><h2><i class="fas fa-microphone-alt mr-2"></i>Stage Talks</h2></div>
       <div class="dash-card">
-        <p class="text-sm text-slate-400">Every confirmed stand includes an Innovation Talk &amp; Showcase slot. Exhibitors add their topic and speaker from their own dashboard; you set the day and time here. A talk appears in the event app's Innovation Talks programme once it has a time, a topic and a speaker.</p>
+        <p class="text-sm text-slate-400">Every confirmed stand includes an Innovation Talk slot. Exhibitors add their topic and speaker from their own dashboard; you set the day and time here. A talk appears in the event app's Innovation Talks programme once it has a time, a topic and a speaker.</p>
         <p id="stage-summary" class="text-sm text-slate-400 mt-2"></p>
       </div>
       <div id="admin-stage" class="mt-3"></div>

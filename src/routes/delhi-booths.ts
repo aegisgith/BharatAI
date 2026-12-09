@@ -90,14 +90,14 @@ const ORDER_RE = /^Booth ([A-Z0-9-]{2,12}), /
 // What each includes is /exhibition's; the walls are the 3D floor's.
 type Kind = { key: string; name: string; passes: number; talk: number; talkName: string; build: 'kiosk' | 'shell' | 'space' }
 const KINDS: Record<string, Kind> = {
-  pod: { key: 'pod', name: 'Startup Pod', passes: 1, talk: 10, talkName: 'Innovation Showcase & Talk (5 minutes to talk, 5 to show)', build: 'kiosk' },
-  startup: { key: 'sbo', name: 'Startup Booth', passes: 1, talk: 10, talkName: 'Innovation Showcase & Talk (5 minutes to talk, 5 to show)', build: 'shell' },
-  explorer: { key: 'exp', name: 'Explorer Booth', passes: 1, talk: 10, talkName: 'Innovation Talk & Showcase', build: 'shell' },
-  innovator: { key: 'inn', name: 'Innovator Booth', passes: 2, talk: 12, talkName: 'Innovation Talk & Showcase', build: 'shell' },
-  accelerator: { key: 'ent', name: 'Enterprise Booth', passes: 3, talk: 15, talkName: 'Innovation Talk & Showcase', build: 'shell' },
-  standard: { key: 'acc', name: 'Accelerator Booth', passes: 5, talk: 20, talkName: 'Innovation Talk & Showcase', build: 'shell' },
-  enterprise: { key: 'flag', name: 'Flagship Pavilion', passes: 8, talk: 30, talkName: 'Innovation Talk & Showcase', build: 'shell' },
-  mega: { key: 'mega', name: 'Mega Pavilion', passes: 15, talk: 40, talkName: 'Innovation Talk & Showcase', build: 'space' },
+  pod: { key: 'pod', name: 'Startup Pod', passes: 1, talk: 10, talkName: 'Innovation Talk (5 minutes to talk, 5 to show)', build: 'kiosk' },
+  startup: { key: 'sbo', name: 'Startup Booth', passes: 1, talk: 10, talkName: 'Innovation Talk (5 minutes to talk, 5 to show)', build: 'shell' },
+  explorer: { key: 'exp', name: 'Explorer Booth', passes: 1, talk: 10, talkName: 'Innovation Talk', build: 'shell' },
+  innovator: { key: 'inn', name: 'Innovator Booth', passes: 2, talk: 12, talkName: 'Innovation Talk', build: 'shell' },
+  accelerator: { key: 'ent', name: 'Enterprise Booth', passes: 3, talk: 15, talkName: 'Innovation Talk', build: 'shell' },
+  standard: { key: 'acc', name: 'Accelerator Booth', passes: 5, talk: 20, talkName: 'Innovation Talk', build: 'shell' },
+  enterprise: { key: 'flag', name: 'Flagship Pavilion', passes: 8, talk: 30, talkName: 'Innovation Talk', build: 'shell' },
+  mega: { key: 'mega', name: 'Mega Pavilion', passes: 15, talk: 40, talkName: 'Innovation Talk', build: 'space' },
 }
 const kindOf = (typeKey: any): Kind | null => KINDS[String(typeKey || '')] || null
 // The sample pictures of each booth size, 3D and the plan with every size (public/images/booths,

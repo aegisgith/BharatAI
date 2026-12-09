@@ -1451,7 +1451,7 @@ const sendExhibitorSignInMail = async (c: any, row: any): Promise<boolean> => {
   // The booth contact gets no pass from this email: passes come from the team list.
   const includes = [
     li('<strong>A free AI Marketplace listing.</strong> Describe your product; it takes about five minutes. Exhibitors\' products are shown first.'),
-    ...(stage ? [li(`<strong>${stage.minutes ? `A ${stage.minutes}-minute` : 'An'} Innovation Talk &amp; Showcase slot.</strong> Add your stage talk: the topic and what you will showcase${team ? '' : `, and your speaker's name, photo and a short bio`}.`)] : []),
+    ...(stage ? [li(`<strong>${stage.minutes ? `A ${stage.minutes}-minute` : 'An'} Innovation Talk slot.</strong> Add your stage talk: the topic and what you will showcase${team ? '' : `, and your speaker's name, photo and a short bio`}.`)] : []),
     ...(team ? [li(`<strong>Passes for your team.</strong> ${TEAM_EMAIL_LINE}`)] : []),
   ]
   const body = includes.length > 1
@@ -1580,7 +1580,7 @@ const stageSlotOf = async (c: any, exhibitorId: number): Promise<{ minutes: numb
   return { minutes: Number(talk?.duration_min) || s.minutes }
 }
 const stageSlotPhrase = (minutes: number | null) =>
-  minutes ? `a ${minutes}-minute Innovation Talk &amp; Showcase slot` : 'an Innovation Talk &amp; Showcase slot'
+  minutes ? `a ${minutes}-minute Innovation Talk slot` : 'an Innovation Talk slot'
 
 // "Fri 20 Nov · 10:00 – 10:08 AM", the shape the programme's time column already uses.
 const stageMinuteOfDay = (startsAt: string) => { const [h, m] = String(startsAt).split(' ')[1].split(':').map(Number); return h * 60 + m }
@@ -2505,7 +2505,7 @@ const sendTeamRequest = async (c: any, ex: { id: number; company_name: string },
     + p(`Thank you for being part of Bharat AI Innovation Conference &amp; Exhibition 2026, 20&ndash;21 November 2026, World Trade Center, Mumbai. Please share the details of everyone from <strong>${htmlEsc(ex.company_name)}</strong> who will be at your ${booth}. We print the official event passes and lanyards from these details.`)
     + h('Booth Representative and Speaker Details')
     + p('For each person, please choose their role:')
-    + ul(['<strong>Exhibitor</strong>: present at your booth', `<strong>Speaker</strong>: presents your Innovation Talk &amp; Showcase on stage${stage?.minutes ? ` (${stage.minutes} minutes)` : ''}`, '<strong>Both</strong>: one person can be both'])
+    + ul(['<strong>Exhibitor</strong>: present at your booth', `<strong>Speaker</strong>: presents your Innovation Talk on stage${stage?.minutes ? ` (${stage.minutes} minutes)` : ''}`, '<strong>Both</strong>: one person can be both'])
     + p('Kindly provide the following for each person:')
     + ul(['First name and last name', 'Designation', 'Organisation name', 'Official email address', 'Contact number', 'LinkedIn profile', 'A clear, recent photo of their face. It is printed on the pass, and the speaker&rsquo;s photo is also shown on stage.'])
     // "We have already added" only for the people our team put in from the sheet.

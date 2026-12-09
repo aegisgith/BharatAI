@@ -273,7 +273,7 @@ const renderStage = () => {
   document.getElementById('stage-slot').innerHTML = s.slot
     ? `<p class="text-sm"><i class="fas fa-calendar-check mr-1" style="color:#059669"></i> Your time on stage: <strong>${esc(s.slot)}</strong></p>
        <p class="text-xs text-slate-500 mt-1">${s.in_programme ? 'Your talk is in the event app programme. Anything you change here shows there straight away.' : 'Add your topic and speaker below and your talk appears in the event app programme.'}</p>`
-    : `<p class="text-sm"><i class="fas fa-microphone-alt mr-1" style="color:#FF6B00"></i> Your booth includes ${s.minutes ? `a <strong>${esc(s.minutes)}-minute</strong>` : 'an'} Innovation Talk &amp; Showcase slot.</p>
+    : `<p class="text-sm"><i class="fas fa-microphone-alt mr-1" style="color:#FF6B00"></i> Your booth includes ${s.minutes ? `a <strong>${esc(s.minutes)}-minute</strong>` : 'an'} Innovation Talk slot.</p>
        <p class="text-xs text-slate-500 mt-1">Fill in the details below. The organisers set the time, and it shows here.</p>`
   // Never overwrite a box the exhibitor is typing in.
   const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v || '' }
@@ -400,7 +400,7 @@ const renderTeam = () => {
   const t = teamInfo
   const pkg = (t.packages || []).length === 1 ? `your ${esc(t.packages[0])}` : 'your booth'
   document.getElementById('team-intro').innerHTML = `
-    <p class="text-sm" style="margin:0 0 8px;line-height:1.6">Add everyone coming from <strong>${esc(t.company_name)}</strong>: at the booth, on stage for your Innovation Talk &amp; Showcase, or both. We issue their passes from this list.</p>
+    <p class="text-sm" style="margin:0 0 8px;line-height:1.6">Add everyone coming from <strong>${esc(t.company_name)}</strong>: at the booth, on stage for your Innovation Talk, or both. We issue their passes from this list.</p>
     ${t.passes === null || t.passes === undefined
       ? '<p class="team-pass-meter">The organisers will confirm how many passes your booth includes. You can add your team now.</p>'
       : `<p class="team-pass-meter">${pkg.charAt(0).toUpperCase() + pkg.slice(1)} includes <strong>${plural(t.passes, 'pass', 'passes')}</strong>. Issued so far: <strong>${esc(t.issued)}</strong>.</p>
@@ -631,7 +631,7 @@ const renderBooth = () => {
     <dl class="booth-list">
       ${row('Booth', esc([b.booth ? 'No. ' + b.booth : '', b.label].filter(Boolean).join(' · ') || 'The organisers will confirm it'), b.label ? go('branding', 'Branding sizes') : '')}
       ${row('Passes', b.passes === null || b.passes === undefined ? 'The organisers will confirm how many' : `${esc(b.issued)} of ${esc(b.passes)} issued${b.photos_missing ? ` · ${esc(b.photos_missing)} photo${b.photos_missing === 1 ? '' : 's'} missing` : ''}`, go('team', 'Your Team'))}
-      ${b.stage ? row('Stage talk', esc(`${b.stage.minutes ? b.stage.minutes + ' minutes' : 'Innovation Talk & Showcase'} · ${b.stage.slot || 'time to be announced'}`), go('stage', 'Stage Talk')) : ''}
+      ${b.stage ? row('Stage talk', esc(`${b.stage.minutes ? b.stage.minutes + ' minutes' : 'Innovation Talk'} · ${b.stage.slot || 'time to be announced'}`), go('stage', 'Stage Talk')) : ''}
       ${leadsInfo && leadsInfo.exhibitor ? row('Leads', esc(`${leadsInfo.summary.total} so far${leadsInfo.summary.hot ? ` · ${leadsInfo.summary.hot} hot` : ''}`), go('leads')) : ''}
       ${pay
         ? row('Payment', `<b class="pay-paid">Paid ${inr(pay.paid)}</b> · <b class="${pay.pending ? 'pay-pending' : 'pay-paid'}">${pay.pending ? 'Pending ' + inr(pay.pending) : 'Nothing pending'}</b><br><small>Total ${inr(pay.total)} including GST${invoices ? ' · Invoice ' + invoices : ''}</small>`)

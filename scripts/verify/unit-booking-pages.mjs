@@ -68,7 +68,7 @@ cards.forEach((c, i) => {
   check(name + ': the same price as /exhibition', price === b.price, price + ' / ' + b.price);
   const passesThere = (c[4].match(/(\d+) exhibitor pass/) || [])[1];
   check(name + ': the same number of exhibitor passes as /exhibition', passesThere === b.passes.match(/\d+/)[0], passesThere + ' / ' + b.passes);
-  const talkThere = (c[4].match(/Innovation Talk &amp; Showcase \((\d+) min\)/) || [])[1];
+  const talkThere = (c[4].match(/Innovation Talk \((\d+) min\)/) || [])[1];   // "Innovation Talk" for every size since 9 Dec 2026
   check(name + ': the same length of talk as /exhibition', Number(talkThere) === b.talk, talkThere + ' / ' + b.talk);
 });
 check('the Startup Pod is struck through as the organiser chose, and the list in the form stays plain', /&#x20B9;38,000<\/s> &#x20B9;48,000/.test(body) && !/<select id="iq-booth-type"[\s\S]*?38,000[\s\S]*?<\/select>/.test(body));
