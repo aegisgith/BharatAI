@@ -2063,7 +2063,7 @@ function updateFlight(now) {
 function syncLook() { const d = camTarget.clone().sub(camera.position); look.yaw = Math.atan2(d.z, d.x); look.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); }
 
 const STOPS = [
-  { t: 'Delhi 2027 at Bharat Mandapam', p: 'One first-floor hall: 205 booths, four conference halls, a VIP Lounge and a Meeting Zone. 28 and 29 July 2027.', c: [16, 58, 103], g: [44, 0, 47] },
+  { t: 'Delhi 2027 at Bharat Mandapam', p: 'One first-floor hall: booths of every size, four conference halls, a VIP Lounge and a Meeting Zone. 28 and 29 July 2027.', c: [16, 58, 103], g: [44, 0, 47] },
   { t: 'Registration in the foyer', p: 'Ten counters face the doors into the hall. Visitors collect their badges here, and volunteers scan each pass at the doors.', c: [-4.5, 3.6, 49], g: [-13, 1.6, 38] },
   { t: 'Mega Pavilions face the doors', p: 'The first thing every visitor sees: a Mega Pavilion, 7.7 × 7 m, open on all four sides, at each entrance.', c: [1.2, EYE, 21.5], g: [9, 1.9, 27.5] },
   { t: 'Government AI Showcase', p: 'Six government plots sit between the two entrances, on the path of everyone who walks in.', c: [1, 9, 52], g: [12.5, 0, 41.5] },
@@ -2386,7 +2386,7 @@ async function main() {
   taInit(); artBuild();
   ART.ledTex = ART.tex.clone(); ART.ledTex.repeat.set(ART.led[2] - ART.led[0], ART.led[3] - ART.led[1]); ART.ledTex.offset.set(ART.led[0], ART.led[1]); ART.ledTex.needsUpdate = true;
   buildShell(); buildBackdrop();
-  progress('Placing 205 booths', 46); await frame();
+  progress('Placing the booths', 46); await frame();
   EVEDROP = EVE; booths.forEach(buildBooth);
   const shellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 });
   scene.add(shellG.mesh(shellMat, { cast: true, recv: true }));
