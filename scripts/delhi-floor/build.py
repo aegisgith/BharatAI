@@ -9,10 +9,9 @@ W, REPO, DL = sys.argv[1], sys.argv[2], sys.argv[3]
 OUT = os.path.join(W, 'out')
 os.makedirs(OUT, exist_ok=True)
 
-# the venue as it is today (the organiser's own photos)
+# the venue from outside (the organiser's own photo): the view out of the glass in 3D. The section
+# 'The venue today' with the hall and foyer photos left the page on 9 Dec 2026 (the organiser).
 VENUE = {
-    'venue-hall.webp': 'WhatsApp Image 2026-12-08 at 5.31.30 PM.jpeg',
-    'venue-foyer.webp': 'WhatsApp Image 2026-12-08 at 5.31.29 PM (1).jpeg',
     'venue-outside.webp': 'WhatsApp Image 2026-12-08 at 5.31.28 PM (1).jpeg',
 }
 sizes = {}
@@ -56,6 +55,8 @@ assert '</script' not in data.lower()
 html = open(os.path.join(W, 'index.tpl.html'), encoding='utf-8').read()
 for name, (w, h) in sizes.items():
     i = html.find('src="%s"' % name)
+    if i < 0 and name in VENUE:
+        continue   # loaded by the 3D code, not shown on the page
     assert i > 0, name
     j = html.find('width="', i)
     k = html.find('>', i)
