@@ -63,6 +63,14 @@ const adminInit = () => { if (window.top !== window) return; sessionStorage.setI
     await c.locator('[data-pf="org"]').fill('Example Hospitals');
     await c.locator('[data-pf="email"]').fill('cd@example.test');
     await c.locator('[data-pf="status"]').selectOption('invited');
+    // a partner (9 Dec 2026): an organisation, under its own heading
+    await row.locator('[data-sg="add-person"][data-role="skill"]').click();
+    const sp = row.locator('.sgd-item[data-pi="2"]');
+    check('a skill partner asks for the organisation, with no "From"', (await sp.locator('[data-pf="role"]').inputValue()) === 'skill' && (await sp.locator('[data-pf="org"]').count()) === 1 && (await sp.locator('[data-pf="side"]').count()) === 0);
+    await sp.locator('[data-pf="org"]').fill('Example Skill Council');
+    await sp.locator('[data-pf="status"]').selectOption('confirmed');
+    check('...and unlocks "Show on the website" once confirmed', await until(async () => !(await row.locator('.sgd-item[data-pi="2"] [data-pf="show"]').isDisabled())) && (await row.locator('.sgd-item[data-pi="2"] [data-pf="org"]').inputValue()) === 'Example Skill Council');
+    await row.locator('.sgd-item[data-pi="2"] [data-pf="show"]').check();
     await row.locator('[data-sg="add-event"]').click();
     const e = row.locator('.sgd-item[data-ei="0"]');
     await e.locator('[data-ef="title"]').fill('AI in district hospitals');
@@ -74,13 +82,13 @@ const adminInit = () => { if (window.top !== window) return; sessionStorage.setI
     let segs = null;
     check('saved', await until(async () => { segs = await stored(); return segs && segs.find(s => s.id === 'health').rev === 1; }), segs && segs.find(s => s.id === 'health'));
     const h = segs.find(s => s.id === 'health');
-    check('the database has the chair confirmed and shown, the co-chair invited, the roundtable, Recruit first', h.focus === true && h.people.length === 2 && h.people[0].status === 'confirmed' && h.people[0].show === true && h.people[1].status === 'invited' && h.events[0].where === 'campus' && h.events[0].date === '2027-02-12', h);
+    check('the database has the chair confirmed and shown, the co-chair invited, the skill partner, the roundtable, Recruit first', h.focus === true && h.people.length === 3 && h.people[0].status === 'confirmed' && h.people[0].show === true && h.people[1].status === 'invited' && h.people[2].role === 'skill' && h.people[2].org === 'Example Skill Council' && h.people[2].show === true && h.events[0].where === 'campus' && h.events[0].date === '2027-02-12', h);
     const rowText = await row.innerText();
-    check('the row says it: chair confirmed, co-chair invited, one roundtable on campus, Recruit first', /Chair: Confirmed, Shri A\. B\. Rao/.test(rowText) && /Co-chair: Invited, Ms\. C\. D\. Shah/.test(rowText) && /1 roundtable or panel: 1 on campus/.test(rowText) && /Recruit first/.test(rowText), rowText.slice(0, 400));
+    check('the row says it: chair confirmed, co-chair invited, skill partner confirmed, one roundtable on campus, Recruit first', /Chair: Confirmed, Shri A\. B\. Rao/.test(rowText) && /Co-chair: Invited, Ms\. C\. D\. Shah/.test(rowText) && /Skill partner: Confirmed, Example Skill Council/.test(rowText) && /AI partner: nobody yet/.test(rowText) && /1 roundtable or panel: 1 on campus/.test(rowText) && /Recruit first/.test(rowText), rowText.slice(0, 500));
     check('the count moves: 1 of 15 with a chair, 1 invited', /1 of 15\s*sectors with a confirmed chair/.test(await page.locator('.sgd-card').first().innerText()) && /1\s*invited, waiting/.test(await page.locator('.sgd-card').first().innerText()));
     const pub = await (await fetch(BASE + '/api/segments')).json();
     const ph = pub.segments.find(s => s.id === 'health');
-    check('the public list shows the confirmed chair only, with no address', ph.chairs.length === 1 && ph.chairs[0].name === 'Shri A. B. Rao' && !JSON.stringify(pub).includes('example.test'), ph.chairs);
+    check('the public list shows the confirmed chair and the skill partner only, with no address', ph.chairs.length === 2 && ph.chairs[0].name === 'Shri A. B. Rao' && ph.chairs[1].role === 'Skill partner' && ph.chairs[1].name === 'Example Skill Council' && !JSON.stringify(pub).includes('example.test'), ph.chairs);
 
     // ---- the invitation ----
     await row.locator('.sgd-item[data-pi="1"] [data-sg="letter"]').click();
@@ -106,7 +114,7 @@ const adminInit = () => { if (window.top !== window) return; sessionStorage.setI
     await page.locator('[data-sg="filter"][data-f="focus"]').click();
     check('"Recruit first": Health only', (await page.locator('.sgd-seg').count()) === 1 && (await page.locator('.sgd-seg[data-id="health"]').count()) === 1);
     await page.locator('[data-sg="filter"][data-f="pavilion"]').click();
-    check('"Pavilions": 4, with no chair line', (await page.locator('.sgd-seg').count()) === 4 && (await page.locator('.sgd-seg .sgd-pill').count()) === 0);
+    check('"Pavilions": 4, with no chair line, only the three partner kinds', (await page.locator('.sgd-seg').count()) === 4 && (await page.locator('.sgd-seg .sgd-pill--none').count()) === 0 && (await page.locator('.sgd-seg .sgd-pill--open').count()) === 12);
 
     // ---- remove, add back, a new one ----
     await page.locator('.sgd-seg[data-id="global-pavilion"] [data-sg="open"]').click();

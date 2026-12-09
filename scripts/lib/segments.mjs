@@ -58,14 +58,23 @@ const RAW = [
 
 export const READY_MADE = RAW.map(([id, group, name, line, gov, industries, ministries]) => ({ id, group, name, line, gov, industries, ministries }))
 
-export const ROLES = { chair: 'Chair', cochair: 'Co-chair' }
+// Partners (9 Dec 2026, the organiser: "we need to add skill partner as well as university
+// partner, ai partner"). A partner is an organisation: a skill partner (a sector skill council
+// or a training body), a university partner (hosts the sector's campus roundtables), an AI
+// partner (shows AI at work in the sector). They sit in the same list as the chairs and take
+// the same steps (shortlisted, invited, confirmed, shown); the organisation is what the website
+// names, and the person typed with it is only the team's contact there.
+export const ROLES = { chair: 'Chair', cochair: 'Co-chair', skill: 'Skill partner', university: 'University partner', ai: 'AI partner' }
+export const PARTNER_ROLES = ['skill', 'university', 'ai']
+export const isPartner = (role) => PARTNER_ROLES.includes(role)
 export const SIDES = { government: 'Government (serving or retired)', industry: 'Industry leader' }
 export const PERSON_STATUS = { shortlist: 'Shortlisted', invited: 'Invited', confirmed: 'Confirmed', declined: 'Declined' }
 export const EVENT_KINDS = { roundtable: 'Roundtable', panel: 'Panel discussion' }
 export const EVENT_WHERE = { campus: 'On a campus (before Delhi)', zoom: 'Over Zoom (before Delhi)', delhi: 'At Delhi 2027 (on the ground)' }
 export const EVENT_STATUS = { idea: 'Idea', planned: 'Planned', confirmed: 'Confirmed', done: 'Done', cancelled: 'Cancelled' }
 
-export const LIMITS = { segments: 80, people: 12, events: 40 }
+// people: chairs and co-chairs; partners counted on their own.
+export const LIMITS = { segments: 80, people: 12, partners: 15, events: 40 }
 
 const str = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n)
 const oneOf = (v, map, dflt) => (Object.prototype.hasOwnProperty.call(map, v) ? v : dflt)
@@ -73,19 +82,22 @@ const keys = (v, n = 60) => (Array.isArray(v) ? [...new Set(v.map((k) => String(
 export const slugOf = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
 const shortId = () => Math.random().toString(36).slice(2, 10)
 
-// One person, as the team typed them. Returns null when there is no name.
+// One person, or one partner, as the team typed them. Returns null when there is no name (for
+// a partner: no organisation and no name).
 export function cleanPerson(p) {
   if (!p || typeof p !== 'object') return null
+  const role = oneOf(p.role, ROLES, 'chair')
   const name = str(p.name, 120)
-  if (!name) return null
+  const org = str(p.org, 160)
+  if (!(isPartner(role) ? org || name : name)) return null
   const email = str(p.email, 160).toLowerCase()
   return {
     id: str(p.id, 20) || shortId(),
-    role: oneOf(p.role, ROLES, 'chair'),
-    side: oneOf(p.side, SIDES, 'government'),
+    role,
+    side: oneOf(p.side, SIDES, isPartner(role) ? 'industry' : 'government'),
     name,
     title: str(p.title, 160),
-    org: str(p.org, 160),
+    org,
     email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : '',
     mobile: str(p.mobile, 30).replace(/[^\d+ ]/g, '').trim(),
     status: oneOf(p.status, PERSON_STATUS, 'shortlist'),
@@ -119,7 +131,9 @@ export function cleanSegment(s, opts = {}) {
   if (!name) throw new Error('A segment needs a name.')
   const people = (Array.isArray(s.people) ? s.people : []).map(cleanPerson).filter(Boolean)
   const events = (Array.isArray(s.events) ? s.events : []).map(cleanEvent).filter(Boolean)
-  if (people.length > LIMITS.people) throw new Error('A segment can list at most ' + LIMITS.people + ' people. Remove some who declined.')
+  const partners = people.filter((p) => isPartner(p.role)).length
+  if (people.length - partners > LIMITS.people) throw new Error('A segment can list at most ' + LIMITS.people + ' people as chair or co-chair. Remove some who declined.')
+  if (partners > LIMITS.partners) throw new Error('A segment can list at most ' + LIMITS.partners + ' partners. Remove some that declined.')
   if (events.length > LIMITS.events) throw new Error('A segment can list at most ' + LIMITS.events + ' roundtables and panels.')
   const id = slugOf(s.id || '') || slugOf(name) || shortId()
   return {
@@ -151,11 +165,15 @@ export function segmentsFrom(stored) {
   return { segments: out, stored: true }
 }
 
-// Chair first, then co-chair; only those confirmed and ticked for the website.
+// Chair first, then co-chair, then the skill, university and AI partners; only those confirmed
+// and ticked for the website. A partner is named by its organisation alone, never its contact.
+const ROLE_ORDER = Object.keys(ROLES)
 export function publicChairs(seg) {
   return (seg.people || []).filter((p) => p.status === 'confirmed' && p.show)
-    .sort((a, b) => (a.role === b.role ? 0 : a.role === 'chair' ? -1 : 1))
-    .map((p) => ({ role: ROLES[p.role], name: p.name, title: p.title, org: p.org }))
+    .sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role))
+    .map((p) => (isPartner(p.role)
+      ? { role: ROLES[p.role], name: p.org || p.name, title: '', org: '' }
+      : { role: ROLES[p.role], name: p.name, title: p.title, org: p.org }))
 }
 
 // What anyone may see: no email, no mobile, no notes, no one unconfirmed.
@@ -200,16 +218,65 @@ export function fillSegments(src, block) {
 
 // The invitation, as words a team member copies into an email from their own address on
 // our domain (not from register@, which stays in BCC: the organiser, 9 Dec 2026). Nothing here claims anyone has agreed or that any body backs it.
+// What each kind of partner is asked to do (9 Dec 2026).
+const PARTNER_ASKS = {
+  skill: [
+    'help shape the segment’s sessions on jobs and skills: the work AI is changing in this sector, and the training people need for it;',
+    'run a short skilling session or workshop for the segment, before the event (on a campus or over Zoom) or in Delhi;',
+    'bring trainers, employers and learners from the sector into the segment’s discussions.',
+  ],
+  university: [
+    'host one of the segment’s roundtables or panel discussions on your campus before the event;',
+    'bring faculty and students whose work is in this sector, and research worth showing;',
+    'take part in the segment’s panel or roundtable on the ground at Bharat Mandapam in July.',
+  ],
+  ai: [
+    'show AI at work in this sector at the segment’s panel or roundtable: a live demonstration or a case study;',
+    'bring a technical leader into the segment’s discussions, before the event and in Delhi;',
+    'help the people in the room see what is ready to use today and what it takes to adopt it.',
+  ],
+}
+const PARTNER_WORDS = { skill: 'skill partner', university: 'university partner', ai: 'AI partner' }
+
 export function invitationText(seg, person) {
+  const dear = person.name ? 'Dear ' + person.name + ',' : 'Dear Sir or Madam,'
+  const about = 'Bharat AI Innovation comes to Delhi on 28 and 29 July 2027, at Bharat Mandapam. This edition is organised in sector segments. Each brings the companies in one area of the economy together with the public bodies that govern it, through roundtables and panel discussions.'
+  const close = [
+    'Our team looks after the invitations, the venues, the Zoom calls and the logistics, and will agree the time it needs with you in advance.',
+    '',
+    'May we call you to talk it over?',
+    '',
+    'Warm regards,',
+  ]
+  if (isPartner(person.role)) {
+    const words = PARTNER_WORDS[person.role]
+    const Words = words.charAt(0).toUpperCase() + words.slice(1)
+    const who = person.org || 'your organisation'
+    return [
+      'Subject: Invitation to be the ' + words + ' of the ' + seg.name + ' segment at Bharat AI Innovation, Delhi 2027',
+      '',
+      dear,
+      '',
+      about,
+      '',
+      'We would be glad to have ' + who + ' as the ' + words + ' of the ' + seg.name + ' segment.',
+      '',
+      'As ' + words + ', ' + who + ' would:',
+      ...PARTNER_ASKS[person.role].map((x) => '- ' + x),
+      '',
+      'Once you agree, we would name ' + who + ' as the segment’s ' + Words + ' on our website and in the programme.',
+      '',
+      ...close,
+    ].join('\n')
+  }
   const role = person.role === 'cochair' ? 'Co-chair' : 'Chair'
   const lower = role === 'Chair' ? 'chair' : 'co-chair'
-  const dear = person.name ? 'Dear ' + person.name + ',' : 'Dear Sir or Madam,'
   return [
     'Subject: Invitation to ' + lower + ' the ' + seg.name + ' segment at Bharat AI Innovation, Delhi 2027',
     '',
     dear,
     '',
-    'Bharat AI Innovation comes to Delhi on 28 and 29 July 2027, at Bharat Mandapam. This edition is organised in sector segments. Each brings the companies in one area of the economy together with the public bodies that govern it, through roundtables and panel discussions.',
+    about,
     '',
     'We would be honoured if you would ' + lower + ' the ' + seg.name + ' segment.',
     '',
@@ -218,10 +285,6 @@ export function invitationText(seg, person) {
     '- lead a roundtable or panel discussion before the event, on a university campus or over Zoom;',
     '- chair the segment’s panel or roundtable on the ground at Bharat Mandapam in July.',
     '',
-    'Our team looks after the invitations, the venues, the Zoom calls and the logistics, and will agree the time it needs with you in advance.',
-    '',
-    'May we call you to talk it over?',
-    '',
-    'Warm regards,',
+    ...close,
   ].join('\n')
 }

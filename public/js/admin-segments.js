@@ -7,6 +7,9 @@
  * and plans the sector's roundtables and panel discussions: on campuses and over Zoom before
  * the event, on the ground in Delhi. The website's /exhibition shows the list from here; a
  * chair or co-chair shows there only once confirmed and ticked "Show on the website".
+ * Partners (9 Dec 2026): each sector or pavilion may also have a skill, a university and an
+ * AI partner. A partner is an organisation; the person typed with it is the team's contact,
+ * and the website names only the organisation, once confirmed and ticked.
  *
  * Server: src/routes/segments.ts (/api/admin/segments...); shared rules and the ready-made
  * list: scripts/lib/segments.mjs. The admin page loads this file the first time the section
@@ -72,6 +75,7 @@
       '.sgd-who{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}',
       '.sgd-pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;overflow-wrap:anywhere}',
       '.sgd-pill--none{background:#fde8e8;color:#9b1c1c}.sgd-pill--shortlist{background:#f1f3f9;color:#3d4466}',
+      '.sgd-pill--open{background:#fff;color:#6b7189;border:1px dashed #cfd4e2}',
       '.sgd-pill--invited{background:#fff4d6;color:#7a5600}.sgd-pill--confirmed{background:#e7f6ec;color:#17663a}.sgd-pill--declined{background:#f1f3f9;color:#8a90a8;text-decoration:line-through}',
       '.sgd-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}',
       '.sgd-ed{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:14px}',
@@ -95,6 +99,15 @@
   }
 
   // ---------- reading ----------
+  function partnerRoles() { return (data && data.partner_roles) || ['skill', 'university', 'ai']; }
+  function isPartner(role) { return partnerRoles().indexOf(role) >= 0; }
+  // The role choices for one box: a chair's box offers chair and co-chair, a partner's the partner kinds.
+  function roleChoices(partner) {
+    var all = L('roles'), out = {};
+    Object.keys(all).forEach(function (k) { if (isPartner(k) === partner) out[k] = all[k]; });
+    return out;
+  }
+  function whoName(p) { return isPartner(p.role) ? (p.org || p.name) : p.name; }
   function best(seg, role) {
     var order = { confirmed: 0, invited: 1, shortlist: 2, declined: 3 };
     var ps = (seg.people || []).filter(function (p) { return p.role === role; });
@@ -102,10 +115,10 @@
     return ps[0] || null;
   }
   function pill(seg, role) {
-    var p = best(seg, role), lab = role === 'chair' ? 'Chair' : 'Co-chair';
-    if (!p || p.status === 'declined') return '<span class="sgd-pill sgd-pill--none">' + lab + ': nobody yet</span>';
+    var p = best(seg, role), lab = L('roles')[role] || role;
+    if (!p || p.status === 'declined') return '<span class="sgd-pill sgd-pill--' + (isPartner(role) ? 'open' : 'none') + '">' + esc(lab) + ': nobody yet</span>';
     var n = (seg.people || []).filter(function (x) { return x.role === role && x.status === p.status; }).length;
-    return '<span class="sgd-pill sgd-pill--' + esc(p.status) + '">' + lab + ': ' + esc(L('person_status')[p.status] || p.status) + ', ' + esc(p.name) + (n > 1 ? ' + ' + (n - 1) + ' more' : '') + '</span>';
+    return '<span class="sgd-pill sgd-pill--' + esc(p.status) + '">' + esc(lab) + ': ' + esc(L('person_status')[p.status] || p.status) + ', ' + esc(whoName(p)) + (n > 1 ? ' + ' + (n - 1) + ' more' : '') + '</span>';
   }
   function hasConfirmed(seg, role) { return (seg.people || []).some(function (p) { return p.role === role && p.status === 'confirmed'; }); }
   function eventsLine(seg) {
@@ -133,14 +146,15 @@
     var segs = data.segments, sectors = segs.filter(function (s) { return s.group === 'sector'; });
     var chairs = sectors.filter(function (s) { return hasConfirmed(s, 'chair'); }).length;
     var cos = sectors.filter(function (s) { return hasConfirmed(s, 'cochair'); }).length;
-    var invited = 0;
-    sectors.forEach(function (s) { (s.people || []).forEach(function (p) { if (p.status === 'invited') invited++; }); });
+    var invited = 0, partners = 0;
+    segs.forEach(function (s) { (s.people || []).forEach(function (p) { if (p.status === 'invited') invited++; if (p.status === 'confirmed' && isPartner(p.role)) partners++; }); });
     var ev = 0, delhi = 0;
     segs.forEach(function (s) { (s.events || []).forEach(function (e) { if (e.status !== 'cancelled') { ev++; if (e.where === 'delhi') delhi++; } }); });
     var html = '<div class="sgd-stats">' +
       '<div class="sgd-stat"><b>' + sectors.length + '</b><span>sectors, and ' + plural(segs.length - sectors.length, 'pavilion', 'pavilions') + '</span></div>' +
       '<div class="sgd-stat"><b>' + chairs + ' of ' + sectors.length + '</b><span>sectors with a confirmed chair</span></div>' +
       '<div class="sgd-stat"><b>' + cos + ' of ' + sectors.length + '</b><span>sectors with a confirmed co-chair</span></div>' +
+      '<div class="sgd-stat"><b>' + partners + '</b><span>partners confirmed (skill, university, AI)</span></div>' +
       '<div class="sgd-stat"><b>' + invited + '</b><span>invited, waiting for an answer</span></div>' +
       '<div class="sgd-stat"><b>' + ev + '</b><span>roundtables and panels planned (' + delhi + ' in Delhi)</span></div>' +
       '</div>';
@@ -168,10 +182,10 @@
     var h = '<div class="sgd-seg' + (isOpen ? ' is-open' : '') + '" data-id="' + esc(s.id) + '">' +
       '<h3>' + esc(s.name) + ' <span class="sgd-badge">' + (sector ? 'Sector' : 'Pavilion') + '</span>' + (s.focus ? ' <span class="sgd-badge sgd-badge--focus">Recruit first</span>' : '') + '</h3>' +
       (sector && s.gov ? '<p><b>Industry:</b> ' + esc(s.line) + '</p><p><b>Government:</b> ' + esc(s.gov) + '</p>' : (s.line ? '<p>' + esc(s.line) + '</p>' : ''));
-    if (sector) h += '<div class="sgd-who">' + pill(s, 'chair') + pill(s, 'cochair') + '</div>';
+    h += '<div class="sgd-who">' + (sector ? pill(s, 'chair') + pill(s, 'cochair') : '') + partnerRoles().map(function (r) { return pill(s, r); }).join('') + '</div>';
     h += '<p>' + esc(eventsLine(s)) + '</p>';
     h += '<div class="sgd-row">' +
-      '<button type="button" class="sgd-btn' + (isOpen ? '' : ' sgd-go') + '" data-sg="open" data-id="' + esc(s.id) + '">' + (isOpen ? 'Close' : (sector ? 'Open: people, roundtables, panels' : 'Open')) + '</button>' +
+      '<button type="button" class="sgd-btn' + (isOpen ? '' : ' sgd-go') + '" data-sg="open" data-id="' + esc(s.id) + '">' + (isOpen ? 'Close' : (sector ? 'Open: people, partners, roundtables' : 'Open: partners')) + '</button>' +
       '<button type="button" class="sgd-btn" data-sg="up" data-id="' + esc(s.id) + '" aria-label="Move ' + esc(s.name) + ' up"><i class="fas fa-chevron-up" aria-hidden="true"></i></button>' +
       '<button type="button" class="sgd-btn" data-sg="down" data-id="' + esc(s.id) + '" aria-label="Move ' + esc(s.name) + ' down"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>' +
       '</div>';
@@ -192,13 +206,20 @@
 
   function personBox(p, i) {
     var saved = !!(data.segments.filter(function (s) { return s.id === openId; })[0] || { people: [] }).people.filter(function (x) { return x.id === p.id; })[0];
+    var partner = isPartner(p.role);
+    var orgHint = { skill: 'The sector’s skill council, or a training body', university: 'A university or institute strong in this sector', ai: 'An AI company working in this sector' }[p.role] || '';
+    var who = partner
+      ? '<label class="sgd-f">Kind of partner<select data-pf="role">' + options(roleChoices(true), p.role) + '</select></label>' +
+        '<label class="sgd-f">Organisation <em>(what the website names)</em><input data-pf="org" value="' + esc(p.org) + '" placeholder="' + esc(orgHint) + '"></label>' +
+        '<label class="sgd-f">Contact there <em>(team only)</em><input data-pf="name" value="' + esc(p.name) + '" placeholder="As they write it, with Dr. or Shri"></label>' +
+        '<label class="sgd-f">Contact’s title <em>(team only)</em><input data-pf="title" value="' + esc(p.title) + '" placeholder="CEO, Registrar, Head of partnerships"></label>'
+      : '<label class="sgd-f">Role<select data-pf="role">' + options(roleChoices(false), p.role) + '</select></label>' +
+        '<label class="sgd-f">From<select data-pf="side">' + options(L('sides'), p.side) + '</select></label>' +
+        '<label class="sgd-f">Name<input data-pf="name" value="' + esc(p.name) + '" placeholder="As they write it, with Dr. or Shri"></label>' +
+        '<label class="sgd-f">Title <em>(as it should appear)</em><input data-pf="title" value="' + esc(p.title) + '" placeholder="Former Secretary, Government of India"></label>' +
+        '<label class="sgd-f">Organisation<input data-pf="org" value="' + esc(p.org) + '"></label>';
     return '<div class="sgd-item" data-pi="' + i + '">' +
-      '<div class="sgd-grid">' +
-      '<label class="sgd-f">Role<select data-pf="role">' + options(L('roles'), p.role) + '</select></label>' +
-      '<label class="sgd-f">From<select data-pf="side">' + options(L('sides'), p.side) + '</select></label>' +
-      '<label class="sgd-f">Name<input data-pf="name" value="' + esc(p.name) + '" placeholder="As they write it, with Dr. or Shri"></label>' +
-      '<label class="sgd-f">Title <em>(as it should appear)</em><input data-pf="title" value="' + esc(p.title) + '" placeholder="Former Secretary, Government of India"></label>' +
-      '<label class="sgd-f">Organisation<input data-pf="org" value="' + esc(p.org) + '"></label>' +
+      '<div class="sgd-grid">' + who +
       '<label class="sgd-f">Email <em>(team only)</em><input data-pf="email" type="email" value="' + esc(p.email) + '"></label>' +
       '<label class="sgd-f">Mobile <em>(team only)</em><input data-pf="mobile" type="tel" value="' + esc(p.mobile) + '"></label>' +
       '<label class="sgd-f">Where it stands<select data-pf="status">' + options(L('person_status'), p.status) + '</select></label>' +
@@ -243,19 +264,29 @@
     var h = '<div class="sgd-ed">' +
       '<div class="sgd-grid">' +
       '<label class="sgd-f">Name<input data-sf="name" value="' + esc(d.name) + '" maxlength="80"></label>' +
-      '<label class="sgd-f">Kind<select data-sf="group"><option value="sector"' + (sector ? ' selected' : '') + '>Sector: chair, co-chair, roundtables</option><option value="pavilion"' + (sector ? '' : ' selected') + '>Pavilion: a part of the floor</option></select></label>' +
+      '<label class="sgd-f">Kind<select data-sf="group"><option value="sector"' + (sector ? ' selected' : '') + '>Sector: chair, co-chair, partners, roundtables</option><option value="pavilion"' + (sector ? '' : ' selected') + '>Pavilion: a part of the floor, with partners</option></select></label>' +
       '</div>' +
       '<label class="sgd-f">' + (sector ? 'Industry line <em>(on the website)</em>' : 'Line <em>(on the website)</em>') + '<input data-sf="line" value="' + esc(d.line) + '" maxlength="200"></label>' +
       (sector ? '<label class="sgd-f">Government line <em>(on the website: areas of work, never a ministry as taking part)</em><input data-sf="gov" value="' + esc(d.gov) + '" maxlength="200"></label>' : '') +
       '<label class="sgd-check"><input type="checkbox" data-sf="focus"' + (d.focus ? ' checked' : '') + '> Recruit first <em style="font-weight:500;color:var(--muted)">(the sectors to find a chair for before the others)</em></label>' +
       '<label class="sgd-f">Team note<textarea data-sf="note">' + esc(d.note) + '</textarea></label>' +
       covChips('industries') + (sector ? covChips('ministries') : '');
+    var people = d.people || [];
+    // One list underneath; each box keeps its place in it (data-pi), whichever section draws it.
+    var boxes = function (partner) { return people.map(function (p, i) { return isPartner(p.role) === partner ? personBox(p, i) : ''; }).join(''); };
     if (sector) {
+      var chairs = boxes(false);
       h += '<div><h4>Chair and co-chair</h4><p class="sgd-empty" style="margin:0 0 8px">Shortlist several, invite one at a time. A chair is often a former Secretary, a co-chair an industry head; any mix works.</p>' +
-        ((d.people || []).length ? d.people.map(personBox).join('') : '<p class="sgd-empty">Nobody yet.</p>') +
+        (chairs || '<p class="sgd-empty">Nobody yet.</p>') +
         '<div class="sgd-row"><button type="button" class="sgd-btn" data-sg="add-person" data-role="chair"><i class="fas fa-plus" aria-hidden="true"></i>Add a chair</button>' +
         '<button type="button" class="sgd-btn" data-sg="add-person" data-role="cochair"><i class="fas fa-plus" aria-hidden="true"></i>Add a co-chair</button></div></div>';
     }
+    var partners = boxes(true);
+    h += '<div><h4>Partners: skill, university, AI</h4><p class="sgd-empty" style="margin:0 0 8px">Organisations, not people. A skill partner is often the sector’s skill council or a training body; a university partner hosts a campus roundtable; an AI partner shows AI at work in this sector. The website names the organisation only once confirmed and ticked.</p>' +
+      (partners || '<p class="sgd-empty">No partner yet.</p>') +
+      '<div class="sgd-row"><button type="button" class="sgd-btn" data-sg="add-person" data-role="skill"><i class="fas fa-plus" aria-hidden="true"></i>Add a skill partner</button>' +
+      '<button type="button" class="sgd-btn" data-sg="add-person" data-role="university"><i class="fas fa-plus" aria-hidden="true"></i>Add a university partner</button>' +
+      '<button type="button" class="sgd-btn" data-sg="add-person" data-role="ai"><i class="fas fa-plus" aria-hidden="true"></i>Add an AI partner</button></div></div>';
     h += '<div><h4>Roundtables and panel discussions</h4><p class="sgd-empty" style="margin:0 0 8px">Before Delhi: on a campus or over Zoom. In Delhi: on the ground; put the session in Admin, Conference too, so it is on the programme.</p>' +
       ((d.events || []).length ? d.events.map(eventBox).join('') : '<p class="sgd-empty">None yet.</p>') +
       '<div class="sgd-row"><button type="button" class="sgd-btn" data-sg="add-event"><i class="fas fa-plus" aria-hidden="true"></i>Add a roundtable or panel</button></div></div>';
@@ -273,7 +304,7 @@
     var list = shown();
     host.innerHTML = '<div class="sgd">' +
       '<div class="sgd-card"><h2><i class="fas fa-layer-group" aria-hidden="true"></i>Segments, Delhi 2027</h2>' +
-      '<p class="sgd-lead">A <b>sector</b> is one area of the economy and the public bodies that govern it. Each has a chair and a co-chair, and its own roundtables and panel discussions: on campuses and over Zoom before the event, on the ground in Delhi. A <b>pavilion</b> is a part of the floor. The website’s <a href="/exhibition#zones" target="_blank" rel="noopener">/exhibition</a> shows this list; a chair or co-chair shows there only once confirmed and ticked.</p>' +
+      '<p class="sgd-lead">A <b>sector</b> is one area of the economy and the public bodies that govern it. Each has a chair and a co-chair, a skill, a university and an AI partner, and its own roundtables and panel discussions: on campuses and over Zoom before the event, on the ground in Delhi. A <b>pavilion</b> is a part of the floor, and may have partners too. The website’s <a href="/exhibition#zones" target="_blank" rel="noopener">/exhibition</a> shows this list; a chair, co-chair or partner shows there only once confirmed and ticked.</p>' +
       summary() +
       (data.stored ? '' : '<p class="sgd-note">This is the ready-made list, already on the website. Change anything and it becomes yours.</p>') +
       (missing.length ? '<p class="sgd-gaps"><b>' + plural(missing.length, 'ready-made segment is', 'ready-made segments are') + ' not on the list:</b></p><div class="sgd-ready">' +
@@ -393,8 +424,8 @@
       return;
     }
     if (act === 'save') {
-      var unnamed = (draft.people || []).filter(function (p) { return !String(p.name || '').trim(); }).length + (draft.events || []).filter(function (e) { return !String(e.title || '').trim(); }).length;
-      if (unnamed && !w.confirm(plural(unnamed, 'row has', 'rows have') + ' no name or title and will be left out. Save anyway?')) return;
+      var unnamed = (draft.people || []).filter(function (p) { return !String(p.name || '').trim() && !(isPartner(p.role) && String(p.org || '').trim()); }).length + (draft.events || []).filter(function (e) { return !String(e.title || '').trim(); }).length;
+      if (unnamed && !w.confirm(plural(unnamed, 'row has', 'rows have') + ' no name, organisation or title and will be left out. Save anyway?')) return;
       send(async function () {
         var r = ok(await opts.api.put('/api/admin/segments/' + encodeURIComponent(draft.id), { segment: draft, rev: draft.rev || 0 }));
         data.segments = data.segments.map(function (s) { return s.id === r.segment.id ? r.segment : s; });

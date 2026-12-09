@@ -49,6 +49,21 @@ check('a segment needs a name', err === 'A segment needs a name.', err);
 err = ''; try { S.cleanSegment({ name: 'X', people: Array.from({ length: 13 }, (_, i) => ({ name: 'P' + i })) }); } catch (e) { err = e.message; }
 check('at most 12 people in a segment', /at most 12 people/.test(err), err);
 
+// ---- partners (9 Dec 2026): organisations, counted on their own ----
+const ps = S.cleanSegment({ name: 'P', people: [
+  { role: 'skill', org: '  Sector Skill Council ', name: '' },
+  { role: 'university', org: '', name: '' },
+  { role: 'ai', org: 'AI Co', name: 'Ms. Contact', title: 'CEO', side: 'nonsense' },
+] });
+check('a partner with an organisation and no contact is kept; one with neither is left out', ps.people.length === 2 && ps.people[0].org === 'Sector Skill Council' && ps.people[0].name === '', ps.people);
+check('a partner keeps its kind; an unknown side becomes industry', ps.people[0].role === 'skill' && ps.people[1].role === 'ai' && ps.people[1].side === 'industry');
+const twelve = Array.from({ length: 12 }, (_, i) => ({ name: 'P' + i, role: 'chair' }));
+const fifteen = Array.from({ length: 15 }, (_, i) => ({ org: 'Org ' + i, role: ['skill', 'university', 'ai'][i % 3] }));
+err = ''; try { S.cleanSegment({ name: 'X', people: twelve.concat(fifteen) }); } catch (e) { err = e.message; }
+check('12 chairs and co-chairs and 15 partners fit together', err === '', err);
+err = ''; try { S.cleanSegment({ name: 'X', people: fifteen.concat([{ org: 'One more', role: 'ai' }]) }); } catch (e) { err = e.message; }
+check('at most 15 partners', /at most 15 partners/.test(err), err);
+
 // ---- stored, broken, or nothing ----
 let r = S.segmentsFrom(null);
 check('nothing stored: the ready-made list, not marked as stored', !r.stored && r.segments.length === R.length && r.segments.every((s) => Array.isArray(s.people) && s.rev === 0));
@@ -59,19 +74,24 @@ check('stored: kept as saved, a duplicate id and a nameless row skipped, the rev
 
 // ---- what anyone may see ----
 const full = S.cleanSegment({ id: 'health', name: 'Health', line: 'Hospitals', gov: 'Public health', people: [
+  { name: 'Partner Contact', role: 'ai', status: 'confirmed', show: true, title: 'Head of partnerships', org: 'Health AI Co', email: 'pc@x.test' },
   { name: 'Co Person', role: 'cochair', status: 'confirmed', show: true, title: 'CEO', org: 'Big Hospitals' },
   { name: 'Chair Person', role: 'chair', status: 'confirmed', show: true, title: 'Former Secretary', email: 'c@x.test', mobile: '99', note: 'secret' },
   { name: 'Invited Person', role: 'chair', status: 'invited', show: true },
   { name: 'Hidden Person', role: 'chair', status: 'confirmed', show: false },
+  { name: 'Uni Contact', role: 'university', status: 'invited', show: true, org: 'Invited University' },
+  { name: '', role: 'skill', status: 'confirmed', show: true, org: 'Health Skill Council' },
 ], note: 'team only' }, { keepId: true });
 const pub = S.publicSegments([full]);
 const ptxt = JSON.stringify(pub);
-check('public: the chair first, then the co-chair, only confirmed and ticked', pub[0].chairs.map((p) => p.role + ':' + p.name).join() === 'Chair:Chair Person,Co-chair:Co Person', pub[0].chairs);
+check('public: the chair, the co-chair, then the partners; only confirmed and ticked', pub[0].chairs.map((p) => p.role + ':' + p.name).join() === 'Chair:Chair Person,Co-chair:Co Person,Skill partner:Health Skill Council,AI partner:Health AI Co', pub[0].chairs);
 check('public: no email, mobile, note, status or anyone invited or not ticked', !/c@x\.test|"99"|secret|team only|Invited Person|Hidden Person|status|email|mobile/.test(ptxt), ptxt);
+check('public: a partner is named by its organisation alone, never its contact', !/Partner Contact|Head of partnerships|pc@x\.test|Invited University|Uni Contact/.test(ptxt), ptxt);
 
 // ---- the website block ----
 const block = S.renderSegments(S.publicSegments([full, S.cleanSegment({ id: 'p', group: 'pavilion', name: 'Startups <b>&</b> "you"', line: "India's best" }, { keepId: true })]));
 check('a sector shows its two lines and its chairs', block.includes('<b>Industry:</b> Hospitals') && block.includes('<b>Government:</b> Public health') && block.includes('<li><b>Chair:</b> Chair Person, Former Secretary</li>') && block.includes('<li><b>Co-chair:</b> Co Person, CEO, Big Hospitals</li>'));
+check('...and its partners, by organisation', block.includes('<li><b>Skill partner:</b> Health Skill Council</li>') && block.includes('<li><b>AI partner:</b> Health AI Co</li>'));
 check('everything typed is escaped', block.includes('Startups &lt;b&gt;&amp;&lt;/b&gt; &quot;you&quot;') && block.includes('India&#39;s best') && !block.includes('<b>&</b>'));
 check('two groups, each with its title, note and grid; a card links by id', (block.match(/class="seg-group"/g) || []).length === 2 && block.includes('id="segments-sector"') && block.includes('id="segments-pavilion"') && block.includes('id="segment-health"'));
 check('a group with nothing in it is left out', !S.renderSegments(S.publicSegments([full])).includes('segments-pavilion'));
@@ -86,11 +106,18 @@ check('/exhibition carries the ready-made list between its markers (node scripts
 check('/exhibition says sectors and pavilions, not the old 8 zones', exh.includes('Sectors <span class="accent">and Pavilions</span>') && !exh.includes('8 Industry'));
 
 // ---- the invitation ----
-const letter = S.invitationText(full, full.people[1]);
+const byName = (n) => full.people.find((p) => p.name === n || p.org === n);
+const letter = S.invitationText(full, byName('Chair Person'));
 check('the invitation names the segment, the role, Delhi’s dates and place', /^Subject: Invitation to chair the Health segment at Bharat AI Innovation, Delhi 2027\n\nDear Chair Person,/.test(letter) && letter.includes('28 and 29 July 2027, at Bharat Mandapam'), letter.slice(0, 160));
 check('...what the role asks: shape it, a campus or Zoom discussion before, the panel in Delhi', /on a university campus or over Zoom/.test(letter) && /on the ground at Bharat Mandapam/.test(letter));
-check('...a co-chair is asked to co-chair', /Invitation to co-chair the Health segment/.test(S.invitationText(full, full.people[0])) && /As Co-chair, you would/.test(S.invitationText(full, full.people[0])));
+check('...a co-chair is asked to co-chair', /Invitation to co-chair the Health segment/.test(S.invitationText(full, byName('Co Person'))) && /As Co-chair, you would/.test(S.invitationText(full, byName('Co Person'))));
 check('...and claims no backing or anyone having agreed', !/ministry|meity|supported by|in partnership|backed|has agreed|confirmed/i.test(letter), letter.match(/ministry|meity|supported by|backed|has agreed|confirmed/gi));
+const ai = S.invitationText(full, byName('Partner Contact'));
+const skill = S.invitationText(full, byName('Health Skill Council'));
+const uni = S.invitationText(full, byName('Invited University'));
+check('a partner is asked as an organisation: the kind, the organisation, what it would do', /^Subject: Invitation to be the AI partner of the Health segment at Bharat AI Innovation, Delhi 2027\n\nDear Partner Contact,/.test(ai) && ai.includes('have Health AI Co as the AI partner') && ai.includes('As AI partner, Health AI Co would:') && /live demonstration or a case study/.test(ai), ai.slice(0, 400));
+check('...with no contact name, "Dear Sir or Madam"; a skill partner runs skilling, a university hosts on campus', /\n\nDear Sir or Madam,/.test(skill) && /skilling session or workshop/.test(skill) && /Invitation to be the skill partner/.test(skill) && /host one of the segment’s roundtables or panel discussions on your campus/.test(uni) && /Invitation to be the university partner/.test(uni));
+check('...named on the website only once they agree, and claims no backing', [ai, skill, uni].every((t) => t.includes('Once you agree, we would name') && !/ministry|meity|supported by|in partnership|backed|has agreed|confirmed/i.test(t)));
 
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

@@ -1,12 +1,13 @@
 import { Hono } from 'hono'
 // @ts-ignore: plain JavaScript shared with scripts/gen-segments.mjs and the tests.
-import { READY_MADE, GROUPS, LIMITS, ROLES, SIDES, PERSON_STATUS, EVENT_KINDS, EVENT_WHERE, EVENT_STATUS, cleanSegment, segmentsFrom, publicSegments, slugOf, invitationText } from '../../scripts/lib/segments.mjs'
+import { READY_MADE, GROUPS, LIMITS, ROLES, PARTNER_ROLES, isPartner, SIDES, PERSON_STATUS, EVENT_KINDS, EVENT_WHERE, EVENT_STATUS, cleanSegment, segmentsFrom, publicSegments, slugOf, invitationText } from '../../scripts/lib/segments.mjs'
 
 // ==================== SEGMENTS (8 Dec 2026) ====================
 //
 // Admin -> Segments: the areas of industry and government that Delhi 2027 is organised in,
-// each with a chair and a co-chair (shortlisted, invited, confirmed) and its roundtables and
-// panel discussions (on campuses and over Zoom before the event, on the ground in Delhi).
+// each with a chair and a co-chair (shortlisted, invited, confirmed), its skill, university and
+// AI partners (organisations, 9 Dec 2026) and its roundtables and panel discussions (on
+// campuses and over Zoom before the event, on the ground in Delhi).
 // The website's /exhibition shows the list from here (site-live.ts), so nothing is hard-coded.
 //
 // Kept as one JSON value in app_settings ('segments'), so no migration. Each segment carries
@@ -52,6 +53,7 @@ seg.get('/api/segments', async (c) => {
 seg.get('/api/admin/segments', async (c) => {
   const r = await readSegments(c)
   return c.json({ segments: r.segments, stored: r.stored, updated_at: r.updated_at, ready_made: READY_MADE, groups: GROUPS, limits: LIMITS,
+    partner_roles: PARTNER_ROLES,
     labels: { roles: ROLES, sides: SIDES, person_status: PERSON_STATUS, event_kinds: EVENT_KINDS, event_where: EVENT_WHERE, event_status: EVENT_STATUS } })
 })
 
@@ -109,7 +111,8 @@ seg.put('/api/admin/segments/:id', async (c) => {
   segments[i] = s
   await writeSegments(c, segments)
   const conf = (r: string) => s.people.filter((p: any) => p.role === r && p.status === 'confirmed').map((p: any) => p.name)
-  await audit(c, 'segments.save', s.id, { name: s.name, chair: conf('chair'), cochair: conf('cochair'), people: s.people.length, events: s.events.length })
+  const partners = s.people.filter((p: any) => isPartner(p.role) && p.status === 'confirmed').map((p: any) => ROLES[p.role] + ': ' + (p.org || p.name))
+  await audit(c, 'segments.save', s.id, { name: s.name, chair: conf('chair'), cochair: conf('cochair'), partners, people: s.people.length, events: s.events.length })
   return c.json({ ok: true, segment: s })
 })
 
