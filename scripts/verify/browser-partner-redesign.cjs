@@ -49,6 +49,19 @@ const shownCards = (p) => p.evaluate(() => [...document.querySelectorAll('.pv-ca
   check('no awards: they are AGBA\'s, not Bharat AI Innovation\'s (the organiser, 9 Dec 2026)', !/trophy|trophies|award categor|awards moment|winners/i.test(body));
   check('no government backing claim, and no MeitY', !/backed by|supported by|government partner|endorsed by|under the aegis|meity/i.test(body));
   check('no attendance figure from Mumbai', !/\b673\b/.test(body));
+  // Who comes, and the path to business (the organiser, 10 Dec 2026): the registered total is shown,
+  // how many came is never said (the desk let people in unscanned), shares say where they come from.
+  const aud = (now.match(/<section class="pv-sec bz-aud" id="audience">[\s\S]*?<\/section>/) || [''])[0];
+  const biz = (now.match(/<section class="pv-sec pv-sec--tint bz-path" id="business">[\s\S]*?<\/section>/) || [''])[0];
+  check('who comes: the registered total, said as registered', /<b>4,461<\/b><span>people registered for the Mumbai conference and exhibition, and its two campus panels\.<\/span>/.test(aud));
+  check('who comes: no count of who came, scanned or checked in', !/\b67[37]\b|checked in|attended|footfall/i.test(aud + biz));
+  check('who comes: each chart says it is from scanned badges', (aud.match(/scanned (at the entrance|badges)/g) || []).length === 3);
+  check('who comes: the job bars and the sector columns each add up', [...aud.matchAll(/<ul class="bz-bars"[\s\S]*?<\/ul>|<ol class="bz-cols"[\s\S]*?<\/ol>/g)].map((m) => [...m[0].matchAll(/<b>(\d+)%<\/b>/g)].reduce((t, x) => t + Number(x[1]), 0)).join() === '101,101');
+  check('who comes: companies in four groups, no government department, no OneVio', (aud.match(/class="bz-org-g"/g) || []).length === 4 && (aud.match(/<ul class="bz-chips">[\s\S]*?<\/ul>/g) || []).join('').split('<li>').length - 1 >= 40 && !/ministry|department of|government of|onevio/i.test((aud.match(/<div class="bz-org-groups">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/) || [''])[0]));
+  check('who comes: Hosted Buyers and the Campus Series are linked', aud.includes('href="/hosted-buyers"') && aud.includes('href="/campus-series"'));
+  check('the path: eight numbered steps in three parts, then the form', (biz.match(/class="bz-num">\d</g) || []).map((x) => x.slice(-2, -1)).join('') === '12345678' && (biz.match(/class="bz-phase"/g) || []).length === 3 && biz.includes('href="#enquire"'));
+  check('the path: the small screens are pictures, hidden from screen readers', (biz.match(/class="bz-glimpse" aria-hidden="true"/g) || []).length === 7);
+  check('the section menu opens both', now.includes('<a href="#audience">Who comes</a>') && now.includes('<a href="#business">How you get business</a>') && now.includes('/css/partner-biz.css?v='));
   check('no dash used as punctuation in what people read', !/—/.test(body));
   check('no preview leftovers', !/noindex|pv-todo|PREVIEW ONLY/.test(now) && now.includes('<meta name="robots" content="index, follow'));
 
