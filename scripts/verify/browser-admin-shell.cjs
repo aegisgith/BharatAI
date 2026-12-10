@@ -40,7 +40,7 @@ const signIn = (ctx) => ctx.addInitScript(() => { sessionStorage.setItem('tc_adm
       tabbar: getComputedStyle(document.getElementById('as-tabbar')).display,
       ask: getComputedStyle(document.getElementById('as-ask-btn')).display,
     }));
-    check('six groups in the sidebar, by name', JSON.stringify(nav.groups) === JSON.stringify(['People', 'Programme', 'Exhibition & sponsors', 'Inbox', 'Money & reports', 'Next events']), nav.groups);
+    check('six groups in the sidebar, by name, after My screens (10 Dec 2026, browser-admin-team.cjs)', JSON.stringify(nav.groups) === JSON.stringify(['My screens', 'People', 'Programme', 'Exhibition & sponsors', 'Inbox', 'Money & reports', 'Next events']), nav.groups);
     check('all 29 screens in the sidebar (Delhi booths since 9 Dec 2026), Overview first and Settings last', nav.ids.length === 29 && nav.ids[0] === 'overview' && nav.ids[28] === 'settings', nav.ids);
     check('each sidebar button is still the first [data-section] on the page', nav.firstMatchInSidebar);
     check('the buttons say what they said: After the Event, Conference', nav.after === 'After the Event' && nav.conf === 'Conference', nav.after + ' / ' + nav.conf);
@@ -67,7 +67,10 @@ const signIn = (ctx) => ctx.addInitScript(() => { sessionStorage.setItem('tc_adm
     await page.click('[data-section="overview"]');
     await page.keyboard.press('Control+k');
     check('Ctrl+K opens Ask with the cursor in it', await until(() => page.evaluate(() => !document.getElementById('as-palette').hidden && document.activeElement && document.activeElement.id === 'as-pal-input'), 3000));
-    const empty = await page.evaluate(() => document.getElementById('as-pal-list').innerText);
+    // What is waiting comes from the board's numbers, which a fresh harness may still be
+    // fetching: the list fills in when they arrive (10 Dec 2026: read at once, it failed 1 run in 5).
+    let empty = '';
+    await until(async () => { empty = await page.evaluate(() => document.getElementById('as-pal-list').innerText); return /Waiting on you/i.test(empty); }, 10000);
     // The headings are upper-cased by CSS, and innerText reads them that way.
     check('empty, it offers questions, what is waiting and every screen', /What needs me today\?/.test(empty) && /Waiting on you/i.test(empty) && /All screens/i.test(empty) && /Workshop Seats/.test(empty), empty.slice(0, 300));
     await page.keyboard.press('Enter');

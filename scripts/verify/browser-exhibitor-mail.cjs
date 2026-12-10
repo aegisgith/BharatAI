@@ -128,6 +128,7 @@ const shot = async (pg, name, full) => { if (SHOTS) await pg.screenshot({ path: 
     admin.on('pageerror', e => aerr.push(String(e)));
     admin.on('dialog', d => d.accept());
     await admin.goto(BASE + '/admin');
+    await admin.fill('#admin-name', 'Harness'); // the sign-in screen asks for a name since 10 Dec 2026
     await admin.fill('#admin-password', 'h-admin');
     await admin.locator('#login-form button[type=submit]').click();
     await until(() => admin.locator('[data-section="exhmail"]').isVisible(), 15000);

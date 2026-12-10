@@ -371,3 +371,88 @@ html.as-pal-open, html.as-pal-open body { overflow: hidden; }
   .as-dots span { animation: none; opacity: .7; }
   #sidebar .sidebar-btn, .as-group-label i, .as-jump-btn, .as-askbar { transition: none; }
 }
+
+/* ---------- 10 Dec 2026: for the team ---------- */
+/* Event buttons. The page's own <style> was written for the old dark admin, so on the
+ * light page the events you are not on read as switched off. */
+#event-tabs { gap: 8px; padding: 10px 24px; border-bottom: 1px solid var(--as-line); }
+#event-tabs .evt-label { color: var(--as-ink-3); }
+#main-content .evt-tab {
+  display: inline-block; white-space: nowrap; line-height: 20px;
+  background: var(--as-surface); border: 1px solid #D9DCE6; color: var(--as-ink-2); font-weight: 600;
+}
+#main-content .evt-tab:hover { background: var(--as-hover); color: var(--as-ink); border-color: #C9CDDB; }
+#main-content .evt-tab.evt-on, #main-content .evt-tab.evt-on:hover { background: var(--as-accent-ink); border-color: var(--as-accent-ink); color: #fff; }
+#event-tabs .evt-ended {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  padding: 1px 7px; margin-left: 6px; vertical-align: 1px; border-radius: 999px; background: var(--as-hover); color: var(--as-ink-3);
+}
+#event-tabs .evt-on .evt-ended { background: rgba(255, 255, 255, .22); color: #fff; }
+@media (max-width: 639px) {
+  #event-tabs { flex-wrap: nowrap; overflow-x: auto; padding: 8px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #event-tabs::-webkit-scrollbar { display: none; }
+  #event-tabs .evt-label, #event-tabs .evt-pre { display: none; }
+  #main-content .evt-tab { flex: 0 0 auto; padding: 9px 14px; }
+}
+
+/* Your name in the top bar: a button while it is the shared password. */
+#admin-identity.as-id-change { cursor: pointer; }
+#admin-identity.as-id-change:hover { background: var(--as-hover) !important; color: var(--as-ink) !important; }
+#admin-identity.as-id-missing { background: #FFF4E5 !important; color: #8A3700 !important; border: 1px solid #F2C08F !important; font-weight: 650; }
+#admin-identity.as-id-missing i { color: #C84F00; }
+
+/* My screens: pinned under Overview. */
+#sidebar .as-pin-edit { color: var(--as-ink-3) !important; font-weight: 500; }
+#sidebar .as-pin-edit i { color: #A3A8BF; font-size: 13px; }
+#sidebar .as-pin-edit:hover { color: var(--as-ink) !important; }
+
+/* Screens with nothing on this event: folded under one line at the foot of the menu. */
+#sidebar .as-off-event:not(.sidebar-active) { display: none !important; }
+html:not(.as-show-off) #sidebar .as-off-group:not(:has(.sidebar-active)) { display: none; }
+html.as-show-off #sidebar .as-off-event { display: flex !important; opacity: .62; }
+.as-off-toggle {
+  width: 100%; display: flex; align-items: flex-start; gap: 10px; text-align: left;
+  margin-top: 8px; padding: 10px 12px; border: 0; border-radius: 10px; background: none; cursor: pointer;
+  font-size: 12.5px; line-height: 1.45; color: var(--as-ink-3);
+}
+.as-off-toggle i { margin-top: 2px; font-size: 12px; color: #A3A8BF; }
+.as-off-toggle:hover { background: var(--as-hover); color: var(--as-ink-2); }
+.as-off-toggle b { color: var(--as-accent-ink); font-weight: 650; }
+@media (min-width: 1024px) { #sidebar.collapsed .as-off-toggle { display: none; } }
+
+/* A small box over the page: your name, my screens. A sheet from the bottom on a phone. */
+.as-sheet { position: fixed; inset: 0; z-index: 85; display: flex; align-items: flex-end; justify-content: center; }
+.as-sheet[hidden] { display: none; }
+html.as-sheet-open, html.as-sheet-open body { overflow: hidden; }
+.as-sheet-scrim { position: absolute; inset: 0; background: rgba(17, 20, 45, .45); }
+.as-sheet-box {
+  position: relative; width: 100%; max-height: 90vh; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--as-surface); color: var(--as-ink); border-radius: 18px 18px 0 0;
+  padding: 20px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow: var(--as-shadow-lg);
+}
+.as-sheet-box h2 { font-size: 17px; font-weight: 700; margin: 0 0 6px; color: var(--as-ink); }
+.as-sheet-box p { font-size: 13.5px; line-height: 1.5; margin: 0 0 14px; color: var(--as-ink-2); }
+.as-sheet-box input[type=text] {
+  width: 100%; min-height: 46px; padding: 10px 14px !important; border-radius: 10px !important; font-size: 16px;
+  border: 1px solid #CDD1DE !important; background: #fff !important; color: var(--as-ink) !important;
+}
+.as-sheet-box input[type=text]:focus { border-color: var(--as-accent-ink) !important; box-shadow: 0 0 0 3px rgba(200, 79, 0, .15) !important; outline: none; }
+.as-sheet-box .as-sheet-err { color: #B42318; margin: 8px 0 0; font-weight: 600; }
+.as-sheet-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.as-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #D9DCE6; background: #fff; color: var(--as-ink-2); font-weight: 600; font-size: 14px; cursor: pointer; }
+.as-btn:hover { background: var(--as-hover); color: var(--as-ink); }
+.as-btn-primary { background: var(--as-accent-ink); border-color: var(--as-accent-ink); color: #fff; }
+.as-btn-primary:hover { background: #A84300; border-color: #A84300; color: #fff; }
+.as-pin-list { display: flex; flex-direction: column; max-height: 52vh; overflow-y: auto; margin: 0 -8px; padding: 0 8px; border-top: 1px solid var(--as-line-2); border-bottom: 1px solid var(--as-line-2); }
+.as-pin-grp { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #8A90AA; padding: 12px 6px 4px; }
+.as-pin-opt { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 8px; border-radius: 10px; cursor: pointer; font-size: 14.5px; color: var(--as-ink-2); }
+.as-pin-opt:hover { background: var(--as-hover); }
+.as-pin-opt input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--as-accent-ink); }
+.as-pin-opt i { width: 20px; text-align: center; color: #8A90AA; }
+.as-sheet-box .as-pin-note { font-size: 12.5px; color: var(--as-ink-3); margin: 10px 0 0; min-height: 1em; }
+.as-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 640px) {
+  .as-sheet { align-items: flex-start; padding-top: 12vh; }
+  .as-sheet-box { width: min(460px, calc(100vw - 32px)); border-radius: 18px; padding: 22px 24px 20px; }
+  .as-sheet-box.as-sheet-tall { padding-bottom: 18px; }
+}

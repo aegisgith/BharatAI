@@ -12,9 +12,16 @@
  *             the group of the screen you are on always opens.
  *   Tab bar   phones and small tablets: Home, Attendees, Ask, Inbox, Menu.
  *   Overview  "Today at a glance" (#ov-brief) and the "Jump to" bar (#ov-jump).
+ *   10 Dec 2026, for the team:
+ *   My screens  each person pins the screens they use under Overview (as_pins).
+ *   Your name   the top bar's name opens a box to type or change it (tc_admin_operator,
+ *               also asked on the sign-in screen); "Add your name" while there is none.
+ *   Not here    on the Delhi and Summit tabs, screens with nothing on that event fold
+ *               away under one line at the foot of the menu (sectionOffEvent()).
  *
  * If this file fails to load, the dashboard works exactly as before: every sidebar
- * button, title and section is in the page itself. Nothing here saves anything.
+ * button, title and section is in the page itself. Nothing here saves anything on the
+ * server; the choices above are kept in this browser.
  */
 (function () {
   'use strict';
@@ -71,7 +78,7 @@
   var screensCache = null;
   function screens() {
     if (screensCache) return screensCache;
-    screensCache = $$('#sidebar .sidebar-btn').map(function (b) {
+    screensCache = $$('#sidebar .sidebar-btn:not(.as-pin):not(.as-pin-edit)').map(function (b) {
       var id = b.getAttribute('data-section') || (/marketplace/.test(b.getAttribute('href') || '') ? 'marketplace' : '');
       var lab = b.querySelector('.sidebar-label');
       var label = lab && lab.firstChild ? String(lab.firstChild.textContent || '').trim() : String(b.textContent || '').trim();
@@ -102,6 +109,8 @@
     { label: 'Edit the event details', icon: 'fa-edit', words: 'event title venue dates edit', run: function () { go('overview'); setTimeout(function () { if (typeof openEditEvent === 'function') openEditEvent(); }, 50); } },
     { label: 'Free Visitor Pass waiting list', icon: 'fa-clock', words: 'waitlist waiting list free pass', run: function () { if (typeof openWaitlist === 'function') openWaitlist(); } },
     { label: 'Open the public website', icon: 'fa-external-link-alt', words: 'site website public home', run: function () { window.open('/', '_blank', 'noopener'); } },
+    { label: 'Choose my screens for the top of the menu', icon: 'fa-thumbtack', words: 'pin pinned favourite favorite my screens shortcuts menu top', run: function () { choosePins(); } },
+    { label: 'Change my name', icon: 'fa-id-badge', words: 'my name who am i operator audit unnamed', run: function () { askName(); } },
   ];
 
   // ---------- matching ----------
@@ -570,15 +579,226 @@
       return '<button type="button" class="as-jump-btn" data-as-jump="' + i + '">' + esc(j[0]) + '</button>';
     }).join('');
   }
-  function jump(i) {
+  function jump(i, tries) {
     var j = JUMPS[i];
     var t = j && j[1]();
-    if (!t) { if (typeof toast === 'function') toast('That part has not loaded yet', 'info'); return; }
+    if (!t) {
+      // Coming back to Overview redraws the board when its numbers return, and a click in
+      // that moment finds no card: wait for it a little (3 s) before saying it is not there.
+      tries = tries || 0;
+      if (j && tries < 20) { setTimeout(function () { jump(i, tries + 1); }, 150); return; }
+      if (typeof toast === 'function') toast('That part has not loaded yet', 'info');
+      return;
+    }
     t.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+    // The Overview can redraw while a smooth scroll runs (its numbers arrive late), and that
+    // stops the scroll part way, so nothing seems to happen. Look again and finish it.
+    setTimeout(function () {
+      var again = j[1]();
+      if (!again) return;
+      var top = again.getBoundingClientRect().top;
+      if (top < 0 || top > window.innerHeight / 2) again.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }, 900);
+  }
+
+  // ---------- sheets: a small box over the page (10 Dec 2026) ----------
+  var sheetFrom = null;
+  function sheet(id, html) {
+    var el = document.getElementById(id);
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = id; el.className = 'as-sheet'; el.setAttribute('hidden', '');
+    el.innerHTML = '<div class="as-sheet-scrim" data-as-sheet-close></div>' + html;
+    document.body.appendChild(el);
+    return el;
+  }
+  function openSheet(el, focusEl) {
+    sheetFrom = document.activeElement;
+    el.removeAttribute('hidden');
+    document.documentElement.classList.add('as-sheet-open');
+    if (focusEl) setTimeout(function () { try { focusEl.focus(); } catch (_) {} }, 0);
+  }
+  function closeSheet(el) {
+    if (!el || el.hasAttribute('hidden')) return;
+    el.setAttribute('hidden', '');
+    if (!$('.as-sheet:not([hidden])')) document.documentElement.classList.remove('as-sheet-open');
+    try { if (sheetFrom && sheetFrom.focus) sheetFrom.focus(); } catch (_) {}
+  }
+  function openSheetEl() { return $('.as-sheet:not([hidden])'); }
+
+  // ---------- your name (10 Dec 2026) ----------
+  // With the shared password, the audit log knows a person only by the name typed on this
+  // computer (sent as X-Admin-Actor). The sign-in screen asks for it; this box changes it.
+  // 3,785 changes from 26 Oct to 9 Dec said "unnamed operator".
+  var getName = function () { try { return localStorage.getItem('tc_admin_operator') || ''; } catch (_) { return ''; } };
+  function namedAccount() { try { return typeof identityIsAuthenticated === 'function' && identityIsAuthenticated(); } catch (_) { return false; } }
+  function askName() {
+    if (namedAccount()) {
+      if (typeof toast === 'function') toast('You signed in with your own account, so your changes carry its name.');
+      return;
+    }
+    var el = sheet('as-name', '<form class="as-sheet-box" role="dialog" aria-modal="true" aria-labelledby="as-name-h" novalidate>'
+      + '<h2 id="as-name-h">Your name</h2>'
+      + '<p>Everyone signs in with the same password, so this name is how the team sees who changed what. This computer remembers it.</p>'
+      + '<label class="as-sr" for="as-name-input">Your name</label>'
+      + '<input id="as-name-input" type="text" maxlength="80" autocomplete="name" placeholder="Your first name">'
+      + '<p class="as-sheet-err" hidden>Type your name first.</p>'
+      + '<div class="as-sheet-btns"><button type="button" class="as-btn" data-as-sheet-close>Cancel</button><button type="submit" class="as-btn as-btn-primary">Save</button></div>'
+      + '</form>');
+    if (!el.getAttribute('data-ready')) {
+      el.setAttribute('data-ready', '1');
+      el.querySelector('form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = String(el.querySelector('input').value || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        if (!v) { el.querySelector('.as-sheet-err').hidden = false; el.querySelector('input').focus(); return; }
+        try { localStorage.setItem('tc_admin_operator', v); } catch (_) {}
+        closeSheet(el);
+        try { if (typeof loadIdentity === 'function') loadIdentity(); } catch (_) {}
+        if (typeof toast === 'function') toast('Your changes now carry the name ' + v);
+        try { if (section() === 'settings' && typeof loadSettings === 'function') loadSettings(); } catch (_) {}
+      });
+    }
+    el.querySelector('input').value = getName();
+    el.querySelector('.as-sheet-err').hidden = true;
+    openSheet(el, el.querySelector('input'));
+  }
+  function identityChip() {
+    var chip = document.getElementById('admin-identity');
+    if (!chip || chip.getAttribute('data-as-ready')) return;
+    chip.setAttribute('data-as-ready', '1');
+    chip.setAttribute('role', 'button');
+    chip.setAttribute('tabindex', '0');
+    chip.addEventListener('click', function () { if (!namedAccount()) askName(); });
+    chip.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !namedAccount()) { e.preventDefault(); askName(); } });
+  }
+
+  // ---------- my screens: pinned to the top of the menu (10 Dec 2026) ----------
+  // 29 screens is a lot when a person uses four. Each person ticks the ones they use and
+  // they sit under Overview, on this computer only. The copies carry data-as-go, never
+  // data-section: the real sidebar button stays the first [data-section] on the page.
+  var PIN_MAX = 8;
+  function pins() { var p = store.get('as_pins', null); return Array.isArray(p) ? p.filter(function (id) { return id !== 'overview' && !!screenById(id); }).slice(0, PIN_MAX) : []; }
+  function mostUsed(n) {
+    var v = store.get('as_visits', {}) || {};
+    return Object.keys(v).filter(function (id) { return id !== 'overview' && v[id] >= 2 && !!screenById(id); })
+      .sort(function (a, b) { return v[b] - v[a]; }).slice(0, n);
+  }
+  function renderPins() {
+    var nav = $('#sidebar nav');
+    var first = nav && nav.querySelector('.as-nav-group:not(.as-pins)');
+    if (!nav || !first) return;
+    var g = document.getElementById('as-pins');
+    if (!g) {
+      g = document.createElement('div');
+      g.id = 'as-pins'; g.className = 'as-nav-group as-pins'; g.setAttribute('data-group', 'pins');
+      nav.insertBefore(g, first);
+    }
+    var list = pins();
+    g.innerHTML = '<button type="button" class="as-group-label" aria-expanded="' + (g.classList.contains('as-closed') ? 'false' : 'true') + '"><span>My screens</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button>'
+      + '<div class="as-group-items">'
+      + list.map(function (id) {
+        var s = screenById(id);
+        return '<button type="button" class="sidebar-btn as-pin w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all" data-as-go="' + esc(id) + '" title="' + esc(s.label) + '">'
+          + '<i class="fas ' + esc(s.icon) + ' w-5 text-center shrink-0" aria-hidden="true"></i><span class="sidebar-label">' + esc(s.label) + '</span></button>';
+      }).join('')
+      + '<button type="button" class="sidebar-btn as-pin-edit w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition-all" data-as-pins-edit title="' + (list.length ? 'Change my screens' : 'Pin the screens you use') + '">'
+      + '<i class="fas fa-thumbtack w-5 text-center shrink-0" aria-hidden="true"></i><span class="sidebar-label">' + (list.length ? 'Change my screens' : 'Pin the screens you use') + '</span></button>'
+      + '</div>';
+    markPins(section());
+  }
+  function markPins(sec) {
+    $$('#as-pins .as-pin').forEach(function (b) {
+      var on = b.getAttribute('data-as-go') === sec;
+      b.classList.toggle('sidebar-active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  }
+  function choosePins() {
+    var el = sheet('as-pins-sheet', '<form class="as-sheet-box as-sheet-tall" role="dialog" aria-modal="true" aria-labelledby="as-pins-h" novalidate>'
+      + '<h2 id="as-pins-h">My screens</h2>'
+      + '<p>Tick the screens you use most, up to ' + PIN_MAX + '. They sit at the top of the menu, under Overview, on this computer.</p>'
+      + '<div class="as-pin-list"></div>'
+      + '<p class="as-pin-note" aria-live="polite"></p>'
+      + '<div class="as-sheet-btns"><button type="button" class="as-btn" data-as-sheet-close>Cancel</button><button type="submit" class="as-btn as-btn-primary">Save</button></div>'
+      + '</form>');
+    if (!el.getAttribute('data-ready')) {
+      el.setAttribute('data-ready', '1');
+      el.addEventListener('change', function (e) {
+        var box = e.target;
+        if (!box || box.type !== 'checkbox') return;
+        var ticked = $$('.as-pin-list input:checked', el);
+        var note = el.querySelector('.as-pin-note');
+        if (ticked.length > PIN_MAX) { box.checked = false; note.textContent = 'Up to ' + PIN_MAX + '. Untick one first.'; return; }
+        note.textContent = ticked.length ? ticked.length + ' ticked' : '';
+      });
+      el.querySelector('form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var ids = $$('.as-pin-list input:checked', el).map(function (b) { return b.value; }).slice(0, PIN_MAX);
+        store.set('as_pins', ids);
+        renderPins();
+        closeSheet(el);
+        if (typeof toast === 'function') toast(ids.length ? 'Your ' + ids.length + ' screens are at the top of the menu' : 'No screens pinned');
+      });
+    }
+    var cur = pins();
+    var pre = cur.length ? cur : (store.get('as_pins', null) ? [] : mostUsed(5));
+    var groups = [];
+    screens().forEach(function (s) {
+      if (s.id === 'overview' || s.href) return;
+      var g = s.group || 'More';
+      var last = groups[groups.length - 1];
+      if (!last || last.name !== g) groups.push(last = { name: g, list: [] });
+      last.list.push(s);
+    });
+    el.querySelector('.as-pin-list').innerHTML = groups.map(function (g) {
+      return '<div class="as-pin-grp">' + esc(g.name) + '</div>' + g.list.map(function (s) {
+        return '<label class="as-pin-opt"><input type="checkbox" value="' + esc(s.id) + '"' + (pre.indexOf(s.id) >= 0 ? ' checked' : '') + '>'
+          + '<i class="fas ' + esc(s.icon) + '" aria-hidden="true"></i><span>' + esc(s.label) + '</span></label>';
+      }).join('');
+    }).join('');
+    el.querySelector('.as-pin-note').textContent = pre.length ? (cur.length ? pre.length + ' ticked' : 'Ticked: the ones you open most. Change them as you like.') : '';
+    openSheet(el, el.querySelector('.as-pin-list input'));
+  }
+
+  // ---------- screens with nothing on this event (10 Dec 2026) ----------
+  // On the Delhi and Summit tabs, Boardrooms, Media, Booth Requests and After the Event only
+  // show a note (sectionOffEvent() in /admin.js says which). They fold away under one line at
+  // the foot of the menu; the screen you are on always shows.
+  function offEvent(id) { try { return typeof sectionOffEvent === 'function' && !!sectionOffEvent(id); } catch (_) { return false; } }
+  function tuckOffEvent() {
+    var nav = $('#sidebar nav');
+    if (!nav || document.getElementById('as-off-toggle')) return;
+    var off = $$('#sidebar nav [data-section]').filter(function (b) { return offEvent(b.getAttribute('data-section')); });
+    if (!off.length) return;
+    off.forEach(function (b) { b.classList.add('as-off-event'); });
+    $$('#sidebar .as-nav-group:not(.as-pins)').forEach(function (g) {
+      var items = $$('[data-section]', g);
+      g.classList.toggle('as-off-group', items.length > 0 && items.every(function (b) { return b.classList.contains('as-off-event'); }));
+    });
+    var row = document.createElement('button');
+    row.type = 'button'; row.id = 'as-off-toggle'; row.className = 'as-off-toggle';
+    var draw = function () {
+      var shown = document.documentElement.classList.contains('as-show-off');
+      row.setAttribute('aria-expanded', String(shown));
+      row.innerHTML = shown
+        ? '<i class="fas fa-eye-slash" aria-hidden="true"></i><span>Hide the ' + off.length + ' screens not used for this event</span>'
+        : '<i class="fas fa-eye" aria-hidden="true"></i><span>' + off.length + ' screens are not used for this event. <b>Show them</b></span>';
+    };
+    document.documentElement.classList.toggle('as-show-off', !!store.get('as_off_shown', false));
+    draw();
+    row.addEventListener('click', function () {
+      var on = !document.documentElement.classList.contains('as-show-off');
+      document.documentElement.classList.toggle('as-show-off', on);
+      store.set('as_off_shown', on);
+      draw();
+    });
+    var end = nav.querySelector('.as-nav-end');
+    nav.insertBefore(row, end || null);
   }
 
   // ---------- keyboard and clicks, once ----------
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && openSheetEl()) { e.preventDefault(); closeSheet(openSheetEl()); return; }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
       if (!signedIn()) return;
       e.preventDefault();
@@ -589,6 +809,12 @@
     }
   });
   document.addEventListener('click', function (e) {
+    var sc = e.target.closest('[data-as-sheet-close]');
+    if (sc) { closeSheet(sc.closest('.as-sheet')); return; }
+    var pe = e.target.closest('#sidebar [data-as-pins-edit]');
+    if (pe) { choosePins(); return; }
+    var pg = e.target.closest('#sidebar [data-as-go]');
+    if (pg) { go(pg.getAttribute('data-as-go')); return; }
     var o = e.target.closest('[data-as-open]');
     if (o) { e.preventDefault(); open(); return; }
     var g = e.target.closest('#ov-brief [data-as-go]');
@@ -625,8 +851,14 @@
       var r = store.get('as_recent', []).filter(function (x) { return x !== sec; });
       r.unshift(sec);
       store.set('as_recent', r.slice(0, 6));
+      var v = store.get('as_visits', {}) || {};
+      v[sec] = (Number(v[sec]) || 0) + 1;
+      store.set('as_visits', v);
+      markPins(sec);
       if (isOpen()) close();
     },
+    askName: function () { askName(); },
+    choosePins: function () { choosePins(); },
     // Called by loadOverview() each time it draws, and by loadBoard() with the board.
     onOverview: function (st) { if (st) { state.stats = st; state.statsAt = Date.now(); } measure(); renderBrief(); renderJump(); },
     gotBoard: function (b, ev) {
@@ -643,7 +875,10 @@
     _test: { looksLikeQuestion: looksLikeQuestion, matchScreens: function (q) { return matchScreens(q).map(function (s) { return s.id; }); }, factsFrom: factsFrom, matchLines: matchLines, briefPlain: briefPlain, waitingTotal: waitingTotal },
   };
 
+  renderPins();
+  tuckOffEvent();
   navInit();
+  identityChip();
   measure();
   // A Mac's key is Cmd: say so on the top bar's hint (both keys work everywhere).
   try {

@@ -45570,7 +45570,7 @@ function adminPageHTML(): string {
   <link rel="stylesheet" href="${TW_CSS}">
   <!-- After Tailwind on purpose: the frame's look (sidebar groups, top bar, Ask box,
        phone bottom bar, Overview briefing) wins ties with the utilities. -->
-  <link rel="stylesheet" href="/css/admin-shell.css?v=20261124">
+  <link rel="stylesheet" href="/css/admin-shell.css?v=20261210">
 </head>
 <body class="min-h-screen flex">
 
@@ -45579,26 +45579,40 @@ function adminPageHTML(): string {
     <div class="glass rounded-2xl p-8 w-full max-w-sm">
       <div class="text-center mb-6">
         <img src="/images/logo-nav.webp?v=20261208" alt="BHAI" class="w-16 h-16 mx-auto mb-4 rounded-xl object-contain">
-        <h2 class="text-xl font-bold">Admin Login</h2>
-        <p class="text-gray-400 text-sm mt-1">Enter password to continue</p>
+        <h2 class="text-xl font-bold">Sign in to Admin</h2>
+        <p class="text-gray-400 text-sm mt-1">Bharat AI Innovation team</p>
       </div>
       <form id="login-form">
-        <div class="relative mb-3">
-          <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
-          <input type="text" id="admin-username" placeholder="Username (leave blank for the shared password)" autocapitalize="none" autocomplete="username" class="w-full pl-11 pr-4 py-3 rounded-xl text-sm" autofocus>
+        <!-- Your name (10 Dec 2026): with the shared password it is the only way the audit log
+             knows who changed what (X-Admin-Actor), so it is asked for here, remembered on this
+             computer and filled in next time. A named account records its own name instead. -->
+        <div id="admin-name-wrap">
+          <label for="admin-name" class="block text-xs font-semibold text-gray-300 mb-1.5">Your name</label>
+          <div class="relative mb-3">
+            <i class="fas fa-id-badge absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+            <input type="text" id="admin-name" placeholder="Your first name" autocomplete="name" maxlength="80" class="w-full pl-11 pr-4 py-3 rounded-xl text-sm" autofocus>
+          </div>
         </div>
+        <div id="admin-username-wrap" class="hidden">
+          <label for="admin-username" class="block text-xs font-semibold text-gray-300 mb-1.5">Username</label>
+          <div class="relative mb-3">
+            <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+            <input type="text" id="admin-username" placeholder="Your admin username" autocapitalize="none" autocomplete="username" class="w-full pl-11 pr-4 py-3 rounded-xl text-sm">
+          </div>
+        </div>
+        <label for="admin-password" class="block text-xs font-semibold text-gray-300 mb-1.5">Password</label>
         <div class="relative mb-4">
           <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
           <input type="password" id="admin-password" placeholder="Password" autocomplete="current-password" class="w-full pl-11 pr-4 py-3 rounded-xl text-sm">
         </div>
         <button type="submit" class="w-full py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-500 hover:to-primary-600 transition-all">
-          <i class="fas fa-sign-in-alt mr-2"></i>Enter Dashboard
+          <i class="fas fa-sign-in-alt mr-2"></i>Sign in
         </button>
         <p id="login-error" class="text-red-400 text-xs text-center mt-3 hidden">Incorrect password. Please try again.</p>
-        <p class="text-[11px] text-gray-500 text-center mt-3 leading-relaxed">
-          Sign in with your own account so your changes are recorded against your name.
-          The shared password still works: leave the username blank.
+        <p id="admin-name-note" class="text-[11px] text-gray-500 text-center mt-3 leading-relaxed">
+          Your name goes with every change you make, so the team can see who did what. This computer remembers it.
         </p>
+        <button type="button" id="admin-own-toggle" onclick="toggleOwnAdminAccount()" class="block mx-auto mt-2 text-xs font-semibold text-primary-400 hover:underline">I have my own admin username</button>
       </form>
     </div>
   </div>
@@ -45858,7 +45872,7 @@ function adminPageHTML(): string {
   <script src="/static/event-week.js?v=20261116"></script>
   <script src="/static/entry-slots.js?v=20261120"></script>
   <script src="/admin.js?v=${adminScriptVersion()}"></script>
-  <script src="/js/admin-shell.js?v=20261209"></script>
+  <script src="/js/admin-shell.js?v=20261210"></script>
   <script src="/static/exhibitor-media.js?v=20261118b"></script>
   <script src="/static/workshop-reminder.js?v=2026120701"></script>
 </body>
@@ -45894,9 +45908,19 @@ function adminPageScript(): string {
       try { var d = await api.get('/api/admin/event-tabs'); tabs = (d && d.tabs) || []; } catch (e) { tabs = []; }
       if (!tabs.length) tabs = [{ id: 1, title: 'Bharat AI Innovation Mumbai 2026' }];
       if (!tabs.some(function (t) { return t.id === EID; })) tabs.push({ id: EID, title: 'Event ' + EID });
+      // A phone shows the short name (Mumbai 2026, Delhi 2027); an event whose first day
+      // is more than three days gone says Ended, so nobody works on a past event by mistake.
+      var todayIst = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
       bar.innerHTML = '<span class="evt-label">Event</span>' + tabs.map(function (t) {
         var on = t.id === EID;
-        return '<button type="button" class="evt-tab' + (on ? ' evt-on' : '') + '" ' + (on ? 'aria-current="page"' : 'onclick="pickAdminEvent(' + Number(t.id) + ')"') + '>' + escH(t.title) + '</button>';
+        var title = String(t.title || '');
+        var short = title.replace(/^Bharat AI Innovation\\s+/, '').replace(/^AI\\s+/, '');
+        var pre = title.slice(0, title.length - short.length);
+        var s = String(t.start_date || '').slice(0, 10);
+        var ended = s.length === 10 && !isNaN(Date.parse(s)) && (Date.parse(todayIst) - Date.parse(s)) > 3 * 86400000;
+        return '<button type="button" class="evt-tab' + (on ? ' evt-on' : '') + (ended ? ' evt-past' : '') + '" title="' + escH(title) + '" ' + (on ? 'aria-current="page"' : 'onclick="pickAdminEvent(' + Number(t.id) + ')"') + '>'
+          + (pre ? '<span class="evt-pre">' + escH(pre) + '</span>' : '') + escH(short)
+          + (ended ? '<span class="evt-ended">Ended</span>' : '') + '</button>';
       }).join('');
       var cur = tabs.filter(function (t) { return t.id === EID; })[0];
       if (cur) document.title = cur.title + ' · Admin';
@@ -45995,15 +46019,23 @@ function adminPageScript(): string {
       } catch (_) { adminIdentity = null; }
       var el = document.getElementById('admin-identity');
       if (el) {
-        el.innerHTML = identityIsAuthenticated()
+        var named = identityIsAuthenticated();
+        el.innerHTML = named
           ? '<i class="fas fa-user-shield text-emerald-400 mr-1.5"></i>' + escH(identityLabel())
-          : '<i class="fas fa-user-pen text-amber-400 mr-1.5"></i>' + escH(identityLabel());
-        el.title = identityIsAuthenticated()
+          : getOperator()
+            ? '<i class="fas fa-user-pen text-amber-400 mr-1.5"></i>' + escH(getOperator())
+            : '<i class="fas fa-user-plus mr-1.5"></i>Add your name';
+        el.classList.toggle('as-id-missing', !named && !getOperator());
+        el.classList.toggle('as-id-change', !named);
+        el.title = named
           ? 'Signed in as a named account. Changes are recorded against this name.'
-          : 'Shared password. The name recorded against your changes is the one you typed.';
+          : getOperator()
+            ? 'Your changes carry this name. Click to change it.'
+            : 'Nobody has typed a name on this computer, so changes say unnamed operator. Click to add yours.';
       }
     }
     function setOperator() {
+      if (window.AdminShell && AdminShell.askName) { AdminShell.askName(); return; }
       var cur = getOperator();
       var who = prompt('Your name, for the audit log.' + NL + NL +
         'Everyone shares one admin password, so this is how a change gets attributed. It is recorded with your IP address.', cur || '');
@@ -46144,13 +46176,39 @@ function adminPageScript(): string {
     // The password IS the admin secret. We verify it server-side by calling a
     // guarded no-op endpoint with it as a bearer token: 200 = correct.
     // Nothing is trusted client-side — the secret never ships in this code.
+    // Your name on the sign-in screen (10 Dec 2026): filled in from last time, so the
+    // password is the only thing to type on a computer that has signed in before.
+    function ownAdminAccountOn() { var w = document.getElementById('admin-username-wrap'); return !!w && !w.classList.contains('hidden'); }
+    function toggleOwnAdminAccount() {
+      var on = !ownAdminAccountOn();
+      document.getElementById('admin-username-wrap').classList.toggle('hidden', !on);
+      document.getElementById('admin-name-wrap').classList.toggle('hidden', on);
+      document.getElementById('admin-name-note').classList.toggle('hidden', on);
+      document.getElementById('admin-own-toggle').textContent = on ? 'Use the shared password instead' : 'I have my own admin username';
+      document.getElementById('login-error').classList.add('hidden');
+      var f = document.getElementById(on ? 'admin-username' : 'admin-name');
+      if (f) f.focus();
+    }
+    (function () {
+      var n = document.getElementById('admin-name');
+      if (!n) return;
+      n.value = getOperator();
+      if (n.value) { var p = document.getElementById('admin-password'); if (p) setTimeout(function () { p.focus(); }, 0); }
+    })();
     document.getElementById('login-form').addEventListener('submit', async e => {
       e.preventDefault();
       const err = document.getElementById('login-error');
       const btn = e.target.querySelector('button[type=submit]');
       const pw = document.getElementById('admin-password').value;
-      const user = (document.getElementById('admin-username').value || '').trim();
+      const user = ownAdminAccountOn() ? (document.getElementById('admin-username').value || '').trim() : '';
+      const name = (document.getElementById('admin-name').value || '').replace(/\\s+/g, ' ').trim().slice(0, 80);
       err.classList.add('hidden');
+      if (!user && !name) {
+        err.textContent = 'Type your name first, so your changes carry it.';
+        err.classList.remove('hidden');
+        document.getElementById('admin-name').focus();
+        return;
+      }
       if (btn) btn.disabled = true;
       try {
         if (user) {
@@ -46180,6 +46238,7 @@ function adminPageScript(): string {
         if (r.ok) {
           sessionStorage.setItem('tc_admin_token', pw);
           localStorage.setItem('tc_admin', '1');
+          localStorage.setItem('tc_admin_operator', name);
           showDashboard();
         } else {
           err.textContent = 'Incorrect password. Please try again.';
@@ -46291,6 +46350,11 @@ function adminPageScript(): string {
     // say so instead of showing, or acting on, Mumbai's people. Overview on Delhi or the summit
     // opens that event's own desk.
     var MUMBAI_ONLY_SECTIONS = ['booth-requests', 'rooms', 'workshops', 'media', 'after'];
+    // A screen with nothing of its own on the chosen event's tab: opening it shows a
+    // pointer or a notice instead. The sidebar folds these away on that tab (admin-shell.js).
+    function sectionOffEvent(sec) {
+      return EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0 && !((sec === 'media' || sec === 'workshops' || sec === 'after') && EID === 3) && !(sec === 'workshops' && EID === 2);
+    }
     function mumbaiOnlyNotice(what) {
       return '<div class="glass rounded-xl p-6 max-w-2xl"><p class="text-base font-semibold text-white mb-2"><i class="fas fa-circle-info text-amber-400 mr-2"></i>' + escH(what) + ' is for Bharat AI Innovation Mumbai 2026 only, for now.</p>'
         + '<p class="text-sm text-gray-400 mb-4">It does not follow the event tabs yet, so it is not shown here: on this tab it would show, or act on, Mumbai&rsquo;s people.</p>'
@@ -46354,7 +46418,7 @@ function adminPageScript(): string {
       document.querySelector('[data-section="'+sec+'"]').classList.add('sidebar-active');
       document.querySelector('[data-section="'+sec+'"]').classList.remove('text-gray-400');
       document.querySelectorAll('.section-content').forEach(s => s.classList.add('hidden'));
-      if (EID !== 1 && MUMBAI_ONLY_SECTIONS.indexOf(sec) >= 0 && !((sec === 'media' || sec === 'workshops' || sec === 'after') && EID === 3) && !(sec === 'workshops' && EID === 2)) {
+      if (sectionOffEvent(sec)) {
         var mh = document.getElementById('section-' + sec);
         var label = ((document.querySelector('[data-section="' + sec + '"]') || {}).textContent || 'This screen').replace(/\\s+/g, ' ').trim().replace(/\\s*\\d+$/, '');
         if (mh) { mh.classList.remove('hidden'); mh.innerHTML = eventPointer(sec, label) || mumbaiOnlyNotice(label); }
@@ -48400,6 +48464,16 @@ function adminPageScript(): string {
       if (-d <= length) return 'Today is day ' + (1 - d);
       return 'The event has ended';
     }
+    // The badge beside the event's name. Once its dates have passed it says Ended,
+    // whatever status was last saved in Edit (Mumbai 2026 still said Upcoming on 10 Dec).
+    function eventStatusBadge(ev) {
+      var ended = daysToGoLabel(ev) === 'The event has ended';
+      var st = ended ? 'ended' : String((ev && ev.status) || 'upcoming');
+      var cls = st === 'live' ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+        : (st === 'ended' || st === 'completed') ? 'bg-white/10 text-gray-400 border border-white/10'
+        : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30';
+      return '<span class="px-3 py-1 rounded-full text-xs font-semibold ' + cls + '">' + escH(st.toUpperCase()) + '</span>';
+    }
     // Whole rupees from paise, grouped the Indian way: 1,23,456.
     function rupeesFromPaise(p) {
       return '&#8377;' + Math.round(Number(p || 0) / 100).toLocaleString('en-IN');
@@ -48670,7 +48744,7 @@ function adminPageScript(): string {
                 <p class="text-sm text-gray-400 mt-1">\${escH(event.venue)} &middot; \${escH(event.start_date)} to \${escH(event.end_date)}\${daysToGoLabel(event) ? ' &middot; <span class="text-primary-300 font-semibold">' + daysToGoLabel(event) + '</span>' : ''}</p>
               </div>
               <div class="flex items-center gap-2">
-                <span class="px-3 py-1 rounded-full text-xs font-semibold \${event.status==='live'?'bg-green-500/20 text-green-400 border border-green-500/30':'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'}">\${event.status.toUpperCase()}</span>
+                \${eventStatusBadge(event)}
                 <button onclick="openEditEvent()" class="px-3 py-1.5 rounded-lg text-xs font-medium glass hover:bg-white/10 transition"><i class="fas fa-edit mr-1"></i>Edit</button>
               </div>
             </div>
