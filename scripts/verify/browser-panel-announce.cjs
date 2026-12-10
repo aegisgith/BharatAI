@@ -87,7 +87,10 @@ const adminInit = () => { if (window.top !== window) return; sessionStorage.setI
     await ap.goto(BASE + '/app', { waitUntil: 'domcontentloaded' });
     const p = ap.locator('#announcements-feed p', { hasText: 'Seats are first come' });
     check('app: the panel’s post is in the announcements', await until(async () => (await p.count()) > 0, 20000));
-    const look = await p.first().evaluate(el => ({ ws: getComputedStyle(el).whiteSpace, text: el.textContent }));
+    // The feed is drawn twice as it loads, and a paragraph read while the first copy is being
+    // replaced has no computed style at all: read until it has one (10 Dec 2026).
+    let look = { ws: '', text: '' };
+    await until(async () => { look = await p.first().evaluate(el => ({ ws: getComputedStyle(el).whiteSpace, text: el.textContent })); return !!look.ws; }, 5000);
     check('app: its line breaks are kept, so the panellists read as a list', look.ws === 'pre-line' && look.text.includes('\n• Tarun Chugh'), look);
     check('no page errors in the app', aerr.length === 0, aerr);
     await actx.close();
