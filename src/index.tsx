@@ -24987,6 +24987,13 @@ async function inqApplyChange(c: any, ids: number[], ch: InquiryChange, action: 
   return { changed }
 }
 
+// "Call me back" on /exhibition (10 Dec 2026, the organiser: "yes go ahead and build"): the person who asked for a
+// call always hears back, switch or no switch, with the number they gave. The same limits as every acknowledgement.
+function inquiryIsCallBack(row: any): boolean {
+  const meta = row && typeof row.metadata === 'object' && row.metadata ? row.metadata : {}
+  return String(row?.inquiry_type || '') === 'exhibition' && String(meta.want || '') === 'call_back' && !!String(row?.phone || '').trim()
+}
+
 // "We have your enquiry", to the person who wrote, when the switch is on. Once per
 // address a day; a connection may set off a few an hour, no more.
 function inquiryAckHtml(row: any, owner: string): string {
@@ -25006,6 +25013,22 @@ function inquiryAckHtml(row: any, owner: string): string {
   }
   const link = next[String(row.inquiry_type)]
   const about = (INQUIRY_TYPE_LABEL[String(row.inquiry_type)] || 'your').toLowerCase()
+  if (inquiryIsCallBack(row)) {
+    const who = owner ? esc(owner) + ' from our exhibition team' : 'Our exhibition team'
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+    <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
+      ${emailBrandHeader('We will call you', 'Delhi 2027 &middot; 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi')}
+      <div style="padding:26px 24px;">
+        <p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(first)},</p>
+        <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#444;">Thank you for asking about a booth at Bharat AI Innovation Delhi 2027. ${who} will call you on <strong>${esc(String(row.phone).trim())}</strong> within two working days.</p>
+        <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#444;">If that number is wrong, or you would rather we wrote to you, just reply to this email.</p>
+        <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#444;">Your reference is <strong>${ref}</strong>.</p>
+        <div style="text-align:center;margin:0 0 12px;"><a href="https://bharataiinnovation.com/exhibition#delhi" style="display:inline-block;padding:12px 24px;background:#C84F00;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold;font-size:14px;">See the booths and prices</a></div>
+        <p style="margin:0 0 20px;text-align:center;font-size:13px;color:#555;">Ready already? <a href="https://bharataiinnovation.com/delhi-exhibit" style="color:#C84F00;font-weight:bold;">Apply for a booth</a> and we reply within two working days.</p>
+        <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Bharat AI Innovation Conference &amp; Exhibition &middot; Next edition: 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi</p>
+      </div>
+    </div></body></html>`
+  }
   return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
     <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
       ${emailBrandHeader('We have your enquiry', 'Delhi 2027 &middot; 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi')}
@@ -25023,7 +25046,8 @@ function inquiryAckHtml(row: any, owner: string): string {
 
 async function sendInquiryAck(c: any, row: any, owner: string): Promise<void> {
   try {
-    if ((await settingValue(c, 'inquiry_autoack')) !== '1') return
+    const callBack = inquiryIsCallBack(row)
+    if (!callBack && (await settingValue(c, 'inquiry_autoack')) !== '1') return
     const email = String(row.email || '').trim().toLowerCase()
     if (!email) return
     const earlier = await c.env.DB.prepare(
@@ -25038,8 +25062,10 @@ async function sendInquiryAck(c: any, row: any, owner: string): Promise<void> {
       if (Number(recent?.n || 0) >= INQUIRY_ACK_PER_IP_HOUR) return
     }
     const ref = 'BHAI-INQ-' + String(row.id ?? '').padStart(5, '0')
-    const sent = await sendAdminEmail(c, email, `We have your enquiry (${ref}) - Bharat AI Innovation Delhi 2027`, inquiryAckHtml(row, owner), { unsubscribe: false })
-    await audit(c, sent.ok ? 'inquiry.autoack' : 'inquiry.autoack-failed', 'inquiry', row.id, sent.ok ? { to: email } : { to: email, error: sent.error }, { actor: 'automatic', kind: 'system' })
+    const subject = callBack ? `We will call you (${ref}) - Bharat AI Innovation Delhi 2027` : `We have your enquiry (${ref}) - Bharat AI Innovation Delhi 2027`
+    const sent = await sendAdminEmail(c, email, subject, inquiryAckHtml(row, owner), { unsubscribe: false })
+    const kind = callBack ? { kind: 'call_back' } : {}
+    await audit(c, sent.ok ? 'inquiry.autoack' : 'inquiry.autoack-failed', 'inquiry', row.id, sent.ok ? { to: email, ...kind } : { to: email, error: sent.error, ...kind }, { actor: 'automatic', kind: 'system' })
   } catch { /* the enquiry is saved; a failed acknowledgement must not surface */ }
 }
 
@@ -25144,7 +25170,7 @@ app.post('/api/inquiries', async (c) => {
   // context without one turned a saved enquiry into a 500 for the submitter.
   // The address as typed: the team's Reply goes to exactly what the person gave.
   // The acknowledgement lower-cases it for its own once-a-day check.
-  const saved = { id: result.meta.last_row_id, inquiry_type, name, email, phone, organization, subject, message, owner }
+  const saved = { id: result.meta.last_row_id, inquiry_type, name, email, phone, organization, subject, message, owner, metadata: metadata || {} }
   const notify = Promise.all([notifyTeamOfInquiry(c, saved), sendInquiryAck(c, saved, owner)])
   let scheduled = false
   try { c.executionCtx.waitUntil(notify); scheduled = true } catch { /* no ctx — fall through */ }

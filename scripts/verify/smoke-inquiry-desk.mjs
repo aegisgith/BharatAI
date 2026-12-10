@@ -69,6 +69,24 @@ insert('staff', { name: 'Desk One', username: 'desk1', password_hash: 'x', role:
   setMailDown(false);
   check('ack: the email service failing never fails the enquiry, and the failure is written down', r5.status === 201 && audits(r5.json.id, 'inquiry.autoack-failed').length === 1);
   await call('/api/admin/inquiry-settings', { method: 'PUT', body: { autoack: false }, ...A });
+
+  // "Call me back" on /exhibition (10 Dec 2026): the person always hears back, with the number they gave.
+  mail.length = 0;
+  const cb = { inquiry_type: 'exhibition', name: 'Asha Rao', email: 'asha@example-labs.in', phone: '98765 43210', organization: 'Example Labs', subject: 'Delhi 2027 · Booth · Call me back', message: 'Please call me about a booth', metadata: { want: 'call_back', source_page: '/exhibition', edition: 'delhi-2027' } };
+  const r6 = await send(cb, '10.0.0.6');
+  const cbMail = mailTo('asha@example-labs.in');
+  const cbRef = 'BHAI-INQ-' + String(r6.json.id).padStart(5, '0');
+  check('call back: with the switch off, the person still gets one email, and the team gets theirs', r6.status === 201 && cbMail.length === 1 && mailTo('team@bharataiinnovation.com').length === 1, mail.map((m) => m.Recipients.To));
+  check('call back: "We will call you", with the number they gave, the reference and the booths link', cbMail[0]?.Content.Subject === 'We will call you (' + cbRef + ') - Bharat AI Innovation Delhi 2027' && bodyOf(cbMail[0]).includes('will call you on <strong>98765 43210</strong> within two working days') && bodyOf(cbMail[0]).includes(cbRef) && bodyOf(cbMail[0]).includes('/exhibition#delhi') && bodyOf(cbMail[0]).includes('Hello Asha'), cbMail[0]?.Content.Subject);
+  check('call back: a reply to their own request carries no unsubscribe footer', !/unsubscribe/i.test(bodyOf(cbMail[0])));
+  check('call back: written in the history as an automatic call-back acknowledgement', audits(r6.json.id, 'inquiry.autoack').length === 1 && /call_back/.test(audits(r6.json.id, 'inquiry.autoack')[0].detail));
+  mail.length = 0;
+  await send(cb, '10.0.0.6');
+  check('call back: once per address a day (asking twice gets one email)', mailTo('asha@example-labs.in').length === 0 && mail.length === 1, mail.map((m) => m.Recipients.To));
+  mail.length = 0;
+  await send({ inquiry_type: 'exhibition', name: 'Plain Ask', email: 'plain@ask.in', phone: '9000000000' }, '10.0.0.7');
+  await send({ ...cb, email: 'nophone@ask.in', phone: '' }, '10.0.0.7');
+  check('call back: any other exhibition enquiry, or one with no number, still waits for the switch', mailTo('plain@ask.in').length === 0 && mailTo('nophone@ask.in').length === 0 && mail.length === 2, mail.map((m) => m.Recipients.To));
 }
 
 // ======== seed for the list ========
