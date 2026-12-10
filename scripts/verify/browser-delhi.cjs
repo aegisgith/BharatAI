@@ -62,6 +62,13 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await page.locator(sel).scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
     }
+    // the Take part tiles' photos load as each tile comes near (10 Dec 2026)
+    for (let i = 0; i < await page.locator('#take-part .tp-tile').count(); i++) {
+      await page.locator('#take-part .tp-tile').nth(i).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(200);
+    }
+    await page.locator('.dl-video').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
     // the past speakers' cards swipe sideways on a phone (10 Dec 2026: tall cards, were round faces): swipe each row to its end
     for (let i = 0; i < await page.locator('.sp-row').count(); i++) {
       const row = page.locator('.sp-row').nth(i);
@@ -280,20 +287,24 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await p.focus('input[name="interest"][value="attend"]');
       await p.keyboard.press('ArrowRight');
       check('effects: the choices still work from the keyboard', await p.evaluate(() => document.querySelector('input[name="interest"]:checked').value) === 'exhibit');
-      // The pointer's light on the passes.
-      await p.locator('.dl-pass.is-lead').scrollIntoViewIfNeeded();
-      await p.waitForTimeout(900);
-      const box = await p.locator('.dl-pass.is-lead').boundingBox();
-      await p.mouse.move(box.x + 40, box.y + 60);
-      await p.waitForTimeout(450);
-      const lit = await p.evaluate(() => { const cs = [...document.querySelectorAll('.dl-pass')]; const l = document.querySelector('.dl-pass.is-lead'); return { on: document.querySelector('.dl-pass-grid').classList.contains('is-lit'), x: l.style.getPropertyValue('--dl-x'), glow: getComputedStyle(l, '::before').opacity, others: cs.filter((n) => n.style.getPropertyValue('--dl-x')).length, all: cs.length, top: document.elementFromPoint(l.getBoundingClientRect().left + 40, l.getBoundingClientRect().top + 60).closest('.dl-pass') === l }; });
-      check('effects: the light follows the pointer and reaches every card', lit.on && lit.x === '40px' && Number(lit.glow) > 0.9 && lit.others === lit.all && lit.all >= 4, JSON.stringify(lit));
-      const btn = await p.locator('.dl-pass.is-lead .btn').boundingBox();
-      check('effects: the light lies under the button, which can still be pressed', await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest('a.btn'), [btn.x + btn.width / 2, btn.y + btn.height / 2]));
+      // Take part (10 Dec 2026): photo tiles with no icons; on a mouse the details come up over the photo.
+      const tile = p.locator('#take-part .tp-tile').first();
+      await tile.scrollIntoViewIfNeeded();
       await p.mouse.move(2, 2);
-      await p.waitForTimeout(450);
-      check('effects: and goes out when the pointer leaves', await p.evaluate(() => !document.querySelector('.dl-pass-grid').classList.contains('is-lit')));
-      check('effects: the star runs round the Delegate Pass while it shows', await p.evaluate(() => { const b = document.querySelector('.dl-pass.is-lead .dl-beam'); return b.classList.contains('is-on') && getComputedStyle(b).pointerEvents === 'none'; }));
+      await p.waitForTimeout(900);
+      const rest = await p.evaluate(() => { const ts = [...document.querySelectorAll('#take-part .tp-tile')]; const t = ts[0]; return { tiles: ts.length, icons: document.querySelectorAll('#take-part i[class*="fa-"]').length, more: getComputedStyle(t.querySelector('.tp-more')).opacity, h: Math.round(t.getBoundingClientRect().height), pics: ts.filter((x) => { const i = x.querySelector('img.tp-photo'); return i && i.complete && i.naturalWidth > 0; }).length, over: document.documentElement.scrollWidth - innerWidth }; });
+      check('effects: seven photo tiles and no icons; the details wait for the pointer', rest.tiles === 7 && rest.icons === 0 && rest.more === '0' && rest.h === 340 && rest.over <= 0, JSON.stringify(rest));
+      await tile.hover();
+      await p.waitForTimeout(800);
+      const up = await p.evaluate(() => { const t = document.querySelector('#take-part .tp-tile'); const a = t.querySelector('a.btn'); const r = a.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { more: getComputedStyle(t.querySelector('.tp-more')).opacity, bg: getComputedStyle(t.querySelector('.tp-body')).backgroundColor, btn: !!top && top.closest('a.btn') === a, inside: r.bottom <= t.getBoundingClientRect().bottom + 1, name: t.querySelector('h3').textContent }; });
+      check('effects: on the pointer the details rise over the photo in saffron, and the button can be pressed', up.more === '1' && /rgba\(181, 72, 0, 0\.94\)/.test(up.bg) && up.btn && up.inside && up.name === 'Corporates', JSON.stringify(up));
+      await p.mouse.move(2, 2);
+      await p.waitForTimeout(700);
+      check('effects: and they go back when the pointer leaves', await p.evaluate(() => getComputedStyle(document.querySelector('#take-part .tp-tile .tp-more')).opacity) === '0');
+      await p.locator('#take-part .tp-tile').nth(1).locator('a.btn').focus();
+      await p.waitForTimeout(700);
+      check('effects: the keyboard opens a tile too', await p.evaluate(() => getComputedStyle(document.querySelectorAll('#take-part .tp-tile')[1].querySelector('.tp-more')).opacity) === '1');
+      await p.evaluate(() => document.activeElement.blur());
       // The aurora, watched for a while: it must not widen the page, and the words stay readable.
       await p.locator('#partner').scrollIntoViewIfNeeded();
       let wide = 0;
@@ -311,7 +322,7 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       const p = await c.newPage();
       await p.goto(BASE + '/', { waitUntil: 'load' });
       await p.waitForTimeout(600);
-      check('effects, phone: no pointer light without a mouse, and the shine runs by itself', await p.evaluate(() => !document.querySelector('.dl-pass-grid').classList.contains('is-lit') && getComputedStyle(document.querySelector('.dl-hero-actions .dl-shine'), '::after').animationName === 'dlShine'));
+      check('effects, phone: a tile shows its details without a pointer, and the shine runs by itself', await p.evaluate(() => [...document.querySelectorAll('#take-part .tp-tile')].every((t) => getComputedStyle(t.querySelector('.tp-more')).opacity === '1' && t.querySelector('a.btn').getBoundingClientRect().height >= 44) && getComputedStyle(document.querySelector('.dl-hero-actions .dl-shine'), '::after').animationName === 'dlShine'));
       await p.locator('#updates').scrollIntoViewIfNeeded();
       await p.locator('label.dl-way', { hasText: 'Sponsor' }).tap();
       await p.waitForTimeout(450);
@@ -327,11 +338,86 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       const p = await c.newPage();
       await p.goto(BASE + '/', { waitUntil: 'load' });
       await p.waitForTimeout(600);
-      const off = await p.evaluate(() => ({ aurora: getComputedStyle(document.querySelector('.dl-aurora'), '::before').animationName, shine: getComputedStyle(document.querySelector('.dl-hero-actions .dl-shine'), '::after').content, ed: getComputedStyle(document.querySelector('.dl-title .ed > span')).webkitTextFillColor, beam: getComputedStyle(document.querySelector('.dl-pass .dl-beam')).display, row: getComputedStyle(document.querySelector('#partner .dl-chips li')).color }));
+      const off = await p.evaluate(() => ({ aurora: getComputedStyle(document.querySelector('.dl-aurora'), '::before').animationName, shine: getComputedStyle(document.querySelector('.dl-hero-actions .dl-shine'), '::after').content, ed: getComputedStyle(document.querySelector('.dl-title .ed > span')).webkitTextFillColor, beam: getComputedStyle(document.querySelector('#updates .dl-beam')).display, row: getComputedStyle(document.querySelector('#partner .dl-chips li')).color }));
       check('animations off: no aurora movement, no shine, no star, "Delhi 2027" in plain colour, the dark section still reads', off.aurora === 'none' && off.shine === 'none' && !/rgba\(0, 0, 0, 0\)|transparent/.test(off.ed) && off.beam === 'none' && off.row === 'rgb(255, 255, 255)', JSON.stringify(off));
       await p.locator('label.dl-way', { hasText: 'Speak' }).tap();
       await p.waitForTimeout(150);
       check('animations off: the glider still shows the choice', await p.evaluate(() => { const a = document.querySelector('.dl-glider').getBoundingClientRect(); const b = document.querySelector('input[value="speak"] + span').getBoundingClientRect(); return Math.abs(a.left - b.left) + Math.abs(a.right - b.right) < 4; }), await p.evaluate(() => { const a = document.querySelector('.dl-glider').getBoundingClientRect(); const b = document.querySelector('input[value="speak"] + span').getBoundingClientRect(); return [a.left, a.right, b.left, b.right, getComputedStyle(document.querySelector('.dl-glider')).transform, document.querySelector('input[name="interest"]:checked').value].join(' '); }));
+      await c.close();
+    }
+
+    // ======== the hero's photos, the video and the subscribe band (10 Dec 2026) ========
+    // The organiser's own PC asks for less motion, and the photos must still change there.
+    for (const [label, opts] of [
+      ['laptop, less motion asked', { viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' }],
+      ['phone, animations on', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'no-preference' }],
+    ]) {
+      const c = await browser.newContext(opts);
+      const p = await c.newPage();
+      const errs = [];
+      const tube = [];
+      p.on('pageerror', (e) => errs.push(e.message));
+      p.on('request', (r) => { if (/youtube|ytimg|googlevideo/.test(r.url())) tube.push(r.url()); });
+      await p.route(/youtube-nocookie\.com|youtube\.com|ytimg\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>player</title>' }));
+      await p.goto(BASE + '/', { waitUntil: 'load' });
+      await p.waitForTimeout(1500);
+      const h = await p.evaluate(() => { const im = [...document.querySelectorAll('.hx-show img')]; const cv = document.getElementById('heroGlobe'); const b = document.querySelector('.dl-hero-actions .btn').getBoundingClientRect(); const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { n: im.length, on: im.findIndex((i) => i.classList.contains('is-on')), first: im[0].complete && im[0].naturalWidth > 0, op: getComputedStyle(im[0]).opacity, controls: document.querySelectorAll('.dl-hero button, .hx-dots, .hx-pp').length, globe: cv.width > 100 && cv.height > 50, btn: !!top && !!top.closest('.dl-hero-actions'), btnBottom: Math.round(b.bottom), vh: innerHeight, over: document.documentElement.scrollWidth - innerWidth, hidden: document.querySelector('.hx-show').getAttribute('aria-hidden') }; });
+      check(`hero, ${label}: the first of nine stage photos shows behind the words, the globe is drawn, no buttons on the photos`, h.n === 9 && h.on === 0 && h.first && h.op === '1' && h.controls === 0 && h.globe && h.hidden === 'true', JSON.stringify(h));
+      check(`hero, ${label}: Get your pass is on the first screen and can be pressed; nothing runs off the side`, h.btn && h.btnBottom <= h.vh && h.over <= 0, JSON.stringify(h));
+      await p.waitForFunction(() => document.querySelectorAll('.hx-show img')[1].classList.contains('is-on'), null, { timeout: 12000 }).catch(() => {});
+      await p.waitForTimeout(1900);
+      const h2 = await p.evaluate(() => { const im = [...document.querySelectorAll('.hx-show img')]; return { on: im.findIndex((i) => i.classList.contains('is-on')), loaded: im[1].complete && im[1].naturalWidth > 0, op1: getComputedStyle(im[1]).opacity, op0: getComputedStyle(im[0]).opacity }; });
+      check(`hero, ${label}: the next photo comes on by itself and the first fades out`, h2.on === 1 && h2.loaded && h2.op1 === '1' && h2.op0 === '0', JSON.stringify(h2));
+      // the video: our own cover until it is pressed
+      await p.locator('.dl-video').scrollIntoViewIfNeeded();
+      await p.waitForFunction(() => { const i = document.querySelector('.dl-video-play img'); return i.complete && i.naturalWidth > 0; }, null, { timeout: 10000 }).catch(() => {});
+      await p.waitForTimeout(300);
+      const v = await p.evaluate(() => { const a = document.querySelector('.dl-video-play'); const i = a.querySelector('img'); const r = document.querySelector('.dl-video').getBoundingClientRect(); const k = document.querySelector('.dl-video-btn').getBoundingClientRect(); return { cover: i.complete && i.naturalWidth > 0 && /images\/video\/mumbai-2026-highlights(-720)?\.webp$/.test(i.currentSrc), ratio: +(r.width / r.height).toFixed(2), btn: Math.round(k.width), frames: document.querySelectorAll('iframe').length, label: a.getAttribute('aria-label') }; });
+      check(`video, ${label}: the Mumbai highlights cover with a play button, and nothing asked of YouTube yet`, v.cover && v.ratio === 1.78 && v.btn >= 76 && v.frames === 0 && tube.length === 0 && /^Play the video: /.test(v.label), JSON.stringify(v) + ' ' + tube.join(' '));
+      await p.click('.dl-video-play');
+      await p.waitForTimeout(600);
+      const f = await p.evaluate(() => { const x = document.querySelector('.dl-video iframe'); const r = x && x.getBoundingClientRect(); const o = document.querySelector('.dl-video').getBoundingClientRect(); return x ? { src: x.src, title: x.title, fills: Math.abs(r.width - o.width) < 2 && Math.abs(r.height - o.height) < 2, cover: !!document.querySelector('.dl-video-play'), full: x.hasAttribute('allowfullscreen') } : null; });
+      check(`video, ${label}: a press plays it in place, in YouTube's privacy mode, filling the frame`, !!f && f.src === 'https://www.youtube-nocookie.com/embed/6KT88evBU28?autoplay=1&rel=0&playsinline=1' && f.title === 'Bharat AI Innovation 2026, Mumbai highlights' && f.fills && !f.cover && f.full, JSON.stringify(f));
+      // the subscribe band, on the real worker
+      await p.locator('#subscribe').scrollIntoViewIfNeeded();
+      await p.waitForTimeout(700);
+      const band = await p.evaluate(() => { const s = document.getElementById('subscribe'); const b = document.getElementById('dl-sub-btn').getBoundingClientRect(); const i = document.getElementById('dl-sub-email').getBoundingClientRect(); return { next: s.nextElementSibling && s.nextElementSibling.className, btn: Math.round(b.height), box: Math.round(i.height), bar: document.querySelectorAll('#stickyCta.is-on').length, over: document.documentElement.scrollWidth - innerWidth, inside: b.right <= innerWidth && i.left >= 0 }; });
+      check(`subscribe, ${label}: the band is right above the footer, the box and button are big enough, the offer bar steps aside`, /footer/.test(band.next || '') && band.btn >= 54 && band.box >= 54 && band.bar === 0 && band.over <= 0 && band.inside, JSON.stringify(band));
+      const said = async () => { await p.waitForFunction(() => !document.getElementById('dl-sub-btn').disabled && document.getElementById('dl-sub-msg').textContent, null, { timeout: 8000 }).catch(() => {}); return p.evaluate(() => ({ t: document.getElementById('dl-sub-msg').textContent, bad: document.getElementById('dl-sub-msg').classList.contains('is-bad'), inv: document.getElementById('dl-sub-email').getAttribute('aria-invalid'), val: document.getElementById('dl-sub-email').value })); };
+      const who = (label.startsWith('laptop') ? 'laptop' : 'phone') + '.reader@example.com';
+      await p.fill('#dl-sub-email', 'not-an-email');
+      await p.click('#dl-sub-btn');
+      let m = await said();
+      check(`subscribe, ${label}: a wrong email is refused in words, and the box is marked`, /Please check your email/.test(m.t) && m.bad && m.inv === 'true', JSON.stringify(m));
+      await p.fill('#dl-sub-email', 'reader@gmial.com');
+      await p.click('#dl-sub-btn');
+      m = await said();
+      check(`subscribe, ${label}: a mistyped address is caught by the app, with the likely one`, /gmail\.com/.test(m.t) && m.bad && m.val === 'reader@gmial.com', JSON.stringify(m));
+      await p.fill('#dl-sub-email', who);
+      await p.click('#dl-sub-btn');
+      m = await said();
+      check(`subscribe, ${label}: a real email is thanked by name and the box is cleared`, m.t === 'Thank you. We will email Delhi 2027 updates to ' + who + '.' && !m.bad && m.inv === null && m.val === '', JSON.stringify(m));
+      await p.fill('#dl-sub-email', who);
+      await p.click('#dl-sub-btn');
+      m = await said();
+      check(`subscribe, ${label}: the same email again is told it is already on the list`, m.t === 'You are already on the list: ' + who + '.' && !m.bad, JSON.stringify(m));
+      check(`hero, video, subscribe, ${label}: no errors`, errs.length === 0, errs.join(' | '));
+      await c.close();
+    }
+    // The Hindi page: the same band in Hindi, counted apart.
+    {
+      const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+      const p = await c.newPage();
+      await p.goto(BASE + '/delhi-hi', { waitUntil: 'load' });
+      await p.locator('#subscribe').scrollIntoViewIfNeeded();
+      const sent = p.waitForRequest((r) => r.url().endsWith('/api/subscribe') && r.method() === 'POST');
+      await p.fill('#dl-sub-email', 'hindi.reader@example.com');
+      await p.click('#dl-sub-btn');
+      const body = JSON.parse((await sent).postData());
+      await p.waitForFunction(() => document.getElementById('dl-sub-msg').textContent, null, { timeout: 8000 }).catch(() => {});
+      const hi = await p.evaluate(() => ({ h: document.getElementById('dl-sub-title').textContent, b: document.getElementById('dl-sub-btn').textContent, m: document.getElementById('dl-sub-msg').textContent, photos: document.querySelectorAll('.hx-show img').length, tiles: document.querySelectorAll('#take-part .tp-tile').length, video: document.querySelector('.dl-video-play').getAttribute('aria-label') }));
+      check('Hindi page: the subscribe band is in Hindi, says it came from the Hindi page, and thanks in Hindi', body.source === 'home-hi' && body.email === 'hindi.reader@example.com' && hi.h === 'ताज़ा अपडेट के लिए सब्सक्राइब करें' && hi.b === 'सब्सक्राइब करें' && hi.m === 'धन्यवाद। हम दिल्ली 2027 के अपडेट hindi.reader@example.com पर ईमेल करेंगे।', JSON.stringify([body, hi]));
+      check('Hindi page: the same hero photos, photo tiles and video', hi.photos === 9 && hi.tiles === 7 && /^वीडियो चलाएँ: /.test(hi.video), JSON.stringify(hi));
       await c.close();
     }
 

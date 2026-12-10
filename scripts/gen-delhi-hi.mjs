@@ -66,8 +66,8 @@ swap('Get your pass', 'अपना पास लें', 4);
 swap('<span>28–29 July 2027</span>', '<span>28–29 जुलाई 2027</span>');
 swap('<span>Bharat Mandapam<span class="dl-wide">, New Delhi</span></span>', '<span>भारत मंडपम<span class="dl-wide">, नई दिल्ली</span></span>');
 swap('<p class="dl-kicker">International AI Conference &amp; Exhibition</p>', '<p class="dl-kicker">अंतरराष्ट्रीय एआई कॉन्फ्रेंस और प्रदर्शनी</p>');
-swap('India’s B2B platform for AI comes to the capital. Two days at Bharat Mandapam for government, enterprises, startups, academia and international delegations: the people using AI, and the companies building it.',
-  'भारत का B2B एआई प्लेटफ़ॉर्म अब राजधानी में। भारत मंडपम में दो दिन, सरकार, उद्यमों, स्टार्टअप्स, शिक्षा जगत और अंतरराष्ट्रीय प्रतिनिधिमंडलों के लिए: जो एआई का उपयोग कर रहे हैं, और जो कंपनियाँ इसे बना रही हैं।');
+swap('India’s B2B platform for AI. The government ministries and departments, enterprises and startups already running AI in production, the AI companies providing it, and the policymakers shaping it for empowering Bharat. Two days at Bharat Mandapam, New Delhi.',
+  'भारत का B2B एआई प्लेटफ़ॉर्म। सरकार के मंत्रालय और विभाग, वे उद्यम और स्टार्टअप जो एआई को असल काम में चला रहे हैं, उसे उपलब्ध कराने वाली एआई कंपनियाँ, और भारत को सशक्त बनाने के लिए उसे दिशा देने वाले नीति-निर्माता। भारत मंडपम, नई दिल्ली में दो दिन।');
 // Who it is for, above the button (8 Dec 2026); the same words as the Take part cards
 swap('<ul class="dl-aud" aria-label="Who it is for"><li>Government</li><li>Embassies</li><li>Corporates</li><li>Startups</li><li>MSMEs</li><li>Academia</li><li>Media</li></ul>',
   '<ul class="dl-aud" aria-label="यह किनके लिए है"><li>सरकार</li><li>दूतावास</li><li>कॉर्पोरेट</li><li>स्टार्टअप्स</li><li>एमएसएमई</li><li>शिक्षा जगत</li><li>मीडिया</li></ul>');
@@ -273,8 +273,8 @@ swap('<label for="dl-website">Leave this empty</label>', '<label for="dl-website
 swap('Join the waiting list <i', 'प्रतीक्षा सूची से जुड़ें <i', 2);
 swap('We only email you about Delhi. <a href="/privacy">Privacy policy</a>', 'हम आपको सिर्फ़ दिल्ली आयोजन के बारे में ईमेल करेंगे। <a href="/privacy">गोपनीयता नीति</a>');
 swap('<h3 id="dl-done-title">You are waitlisted</h3>', '<h3 id="dl-done-title">आप प्रतीक्षा सूची में हैं</h3>');
-// The form's own messages, in its script.
-for (const [a, b] of [
+// The form's own messages, in its script. A third item is how often the English appears (default 1).
+for (const [a, b, n] of [
   ["'You chose: '", "'आपने चुना: '"],
   ["'Send <i class=\"fas fa-arrow-right\" aria-hidden=\"true\"></i>'", "'भेजें <i class=\"fas fa-arrow-right\" aria-hidden=\"true\"></i>'"],
   ["(i === 'speak' ? '(optional)' : '(we will call you)')", "(i === 'speak' ? '(वैकल्पिक)' : '(हम आपको कॉल करेंगे)')"],
@@ -291,8 +291,8 @@ for (const [a, b] of [
   ["fail('Please add your designation.'", "fail('कृपया अपना पद जोड़ें।'"],
   ["fail('Please add your city.'", "fail('कृपया अपना शहर जोड़ें।'"],
   ["(pass ? 'Registering...' : 'Sending...')", "(pass ? 'रजिस्टर हो रहा है...' : 'भेजा जा रहा है...')"],
-  ["'Something went wrong. Please try again.'", "'कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।'"],
-  ["'Could not send. Please check your internet and try again.'", "'भेजा नहीं जा सका। कृपया इंटरनेट जाँचकर फिर कोशिश करें।'"],
+  ["'Something went wrong. Please try again.'", "'कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।'", 2], // the form and the subscribe band
+  ["'Could not send. Please check your internet and try again.'", "'भेजा नहीं जा सका। कृपया इंटरनेट जाँचकर फिर कोशिश करें।'", 2],
   ["var title = 'We have your details';", "var title = 'हमें आपकी जानकारी मिल गई है';"],
   ["'Thank you, ' + first + '. ' + (chosen ? 'We have your request for: ' + chosen + '. Our team will call you to confirm it. ' : 'Our team will get in touch with you. ') + 'We will write to you at ' + email + '.'",
     "'धन्यवाद, ' + first + '। ' + (chosen ? 'आपका अनुरोध मिल गया है: ' + chosen + '। पुष्टि के लिए हमारी टीम आपको कॉल करेगी। ' : 'हमारी टीम आपसे संपर्क करेगी। ') + 'हम आपको ' + email + ' पर लिखेंगे।'"],
@@ -301,7 +301,20 @@ for (const [a, b] of [
     "first + ', ' + email + ' दिल्ली के मुफ़्त विज़िटर पास की प्रतीक्षा सूची में पहले से है। दोबारा रजिस्टर करने की ज़रूरत नहीं है।'"],
   ["'Thank you, ' + first + '. You are waitlisted for a free Visitor Pass for Delhi, and an email is on its way to ' + email + '. We will email you when your pass is confirmed.'",
     "'धन्यवाद, ' + first + '। आप दिल्ली के मुफ़्त विज़िटर पास की प्रतीक्षा सूची में हैं, और ' + email + ' पर ईमेल भेजा जा रहा है। पास की पुष्टि होने पर हम आपको ईमेल करेंगे।'"],
-]) swap(a, b);
+]) swap(a, b, n);
+
+// ---- the subscribe band (10 Dec 2026): an email only; the script sends source 'home-hi' from this page ----
+swap('<h2 id="dl-sub-title">Subscribe for the latest updates</h2>', '<h2 id="dl-sub-title">ताज़ा अपडेट के लिए सब्सक्राइब करें</h2>');
+swap('<p class="dl-sub-lead">News of speakers, the programme and passes for Delhi 2027, by email.</p>', '<p class="dl-sub-lead">दिल्ली 2027 के वक्ताओं, कार्यक्रम और पास की ख़बरें, ईमेल पर।</p>');
+swap('<label class="dl-sub-label" for="dl-sub-email">Your email</label>', '<label class="dl-sub-label" for="dl-sub-email">आपका ईमेल</label>');
+swap('placeholder="Your email" required>', 'placeholder="आपका ईमेल" required>');
+swap('<label for="dl-sub-website">Leave this empty</label>', '<label for="dl-sub-website">इसे खाली छोड़ें</label>');
+swap('id="dl-sub-btn">Subscribe</button>', 'id="dl-sub-btn">सब्सक्राइब करें</button>');
+swap('<p class="dl-sub-note">Unsubscribe any time. <a href="/privacy">Privacy policy</a></p>', '<p class="dl-sub-note">आप कभी भी सूची से हट सकते हैं। <a href="/privacy">गोपनीयता नीति</a></p>');
+swap("say('Please check your email. It should look like name@example.com.'", "say('कृपया अपना ईमेल जाँचें। यह name@example.com जैसा होना चाहिए।'");
+swap("btn.textContent = 'Subscribing...';", "btn.textContent = 'सब्सक्राइब हो रहा है...';");
+swap("'You are already on the list: ' + email + '.'", "'आप पहले से सूची में हैं: ' + email + '।'");
+swap("'Thank you. We will email Delhi 2027 updates to ' + email + '.'", "'धन्यवाद। हम दिल्ली 2027 के अपडेट ' + email + ' पर ईमेल करेंगे।'");
 
 // ---- questions ----
 swap('<h2 class="section-title">Questions</h2>', '<h2 class="section-title">सवाल</h2>');
@@ -351,6 +364,9 @@ for (const [a, b] of [
 swap('<h2>Before Delhi, <span class="accent">Mumbai</span></h2>', '<h2>दिल्ली से पहले, <span class="accent">मुंबई</span></h2>');
 swap('<p>Bharat AI Innovation 2026 took place on 20–21 November at World Trade Center Mumbai. Here are a few moments from it.</p>', '<p>भारत एआई इनोवेशन 2026, 20–21 नवंबर को वर्ल्ड ट्रेड सेंटर मुंबई में हुआ। देखिए उसकी कुछ झलकियाँ।</p>');
 swap('<nav class="dl-social" aria-label="Follow Bharat AI Innovation">', '<nav class="dl-social" aria-label="भारत एआई इनोवेशन को फ़ॉलो करें">');
+// The Mumbai highlights video (10 Dec 2026): its cover's label, and the player's title in the script
+swap('aria-label="Play the video: Bharat AI Innovation 2026, Mumbai highlights"', 'aria-label="वीडियो चलाएँ: भारत एआई इनोवेशन 2026, मुंबई की झलकियाँ"');
+swap("f.title = 'Bharat AI Innovation 2026, Mumbai highlights';", "f.title = 'भारत एआई इनोवेशन 2026, मुंबई की झलकियाँ';");
 // Data Science Congress photos (8 Dec 2026)
 swap('<h3>And before it, <span class="accent">Data Science Congress</span></h3>', '<h3>और उससे पहले, <span class="accent">डेटा साइंस कांग्रेस</span></h3>');
 swap('<p>The predecessor to Bharat AI Innovation, which started in 2017.</p>', '<p>भारत एआई इनोवेशन से पहले का आयोजन, जो 2017 में शुरू हुआ।</p>');

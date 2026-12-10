@@ -1,5 +1,6 @@
 /* Admin, Delhi 2027 (12 Nov 2026): partner and discount codes for Delhi passes, and
- * (13 Nov) the visa letter requests from /delhi-visa, which open on the Inquiries desk.
+ * (13 Nov) the visa letter requests from /delhi-visa, which open on the Inquiries desk,
+ * and (10 Dec) the updates list from the home page's subscribe band (GET /api/admin/subscribers).
  *
  * Make a code (whose it is, the percentage off, 0 to only count sales, which passes,
  * the last day, how many paid uses), pause it, copy the partner's link (the form opens
@@ -21,6 +22,8 @@
   var passes = null;
   var appInfo = null;
   var appMail = null; // the preview of "the Delhi app is open", while it is shown
+  var subs = null;    // the updates list (10 Dec 2026)
+  var subsAll = false; // every address shown, not only the newest ten
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -110,9 +113,46 @@
             + '<iframe sandbox="" title="' + esc(k[0]) + '" srcdoc="' + esc(k[1].html) + '" style="width:100%;height:620px;border:1px solid #ddd;border-radius:8px;background:#f5f5f5"></iframe></div>';
         }).join('') + '</div>' : '')
       + '</div>';
-    host.innerHTML = '<div class="dld">' + appCard + head + table + passCard + visaCard + '</div>';
+    host.innerHTML = '<div class="dld">' + appCard + head + table + passCard + visaCard + subsCard() + '</div>';
     if (open) loadBuyers(open);
   }
+
+  // The updates list (10 Dec 2026): emails typed into "Subscribe for the latest updates" on the home page.
+  function subsWhere(s) { return s === 'home-hi' ? 'Hindi home page' : 'Home page'; }
+  // D1 keeps UTC ('2026-12-10 04:15:00'); the team reads India time.
+  function subsWhen(v) {
+    var d = new Date(String(v || '').replace(' ', 'T') + 'Z');
+    if (isNaN(d)) return String(v || '');
+    return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' IST';
+  }
+  function subsCard() {
+    var sb = subs;
+    var people = function (x) { return Number(x || 0).toLocaleString('en-IN') + (Number(x) === 1 ? ' person' : ' people'); };
+    var body;
+    if (!sb) body = '<p class="dld-warn">The list did not load.</p>';
+    else if (sb.ready === false) body = '<p class="dld-warn">The list is not in the database yet. Run migration 0075 first:<br><code>' + esc(sb.command) + '</code></p>';
+    else {
+      var rows = sb.rows || [];
+      var shown = subsAll ? rows : rows.slice(0, 10);
+      body = '<p class="dld-note">' + people(sb.active) + ' on the list, ' + Number(sb.week || 0).toLocaleString('en-IN') + ' joined in the last 7 days'
+        + (Number(sb.left) ? ', ' + people(sb.left) + ' unsubscribed' : '') + '.</p>'
+        + (rows.length
+          ? '<div class="dld-wrap"><table class="dld-table"><thead><tr><th>Email</th><th>Joined</th><th>From</th><th>Status</th></tr></thead><tbody>'
+            + shown.map(function (r) {
+              return '<tr><td>' + esc(r.email) + '</td><td>' + esc(subsWhen(r.created_at)) + '</td><td>' + esc(subsWhere(r.source)) + '</td><td>'
+                + (r.unsubscribed_at ? '<span class="dld-off">Unsubscribed</span>' : '<span class="dld-ok">On the list</span>') + '</td></tr>';
+            }).join('') + '</tbody></table></div>'
+          : '<p class="dld-note">Nobody has subscribed yet.</p>')
+        + '<p style="margin:10px 0 0">'
+        + (rows.length > 10 ? '<button type="button" class="dld-btn" data-act="subs-all">' + (subsAll ? 'Show the newest ten' : 'Show all ' + rows.length.toLocaleString('en-IN')) + '</button> ' : '')
+        + (Number(sb.active) ? '<button type="button" class="dld-btn" data-act="subs-csv">Download the list (CSV)</button> '
+          + '<button type="button" class="dld-btn" data-act="subs-copy">Copy every email</button>' : '') + '</p>';
+    }
+    return '<div class="dld-card"><h2><i class="fas fa-envelope" aria-hidden="true"></i> Updates list</h2>'
+      + '<p class="dld-lead">People who typed their email into &ldquo;Subscribe for the latest updates&rdquo; at the foot of the home page, for news of Delhi 2027. Only an email address: no name, no pass, nothing on the Inquiries desk, and nobody is emailed when they join. An unsubscribe link in any of our emails takes them off the list. The download and the copy leave out anyone who unsubscribed.</p>'
+      + body + '</div>';
+  }
+  function subsActive() { return ((subs && subs.rows) || []).filter(function (r) { return !r.unsubscribed_at; }); }
 
   async function loadBuyers(code) {
     var cell = document.getElementById('dld-buyers');
@@ -134,6 +174,7 @@
     try { visa = await opts.api.get('/api/admin/delhi/visa-letters'); } catch (e) { visa = null; }
     try { passes = await opts.api.get('/api/admin/delhi/entry-passes'); } catch (e) { passes = null; }
     try { appInfo = await opts.api.get('/api/admin/delhi/app'); } catch (e) { appInfo = null; }
+    try { subs = await opts.api.get('/api/admin/subscribers'); } catch (e) { subs = null; }
     draw();
   }
 
@@ -236,6 +277,24 @@
         try { await navigator.clipboard.writeText(one.link); toast('Copied the pass link for ' + one.name + '.'); }
         catch (err2) { w.prompt('Copy the pass link for ' + one.name + ':', one.link); }
       } catch (err) { toast((err && err.message) || 'No pass link for that address.', 'error'); }
+    } else if (act === 'subs-all') {
+      subsAll = !subsAll;
+      draw();
+    } else if (act === 'subs-csv') {
+      var list = subsActive();
+      var cell = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      var csv = 'Email,Joined (India time),From\r\n' + list.map(function (r) { return [r.email, subsWhen(r.created_at), subsWhere(r.source)].map(cell).join(','); }).join('\r\n') + '\r\n';
+      var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'updates-list-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      toast('Downloaded ' + list.length.toLocaleString('en-IN') + (list.length === 1 ? ' address.' : ' addresses.'));
+    } else if (act === 'subs-copy') {
+      var emails = subsActive().map(function (r) { return r.email; }).join(', ');
+      try { await navigator.clipboard.writeText(emails); toast('Copied ' + subsActive().length.toLocaleString('en-IN') + ' email addresses.'); }
+      catch (err) { w.prompt('Copy the email addresses:', emails); }
     } else if (act === 'copy') {
       var link = b.getAttribute('data-link');
       try { await navigator.clipboard.writeText(link); toast('Copied the link for ' + code + '.'); }

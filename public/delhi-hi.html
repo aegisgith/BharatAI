@@ -199,26 +199,12 @@
     .dl-passes { background: #fff; }
     .dl-booths { background: var(--off-white); }
     .dl-partners { background: #fff; }
-    /* Seven ways to take part (7 Dec 2026: Media and Embassies added): one to a row on a phone, two, three, then four on a laptop; a short last row sits in the middle */
-    .dl-pass-grid { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem; }
-    .dl-pass-grid > li { flex: 0 1 100%; min-width: 0; }
-    @media (min-width: 640px) { .dl-pass-grid { gap: 1rem; } .dl-pass-grid > li { flex-basis: calc((100% - 1rem) / 2); } }
-    @media (min-width: 900px) { .dl-pass-grid > li { flex-basis: calc((100% - 2rem) / 3); } }
-    @media (min-width: 1200px) { .dl-pass-grid > li { flex-basis: calc((100% - 3rem) / 4); } }
     /* The India Gate photo is CC BY-SA 2.0: its credit sits on the photo's corner (the frame clips anything below it) */
     .dl-intl .dl-split-media { position: relative; }
     .dl-photo-credit { position: absolute; right: 0.5rem; bottom: 0.5rem; margin: 0; padding: 0.2rem 0.55rem; border-radius: 6px; background: rgba(10,12,28,0.62); font-size: 0.68rem; line-height: 1.4; color: rgba(255,255,255,0.88); }
     .dl-photo-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-    .dl-pass { display: flex; flex-direction: column; padding: 1.15rem; background: #fff; border: 1.5px solid #E3E6F6; border-radius: 16px; }
-    .dl-pass.is-lead { border-color: var(--saffron); box-shadow: 0 10px 28px rgba(255,107,0,0.12); }
-    .dl-pass h3 { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; color: var(--charcoal); margin: 0; }
     .dl-price { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; color: var(--charcoal); margin: 0.25rem 0 0.2rem; line-height: 1.15; }
     .dl-price span { font-family: var(--font-body, inherit); font-size: 0.8rem; font-weight: 600; color: var(--dark-grey); }
-    .dl-pass-for { font-size: 0.92rem; color: var(--dark-grey); line-height: 1.45; margin: 0 0 0.7rem; }
-    .dl-pass ul { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.4rem; flex: 1; align-content: start; }
-    .dl-pass ul li { position: relative; padding-left: 1.2rem; font-size: 0.9rem; line-height: 1.4; color: var(--charcoal); }
-    .dl-pass ul li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 0.5rem; height: 0.28rem; border-left: 2px solid #138808; border-bottom: 2px solid #138808; transform: rotate(-45deg); }
-    .dl-pass .btn { justify-content: center; min-height: 46px; width: 100%; }
     .dl-free-row { margin: 1rem 0 0; padding: 0.85rem 1rem; background: var(--off-white); border-radius: 12px; font-size: 0.95rem; line-height: 1.5; color: var(--charcoal); text-align: center; }
     .dl-free-row a { color: var(--ink-orange); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
     .dl-small { margin: 0.9rem auto 0; max-width: 70ch; font-size: 0.86rem; line-height: 1.55; color: var(--dark-grey); text-align: center; text-wrap: pretty; }
@@ -247,11 +233,9 @@
 
     /* --- Take part, the plan, the call rows (24 Nov 2026) --- */
     .dl-take { background: var(--paper); }
-    .dl-role-icon { font-size: 1.5rem; color: var(--saffron); margin-bottom: 0.65rem; }
     .dl-plan-head { margin: 0 0 0.35rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.62); }
     .dl-cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
     .dl-partners .dl-chips li { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.18); color: #fff; }
-    @media (min-width: 1200px) { .dl-role .btn { padding-left: 0.9rem; padding-right: 0.9rem; } }
     .dl-kicker { display: inline-block; margin: 0 0 0.9rem; padding: 0.4rem 0.95rem; border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; background: rgba(10,12,28,0.35); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #FFD2AE; backdrop-filter: blur(6px); }
     /* Government showcase and India and the world: a photo beside the words */
     .dl-gov { background: var(--off-white); }
@@ -566,18 +550,6 @@
     @keyframes dlAuroraA { to { transform: translate(16%, 10%) scale(1.14); } }
     @keyframes dlAuroraB { to { transform: translate(-14%, 14%) scale(0.92); } }
 
-    /* Passes: the light of the pointer. Sits behind the words; the card is whole without it. */
-    .dl-pass { position: relative; }
-    .dl-pass > :not(.dl-beam) { position: relative; z-index: 1; }
-    .dl-pass::before, .dl-pass::after { content: ""; position: absolute; border-radius: inherit; opacity: 0; pointer-events: none; transition: opacity 0.3s var(--ease-out); }
-    .dl-pass::before { inset: 0; background: radial-gradient(240px circle at var(--dl-x, 50%) var(--dl-y, 0%), rgba(255,107,0,0.11), rgba(255,107,0,0) 72%); }
-    .dl-pass::after {
-        inset: -1.5px; padding: 1.5px; background: radial-gradient(220px circle at var(--dl-x, 50%) var(--dl-y, 0%), rgba(255,107,0,0.95), rgba(122,92,255,0.45) 45%, rgba(255,107,0,0) 72%);
-        -webkit-mask: linear-gradient(#fff, #fff) content-box, linear-gradient(#fff, #fff); mask: linear-gradient(#fff, #fff) content-box, linear-gradient(#fff, #fff);
-        -webkit-mask-composite: xor; mask-composite: exclude;
-    }
-    .dl-pass-grid.is-lit .dl-pass::before, .dl-pass-grid.is-lit .dl-pass::after { opacity: 1; }
-
     /* The form's choices: one pill slides between them. Without :has() the chosen box is simply outlined. */
     .dl-glider { display: none; }
     @supports selector(:has(*)) {
@@ -650,7 +622,120 @@
     @media print { .dl-social { display: none; } }
         /* The Prime Minister's quote (style.css), shorter on a phone as it was on the old home page */
         @media (max-width: 768px) { .pm-vision-section { padding: 2.75rem 0 !important; } }
-    </style>
+    
+    /* The hero (10 Dec 2026): grand stage photos behind the words, a turning globe over them, Bharat Mandapam below.
+       The loop and the globe are js/home-hero.js. The dark layer keeps white text at 11:1 or better on every photo. */
+    .dl-hero .dl-rays { display: none; }
+    /* a phone: the photos take the band at the top, the globe turns over them, Bharat Mandapam comes after the words */
+    .hx-show { position: relative; order: -1; flex: none; z-index: 0; height: calc(34px + 55.5vw); overflow: hidden; pointer-events: none; background: var(--dl-night); }
+    .dl-hero .dl-photo { order: 5; }
+    .hx-show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pm, 50% 50%); opacity: 0; transition: opacity 1.6s ease; }
+    .hx-show img:not([src]) { display: none; }
+    .hx-show img.is-on { opacity: 1; animation: hxKen 9s linear both; }
+    @keyframes hxKen { from { transform: scale(1.08); } to { transform: scale(1); } }
+    /* less motion asked for: the photos still change, by a plain fade with no zoom (as the old home hero did);
+       style.css cuts every transition to 0.01ms there, so the fade is restated */
+    @media (prefers-reduced-motion: reduce) {
+        .hx-show img { transition: opacity 1.6s ease !important; }
+        .hx-show img.is-on { animation: none !important; }
+    }
+    .hx-show::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,12,28,0.66) 0, rgba(10,12,28,0.34) 34%, rgba(10,12,28,0.44) 62%, var(--dl-night) 100%); }
+    .dl-hero .dl-hero-desc, .dl-hero .dl-aud, .dl-hero .hero-dateline { text-shadow: 0 1px 2px rgba(0,0,0,0.55), 0 0 18px rgba(10,12,28,0.7); }
+    .dl-hero #heroGlobe.hx-globe { position: absolute; z-index: 1; inset: 0 0 auto 0; width: 100%; height: calc(34px + 55.5vw); pointer-events: none; opacity: 0.55; }
+    /* a short phone: a lower band of photos, so the hero button stays on the first screen under the longer paragraph */
+    @media (max-width: 768px) and (max-height: 780px) { .hx-show, .dl-hero #heroGlobe.hx-globe { height: calc(30px + 38vw); } }
+    @media (min-width: 769px) {
+        /* wide: the photos fill the sky behind the words and fade into Bharat Mandapam at the foot */
+        .hx-show { position: absolute; left: 0; right: 0; top: 0; bottom: 21vw; height: auto; -webkit-mask-image: linear-gradient(180deg, #000 0, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 0, #000 70%, transparent); }
+        .hx-show img { object-position: var(--pos, 50% 50%); }
+        .hx-show::after { background: radial-gradient(ellipse 58% 62% at 50% 46%, rgba(10,12,28,0.92) 0%, rgba(10,12,28,0.86) 50%, rgba(10,12,28,0.7) 82%, rgba(10,12,28,0.6) 100%), linear-gradient(180deg, rgba(10,12,28,0.66) 0%, rgba(10,12,28,0) 22%); }
+        .dl-hero #heroGlobe.hx-globe { inset: 0 0 auto 0; height: calc(100% - 21vw); opacity: 0.42; }
+    }
+
+    /* Take part (10 Dec 2026): photo tiles, no icons. A phone: the photo with the name on it, the
+       details under it. A mouse: the details slide up over the photo in saffron on hover or keyboard focus. */
+    .tp-grid { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+    .tp-tile { flex: 0 1 100%; min-width: 0; position: relative; display: grid; grid-template-areas: "pic" "more"; grid-template-rows: auto 1fr; background: #fff; border: 1.5px solid #E3E6F6; border-radius: 16px; overflow: hidden; }
+    .tp-photo { grid-area: pic; display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: var(--dl-night); }
+    .tp-tile::before { content: ""; grid-area: pic; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(10,12,28,0) 38%, rgba(10,12,28,0.82) 100%); }
+    .tp-body { display: contents; }
+    .tp-body h3 { grid-area: pic; z-index: 2; align-self: end; margin: 0; padding: 0 1.1rem 0.85rem; font-family: var(--font-display); font-size: 1.55rem; font-weight: 800; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,0.35); }
+    .tp-more { grid-area: more; display: flex; }
+    .tp-more-in { display: flex; flex-direction: column; flex: 1; padding: 1rem 1.1rem 1.15rem; }
+    .tp-for { font-size: 0.92rem; color: var(--dark-grey); line-height: 1.45; margin: 0 0 0.7rem; }
+    .tp-more ul { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.4rem; flex: 1; align-content: start; }
+    .tp-more ul li { position: relative; padding-left: 1.2rem; font-size: 0.9rem; line-height: 1.4; color: var(--charcoal); }
+    .tp-more ul li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 0.5rem; height: 0.28rem; border-left: 2px solid #138808; border-bottom: 2px solid #138808; transform: rotate(-45deg); }
+    .tp-more .btn { justify-content: center; min-height: 46px; width: 100%; }
+    @media (min-width: 640px) { .tp-tile { flex-basis: calc((100% - 1rem) / 2); } }
+    @media (min-width: 900px) { .tp-tile { flex-basis: calc((100% - 2rem) / 3); } }
+    @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+        .tp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+        .tp-tile { display: block; height: 340px; border: 0; background: var(--dl-night); }
+        .tp-wide { grid-column: span 2; }
+        .tp-photo { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; transition: transform 0.7s var(--ease-out, ease); }
+        .tp-tile::before { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,12,28,0) 42%, rgba(10,12,28,0.85) 100%); }
+        .tp-body { display: flex; position: absolute; inset: 0; z-index: 2; flex-direction: column; justify-content: flex-end; padding: 1.5rem 1.6rem; background: rgba(181,72,0,0); transition: background-color 0.35s ease; }
+        .tp-body h3 { align-self: stretch; text-align: left; padding: 0; font-size: clamp(1.7rem, 2.3vw, 2.3rem); }
+        .tp-more { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.4s var(--ease-out, ease), opacity 0.3s ease; }
+        .tp-more-in { min-height: 0; overflow: hidden; padding: 0; }
+        .tp-for { color: #fff; margin: 0.8rem 0 0.6rem; max-width: 36rem; }
+        .tp-more ul { margin-bottom: 1.1rem; gap: 0.3rem; }
+        .tp-more ul li { color: #fff; }
+        .tp-more ul li::before { border-color: #fff; }
+        .tp-more .btn, .tp-more .btn:hover { width: auto; align-self: flex-start; padding-left: 1.6rem; padding-right: 1.6rem; background: #fff; color: var(--ink-orange); border-color: #fff; }
+        .tp-tile:hover .tp-body, .tp-tile:focus-within .tp-body { background: rgba(181,72,0,0.94); }
+        .tp-tile:hover .tp-more, .tp-tile:focus-within .tp-more { grid-template-rows: 1fr; opacity: 1; }
+        .tp-tile:hover .tp-photo { transform: scale(1.04); }
+        /* less motion asked for (the organiser's own PC): keep the colour and the fade, drop the zoom */
+        @media (prefers-reduced-motion: reduce) {
+            .tp-body { transition: background-color 0.35s ease !important; }
+            .tp-more { transition: opacity 0.3s ease !important; }
+            .tp-tile:hover .tp-photo { transform: none; }
+        }
+    }
+
+    /* The subscribe band (10 Dec 2026): saffron deep enough that white text passes (#C84F00 is 4.6:1).
+       .dl-sub .dl-sub-btn: style.css gives every phone button:not(.bar) min-height 44px, which a lone class loses to. */
+    .dl-sub { padding: 3.25rem 0 3rem; text-align: center; color: #fff; background: linear-gradient(100deg, #CF5206 0%, #C84F00 42%, #A53F00 100%); }
+    .dl-sub h2 { margin: 0 auto; max-width: 22ch; font-family: var(--font-display); font-size: clamp(1.55rem, 3.4vw, 2.4rem); font-weight: 800; line-height: 1.1; letter-spacing: 0.01em; text-transform: uppercase; color: #fff; }
+    .dl-sub-lead { margin: 0.7rem auto 1.5rem; max-width: 36rem; font-size: 1rem; line-height: 1.5; color: #fff; }
+    .dl-sub-form { position: relative; display: flex; flex-direction: column; gap: 0.6rem; max-width: 40rem; margin: 0 auto; }
+    .dl-sub-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .dl-sub-form input[type="email"] { width: 100%; min-height: 54px; padding: 0 1.35rem; border: 2px solid transparent; border-radius: 999px; background: #FFE6D3; color: var(--charcoal); font: inherit; font-size: 1rem; }
+    .dl-sub-form input[type="email"]::placeholder { color: #8A4A20; opacity: 1; }
+    .dl-sub-form input[type="email"]:focus { outline: none; border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,0.35); }
+    .dl-sub-form input[aria-invalid="true"] { border-color: #FFD24D; }
+    .dl-sub .dl-sub-btn { min-height: 54px; padding: 0 2.1rem; border: 0; border-radius: 999px; background: #1E2140; color: #fff; font: inherit; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; transition: background-color 0.2s ease; }
+    .dl-sub-btn:hover { background: #0A0C1C; }
+    .dl-sub-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    .dl-sub-btn[disabled] { opacity: 0.75; cursor: wait; }
+    .dl-sub-msg { min-height: 1.5em; margin: 0.9rem auto 0; max-width: 40rem; font-size: 0.95rem; font-weight: 600; color: #fff; }
+    .dl-sub-msg.is-bad { color: #FFE08A; }
+    .dl-sub-note { margin: 0.2rem 0 0; font-size: 0.85rem; color: #fff; }
+    .dl-sub-note a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+    @media (min-width: 600px) {
+        .dl-sub { padding: 4.25rem 0 3.75rem; }
+        .dl-sub-form { flex-direction: row; gap: 0; }
+        .dl-sub-form input[type="email"] { min-height: 62px; border-radius: 999px 0 0 999px; padding-left: 1.75rem; }
+        .dl-sub .dl-sub-btn { min-height: 62px; flex: none; padding: 0 2.6rem; border-radius: 0 999px 999px 0; }
+    }
+
+    /* The Mumbai highlights video (10 Dec 2026): the cover and a white play button; YouTube loads on press */
+    .dl-video { position: relative; margin: 1.5rem 0 1.25rem; border-radius: 18px; overflow: hidden; background: #0A0C1C; aspect-ratio: 16 / 9; box-shadow: 0 18px 44px rgba(10,12,28,0.18); }
+    .dl-video-play { position: absolute; inset: 0; display: block; color: #C84F00; }
+    .dl-video-play img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease-out, ease); }
+    .dl-video-play::after { content: ""; position: absolute; inset: 0; background: rgba(10,12,28,0.12); transition: background-color 0.3s ease; }
+    .dl-video-btn { position: absolute; z-index: 1; left: 50%; top: 50%; display: grid; place-items: center; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,0.3); transition: transform 0.25s var(--ease-out, ease); }
+    .dl-video-btn svg { margin-left: 4px; }
+    .dl-video-play:hover img { transform: scale(1.03); }
+    .dl-video-play:hover::after { background: rgba(10,12,28,0.22); }
+    .dl-video-play:hover .dl-video-btn, .dl-video-play:focus-visible .dl-video-btn { transform: scale(1.08); }
+    .dl-video-play:focus-visible { outline: 3px solid #C84F00; outline-offset: -3px; border-radius: 18px; }
+    .dl-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    @media (min-width: 768px) { .dl-video { margin: 2rem 0 1.75rem; } .dl-video-btn { width: 112px; height: 112px; margin: -56px 0 0 -56px; } .dl-video-btn svg { width: 42px; height: 42px; } }
+    @media (prefers-reduced-motion: reduce) { .dl-video-play:hover img, .dl-video-play:hover .dl-video-btn, .dl-video-play:focus-visible .dl-video-btn { transform: none; } }
+</style>
 </head>
 <body>
     <a href="#main-content" class="skip-link">मुख्य सामग्री पर जाएँ</a>
@@ -691,6 +776,18 @@
             <img src="images/delhi/mandapam-dusk-1600.webp" srcset="images/delhi/mandapam-dusk-1600.webp 1600w, images/delhi/mandapam-dusk-2400.webp 2400w" sizes="100vw" width="2400" height="723" fetchpriority="high" decoding="async" alt="Bharat Mandapam, New Delhi, at dusk: the great round hall lit orange above its fountains and stepped gardens">
         </picture>
         <span class="dl-rays" aria-hidden="true"></span>
+        <div class="hx-show" aria-hidden="true">
+            <img class="is-on" style="--pos:40% 45%;--pm:24% 40%" width="1600" height="1067" decoding="async" src="img/gallery/dsc-2017/dsc-minister-welcome.webp" srcset="img/gallery/dsc-2017/dsc-minister-welcome-720.webp 720w, img/gallery/dsc-2017/dsc-minister-welcome.webp 1600w" sizes="100vw" alt="">
+            <img style="--pos:44% 50%;--pm:36% 50%" width="1600" height="1067" decoding="async" data-src="images/gallery/577B0776.webp" data-srcset="img/t/577B0776.webp 720w, images/gallery/577B0776.webp 1600w" sizes="100vw" alt="">
+            <img style="--pos:40% 45%;--pm:24% 40%" width="1600" height="1067" decoding="async" data-src="img/gallery/mumbai-2026/hall-from-back.webp" data-srcset="img/gallery/mumbai-2026/hall-from-back-720.webp 720w, img/gallery/mumbai-2026/hall-from-back.webp 1600w" sizes="100vw" alt="">
+            <img style="--pos:30% 30%;--pm:30% 40%" width="1600" height="1067" decoding="async" data-src="img/gallery/dsc-2017/dsc-tetiana-kodliuk.webp" data-srcset="img/gallery/dsc-2017/dsc-tetiana-kodliuk-720.webp 720w, img/gallery/dsc-2017/dsc-tetiana-kodliuk.webp 1600w" sizes="100vw" alt="">
+            <img style="--pos:50% 45%;--pm:50% 50%" width="1600" height="1067" decoding="async" data-src="img/gallery/mumbai-2026/panel-viksit-bharat-full.webp" data-srcset="img/gallery/mumbai-2026/panel-viksit-bharat-full-720.webp 720w, img/gallery/mumbai-2026/panel-viksit-bharat-full.webp 1600w" sizes="100vw" alt="">
+            <img style="--pos:50% 62%;--pm:50% 64%" width="1600" height="1067" decoding="async" data-src="images/gallery/7C2A3159.webp" data-srcset="img/t/7C2A3159.webp 720w, images/gallery/7C2A3159.webp 1600w" sizes="100vw" alt="">
+            <img style="--pos:62% 45%;--pm:72% 45%" width="1600" height="1067" decoding="async" data-src="img/gallery/dsc-2017/dsc-nvidia-keynote.webp" data-srcset="img/gallery/dsc-2017/dsc-nvidia-keynote-720.webp 720w, img/gallery/dsc-2017/dsc-nvidia-keynote.webp 1600w" sizes="100vw" alt="">
+            <img style="--pos:50% 50%;--pm:50% 50%" width="1600" height="1067" decoding="async" data-src="img/gallery/mumbai-2026/panel-growth-engines.webp" data-srcset="img/gallery/mumbai-2026/panel-growth-engines-720.webp 720w, img/gallery/mumbai-2026/panel-growth-engines.webp 1600w" sizes="100vw" alt="">
+            <img style="--pos:50% 50%;--pm:42% 50%" width="1600" height="1067" decoding="async" data-src="img/gallery/dsc-2017/dsc-full-auditorium.webp" data-srcset="img/gallery/dsc-2017/dsc-full-auditorium-720.webp 720w, img/gallery/dsc-2017/dsc-full-auditorium.webp 1600w" sizes="100vw" alt="">
+        </div>
+        <canvas id="heroGlobe" class="hx-globe" aria-hidden="true"></canvas>
         <div class="dl-hero-copy">
             <p class="dl-kicker">अंतरराष्ट्रीय एआई कॉन्फ्रेंस और प्रदर्शनी</p>
             <div class="hero-dateline">
@@ -700,7 +797,7 @@
             </div>
             <h1 class="dl-title"><span class="dl-l"><span class="grad">Bharat AI</span></span> <br><span class="dl-l"><span>Innovation</span></span> <span class="ed dl-l"><span>Delhi 2027</span></span></h1>
             <span class="hero-title-hi" lang="hi"><span class="hi-saffron">भारत</span> <span class="hi-white">एआई</span> <span class="hi-green">इनोवेशन</span> <span class="dl-hi-place">· नई दिल्ली</span></span>
-            <p class="dl-hero-desc">भारत का B2B एआई प्लेटफ़ॉर्म अब राजधानी में। भारत मंडपम में दो दिन, सरकार, उद्यमों, स्टार्टअप्स, शिक्षा जगत और अंतरराष्ट्रीय प्रतिनिधिमंडलों के लिए: जो एआई का उपयोग कर रहे हैं, और जो कंपनियाँ इसे बना रही हैं।</p>
+            <p class="dl-hero-desc">भारत का B2B एआई प्लेटफ़ॉर्म। सरकार के मंत्रालय और विभाग, वे उद्यम और स्टार्टअप जो एआई को असल काम में चला रहे हैं, उसे उपलब्ध कराने वाली एआई कंपनियाँ, और भारत को सशक्त बनाने के लिए उसे दिशा देने वाले नीति-निर्माता। भारत मंडपम, नई दिल्ली में दो दिन।</p>
             <ul class="dl-aud" aria-label="यह किनके लिए है"><li>सरकार</li><li>दूतावास</li><li>कॉर्पोरेट</li><li>स्टार्टअप्स</li><li>एमएसएमई</li><li>शिक्षा जगत</li><li>मीडिया</li></ul>
             <div class="dl-hero-actions">
                 <a href="/delhi-register?source=home-hero" class="btn btn-primary btn-lg dl-shine">अपना पास लें <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
@@ -746,6 +843,12 @@
             <div class="reveal">
                 <h2>दिल्ली से पहले, <span class="accent">मुंबई</span></h2>
                 <p>भारत एआई इनोवेशन 2026, 20–21 नवंबर को वर्ल्ड ट्रेड सेंटर मुंबई में हुआ। देखिए उसकी कुछ झलकियाँ।</p>
+                <div class="dl-video">
+                    <a class="dl-video-play" href="https://www.youtube.com/watch?v=6KT88evBU28" data-yt="6KT88evBU28" target="_blank" rel="noopener noreferrer" aria-label="वीडियो चलाएँ: भारत एआई इनोवेशन 2026, मुंबई की झलकियाँ">
+                        <img width="1280" height="720" loading="lazy" decoding="async" src="images/video/mumbai-2026-highlights-720.webp" srcset="images/video/mumbai-2026-highlights-720.webp 720w, images/video/mumbai-2026-highlights.webp 1280w" sizes="(min-width: 1240px) 1180px, 100vw" alt="">
+                        <span class="dl-video-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" focusable="false"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" fill="currentColor"/></svg></span>
+                    </a>
+                </div>
             <ul class="dl-mumbai-photos">
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-from-back-720.webp" alt="A packed conference hall in Mumbai seen from the back, the camera crew and the lit stage ahead"></li>
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/panel-telecom-720.webp" alt="A panel on AI in telecom, with TV cameras and a full audience in front of the stage"></li>
@@ -984,84 +1087,111 @@
                 <h2 class="section-title"><span class="accent">नई दिल्ली</span> में भाग लें</h2>
                 <p class="section-subtitle">सरकार, कंपनियों, स्टार्टअप्स, छोटे व्यवसायों, शिक्षण संस्थानों, मीडिया और दूतावासों के लिए।</p>
             </div>
-            <ul class="dl-pass-grid">
-                <li class="dl-pass dl-role is-lead reveal">
-                    <span class="dl-beam" aria-hidden="true"></span>
-                    <i class="fas fa-building dl-role-icon" aria-hidden="true"></i>
-                    <h3>कॉर्पोरेट</h3>
-                    <p class="dl-pass-for">उद्यम, और वे कंपनियाँ जो उन तक एआई पहुँचाती हैं।</p>
-                    <ul>
-                        <li>सीएक्सओ पैनल में बोलें या गोलमेज़ बैठक की मेज़बानी करें</li>
-                        <li>ख़रीदारों को अपने एआई उत्पाद दिखाएँ</li>
-                        <li>आयोजन के पार्टनर बनें</li>
-                    </ul>
-                    <a href="/partner#delhi" class="btn btn-outline">हमारे पार्टनर बनें</a>
+            <ul class="tp-grid">
+                <li class="tp-tile tp-wide reveal">
+                    <img class="tp-photo" style="object-position:50% 62%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/dsc-2017/dsc-panel-banking-720.webp" srcset="img/gallery/dsc-2017/dsc-panel-banking-720.webp 720w, img/gallery/dsc-2017/dsc-panel-banking.webp 1600w" sizes="(min-width: 900px) 66vw, (min-width: 640px) 50vw, 100vw" alt="">
+                    <div class="tp-body">
+                        <h3>कॉर्पोरेट</h3>
+                        <div class="tp-more"><div class="tp-more-in">
+                            <p class="tp-for">उद्यम, और वे कंपनियाँ जो उन तक एआई पहुँचाती हैं।</p>
+                            <ul>
+                                <li>सीएक्सओ पैनल में बोलें या गोलमेज़ बैठक की मेज़बानी करें</li>
+                                <li>ख़रीदारों को अपने एआई उत्पाद दिखाएँ</li>
+                                <li>आयोजन के पार्टनर बनें</li>
+                            </ul>
+                            <a href="/partner#delhi" class="btn btn-outline">हमारे पार्टनर बनें</a>
+                        </div></div>
+                    </div>
                 </li>
-                <li class="dl-pass dl-role reveal">
-                    <i class="fas fa-university dl-role-icon" aria-hidden="true"></i>
-                    <h3>सरकार</h3>
-                    <p class="dl-pass-for">केंद्रीय मंत्रालय, राज्य सरकारें और उनके विभाग, और सार्वजनिक क्षेत्र की कंपनियाँ।</p>
-                    <ul>
-                        <li>मंच पर अपना एआई काम दिखाएँ</li>
-                        <li>लाइव प्रदर्शन के साथ एक पवेलियन</li>
-                        <li>उद्योग के साथ बंद कमरे में गोलमेज़ बैठकें</li>
-                    </ul>
-                    <a href="/government" class="btn btn-outline">अपनी पहल नामांकित करें</a>
+                <li class="tp-tile reveal">
+                    <img class="tp-photo" style="object-position:50% 55%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/dsc-2017/dsc-panel-governance-720.webp" srcset="img/gallery/dsc-2017/dsc-panel-governance-720.webp 720w, img/gallery/dsc-2017/dsc-panel-governance.webp 1600w" sizes="(min-width: 900px) 33vw, (min-width: 640px) 50vw, 100vw" alt="">
+                    <div class="tp-body">
+                        <h3>सरकार</h3>
+                        <div class="tp-more"><div class="tp-more-in">
+                            <p class="tp-for">केंद्रीय मंत्रालय, राज्य सरकारें और उनके विभाग, और सार्वजनिक क्षेत्र की कंपनियाँ।</p>
+                            <ul>
+                                <li>मंच पर अपना एआई काम दिखाएँ</li>
+                                <li>लाइव प्रदर्शन के साथ एक पवेलियन</li>
+                                <li>उद्योग के साथ बंद कमरे में गोलमेज़ बैठकें</li>
+                            </ul>
+                            <a href="/government" class="btn btn-outline">अपनी पहल नामांकित करें</a>
+                        </div></div>
+                    </div>
                 </li>
-                <li class="dl-pass dl-role reveal">
-                    <i class="fas fa-rocket dl-role-icon" aria-hidden="true"></i>
-                    <h3>स्टार्टअप्स</h3>
-                    <p class="dl-pass-for">एआई उत्पाद बनाने वाले स्टार्टअप्स।</p>
-                    <ul>
-                        <li>इनोवेशन टॉक के साथ एक स्टार्टअप पॉड</li>
-                        <li>मंच पर स्टार्टअप पिच</li>
-                        <li>उद्यमों और सरकार के ख़रीदारों से मिलें</li>
-                    </ul>
-                    <a href="/delhi-exhibit?booth=Startup%20Pod" class="btn btn-outline">स्टार्टअप पॉड के लिए आवेदन करें</a>
+                <li class="tp-tile reveal">
+                    <img class="tp-photo" style="object-position:35% 50%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/startup-pavilion-booths-720.webp" srcset="img/gallery/mumbai-2026/startup-pavilion-booths-720.webp 720w, img/gallery/mumbai-2026/startup-pavilion-booths.webp 1600w" sizes="(min-width: 900px) 33vw, (min-width: 640px) 50vw, 100vw" alt="">
+                    <div class="tp-body">
+                        <h3>स्टार्टअप्स</h3>
+                        <div class="tp-more"><div class="tp-more-in">
+                            <p class="tp-for">एआई उत्पाद बनाने वाले स्टार्टअप्स।</p>
+                            <ul>
+                                <li>इनोवेशन टॉक के साथ एक स्टार्टअप पॉड</li>
+                                <li>मंच पर स्टार्टअप पिच</li>
+                                <li>उद्यमों और सरकार के ख़रीदारों से मिलें</li>
+                            </ul>
+                            <a href="/delhi-exhibit?booth=Startup%20Pod" class="btn btn-outline">स्टार्टअप पॉड के लिए आवेदन करें</a>
+                        </div></div>
+                    </div>
                 </li>
-                <li class="dl-pass dl-role reveal reveal-delay-1">
-                    <i class="fas fa-store dl-role-icon" aria-hidden="true"></i>
-                    <h3>एमएसएमई</h3>
-                    <p class="dl-pass-for">एआई अपनाने को तैयार छोटे और मध्यम व्यवसाय।</p>
-                    <ul>
-                        <li>ऐसे एआई टूल देखें जिन्हें आप अभी उपयोग कर सकते हैं</li>
-                        <li>आपकी टीम के लिए व्यावहारिक वर्कशॉप</li>
-                        <li>तय मीटिंग में वेंडरों से मिलें</li>
-                    </ul>
-                    <a href="/delhi-register?source=home-msme" class="btn btn-outline">अपना पास लें</a>
+                <li class="tp-tile reveal">
+                    <img class="tp-photo" style="object-position:38% 50%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/booth-robot-crowd-720.webp" srcset="img/gallery/mumbai-2026/booth-robot-crowd-720.webp 720w, img/gallery/mumbai-2026/booth-robot-crowd.webp 1600w" sizes="(min-width: 900px) 33vw, (min-width: 640px) 50vw, 100vw" alt="">
+                    <div class="tp-body">
+                        <h3>एमएसएमई</h3>
+                        <div class="tp-more"><div class="tp-more-in">
+                            <p class="tp-for">एआई अपनाने को तैयार छोटे और मध्यम व्यवसाय।</p>
+                            <ul>
+                                <li>ऐसे एआई टूल देखें जिन्हें आप अभी उपयोग कर सकते हैं</li>
+                                <li>आपकी टीम के लिए व्यावहारिक वर्कशॉप</li>
+                                <li>तय मीटिंग में वेंडरों से मिलें</li>
+                            </ul>
+                            <a href="/delhi-register?source=home-msme" class="btn btn-outline">अपना पास लें</a>
+                        </div></div>
+                    </div>
                 </li>
-                <li class="dl-pass dl-role reveal">
-                    <i class="fas fa-graduation-cap dl-role-icon" aria-hidden="true"></i>
-                    <h3>शिक्षा जगत</h3>
-                    <p class="dl-pass-for">विश्वविद्यालय, कॉलेज, शिक्षक और छात्र।</p>
-                    <ul>
-                        <li>छात्रों और शिक्षकों के लिए एकेडमिक पास</li>
-                        <li>हैकथॉन और वर्कशॉप</li>
-                        <li>एआई का उपयोग करने और उसे बनाने वाली कंपनियों से मिलें</li>
-                    </ul>
-                    <a href="/delhi-register?source=home-academia#academic" class="btn btn-outline">एकेडमिक पास लें</a>
+                <li class="tp-tile reveal">
+                    <img class="tp-photo" style="object-position:50% 50%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/panel-learning-outcomes-720.webp" srcset="img/gallery/mumbai-2026/panel-learning-outcomes-720.webp 720w, img/gallery/mumbai-2026/panel-learning-outcomes.webp 1600w" sizes="(min-width: 900px) 33vw, (min-width: 640px) 50vw, 100vw" alt="">
+                    <div class="tp-body">
+                        <h3>शिक्षा जगत</h3>
+                        <div class="tp-more"><div class="tp-more-in">
+                            <p class="tp-for">विश्वविद्यालय, कॉलेज, शिक्षक और छात्र।</p>
+                            <ul>
+                                <li>छात्रों और शिक्षकों के लिए एकेडमिक पास</li>
+                                <li>हैकथॉन और वर्कशॉप</li>
+                                <li>एआई का उपयोग करने और उसे बनाने वाली कंपनियों से मिलें</li>
+                            </ul>
+                            <a href="/delhi-register?source=home-academia#academic" class="btn btn-outline">एकेडमिक पास लें</a>
+                        </div></div>
+                    </div>
                 </li>
-                <li class="dl-pass dl-role reveal">
-                    <i class="fas fa-newspaper dl-role-icon" aria-hidden="true"></i>
-                    <h3>मीडिया</h3>
-                    <p class="dl-pass-for">अख़बार, टीवी चैनल, ऑनलाइन मीडिया और पत्रकार।</p>
-                    <ul>
-                        <li>आयोजन के मीडिया पार्टनर बनें</li>
-                        <li>कॉन्फ़्रेंस और प्रदर्शनी की कवरेज करें</li>
-                        <li>वक्ताओं, संस्थापकों और ख़रीदारों से मिलें</li>
-                    </ul>
-                    <a href="#updates" class="btn btn-outline" data-interest="sponsor" data-item="Media Partner">मीडिया पार्टनर बनें</a>
+                <li class="tp-tile reveal">
+                    <img class="tp-photo" style="object-position:45% 50%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-media-panel-720.webp" srcset="img/gallery/mumbai-2026/hall-media-panel-720.webp 720w, img/gallery/mumbai-2026/hall-media-panel.webp 1600w" sizes="(min-width: 900px) 33vw, (min-width: 640px) 50vw, 100vw" alt="">
+                    <div class="tp-body">
+                        <h3>मीडिया</h3>
+                        <div class="tp-more"><div class="tp-more-in">
+                            <p class="tp-for">अख़बार, टीवी चैनल, ऑनलाइन मीडिया और पत्रकार।</p>
+                            <ul>
+                                <li>आयोजन के मीडिया पार्टनर बनें</li>
+                                <li>कॉन्फ़्रेंस और प्रदर्शनी की कवरेज करें</li>
+                                <li>वक्ताओं, संस्थापकों और ख़रीदारों से मिलें</li>
+                            </ul>
+                            <a href="#updates" class="btn btn-outline" data-interest="sponsor" data-item="Media Partner">मीडिया पार्टनर बनें</a>
+                        </div></div>
+                    </div>
                 </li>
-                <li class="dl-pass dl-role reveal">
-                    <i class="fas fa-globe dl-role-icon" aria-hidden="true"></i>
-                    <h3>दूतावास</h3>
-                    <p class="dl-pass-for">दूतावास, उच्चायोग, व्यापार कार्यालय और देशों के प्रतिनिधिमंडल।</p>
-                    <ul>
-                        <li>प्रदर्शनी में अपने देश का पवेलियन</li>
-                        <li>व्यापार या सरकारी प्रतिनिधिमंडल लेकर आएँ</li>
-                        <li>देशों के बीच गोलमेज़ बैठकें</li>
-                    </ul>
-                    <a href="#updates" class="btn btn-outline" data-interest="exhibit" data-item="Country pavilion or delegation">प्रतिनिधिमंडल लाएँ</a>
+                <li class="tp-tile tp-wide reveal">
+                    <img class="tp-photo" style="object-position:50% 38%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/guests-booth-tour-720.webp" srcset="img/gallery/mumbai-2026/guests-booth-tour-720.webp 720w, img/gallery/mumbai-2026/guests-booth-tour.webp 1600w" sizes="(min-width: 900px) 66vw, (min-width: 640px) 50vw, 100vw" alt="">
+                    <div class="tp-body">
+                        <h3>दूतावास</h3>
+                        <div class="tp-more"><div class="tp-more-in">
+                            <p class="tp-for">दूतावास, उच्चायोग, व्यापार कार्यालय और देशों के प्रतिनिधिमंडल।</p>
+                            <ul>
+                                <li>प्रदर्शनी में अपने देश का पवेलियन</li>
+                                <li>व्यापार या सरकारी प्रतिनिधिमंडल लेकर आएँ</li>
+                                <li>देशों के बीच गोलमेज़ बैठकें</li>
+                            </ul>
+                            <a href="#updates" class="btn btn-outline" data-interest="exhibit" data-item="Country pavilion or delegation">प्रतिनिधिमंडल लाएँ</a>
+                        </div></div>
+                    </div>
                 </li>
             </ul>
         </div>
@@ -1284,6 +1414,23 @@
     </section>
 
     <!-- FOOTER -->
+    <!-- ===== SUBSCRIBE: the updates list (10 Dec 2026). An email only, POST /api/subscribe
+         (src/routes/subscribers.ts, migration 0075); Admin -> Delhi 2027 -> Updates list. ===== -->
+    <section class="dl-sub" id="subscribe" aria-labelledby="dl-sub-title">
+        <div class="container">
+            <h2 id="dl-sub-title">ताज़ा अपडेट के लिए सब्सक्राइब करें</h2>
+            <p class="dl-sub-lead">दिल्ली 2027 के वक्ताओं, कार्यक्रम और पास की ख़बरें, ईमेल पर।</p>
+            <form class="dl-sub-form" id="dl-sub-form" novalidate>
+                <label class="dl-sub-label" for="dl-sub-email">आपका ईमेल</label>
+                <input id="dl-sub-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="160" placeholder="आपका ईमेल" required>
+                <div class="dl-hp" aria-hidden="true"><label for="dl-sub-website">इसे खाली छोड़ें</label><input id="dl-sub-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+                <button type="submit" class="dl-sub-btn" id="dl-sub-btn">सब्सक्राइब करें</button>
+            </form>
+            <p class="dl-sub-msg" id="dl-sub-msg" role="status" aria-live="polite"></p>
+            <p class="dl-sub-note">आप कभी भी सूची से हट सकते हैं। <a href="/privacy">गोपनीयता नीति</a></p>
+        </div>
+    </section>
+
     <footer class="footer">
         <div class="container">
             <div class="footer-content">
@@ -1562,33 +1709,13 @@
         });
         lead.classList.add('dl-lit');
       }
-      // The light round the form and round the Delegate Pass runs only while it is on the screen.
+      // The light round the form runs only while it is on the screen.
       if ('IntersectionObserver' in window) {
         Array.prototype.forEach.call(document.querySelectorAll('.dl-beam'), function (beam) {
           new IntersectionObserver(function (es) {
             beam.classList.toggle('is-on', es[es.length - 1].isIntersecting);
           }).observe(beam.parentNode);
         });
-      }
-      // The pointer's light on the passes, which also reaches the cards beside it. Only on a mouse.
-      var grid = document.querySelector('.dl-pass-grid');
-      if (grid && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        var cards = grid.querySelectorAll('.dl-pass');
-        var waiting = false, px = 0, py = 0;
-        var paint = function () {
-          waiting = false;
-          Array.prototype.forEach.call(cards, function (c) {
-            var r = c.getBoundingClientRect();
-            c.style.setProperty('--dl-x', (px - r.left) + 'px');
-            c.style.setProperty('--dl-y', (py - r.top) + 'px');
-          });
-        };
-        grid.addEventListener('pointermove', function (e) {
-          px = e.clientX; py = e.clientY;
-          grid.classList.add('is-lit');
-          if (!waiting) { waiting = true; requestAnimationFrame(paint); }
-        });
-        grid.addEventListener('pointerleave', function () { grid.classList.remove('is-lit'); });
       }
     })();
 
@@ -1609,13 +1736,74 @@
         link.tabIndex = on ? 0 : -1;
         bar.setAttribute('aria-hidden', on ? 'false' : 'true');
       });
-      ['.dl-hero-actions', '#updates', '#mumbai', '.footer'].forEach(function (sel, i) {
+      ['.dl-hero-actions', '#updates', '#mumbai', '#subscribe', '.footer'].forEach(function (sel, i) {
         var el = document.querySelector(sel);
         if (el) { el.setAttribute('data-sticky-key', 'k' + i); io.observe(el); }
       });
     })();
 
+    // The Mumbai highlights video (10 Dec 2026): YouTube's player is loaded only when the cover is pressed.
+    (function () {
+      var a = document.querySelector('.dl-video-play');
+      if (!a) return;
+      a.addEventListener('click', function (e) {
+        var id = a.getAttribute('data-yt');
+        if (!id || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        var f = document.createElement('iframe');
+        f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1';
+        f.title = 'भारत एआई इनोवेशन 2026, मुंबई की झलकियाँ';
+        f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        f.setAttribute('allowfullscreen', '');
+        f.referrerPolicy = 'strict-origin-when-cross-origin';
+        a.parentNode.replaceChild(f, a);
+        f.focus();
+      });
+    })();
+
+    // The updates list (10 Dec 2026): an email only, POST /api/subscribe (src/routes/subscribers.ts).
+    // Admin -> Delhi 2027 -> Updates list. The Hindi page (lang="hi") is counted apart.
+    (function () {
+      var form = document.getElementById('dl-sub-form');
+      if (!form) return;
+      var input = document.getElementById('dl-sub-email');
+      var btn = document.getElementById('dl-sub-btn');
+      var msg = document.getElementById('dl-sub-msg');
+      var label = btn.textContent;
+      var hi = (document.documentElement.lang || '').indexOf('hi') === 0;
+      function say(text, bad) {
+        msg.textContent = text;
+        msg.classList.toggle('is-bad', !!bad);
+        if (bad) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+      }
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = input.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('कृपया अपना ईमेल जाँचें। यह name@example.com जैसा होना चाहिए।', true); input.focus(); return; }
+        btn.disabled = true;
+        btn.textContent = 'सब्सक्राइब हो रहा है...';
+        fetch('/api/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, source: hi ? 'home-hi' : 'home', website: document.getElementById('dl-sub-website').value })
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (!r.ok) throw new Error(d.error || 'कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।');
+            say(d.already ? 'आप पहले से सूची में हैं: ' + email + '।' : 'धन्यवाद। हम दिल्ली 2027 के अपडेट ' + email + ' पर ईमेल करेंगे।');
+            input.value = '';
+          });
+        }).catch(function (x) {
+          say(x && x.message && x.message !== 'Failed to fetch' ? x.message : 'भेजा नहीं जा सका। कृपया इंटरनेट जाँचकर फिर कोशिश करें।', true);
+          input.focus();
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = label;
+        });
+      });
+    })();
+
     </script>
+    <script src="js/home-hero.js?v=20261210a" defer></script>
     <script src="js/main.js?v=20261112b"></script>
 </body>
 </html>

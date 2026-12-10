@@ -23,6 +23,7 @@ Secrets, claim codes and conference registration totals are deliberately **not**
 | Admin, Conference (programme, speakers, halls, announcing) | `public/static/conference-admin.js` + `conference-admin.css` (one global, `ConfDesk`, loaded at `?v=20261116b` in `adminPageHTML()`; `loadAdminSessions()` hands the `#sessions` section to it); the server is `src/routes/conference.ts`, mounted after the marketplace with `configureConference()`. Tables: `speakers` (0033), `sessions`, and from 0054 `conference_halls`, `session_speakers`, `session_admin`, `speaker_announcements` (§14, 12 Nov 2026) |
 | The organising team (who owns what) | `src/lib/team.ts`: the team is everyone holding the **Organiser** pass for the event (`organiserTeam()`), and the same names are the owner list on Admin → Inquiries (`inquiryOwners()`), Admin → Conference (speakers and sessions, `owner:<kind>:<id>` rows in `app_settings`, route `PUT /api/admin/conference/owner`) and AI Marketplace → Teams & Passes (`exhibitor_team_settings.owner_name/email`, route `PUT /api/mp/admin/teams/:id/owner`). §14, 12 Nov 2026 |
 | AI Agent Summit 2027 (event 3) | Pages `public/ai-agent-summit/` (own design and CSS/JS/fonts in that folder, absolute `/ai-agent-summit/...` paths); server `src/routes/agent-summit.ts` (passes, Try again, showcase applications, partner enquiries, `/api/admin/agent-summit/passes`), mounted after the workshop reminder with closures; test `scripts/verify/smoke-agent-summit.mjs`. §14, 15 Nov 2026 |
+| The home page's hero photos, Take part tiles, video and subscribe band | `public/index.html` (`.hx-show`, `.tp-grid`, `.dl-video`, `#subscribe`) + `public/js/home-hero.js` (`?v=`); the Hindi page is generated (`scripts/gen-delhi-hi.mjs`). The updates list: `src/routes/subscribers.ts`, migration `0075_subscribers.sql`, Admin → Delhi 2027 → Updates list in `public/js/admin-delhi.js` (§14, 10 Dec 2026) |
 | Pass renderer | `public/js/pass-render.js` (loaded as `/js/pass-render.js?v=20261102c` by both app and admin, after `/js/vendor/qrcode-generator.js?v=20261029`, which draws the QR) |
 | Badge desk scanner | `staffScanHTML()` in `src/index.tsx` (`/staff/scan`); `/js/vendor/jsQR.js` reads codes on phones without `BarcodeDetector` (every iPhone) |
 | Social creative renderer | `public/js/social-card.js` (variants: attending, speaker, exhibitor, `panel`, `panel_attended`; `tierFor()` gives every paid or given pass the gold edition with its pass on a ribbon, a free or unpaid pass the plain card) |
@@ -426,6 +427,40 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
 - From the 29 Oct 2026 audit, not built: ~~the home page is still 20 sections and ~43,000px on a phone~~ (rebuilt 1 Nov 2026, see §14; the PM/CM quotes stayed on the home page, the organiser's 17 Sep decision); ~~a tool to email every Visitor their entry slot~~ (built 17 Nov 2026, §14); Web Push or a WhatsApp agenda link for session reminders; a meeting slot grid (the modal has day limits only); QR-to-connect, session feedback and polls at the venue; starred sessions kept server-side (they are `localStorage`, so no reminder can read them); the agenda's panel names, and the 41 Innovation Talks' times and 21 of their topics (content, not code).
 
 ## 14. Change log
+
+**10 Dec 2026 (home page: stage photos behind the hero, Take part as photo tiles, a subscribe band, the Mumbai highlights video):** the organiser asked for each one after seeing a preview ("show me first than we will replace if i like", then "go ahead").
+
+*The hero.* The organiser's idea: "rottaing globe and grande confrec pics in background ... and below bharta mandapam".
+- Nine stage photos fade one to the next every 6 seconds behind the words (`.hx-show` in `public/index.html`). The /mumbai globe turns over them (`<canvas id="heroGlobe">`). Bharat Mandapam stays at the foot. On a phone the photos are a band above the words.
+- The loop and the globe are `public/js/home-hero.js` (`?v=20261210a`; bump it when the file changes). The home page still has one inline script only.
+- Their picks, in their order: the Shri Y. S. Chowdary "Heartiest Welcome" photo first ("it grand"), then gallery `577B0776` (Fayyad keynote), `mumbai-2026/hall-from-back`, and `7C2A3159` later in the loop.
+- No bars and no pause button ("auto run in look rather than give a ply button").
+- It loops for everyone. The organiser's own PC has Windows animation effects off, so the browser asks for less motion, and the first build stood still there ("bckaground pic are not rotating"). Under less motion the photos now change by a plain fade with no zoom, and the globe turns at a third of the speed. `style.css` cuts every transition to 0.01ms under that setting, so the fade is restated with `!important`.
+- The dark layer over the photos is the darker one the organiser asked for ("make screen over bakground images darker so overly text becomes brigter"). White text now has 11.7:1 or better against the brightest part of every photo; before it fell to 4.9:1 on one. Do not lighten it without measuring again.
+- The first photo loads with the page; the other eight load one ahead of the loop. The loop rests while the tab is hidden or the hero is off screen.
+
+*Take part.* "remove icons as it appears made by ai", then "remove tag mumbai, data scienc eongrese".
+- The seven ways to take part are photo tiles (`.tp-grid`, `.tp-tile`), with the same words and buttons as before. No icons, no event tags on the photos.
+- On a phone each tile is the photo with the name on it and the details under it. On a mouse the details slide up over the photo in saffron on hover or keyboard focus.
+- The old icon cards' styles and their pointer-light script are gone (`.dl-pass`, `.dl-role`, `.dl-pass-grid`, `is-lit`). `.dl-beam` stays: the form uses it.
+
+*The subscribe band.* "add subcripbe box and link it app".
+- A saffron band above the footer on `/` and `/delhi-hi`: one email box and a Subscribe button. It posts to `POST /api/subscribe` with `source` `home` or `home-hi`.
+- Server: `src/routes/subscribers.ts`, table `subscribers` (migration `0075_subscribers.sql`). An email only. A wrong address and a mistyped one ("gmial.com") are refused in words. The same email is kept once. A hidden box keeps robots out, and one address may join 20 times an hour at most.
+- Nobody is emailed on joining and nothing goes to the Inquiries desk.
+- `/unsubscribe` also takes the person off this list (`leaveSubscribers`). Joining again puts them back.
+- Admin → Delhi 2027 → **Updates list** (`public/js/admin-delhi.js`, `DELHI_DESK_VERSION`): how many are on the list, how many joined in 7 days, the newest addresses in India time, Download (CSV) and Copy emails. The download leaves out people who unsubscribed.
+- Not built: sending to this list from Admin. Download the list and use the mail tool.
+- Before 0075 is run on a database, joining answers "Subscribing opens soon" and the Admin card shows the command.
+
+*The video.* "we should embed a video", then "use this video for while https://www.youtube.com/watch?v=6KT88evBU28".
+- "Bharat AI Innovation 2026 | Mumbai Highlights" sits at the top of "Before Delhi, Mumbai", above the photos. The cover is our own picture (`public/images/video/`). Nothing loads from YouTube until the cover is pressed; then the player is made in place with `youtube-nocookie.com`.
+- This replaces the rule of 7 Dec ("remove this youtube video"), which was about the 30-second Short. That Short stays off. The organiser called this video a stand-in "for a while": to change it, change the id in the link and `data-yt`, and make a new cover.
+- The privacy page says both things in plain words (updates list, videos).
+
+*Hindi.* `scripts/gen-delhi-hi.mjs` has the pairs for the band and the video. Two form messages now appear twice on the English page (the form and the band), so their pairs carry the count 2.
+
+*Tests.* `scripts/verify/smoke-subscribers.mjs` (new, in `run-all.mjs`), `unit-delhi.mjs`, `browser-delhi.cjs` (the loop under less motion, the tiles by pointer and keyboard, the video press, the band on the real worker, the Hindi page), `browser-delhi-pay.cjs`. `delhi-harness.mjs` loads 0075. A note for browser tests: a picture with `srcset` widths reports its shown width as `naturalWidth` on a phone, so check `currentSrc`, not the pixel width.
 
 **10 Dec 2026 (the admin made easier for the team: your name, My screens, screens folded on the Delhi tab, readable event buttons):** the organiser: "make admin dashboard easier to use for team". What the audit log and a look at every screen showed:
 - From 26 Oct to 9 Dec, 3,785 changes were made with the shared password, and every one says "unnamed operator". The name box was a browser prompt behind a button in the audit log card, and nobody found it. The log could not tell Anita, Ram and Tushar apart.

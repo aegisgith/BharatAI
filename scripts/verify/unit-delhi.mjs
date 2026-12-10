@@ -172,8 +172,40 @@ check('every Mumbai face is someone the record shows spoke (published and in the
 const notSeen = record.not_seen.map((n) => n.replace(/^(Dr\.|Shri|Smt\.|Prof\.|Mr\.|Ms\.)\s+/i, '').toLowerCase());
 check('nobody the photos never showed is named as having spoken in Mumbai', !faces.some((f) => f.event === 'mumbai' && notSeen.includes(f.name)));
 check('the line-up asks the next speakers in and points to every past speaker', html.includes('<a href="/conference#speak" class="btn btn-primary btn-lg">Speak in Delhi') && html.includes('<a href="/past-speakers" class="btn btn-ghost btn-lg">See all past speakers</a>'));
-// 7 Dec 2026, the organiser: "remove this youtube video" and "we should remove stage"
-check('no Mumbai film on the home page: no card, no player, nothing from YouTube, no video in the search data', !html.includes('dl-film') && !html.includes('IoHVCGPxaLY') && !html.includes('youtube-nocookie') && !html.includes('<iframe') && !graph.some((g) => g['@type'] === 'VideoObject'));
+// 7 Dec 2026, the organiser: "remove this youtube video" (the 30-second Short) and "we should remove stage".
+// 10 Dec 2026, the organiser: "we should embed a video", "use this video for while https://www.youtube.com/watch?v=6KT88evBU28".
+check('the old 30-second Short stays off the home page, and no video is in the search data', !html.includes('dl-film') && !html.includes('IoHVCGPxaLY') && !graph.some((g) => g['@type'] === 'VideoObject'));
+{
+  const mumbaiSec = html.slice(html.indexOf('id="mumbai"'), html.indexOf('</section>', html.indexOf('id="mumbai"')));
+  check('the Mumbai highlights video sits at the top of "Before Delhi, Mumbai", above the photos', /Here are a few moments from it\.<\/p>\s*<div class="dl-video">\s*<a class="dl-video-play" href="https:\/\/www\.youtube\.com\/watch\?v=6KT88evBU28" data-yt="6KT88evBU28" target="_blank" rel="noopener noreferrer" aria-label="Play the video: Bharat AI Innovation 2026, Mumbai highlights">/.test(mumbaiSec) && mumbaiSec.indexOf('class="dl-video"') < mumbaiSec.indexOf('class="dl-mumbai-photos"'));
+  check('nothing from YouTube loads with the page: our own cover picture, and the player is made only on a press', !html.includes('<iframe') && !/(src|href)="https:\/\/[^"]*(youtube-nocookie|ytimg)/.test(html) && mumbaiSec.includes('src="images/video/mumbai-2026-highlights-720.webp"') && html.includes("f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1';") && html.includes("a.addEventListener('click'"));
+  check('the cover pictures exist', ['images/video/mumbai-2026-highlights-720.webp', 'images/video/mumbai-2026-highlights.webp'].every((f) => existsSync(new URL('../../public/' + f, import.meta.url))));
+}
+// 10 Dec 2026, the organiser gave the hero paragraph word for word
+check('the hero paragraph is the organiser\'s own wording', html.includes('<p class="dl-hero-desc">India’s B2B platform for AI. The government ministries and departments, enterprises and startups already running AI in production, the AI companies providing it, and the policymakers shaping it for empowering Bharat. Two days at Bharat Mandapam, New Delhi.</p>'));
+// 10 Dec 2026, the organiser's own idea: stage photos behind the hero words, a globe over them, no buttons
+{
+  const show = html.slice(html.indexOf('<div class="hx-show"'), html.indexOf('<canvas id="heroGlobe"'));
+  const pics = [...show.matchAll(/<img ([^>]*)>/g)].map((m) => m[1]);
+  const files = pics.flatMap((t) => [...t.matchAll(/(?:data-)?src(?:set)?="([^"]+)"/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(' ')[0])));
+  check('the hero has nine stage photos behind the words; the first loads with the page and the rest wait', pics.length === 9 && / src="img\/gallery\/dsc-2017\/dsc-minister-welcome\.webp"/.test(pics[0]) && pics[0].includes('class="is-on"') && pics.slice(1).every((t) => !/ src="/.test(t) && / data-src="/.test(t)), pics.length);
+  check('it opens with the "Heartiest Welcome" photo, then the Fayyad keynote and the Mumbai hall, as the organiser chose', /dsc-minister-welcome/.test(pics[0]) && /577B0776/.test(pics[1]) && /mumbai-2026\/hall-from-back/.test(pics[2]) && pics.some((t) => /7C2A3159/.test(t)));
+  const lost = [...new Set(files)].filter((f) => !existsSync(new URL('../../public/' + f, import.meta.url)));
+  check('every hero photo file exists, in both sizes', files.length === 27 && lost.length === 0, lost.join(', '));
+  check('the photos and the globe are decoration: hidden from screen readers, no words, no bars and no pause button', /<div class="hx-show" aria-hidden="true">/.test(show) && pics.every((t) => / alt=""/.test(t)) && /<canvas id="heroGlobe" class="hx-globe" aria-hidden="true"><\/canvas>/.test(html) && !/hx-dots|hx-pp|hx-ui/.test(html));
+  check('the loop is its own file, asked for with a version, after the page', html.includes('<script src="js/home-hero.js?v=20261210a" defer></script>'));
+  const heroJs = read('public/js/home-hero.js');
+  check('the loop runs for everyone, also when the device asks for less motion (a fade with no zoom), and rests while hidden', !/prefers-reduced-motion/.test(heroJs.slice(0, heroJs.indexOf('// The globe:'))) && heroJs.includes('var on = loaded && onScreen && !document.hidden;') && /setInterval\(/.test(heroJs) && /@media \(prefers-reduced-motion: reduce\) \{\s*\.hx-show img \{ transition: opacity 1\.6s ease !important; \}\s*\.hx-show img\.is-on \{ animation: none !important; \}/.test(html));
+  check('the dark layer over the photos is the darker one (white text at 11:1 or better on every photo)', html.includes('radial-gradient(ellipse 58% 62% at 50% 46%, rgba(10,12,28,0.92) 0%, rgba(10,12,28,0.86) 50%, rgba(10,12,28,0.7) 82%, rgba(10,12,28,0.6) 100%)') && html.includes('.dl-hero .dl-hero-desc, .dl-hero .dl-aud, .dl-hero .hero-dateline { text-shadow:'));
+}
+// 10 Dec 2026, the organiser: "add subcripbe box and link it app"
+{
+  const sub = html.slice(html.indexOf('<section class="dl-sub" id="subscribe"'), html.indexOf('<footer class="footer"'));
+  check('the subscribe band is the last thing before the footer: one email box, a button, and how to leave', sub.includes('<h2 id="dl-sub-title">Subscribe for the latest updates</h2>') && /<input id="dl-sub-email" name="email" type="email"[^>]* required>/.test(sub) && sub.includes('<button type="submit" class="dl-sub-btn" id="dl-sub-btn">Subscribe</button>') && sub.includes('Unsubscribe any time. <a href="/privacy">Privacy policy</a>') && /<\/section>\s*$/.test(sub.trimEnd() + '\n') && (sub.match(/<input /g) || []).length === 2);
+  check('it has a labelled box, a hidden trap for robots and a place where the answer is read out', sub.includes('<label class="dl-sub-label" for="dl-sub-email">Your email</label>') && sub.includes('<div class="dl-hp" aria-hidden="true">') && sub.includes('id="dl-sub-msg" role="status" aria-live="polite"'));
+  check('it sends the email to the app, and says which page it came from', html.includes("fetch('/api/subscribe', {") && html.includes("source: hi ? 'home-hi' : 'home'") && html.includes("['.dl-hero-actions', '#updates', '#mumbai', '#subscribe', '.footer']"));
+  check('the app has the list: the route, its table and the Admin card', read('src/routes/subscribers.ts').includes("subs.post('/api/subscribe'") && read('src/index.tsx').includes("app.route('/', subscribersRoutes)") && existsSync(new URL('../../migrations/0075_subscribers.sql', import.meta.url)) && read('public/js/admin-delhi.js').includes('/api/admin/subscribers'));
+}
 check('the line-up is headed "Our past speakers", and the word stage is gone from it', html.includes('<h3>Our past <span class="accent">speakers</span></h3>') && !/our stages?\b/i.test(html));
 // 9 Dec 2026, the organiser: "replicta ehere" (the /conference faces). The five once named in a line of text now have faces
 check('Puri, Monga, Mirhoseini, Pandey and Melli have faces, and the "Also among" line is gone', ['ruchir puri', 'rajat monga', 'azalia mirhoseini', 'amit kumar pandey', 'gabor melli', 'tetiana kodliuk'].every((n) => faces.some((f) => f.event === 'dsc' && f.name === n)) && !html.includes('dl-past-also'));
@@ -206,7 +238,10 @@ check('the hero lists the seven audiences, in the organiser\'s order, as a list 
 const intl = html.slice(html.indexOf('id="international"'), html.indexOf('</section>', html.indexOf('id="international"')));
 check('India and the world shows India Gate with its credit, and the Bharat Mandapam day photo is shown only once', intl.includes('src="images/delhi/india-gate.webp"') && intl.includes('<p class="dl-photo-credit">Photo: Mike Fleming,') && intl.includes('creativecommons.org/licenses/by-sa/2.0/') && html.split('images/delhi/mandapam-day.webp').length === 2);
 const take = html.slice(html.indexOf('id="take-part"'), html.indexOf('</section>', html.indexOf('id="take-part"')));
-const roles = [...take.matchAll(/<li class="dl-pass dl-role[^"]*">[\s\S]*?<h3>(.*?)<\/h3>/g)].map((m) => m[1]);
+// 10 Dec 2026, the organiser: "remove icons as it appears made by ai" and "remove tag mumbai, data scienc eongrese": photo tiles, no icons, no event tags
+const roleTiles = [...take.matchAll(/<li class="tp-tile[^"]*">([\s\S]*?)<\/li>\s*(?=<li class="tp-tile|<\/ul>\s*<\/div>)/g)].map((m) => m[1]);
+const roles = roleTiles.map((t) => (t.match(/<h3>(.*?)<\/h3>/) || [])[1]);
+check('the ways to take part are photo tiles: every one a photo that exists, its points and one button; no icons and no event tags', roleTiles.length === 7 && roleTiles.every((t) => { const f = (t.match(/<img class="tp-photo"[^>]* src="([^"]+)"/) || [])[1]; return f && existsSync(new URL('../../public/' + f, import.meta.url)) && (t.match(/<a href="[^"]+" class="btn btn-outline"/g) || []).length === 1 && /<p class="tp-for">[^<]{20,}<\/p>/.test(t); }) && !/<i class="fa|dl-role-icon|tp-tag|Mumbai 2026|Data Science Congress/.test(take) && !/dl-pass-grid|dl-role|\.dl-pass[ .{:]/.test(html), roleTiles.length);
 check('seven ways to take part, Media and Embassies last', roles.join('|') === 'Corporates|Government|Startups|MSMEs|Academia|Media|Embassies', roles.join('|'));
 check('Government includes the public sector companies, and the subtitle names the media and embassies', take.includes('Central ministries, state governments and their departments, and public sector companies.') && take.includes('campuses, the media and embassies.'));
 const chips = [...html.slice(html.indexOf('id="partner"')).matchAll(/<li>([^<]+)<\/li>/g)].slice(0, 14).map((m) => m[1]);
@@ -295,7 +330,7 @@ check('every booth panel applies for that booth, every partnership row opens the
   p.choose('speak');
   check('choosing something else in the form lets go of the booth', p.els['dl-chosen'].hidden === true && p.els['dl-chosen'].textContent === '');
 }
-check('the effects name where they came from, and no library is loaded', html.includes('Uiverse.io (MIT, (c) 2023 Uiverse.io)') && html.includes('React Bits (MIT + Commons Clause, (c) 2026 David Haz)') && ![...html.matchAll(/<script[^>]* src="([^"]+)"/g)].some((m) => !m[1].startsWith('js/main.js')));
+check('the effects name where they came from, and no library is loaded', html.includes('Uiverse.io (MIT, (c) 2023 Uiverse.io)') && html.includes('React Bits (MIT + Commons Clause, (c) 2026 David Haz)') && ![...html.matchAll(/<script[^>]* src="([^"]+)"/g)].some((m) => !m[1].startsWith('js/main.js') && !m[1].startsWith('js/home-hero.js')));
 check('the page says the floor plan comes later', body.includes('We will publish the floor plan later'));
 check('the refund policy now names Delhi and its date', read('public/refund.html').includes('<strong>28 July 2027</strong>'));
 const icons = [...new Set([...html.matchAll(/\bfa[sb]? (fa-[a-z0-9-]+)/g)].map((m) => m[1]))];

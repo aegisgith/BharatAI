@@ -32,6 +32,7 @@ import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
 import networkingPlus, { configureNetworkingPlus, netBlocked, netBlockClause, netBlockedSet, NET_BLOCKED_SENTENCE, pendingCapProblem, assignZoneTable, hereTodayClause, hostedClause, autoNetFollowups, hostedBuyerIds, setHostedBuyer } from './routes/networking-plus'
 import appPlus from './routes/app-plus'
+import subscribersRoutes, { configureSubscribers, leaveSubscribers } from './routes/subscribers'
 import agentSummit, { SUMMIT_MAIL_MARK, summitMasterclassSeats, summitJoinOffer, summitJoinLink, summitExhibitorFor, summitOnOwnTeam, summitBoothLeadRows, summitLeadsGuideTo, summitLeadsGuideMail, summitSubmissionWorld, summitSubmissionLogo, summitSubmissionLogoUndo, summitSubmissionTeam, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
@@ -622,6 +623,10 @@ app.route('/', exhibitorMail)
 // co-chair and its roundtables and panels; Admin -> Segments, /exhibition follows. routes/segments.ts.
 configureSegments({ audit })
 app.route('/', segmentsRoutes)
+// The updates list (10 Dec 2026): the home page's "Subscribe for the latest updates" band; email
+// only, no enquiry, nobody emailed on joining; Admin -> Delhi 2027. routes/subscribers.ts, 0075.
+configureSubscribers({ emailTypo: (e: string) => emailTypo(e) })
+app.route('/', subscribersRoutes)
 // Delhi 2027 booths end to end (9 Dec 2026): approve an application, hold its booth, pay online,
 // then the booth page (size, logo, artwork per wall); Admin -> Delhi booths. routes/delhi-booths.ts.
 configureDelhiBooths({
@@ -2221,6 +2226,7 @@ app.get('/unsubscribe', async (c) => {
     try {
       await c.env.DB.prepare("UPDATE attendees SET unsubscribed_at = COALESCE(unsubscribed_at, datetime('now')) WHERE email = ?").bind(email).run()
     } catch { /* pre-0042: nothing to record yet */ }
+    await leaveSubscribers(c, email) // and off the home page's updates list (0075)
   }
   const esc = (v: string) => v.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch] as string))
   return c.html(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribed</title></head>
@@ -46938,7 +46944,7 @@ function adminPageScript(): string {
     // Delhi 2027: partner and discount codes, in /js/admin-delhi.js (one global, DelhiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump
     // DELHI_DESK_VERSION on any change to either.
-    var DELHI_DESK_VERSION = '20261209a';
+    var DELHI_DESK_VERSION = '20261210a';
     var delhiDeskAssets = null;
     function delhiDeskLoadAssets() {
       if (window.DelhiDesk) return Promise.resolve();
