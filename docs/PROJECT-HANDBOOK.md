@@ -428,6 +428,13 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
 
 ## 14. Change log
 
+**10 Dec 2026 (past speakers: Dr. Fayyad is not with Yahoo!; Tareq Amin, Jürgen Hase and Nikola Sucevic get cards):** the organiser: "osma fyad is not with yahoo please reconfrom", then "this guy in cross border box he is tarik ahmend ceo of human ai suadi arebia please check than put his photo on on home page an confrenc epage", "put nicola's pic and jurgen has ceo's s well", "put tarik amin on home page he is big personality internationaly".
+- **Dr. Usama Fayyad** left Yahoo! in 2008 (he was its first Chief Data Officer, 2004 to 2008). His card on `/` and `/conference` no longer carries the Yahoo! logo: the chip says "Open Insights" and the line is "The world’s first Chief Data Officer. Chairman, Open Insights". On `/past-speakers`: "World’s First Chief Data Officer (at Yahoo!, 2004–2008)", "Founder and Chairman, Open Insights · Northeastern University". Northeastern's own pages disagree on his title there, so only the university is named.
+- **Tareq Amin**, CEO of HUMAIN (Saudi Arabia), is the man in the Cross-border dialogue tile (`images/gallery/OMY_4001`, our own Data Science Congress 2017 photo; his speaker badge in it carries a three-word name and a short company line, and he was with Reliance Jio then). The organiser named him. He is third in "From around the world" on `/` and `/conference`, with the HUMAIN logo (Wikimedia Commons, public domain), and heads Founders & CEOs on `/past-speakers` (220 people now).
+- **Jürgen Hase** (CEO, Unlimit by Reliance) and **Nikola Sucevic** (Telecom Analytics Specialist, Smartfren and Jio) were already on `/past-speakers`; they now have cards in the same row on `/` and `/conference`. Titles as printed in 2017: no recent source was found for either. Card photos are cut from the organiser's folder `Downloads/DSC-20261210T062840Z-1-001/DSC` and never enlarged (Sucevic's source is only 335 px).
+- That folder holds 84 named speaker cards. All 84 people were already on `/past-speakers`. Its 28 unnamed event photos are at most 700 px wide, too small for the site.
+- 32 home cards now (30 with a chip). `unit-delhi.mjs` and the Hindi pairs carry the new counts.
+
 **10 Dec 2026 (home page: stage photos behind the hero, Take part as photo tiles, a subscribe band, the Mumbai highlights video):** the organiser asked for each one after seeing a preview ("show me first than we will replace if i like", then "go ahead").
 
 *The hero.* The organiser's idea: "rottaing globe and grande confrec pics in background ... and below bharta mandapam".

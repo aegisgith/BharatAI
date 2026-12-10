@@ -376,7 +376,7 @@ swap('<p class="dl-past-lead">At Bharat AI Innovation in Mumbai, and before it a
 swap('id="past-world">From around the world</p>', 'id="past-world">दुनिया भर से</p>');
 swap('id="past-gov">From government</p>', 'id="past-gov">सरकार से</p>');
 swap('id="past-industry">From industry and research</p>', 'id="past-industry">उद्योग और शोध से</p>');
-swap('<small>Data Science Congress</small>', '<small>डेटा साइंस कांग्रेस</small>', 19);
+swap('<small>Data Science Congress</small>', '<small>डेटा साइंस कांग्रेस</small>', 22);
 swap('<small>Mumbai 2026</small>', '<small>मुंबई 2026</small>', 10);
 // 10 Dec 2026: the speakers became tall photo cards; the round buttons that move a row, and room for Hindi roles
 swap('aria-label="Earlier speakers"', 'aria-label="पहले के वक्ता देखें"', 3);
@@ -386,7 +386,11 @@ for (const [a, b] of [
   ["<span>Father of the Internet, Google</span>", "<span>इंटरनेट के जनक, Google</span>"],
   ["<span>Director, Google Research India</span>", "<span>निदेशक, Google Research India</span>"],
   ["<span>AI pioneer, IDSIA and KAUST</span>", "<span>एआई के अग्रणी, IDSIA और KAUST</span>"],
-  ["<span>The world’s first Chief Data Officer, Yahoo!</span>", "<span>दुनिया के पहले चीफ़ डेटा ऑफ़िसर, Yahoo!</span>"],
+  // 10 Dec 2026: Dr. Fayyad left Yahoo! in 2008 (organiser: "is not with yahoo"); Tareq Amin, Jürgen Hase and Nikola Sucevic join the row
+  ["<span>The world’s first Chief Data Officer. Chairman, Open Insights</span>", "<span>दुनिया के पहले चीफ़ डेटा ऑफ़िसर। चेयरमैन, Open Insights</span>"],
+  ["<span>CEO, HUMAIN, Saudi Arabia</span>", "<span>सीईओ, HUMAIN, सऊदी अरब</span>"],
+  ["<span>CEO, Unlimit by Reliance</span>", "<span>सीईओ, Unlimit by Reliance</span>"],
+  ["<span>Telecom Analytics Specialist, Smartfren and Jio</span>", "<span>टेलीकॉम एनालिटिक्स विशेषज्ञ, Smartfren और Jio</span>"],
   ["<span>AI professor, UNSW Sydney</span>", "<span>एआई प्रोफ़ेसर, UNSW सिडनी</span>"],
   ["<span>IBM Fellow</span>", "<span>IBM फ़ेलो</span>"],
   // 9 Dec 2026: five who were a line of text now have faces, and Dr. Kodliuk joins them
