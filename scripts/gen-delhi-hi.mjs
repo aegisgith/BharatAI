@@ -137,7 +137,7 @@ swap('Central ministries, state governments and their departments show the AI wo
 for (const [a, b] of [
   ['<li><b>On stage.</b> Innovation Talks &amp; Showcase by ministries, departments and state governments.</li>', '<li><b>मंच पर।</b> मंत्रालयों, विभागों और राज्य सरकारों के इनोवेशन टॉक्स और शोकेस।</li>'],
   ['<li><b>On the floor.</b> Pavilions for central and state governments, with live demonstrations.</li>', '<li><b>प्रदर्शनी में।</b> केंद्र और राज्य सरकारों के पवेलियन, लाइव प्रदर्शन के साथ।</li>'],
-  ['<li><b>In the room.</b> Closed-door roundtables where officials and industry plan what to build next.</li>', '<li><b>बैठकों में।</b> बंद कमरे की गोलमेज़ बैठकें, जहाँ अधिकारी और उद्योग तय करते हैं कि आगे क्या बनाना है।</li>'],
+  ['<li><b>Behind closed doors.</b> Roundtables where officials and industry plan what to build next.</li>', '<li><b>बैठकों में।</b> बंद कमरे की गोलमेज़ बैठकें, जहाँ अधिकारी और उद्योग तय करते हैं कि आगे क्या बनाना है।</li>'],
   ['<li><b>Across states.</b> See what has worked in one state, and take it to another.</li>', '<li><b>राज्यों के बीच।</b> देखें कि एक राज्य में क्या सफल रहा, और उसे दूसरे राज्य तक ले जाएँ।</li>'],
   ['Showcase your initiative <i', 'अपनी पहल दिखाएँ <i'],
 ]) swap(a, b);
