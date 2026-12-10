@@ -385,7 +385,7 @@ swap('.sp-text span { font-size: 0.76rem; line-height: 1.35;', '.sp-text span { 
 for (const [a, b] of [
   ["<span>Father of the Internet, Google</span>", "<span>इंटरनेट के जनक, Google</span>"],
   ["<span>Director, Google Research India</span>", "<span>निदेशक, Google Research India</span>"],
-  ["<span>AI pioneer, IDSIA and KAUST</span>", "<span>एआई के अग्रणी, IDSIA और KAUST</span>"],
+  ["<span>AI pioneer, co-creator of LSTM. IDSIA and KAUST</span>", "<span>एआई के अग्रणी, LSTM के सह-निर्माता। IDSIA और KAUST</span>"],
   // 10 Dec 2026: Dr. Fayyad left Yahoo! in 2008 (organiser: "is not with yahoo"); Tareq Amin, Jürgen Hase and Nikola Sucevic join the row
   ["<span>The world’s first Chief Data Officer. Chairman, Open Insights</span>", "<span>दुनिया के पहले चीफ़ डेटा ऑफ़िसर। चेयरमैन, Open Insights</span>"],
   ["<span>CEO, HUMAIN, Saudi Arabia</span>", "<span>सीईओ, HUMAIN, सऊदी अरब</span>"],
