@@ -73,14 +73,6 @@ swap('<ul class="dl-aud" aria-label="Who it is for"><li>Government</li><li>Embas
   '<ul class="dl-aud" aria-label="यह किनके लिए है"><li>सरकार</li><li>दूतावास</li><li>कॉर्पोरेट</li><li>स्टार्टअप्स</li><li>एमएसएमई</li><li>शिक्षा जगत</li><li>मीडिया</li></ul>');
 swap('</i> Save the date</a>', '</i> कैलेंडर में जोड़ें</a>', 2);
 swap('<a href="#take-part">Exhibit, partner or speak</a>', '<a href="#take-part">प्रदर्शक, पार्टनर या वक्ता बनें</a>');
-// What a Delegate Pass gets you (7 Dec 2026)
-for (const [a, b] of [
-  ['<p class="dl-gets-head">What a Delegate Pass gets you</p>', '<p class="dl-gets-head">डेलीगेट पास में आपको क्या मिलता है</p>'],
-  ['</i> Keynotes, panels and Innovation Talks, both days</li>', '</i> दोनों दिन मुख्य वक्तव्य, पैनल और इनोवेशन टॉक्स</li>'],
-  ['</i> The exhibition, lunch and the delegate kit</li>', '</i> प्रदर्शनी, दोपहर का भोजन और डेलीगेट किट</li>'],
-  ['</i> The networking app, to book meetings before you arrive</li>', '</i> नेटवर्किंग ऐप, ताकि आने से पहले ही मीटिंग बुक कर सकें</li>'],
-  ['</i> Premium adds a workshop. VIP adds the Leaders’ Evening.</li>', '</i> प्रीमियम में एक वर्कशॉप भी। वीआईपी में लीडर्स ईवनिंग भी।</li>'],
-]) swap(a, b);
 swap('<a href="/delhi-hi" hreflang="hi" lang="hi">हिन्दी में पढ़ें</a>', '<a href="/" hreflang="en" lang="en">Read in English</a>');
 
 // ---- the programme ----

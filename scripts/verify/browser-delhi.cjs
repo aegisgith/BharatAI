@@ -79,7 +79,7 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
 
     // The form, for real
     await page.evaluate(() => window.scrollTo(0, 0));
-    check('the hero has one button; what a Delegate Pass gets you sits under it', await page.locator('.dl-hero .btn').count() === 1 && await page.locator('.dl-gets li').count() === 4);
+    check('the hero has one button, and no Delegate Pass box under it (removed 10 Dec 2026)', await page.locator('.dl-hero .btn').count() === 1 && await page.locator('.dl-gets').count() === 0);
     await page.click('.dl-hero-alt a');
     await page.waitForTimeout(900);
     check('"Exhibit, partner or speak" goes to the ways to take part', await page.evaluate(() => { const r = document.getElementById('take-part').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));

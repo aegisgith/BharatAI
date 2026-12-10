@@ -155,7 +155,8 @@ check('thirteen questions, the new ones included (who it is for, the passes, the
 // ---- 7 Dec 2026: one button in the hero, what the pass gets you, Mumbai under the PM's words ----
 const hero = html.slice(html.indexOf('class="dl-hero"'), html.indexOf('</section>', html.indexOf('class="dl-hero"')));
 check('the hero has one button, Get your pass; booths, partners and speakers go through Take part', (hero.match(/class="btn /g) || []).length === 1 && /<a [^>]*class="btn [^"]*"[^>]*>Get your pass/.test(hero) && hero.includes('<a href="#take-part">Exhibit, partner or speak</a>'), (hero.match(/class="btn [^"]*"[^>]*>[^<]*/g) || []).join(' | '));
-check('under it, what a Delegate Pass gets you, with no price', hero.includes('What a Delegate Pass gets you') && ((hero.match(/<div class="dl-gets">[\s\S]*?<\/ul>/) || [''])[0].match(/<li>/g) || []).length === 4 &&!/₹|&#8377;|GST/.test(hero));
+// 10 Dec 2026, the organiser: "on home page remove this" (the What a Delegate Pass gets you box under the button)
+check('no "What a Delegate Pass gets you" box under the button, and no price in the hero', !html.includes('Delegate Pass gets you') && !html.includes('dl-gets') && !/₹|&#8377;|GST/.test(hero));
 check('Before Delhi, Mumbai comes straight after the PM\'s words, before the programme', html.indexOf('id="mumbai"') > html.indexOf('id="pm-vision"') && html.indexOf('id="mumbai"') < html.indexOf('id="programme"') && (html.match(/id="mumbai"/g) || []).length === 1);
 const record = JSON.parse(read('scripts/data/mumbai-2026-speakers.json'));
 const spoke = new Set(record.speakers.map((s) => s.name.replace(/^(Dr\.|Shri|Smt\.|Prof\.|Mr\.|Ms\.)\s+/i, '').replace(/\s*\(IAS\)/, '').toLowerCase()));
