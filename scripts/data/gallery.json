@@ -41,6 +41,11 @@
    "event": "dsc2017",
    "ref": "dsc-panel-skills-wide",
    "pos": "50% 55%"
+  },
+  {
+   "event": "dsc2017",
+   "ref": "dsc-fayyad-full-hall",
+   "pos": "40% 45%"
   }
  ],
  "mumbai2026": [
@@ -728,6 +733,13 @@
    "feature": true
   },
   {
+   "file": "7C2A2858",
+   "slug": "dsc-fayyad-full-hall",
+   "kind": "stage",
+   "caption": "A keynote to a full hall",
+   "alt": "Dr. Usama Fayyad giving a keynote on the wide red stage, a full audience in front, at Data Science Congress"
+  },
+  {
    "file": "7C2A2946",
    "slug": "dsc-panel-governance",
    "kind": "panel",
@@ -805,6 +817,13 @@
    "kind": "panel",
    "caption": "Women in data science",
    "alt": "A panel of five on women in data science"
+  },
+  {
+   "file": "MNP_3566",
+   "slug": "dsc-tetiana-kodliuk-panel",
+   "kind": "panel",
+   "caption": "Dr. Tetiana Kodliuk on a panel",
+   "alt": "Dr. Tetiana Kodliuk of V.I.Tech speaking on a panel at Data Science Congress"
   },
   {
    "file": "7C2A2991",
@@ -886,6 +905,13 @@
    "alt": "A speaker mid-sentence against a dark stage"
   },
   {
+   "file": "MNP_3363",
+   "slug": "dsc-talk-security-data",
+   "kind": "stage",
+   "caption": "A talk on security data",
+   "alt": "A speaker with his arms wide in front of a screen that reads Security Data"
+  },
+  {
    "file": "IMG_7720",
    "slug": "dsc-panel-media",
    "kind": "panel",
@@ -927,6 +953,13 @@
    "kind": "stage",
    "caption": "The big stage",
    "alt": "A speaker alone on the wide red stage, a slide on the giant screen"
+  },
+  {
+   "file": "OMY_3789",
+   "slug": "dsc-stage-lights",
+   "kind": "stage",
+   "caption": "Under the stage lights",
+   "alt": "A speaker on the red stage under a row of lights, a slide on the giant screen behind him"
   },
   {
    "file": "MNP_8601",
