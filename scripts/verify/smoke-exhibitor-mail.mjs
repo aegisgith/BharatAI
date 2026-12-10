@@ -360,6 +360,15 @@ check('a sector they sell to (from "Banking" on their listing)', /Works in Banki
 check('interests that match their listing\'s tags', /Interested in Fintech/.test(whyOf(INTEREST)), whyOf(INTEREST));
 check('buying, founder, vice president, came, active', /Looking to buy/.test(whyOf(BUYER)) && /Founder or company head/.test(whyOf(FOUNDER)) && /Director or head of a team/.test(whyOf(VP)) && !/Founder/.test(whyOf(VP)) && /Came to the event/.test(whyOf(CAME)) && /Used the app this month/.test(whyOf(ACTIVE)), JSON.stringify([whyOf(BUYER), whyOf(FOUNDER), whyOf(VP), whyOf(CAME), whyOf(ACTIVE)]));
 check('the sector of people who came to them', /Works in Healthcare & Hospitals, like others who showed interest in you/.test(whyOf(LIKE)), whyOf(LIKE));
+const at = (id) => sgIds.indexOf(id);
+check('fit with the company comes before buying, founder, came, used the app', [SECTOR, INTEREST, LIKE].every(f => at(f) >= 0 && [BUYER, FOUNDER, VP, CAME, ACTIVE].every(g => at(g) > at(f))), JSON.stringify(sg.map(p => [p.id, p.why[0]])));
+// Someone who has had their exhibitor emails for the week is left out; one email from another company is not enough.
+db.run("INSERT INTO exh_mail_to (mail_id, event_id, exhibitor_id, attendee_id, status, sent_at) VALUES (9901, 1, 99, ?, 'sent', datetime('now', '-1 day')), (9902, 1, 99, ?, 'queued', NULL), (9903, 1, 99, ?, 'sent', datetime('now', '-2 days'))", [SECTOR, SECTOR, INTEREST]);
+r = await hit('GET', BASE + '/suggested', undefined, mpAs(10));
+const capIds = (r.json?.people || []).map(p => p.id);
+check('at the weekly limit (one sent, one waiting): not suggested', r.status === 200 && !capIds.includes(SECTOR), JSON.stringify(capIds));
+check('one exhibitor email this week: still suggested', capIds.includes(INTEREST), JSON.stringify(capIds));
+db.run('DELETE FROM exh_mail_to WHERE mail_id IN (9901, 9902, 9903)');
 check('never: no reason, a declined meeting, the private "Interested" tap, the blocked, the unsubscribed, their own team', [STUDENT, TAPPED, BLOCKER, UNSUB, OWN].every(i => !sgIds.includes(i)), JSON.stringify(sgIds));
 check('nobody they emailed in the last 30 days', !sgIds.includes(ASHA), JSON.stringify(sgIds));
 check('no address anywhere in it', !/@/.test(r.text) && !/"email"/.test(r.text), r.text.slice(0, 200));

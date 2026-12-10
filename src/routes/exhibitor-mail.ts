@@ -308,10 +308,24 @@ const personOut = (r: any, leads: Set<number>) => ({
 // listings' tags; people who said they are buying or looking for partners; founders and
 // heads; people who came to the event, or to an earlier one; people using the app.
 // Never the "Interested" tap (net_interest): nobody is told about it until both tap.
-// The same people as the list (audienceSql), less anyone the company emailed lately.
+// The same people as the list (audienceSql), less anyone the company emailed lately and
+// anyone who has had their exhibitor emails for the week (they would be left out anyway).
+//
+// Checked on the masked copy of production, 10 Dec 2026: when buying, founder, came and the
+// rest counted as much as a booth visit, the 50 companies' lists held only 240 people, the
+// same 40 in every list, and those 40 would have had their 2 a week at once. So what ties a
+// person to THIS company (PTS) decides the order; the rest (GENERAL) only breaks ties, capped
+// at GENERAL_CAP, with a small shuffle of the company's own (jitter) so two companies with
+// nothing else to go on are not shown the same people. Someone other companies emailed in
+// the last 30 days goes down a little for each email.
 export const SUGGEST_MAX = 40
-const SUGGEST_POOL = 200
-export const PTS = { booth: 60, enquiry: 50, meeting: 40, connect: 30, sector: 20, interest: 15, buying: 15, senior: 12, type: 10, head: 8, partner: 8, came: 6, active: 4, photo: 2 }
+const SUGGEST_POOL = 300
+export const PTS = { booth: 60, enquiry: 50, meeting: 40, connect: 30, sector: 20, interest: 15, type: 10 }
+export const GENERAL = { buying: 5, senior: 4, head: 3, partner: 3, came: 3, active: 2, photo: 1 }
+const GENERAL_CAP = 10
+const OTHERS_EMAIL_PENALTY = 4
+// 0 to 1, the same for a company and a person every time, different between companies.
+export const jitter = (key: number, id: number) => { let h = (Math.imul(key ^ 0x9e3779b1, 0x85ebca6b) ^ Math.imul(id, 0xc2b2ae35)) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12; return (h % 1000) / 1000 }
 const EVENT_PLACES: Record<number, string> = { 1: 'Mumbai', 2: 'New Delhi' }
 // AI Marketplace sectors (the listing form) in the words of the registration form.
 const MARKET_SECTORS: Record<string, string[]> = {
@@ -375,7 +389,10 @@ export async function signalsFor(c: any, co: Co): Promise<Signals> {
     } catch { /* no connections table */ }
   }
   // Their marketplace listings: what they sell, and to which sectors.
-  const listingWhere = `(l.exhibitor_id IN (${inList(exIds)}) OR l.company_id IN (SELECT id FROM mp_companies WHERE exhibitor_id IN (${inList(exIds)})))`
+  // An account counts as the company's when the dashboard would open the company for it: linked
+  // to one of its rows, or its email is one of its booth contacts' (resolveExhibitor).
+  const listingWhere = `(l.exhibitor_id IN (${inList(exIds)}) OR l.company_id IN (SELECT id FROM mp_companies WHERE exhibitor_id IN (${inList(exIds)})
+    OR (TRIM(COALESCE(email, '')) <> '' AND lower(trim(email)) IN (SELECT lower(trim(contact_email)) FROM exhibitors WHERE id IN (${inList(exIds)}) AND TRIM(COALESCE(contact_email, '')) <> ''))))`
   try {
     const sell = new Set<string>(), kw = new Map<string, string>()
     for (const l of await all(c, `SELECT l.target_industry, l.tags, l.ai_category FROM mp_listings l WHERE ${listingWhere} AND COALESCE(l.status, '') <> 'rejected'`)) {
@@ -442,34 +459,38 @@ export async function signalsFor(c: any, co: Co): Promise<Signals> {
   return out
 }
 
-// Points and reasons for one person.
-export function scorePerson(r: any, s: Signals, event: number, monthAgo: string): { pts: number; why: string[] } {
-  const why: [number, string][] = []
+// Points and reasons for one person: what ties them to this company (fit), and the rest
+// (general, capped), each with its reasons, strongest first.
+export function scorePerson(r: any, s: Signals, event: number, monthAgo: string): { fit: number; general: number; why: string[] } {
+  const fit: [number, string][] = [], gen: [number, string][] = []
   const id = Number(r.id)
-  for (const [w, p] of s.hits.get(id) || []) why.push([p, w])
+  for (const [w, p] of s.hits.get(id) || []) fit.push([p, w])
   const sector = String(r.industry || '')
-  if (sector && s.sell.includes(sector)) why.push([PTS.sector, 'Works in ' + sector + ', a sector you sell to'])
-  else if (sector && s.like.includes(sector)) why.push([PTS.sector, 'Works in ' + sector + ', like others who showed interest in you'])
+  if (sector && s.sell.includes(sector)) fit.push([PTS.sector, 'Works in ' + sector + ', a sector you sell to'])
+  else if (sector && s.like.includes(sector)) fit.push([PTS.sector, 'Works in ' + sector + ', like others who showed interest in you'])
   const interests = String(r.interests || '').toLowerCase()
   const kw = interests ? s.keywords.find(k => new RegExp('(^|[^a-z0-9])' + escRe(k.toLowerCase()) + '($|[^a-z0-9])').test(interests)) : ''
-  if (kw) why.push([PTS.interest, 'Interested in ' + kw])
-  const goals = String(r.networking_goals || '').toLowerCase().split(',').map(g => g.trim())
-  if (goals.includes('buying')) why.push([PTS.buying, 'Looking to buy'])
+  if (kw) fit.push([PTS.interest, 'Interested in ' + kw])
   const who = whoOf(r)
-  if (who && s.likeWho.includes(who)) why.push([PTS.type, (WHO_ONE[who] || 'Someone') + ', like others who showed interest in you'])
+  if (who && s.likeWho.includes(who)) fit.push([PTS.type, (WHO_ONE[who] || 'Someone') + ', like others who showed interest in you'])
+  const goals = String(r.networking_goals || '').toLowerCase().split(',').map(g => g.trim())
+  if (goals.includes('buying')) gen.push([GENERAL.buying, 'Looking to buy'])
   const title = String(r.job_title || '').toLowerCase().replace(/[._/|]/g, ' ')
   if (title && !NOT_SENIOR.test(title)) {
-    if (TOP_TITLE.test(title)) why.push([PTS.senior, 'Founder or company head'])
-    else if (HEAD_TITLE.test(title)) why.push([PTS.head, 'Director or head of a team'])
+    if (TOP_TITLE.test(title)) gen.push([GENERAL.senior, 'Founder or company head'])
+    else if (HEAD_TITLE.test(title)) gen.push([GENERAL.head, 'Director or head of a team'])
   }
-  if (goals.includes('partner')) why.push([PTS.partner, 'Looking for partners'])
-  if (r.checked_in_at) why.push([PTS.came, 'Came to the event'])
-  else if (Number(r.came_ev) && Number(r.came_ev) !== event) why.push([PTS.came, 'Came to Bharat AI in ' + (EVENT_PLACES[Number(r.came_ev)] || 'an earlier edition')])
-  if (r.last_login_at && String(r.last_login_at) >= monthAgo) why.push([PTS.active, 'Used the app this month'])
-  if (!why.length) return { pts: 0, why: [] }
-  why.sort((a, b) => b[0] - a[0])
-  const photo = /^\/api\/uploads\//.test(String(r.avatar_url || '')) ? PTS.photo : 0
-  return { pts: why.reduce((n, w) => n + w[0], 0) + photo, why: why.map(w => w[1]) }
+  if (goals.includes('partner')) gen.push([GENERAL.partner, 'Looking for partners'])
+  if (r.checked_in_at) gen.push([GENERAL.came, 'Came to the event'])
+  else if (Number(r.came_ev) && Number(r.came_ev) !== event) gen.push([GENERAL.came, 'Came to Bharat AI in ' + (EVENT_PLACES[Number(r.came_ev)] || 'an earlier edition')])
+  if (r.last_login_at && String(r.last_login_at) >= monthAgo) gen.push([GENERAL.active, 'Used the app this month'])
+  fit.sort((a, b) => b[0] - a[0]); gen.sort((a, b) => b[0] - a[0])
+  const photo = /^\/api\/uploads\//.test(String(r.avatar_url || '')) ? GENERAL.photo : 0
+  return {
+    fit: fit.reduce((n, w) => n + w[0], 0),
+    general: (fit.length || gen.length) ? Math.min(GENERAL_CAP, gen.reduce((n, w) => n + w[0], 0) + photo) : 0,
+    why: [...fit, ...gen].map(w => w[1]),
+  }
 }
 
 // ---------- the email ----------
@@ -665,6 +686,19 @@ xm.get('/api/mp/dashboard/mail/suggested', async (c) => {
   const s = await signalsFor(c, co)
   const hitIds = [...s.hits.keys()]
   const monthAgo = isoAgo(30 * 86400000)
+  // Exhibitor emails each person has: this week (at the cap: left out) and in 30 days from
+  // other companies (each one moves them down a little).
+  const week = await personWeek(c)
+  const full: number[] = [], others = new Map<number, number>()
+  try {
+    for (const r of await all(c, `SELECT attendee_id AS id,
+        SUM(CASE WHEN status <> 'sent' OR sent_at > datetime('now', '-7 days') THEN 1 ELSE 0 END) AS week,
+        SUM(CASE WHEN exhibitor_id <> ${co.key} THEN 1 ELSE 0 END) AS others
+      FROM exh_mail_to WHERE status IN ('queued', 'sending', 'sent') AND (status <> 'sent' OR sent_at > datetime('now', '-30 days')) GROUP BY attendee_id`)) {
+      if (Number(r.week) >= week) full.push(Number(r.id))
+      if (Number(r.others) > 0) others.set(Number(r.id), Number(r.others))
+    }
+  } catch { /* nothing sent yet */ }
   // A rough score in SQL picks the pool; scorePerson() orders it and gives the reasons.
   const args: any[] = []
   const anyOf = (col: string, xs: string[]) => { args.push(...xs); return xs.length ? `${col} IN (${xs.map(() => '?').join(', ')})` : '0' }
@@ -681,12 +715,13 @@ xm.get('/api/mp/dashboard/mail/suggested', async (c) => {
   try {
     rows = await all(c, `SELECT a.id, a.name, a.job_title, a.company, a.attendee_type, a.industry, a.city, a.avatar_url, a.interests, a.networking_goals,
         a.checked_in_at, a.last_login_at,
-        (CASE WHEN a.id IN (${inList(hitIds)}) THEN 100 ELSE 0 END
-          + CASE WHEN ${sectors} THEN 20 ELSE 0 END + CASE WHEN ${kinds} THEN 10 ELSE 0 END + CASE WHEN ${interests} THEN 15 ELSE 0 END
-          + CASE WHEN a.last_login_at >= ? THEN 4 ELSE 0 END
-          + CASE WHEN ${goal('buying')} THEN 15 ELSE 0 END + CASE WHEN ${goal('partner')} THEN 8 ELSE 0 END
-          + CASE WHEN ${senior} THEN 10 ELSE 0 END + CASE WHEN a.checked_in_at IS NOT NULL OR ${cameBefore} THEN 6 ELSE 0 END) AS rough
-      FROM attendees a WHERE ${audienceSql(co, team)} AND ${recentSql(co)} IS NULL
+        (CASE WHEN a.id IN (${inList(hitIds)}) THEN 1000 ELSE 0 END
+          + CASE WHEN ${sectors} THEN 200 ELSE 0 END + CASE WHEN ${interests} THEN 150 ELSE 0 END + CASE WHEN ${kinds} THEN 100 ELSE 0 END
+          + CASE WHEN a.last_login_at >= ? THEN 2 ELSE 0 END
+          + CASE WHEN ${goal('buying')} THEN 5 ELSE 0 END + CASE WHEN ${goal('partner')} THEN 3 ELSE 0 END
+          + CASE WHEN ${senior} THEN 4 ELSE 0 END + CASE WHEN a.checked_in_at IS NOT NULL OR ${cameBefore} THEN 3 ELSE 0 END
+          + ((a.id * 7919 + ${co.key} * 104729) % 13)) AS rough
+      FROM attendees a WHERE ${audienceSql(co, team)} AND ${recentSql(co)} IS NULL AND a.id NOT IN (${inList(full)})
       ORDER BY rough DESC, a.id DESC LIMIT ${SUGGEST_POOL}`, ...args)
   } catch (err: any) {
     console.error('exh-mail suggested:', err?.message || err)
@@ -700,8 +735,15 @@ xm.get('/api/mp/dashboard/mail/suggested', async (c) => {
     for (const r of rows) r.came_ev = came.get(Number(r.id)) || 0
   } catch { /* without it */ }
   const leadSet = new Set(await leadIds(c, co.ids))
-  const people = rows.map(r => ({ r, sc: scorePerson(r, s, co.event, monthAgo) })).filter(x => x.sc.pts > 0)
-    .sort((a, b) => b.sc.pts - a.sc.pts || Number(b.r.id) - Number(a.r.id)).slice(0, SUGGEST_MAX)
+  // Fit decides; the general signals and the company's own shuffle break ties (a wider shuffle
+  // where there is no fit at all); emails from other companies move a person down.
+  const people = rows.map(r => {
+    const sc = scorePerson(r, s, co.event, monthAgo)
+    const id = Number(r.id)
+    const order = sc.fit + sc.general + jitter(co.key, id) * (sc.fit ? 4 : 8) - OTHERS_EMAIL_PENALTY * (others.get(id) || 0)
+    return { r, sc, order }
+  }).filter(x => x.sc.why.length)
+    .sort((a, b) => (b.sc.fit > 0 ? 1 : 0) - (a.sc.fit > 0 ? 1 : 0) || b.order - a.order || Number(b.r.id) - Number(a.r.id)).slice(0, SUGGEST_MAX)
     .map(x => ({ ...personOut({ ...x.r, recent: null }, leadSet), why: x.sc.why.slice(0, 3) }))
   return c.json({
     people,
