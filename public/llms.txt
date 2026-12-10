@@ -343,7 +343,7 @@ Generative AI, LLMs, ChatGPT, GPT-4, Claude, Gemini, RAG, AI agents, multimodal 
 ## Why attend
 
 - Meet senior policymakers including representatives from MeitY and IndiaAI Mission
-- Network with 5,000+ AI professionals, founders, researchers, and enterprise leaders
+- Network with AI professionals, founders, researchers, and enterprise leaders. 4,461 people registered for Mumbai 2026 and its two campus panels
 - See live demos across the exhibition floor, in sector areas and pavilions
 - Attend deep-dive technical workshops on GenAI, LLMs, MLOps, and AI deployment
 - Establish partnerships across India's growing AI ecosystem

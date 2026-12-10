@@ -53,6 +53,8 @@ const shownCards = (p) => p.evaluate(() => [...document.querySelectorAll('.pv-ca
   // how many came is never said (the desk let people in unscanned), shares say where they come from.
   const aud = (now.match(/<section class="pv-sec bz-aud" id="audience">[\s\S]*?<\/section>/) || [''])[0];
   const biz = (now.match(/<section class="pv-sec pv-sec--tint bz-path" id="business">[\s\S]*?<\/section>/) || [''])[0];
+  check('who comes: the buyers are called prospective buyers (the organiser, 10 Dec 2026)', aud.includes('22% prospective AI buyers') && !/22% buy AI/.test(aud));
+  check('no page says 5,000+ beside the 4,461 registered (the organiser, 10 Dec 2026: "change it")', ['exhibition.html', 'conference.html', 'campus-djsanghvi.html', 'campus-jnu.html', 'campus-series.html', 'insights.html', 'past-speakers.html', 'partner.html', 'llms.txt'].every((f) => !/5,000\+ (visitors|researchers|AI professionals)/.test(read('public/' + f))) && read('public/exhibition.html').includes('<b>4,461 registered</b><span>for Mumbai 2026 and its campus panels</span>') && read('public/campus-series.html').includes('4,461 people registered for Mumbai 2026 and its two campus panels.'));
   check('who comes: the registered total, said as registered', /<b>4,461<\/b><span>people registered for the Mumbai conference and exhibition, and its two campus panels\.<\/span>/.test(aud));
   check('who comes: no count of who came, scanned or checked in', !/\b67[37]\b|checked in|attended|footfall/i.test(aud + biz));
   check('who comes: each chart says it is from scanned badges', (aud.match(/scanned (at the entrance|badges)/g) || []).length === 3);
