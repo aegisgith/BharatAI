@@ -2367,8 +2367,12 @@
             });
         });
 
+        // 10 Dec 2026: a home-page speaker card links here with ?q=<name>, so it opens on that person
+        var asked = new URLSearchParams(location.search).get('q');
+        if (asked) { input.value = asked.slice(0, 60); }
         input.addEventListener('input', apply);
         apply();
+        if (asked) { input.scrollIntoView({ block: 'center' }); }
     })();
     </script>
 </body>

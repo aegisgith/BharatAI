@@ -62,14 +62,14 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await page.locator(sel).scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
     }
-    // the faces of past speakers swipe sideways on a phone: swipe each row to its end
-    for (let i = 0; i < await page.locator('.dl-faces').count(); i++) {
-      const row = page.locator('.dl-faces').nth(i);
+    // the past speakers' cards swipe sideways on a phone (10 Dec 2026: tall cards, were round faces): swipe each row to its end
+    for (let i = 0; i < await page.locator('.sp-row').count(); i++) {
+      const row = page.locator('.sp-row').nth(i);
       await row.scrollIntoViewIfNeeded();
       for (let k = 0; k < 12; k++) { await row.evaluate((r) => { r.scrollLeft += 160; }); await page.waitForTimeout(120); }
       await page.waitForTimeout(300);
     }
-    check('who has spoken: three rows of faces that swipe on a phone, inside the screen', await page.evaluate(() => { const rows = [...document.querySelectorAll('.dl-faces')]; return rows.length === 3 && rows.every((r) => r.scrollWidth > r.clientWidth && getComputedStyle(r).overflowX === 'auto' && r.getBoundingClientRect().right <= innerWidth + 1); }));
+    check('who has spoken: three rows of cards that swipe on a phone, inside the screen', await page.evaluate(() => { const rows = [...document.querySelectorAll('.sp-row')]; return rows.length === 3 && rows.every((r) => r.scrollWidth > r.clientWidth && getComputedStyle(r).overflowX === 'auto' && r.getBoundingClientRect().right <= innerWidth + 1); }));
     await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 20000 }).catch(() => {});
     check('sections show with animations off', await page.evaluate(() => ['.dl-collage', '.dl-tiles', '.dl-rows'].every((s) => getComputedStyle(document.querySelector(s)).opacity === '1')));
     check('every picture that shows loads', await page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length).every((i) => i.naturalWidth > 0)), await page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length && !i.naturalWidth).map((i) => i.src).join(', ')));
@@ -164,7 +164,7 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await p.goto(BASE + '/', { waitUntil: 'load' });
       await settled(p);
       const r = await p.evaluate(() => {
-        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,.dl-faces')].filter((e) => !e.parentElement.closest('.dl-faces')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
+        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,.sp-row')].filter((e) => !e.parentElement.closest('.sp-row')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
         const roof = document.querySelector('.dl-hero-alt').getBoundingClientRect().bottom;
         const img = document.querySelector('.dl-photo img').getBoundingClientRect();
         return { over: document.documentElement.scrollWidth - innerWidth, bad, src: document.querySelector('.dl-photo img').currentSrc, btn: document.querySelector('.dl-hero-actions .btn').getBoundingClientRect().bottom, words: roof, imgTop: img.top, imgH: img.height, vh: innerHeight };
