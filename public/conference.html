@@ -257,22 +257,56 @@
         .cv-tracks a .cv-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
     }
 
-    /* Our past speakers (the faces are the home page's, plus, 9 Dec 2026, Dr. Kodliuk from our own DSC photo and five from their official headshots) */
+    /* Our past speakers: the same cards as the home page */
     .cv-delhi-note { display: flex; align-items: flex-start; gap: 0.75rem; margin: 0 0 1.5rem; padding: 1rem 1.15rem; border-radius: 14px; background: #fff; border: 1px dashed #C6CBE0; font-size: 0.95rem; line-height: 1.5; color: var(--cv-text); }
     .cv-delhi-note i { margin-top: 0.2rem; color: var(--cv-acc); }
-    .cv-past .dl-past-group { margin: 1.75rem 0 0.9rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cv-muted); }
-    .cv-past .dl-faces { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 1.25rem 1rem; }
-    .cv-past .dl-faces li { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
-    .cv-past .dl-faces img { display: block; width: 112px; max-width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 0.55rem; border-radius: 50%; object-fit: cover; background: #E9ECF4; }
-    .cv-past .dl-faces b { font-size: 0.9rem; font-weight: 800; line-height: 1.25; color: var(--cv-text); }
-    .cv-past .dl-faces span { margin-top: 0.15rem; font-size: 0.78rem; line-height: 1.35; color: var(--cv-muted); }
-    /* 9 Dec 2026: where they spoke, in small quiet type, so the names lead (was orange or blue capitals) */
-    .cv-past .dl-faces small { margin-top: 0.25rem; font-size: 0.72rem; font-weight: 500; line-height: 1.3; color: #646B8C; }
-    @media (max-width: 640px) {
-        .cv-past .dl-faces { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.75rem; padding: 0 0 0.5rem; margin-right: -1rem; padding-right: 1rem; }
-        .cv-past .dl-faces li { flex: 0 0 116px; scroll-snap-align: start; }
-        .cv-past .dl-faces img { width: 96px; }
+    .cv-past .dl-past-group { margin: 0; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cv-muted); }
+    /* 10 Dec 2026, the organiser: the speakers "same as on homepage and everywhere". The home page's tall
+       photo cards (rules copied from index.html); on this light band the row buttons are dark. */
+    .sp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: 2.2rem 0 0.9rem; }
+        .sp-nav { display: none; gap: 0.5rem; flex: none; }
+    .sp-nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.34); background: transparent; color: #fff; cursor: pointer; display: grid; place-items: center; font-size: 0.9rem; transition: background 0.2s, color 0.2s, opacity 0.2s; }
+    .sp-nav button:hover:not(:disabled) { background: #fff; color: var(--indigo); }
+    .sp-nav button:disabled { opacity: 0.3; cursor: default; }
+    .sp-nav button:focus-visible { outline: 2px solid var(--saffron-light); outline-offset: 3px; }
+    .sp-row { list-style: none; margin: 0 -1rem; padding: 0.3rem 1rem 0.6rem; display: flex; gap: 0.85rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; scrollbar-width: none; text-align: left; overscroll-behavior-x: contain; }
+    .sp-row::-webkit-scrollbar { display: none; }
+    .sp-row:focus-visible { outline: 2px solid var(--saffron-light); outline-offset: 4px; border-radius: 8px; }
+    .sp-row li { flex: 0 0 min(64vw, 250px); scroll-snap-align: start; }
+    .sp-card { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 20px; overflow: hidden; isolation: isolate; background: rgba(255,255,255,0.08); color: #fff; text-decoration: none; }
+    .sp-card:focus-visible { outline: 3px solid var(--saffron-light); outline-offset: 3px; }
+    .sp-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .sp-card::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(26,35,126,0) 34%, rgba(26,35,126,0.5) 50%, rgba(24,32,118,0.84) 68%, rgba(19,25,92,0.98) 100%); }
+    .sp-card::after { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(57,73,171,0.42); opacity: 0; transition: opacity 0.3s; }
+    .sp-logo { position: absolute; z-index: 2; top: 0.7rem; left: 0.7rem; display: flex; align-items: center; height: 36px; max-width: calc(100% - 1.4rem); padding: 0 0.6rem; border-radius: 10px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+    .sp-logo img { display: block; height: 20px; width: auto; max-width: 104px; object-fit: contain; }
+    .sp-logo-tall { height: 42px; padding: 0 0.45rem; }
+    .sp-logo-tall img { height: 32px; max-width: 112px; }
+    .sp-logo em { margin-left: 0.4rem; font-style: normal; font-weight: 800; font-size: 0.8rem; letter-spacing: 0.02em; color: var(--charcoal); }
+    .sp-logo-text { font-weight: 800; font-size: 0.78rem; letter-spacing: 0; color: var(--charcoal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-text { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 0 3.5rem 0.95rem 0.95rem; display: flex; flex-direction: column; gap: 0.3rem; }
+    .sp-text b { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: 1.14rem; line-height: 1.02; letter-spacing: -0.01em; color: #fff; text-wrap: balance; }
+    .sp-text span { font-size: 0.76rem; line-height: 1.35; color: rgba(255,255,255,0.88); }
+    .sp-text small { font-size: 0.68rem; font-weight: 500; line-height: 1.3; color: rgba(255,255,255,0.64); }
+    .sp-arrow { position: absolute; z-index: 2; right: 0.8rem; bottom: 0.95rem; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--indigo); display: grid; place-items: center; font-size: 0.88rem; transform: rotate(-45deg); transition: transform 0.3s, background 0.3s, color 0.3s; }
+    @media (hover: hover) {
+        .sp-card:hover::after { opacity: 1; }
+        .sp-card:hover .sp-photo { transform: scale(1.04); }
+        .sp-card:hover .sp-arrow { transform: rotate(0deg); background: var(--saffron); color: #fff; }
     }
+    @media (min-width: 900px) {
+        .sp-nav { display: flex; }
+        .sp-row { margin: 0; padding: 0.3rem 0 0.6rem; gap: 1rem; scroll-padding-inline: 0; }
+        .sp-row li { flex-basis: calc((100% - 4rem) / 4.3); }
+        .sp-text b { font-size: 1.3rem; }
+        .sp-arrow { width: 42px; height: 42px; }
+    }
+    .cv-past .sp-head { margin: 1.9rem 0 0.9rem; }
+    .cv-past .sp-head:first-child { margin-top: 0.4rem; }
+    .cv-past .sp-nav button { border-color: rgba(26,35,126,0.28); color: var(--indigo); }
+    .cv-past .sp-nav button:hover:not(:disabled) { background: var(--indigo); color: #fff; }
+    .cv-past .sp-card { background: #E9ECF4; }
+    .cv-past .sp-row:focus-visible, .cv-past .sp-nav button:focus-visible { outline-color: var(--cv-acc); }
 
     /* Call for speakers and delegations: a form beside the reasons, the form second on a phone */
     .cv-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr); grid-template-areas: "a f" "b f"; column-gap: 3.25rem; align-items: start; }
@@ -1194,43 +1228,52 @@
             </div>
             <p class="cv-delhi-note"><i class="fas fa-microphone-alt" aria-hidden="true"></i><span>Delhi 2027 speakers are announced here as they confirm. <a class="cv-link" style="min-height:0;display:inline" href="#speak">Want to be one of them?</a></span></p>
             <div class="cv-past">
-                <p class="dl-past-group" id="past-world">From around the world</p>
-                <ul class="dl-faces" tabindex="0" aria-labelledby="past-world">
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/vint-cerf.webp" alt=""><b>Dr. Vint Cerf</b><span>Father of the Internet, Google</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/juergen-schmidhuber.webp" alt=""><b>Dr. Juergen Schmidhuber</b><span>AI pioneer, IDSIA and KAUST</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/usama-fayyad.webp" alt=""><b>Dr. Usama Fayyad</b><span>The world’s first Chief Data Officer, Yahoo!</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/toby-walsh.webp" alt=""><b>Prof. Toby Walsh</b><span>AI professor, UNSW Sydney</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/ruchir-puri.webp" alt=""><b>Dr. Ruchir Puri</b><span>Chief Scientist, IBM Research</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/rajat-monga.webp" alt=""><b>Rajat Monga</b><span>Co-creator of TensorFlow, Google</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/azalia-mirhoseini.webp" alt=""><b>Dr. Azalia Mirhoseini</b><span>Known for teaching AI to design chips</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/rama-akkiraju.webp" alt=""><b>Rama Akkiraju</b><span>IBM Fellow</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/amit-kumar-pandey.webp" alt=""><b>Dr. Amit Kumar Pandey</b><span>CTO, Hanson Robotics, makers of Sophia</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/gabor-melli.webp" alt=""><b>Dr. Gabor Melli</b><span>Senior Director, ML and AI, Sony PlayStation</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/tetiana-kodliuk.webp" alt=""><b>Dr. Tetiana Kodliuk</b><span>Data Scientist, V.I.Tech</span><small>Data Science Congress</small></li>
-                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/simon-hunter.webp" alt=""><b>Simon Hunter</b><span>President, Asian Screen Institute, Singapore</span><small>Mumbai 2026</small></li>
+                <div class="sp-head">
+                    <p class="dl-past-group" id="past-world">From around the world</p>
+                    <div class="sp-nav" data-row="sp-row-world"><button type="button" class="sp-prev" aria-label="Earlier speakers"><i class="fas fa-arrow-left" aria-hidden="true"></i></button><button type="button" class="sp-next" aria-label="More speakers"><i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
+                </div>
+                <ul class="sp-row" id="sp-row-world" tabindex="0" aria-labelledby="past-world">
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=cerf"><img class="sp-photo" width="360" height="480" loading="lazy" decoding="async" src="images/past-speakers/cards/vint-cerf.webp" alt=""><span class="sp-logo"><img width="192" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/google.webp" alt=""></span><span class="sp-text"><b>Dr. Vint Cerf</b><span>Father of the Internet, Google</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=schmidhuber"><img class="sp-photo" width="360" height="480" loading="lazy" decoding="async" src="images/past-speakers/cards/juergen-schmidhuber.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="67" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/kaust.webp" alt=""><em>KAUST</em></span><span class="sp-text"><b>Dr. Juergen Schmidhuber</b><span>AI pioneer, IDSIA and KAUST</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=fayyad"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/usama-fayyad.webp" alt=""><span class="sp-logo"><img width="231" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/yahoo.webp" alt=""></span><span class="sp-text"><b>Dr. Usama Fayyad</b><span>The world’s first Chief Data Officer, Yahoo!</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=walsh"><img class="sp-photo" width="360" height="480" loading="lazy" decoding="async" src="images/past-speakers/cards/toby-walsh.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="151" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/unsw.webp" alt=""></span><span class="sp-text"><b>Prof. Toby Walsh</b><span>AI professor, UNSW Sydney</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=puri"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/ruchir-puri.webp" alt=""><span class="sp-logo"><img width="159" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/ibm.webp" alt=""></span><span class="sp-text"><b>Dr. Ruchir Puri</b><span>Chief Scientist, IBM Research</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=monga"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/rajat-monga.webp" alt=""><span class="sp-logo"><img width="192" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/google.webp" alt=""></span><span class="sp-text"><b>Rajat Monga</b><span>Co-creator of TensorFlow, Google</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=mirhoseini"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/azalia-mirhoseini.webp" alt=""><span class="sp-text"><b>Dr. Azalia Mirhoseini</b><span>Known for teaching AI to design chips</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=akkiraju"><img class="sp-photo" width="360" height="480" loading="lazy" decoding="async" src="images/past-speakers/cards/rama-akkiraju.webp" alt=""><span class="sp-logo"><img width="159" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/ibm.webp" alt=""></span><span class="sp-text"><b>Rama Akkiraju</b><span>IBM Fellow</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=pandey"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/amit-kumar-pandey.webp" alt=""><span class="sp-logo"><img width="323" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/hanson-robotics.webp" alt=""></span><span class="sp-text"><b>Dr. Amit Kumar Pandey</b><span>CTO, Hanson Robotics, makers of Sophia</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=melli"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/gabor-melli.webp" alt=""><span class="sp-logo"><img width="353" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/playstation.webp" alt=""></span><span class="sp-text"><b>Dr. Gabor Melli</b><span>Senior Director, ML and AI, Sony PlayStation</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=kodliuk"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/tetiana-kodliuk.webp" alt=""><span class="sp-logo sp-logo-text" aria-hidden="true">V.I.Tech</span><span class="sp-text"><b>Dr. Tetiana Kodliuk</b><span>Data Scientist, V.I.Tech</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=hunter"><img class="sp-photo" width="300" height="400" loading="lazy" decoding="async" src="images/past-speakers/cards/simon-hunter.webp" alt=""><span class="sp-logo sp-logo-text" aria-hidden="true">Asian Screen Institute</span><span class="sp-text"><b>Simon Hunter</b><span>President, Asian Screen Institute, Singapore</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
                 </ul>
-                <p class="dl-past-group" id="past-gov">From government</p>
-                <ul class="dl-faces" tabindex="0" aria-labelledby="past-gov">
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/sanjay-dhotre.webp" alt=""><b>Shri Sanjay Dhotre</b><span>Then Union Minister of State for Electronics and IT</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/vijay-goel.webp" alt=""><b>Shri Vijay Goel</b><span>Then Union Minister of State for Statistics</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/ys-chowdary.webp" alt=""><b>Shri Y. S. Chowdary</b><span>Then Union Minister of State for Science and Technology</span><small>Data Science Congress</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/bn-srikrishna.webp" alt=""><b>Justice B. N. Srikrishna (Retd.)</b><span>Chief architect of India’s first data protection bill</span><small>Data Science Congress</small></li>
-                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/ravi-ranjan-singh.webp" alt=""><b>Shri Ravi Ranjan Singh</b><span>Director, Digital, Department of Agriculture and Farmers Welfare</span><small>Mumbai 2026</small></li>
-                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/akshay-yadava.webp" alt=""><b>Akshay Yadava</b><span>Director, UIDAI</span><small>Mumbai 2026</small></li>
-                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/kunal-khemnar.webp" alt=""><b>Dr. Kunal Khemnar (IAS)</b><span>Joint CEO, MIDC</span><small>Mumbai 2026</small></li>
-                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/ganesh-nagarajan.webp" alt=""><b>Shri Ganesh Nagarajan</b><span>Deputy Secretary, Ministry of Tribal Affairs</span><small>Mumbai 2026</small></li>
+                <div class="sp-head">
+                    <p class="dl-past-group" id="past-gov">From government</p>
+                    <div class="sp-nav" data-row="sp-row-gov"><button type="button" class="sp-prev" aria-label="Earlier speakers"><i class="fas fa-arrow-left" aria-hidden="true"></i></button><button type="button" class="sp-next" aria-label="More speakers"><i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
+                </div>
+                <ul class="sp-row" id="sp-row-gov" tabindex="0" aria-labelledby="past-gov">
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=dhotre"><img class="sp-photo" width="298" height="397" loading="lazy" decoding="async" src="images/past-speakers/cards/sanjay-dhotre.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="195" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/meity.webp" alt=""></span><span class="sp-text"><b>Shri Sanjay Dhotre</b><span>Then Union Minister of State for Electronics and IT</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=goel"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/vijay-goel.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="209" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/mospi.webp" alt=""></span><span class="sp-text"><b>Shri Vijay Goel</b><span>Then Union Minister of State for Statistics</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=y.%20s.%20chowdary"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/ys-chowdary.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="115" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/science-technology.webp" alt=""></span><span class="sp-text"><b>Shri Y. S. Chowdary</b><span>Then Union Minister of State for Science and Technology</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=srikrishna"><img class="sp-photo" width="310" height="414" loading="lazy" decoding="async" src="images/past-speakers/cards/bn-srikrishna.webp" alt=""><span class="sp-text"><b>Justice B. N. Srikrishna (Retd.)</b><span>Chief architect of India’s first data protection bill</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=ravi%20ranjan"><img class="sp-photo" width="300" height="400" loading="lazy" decoding="async" src="images/past-speakers/cards/ravi-ranjan-singh.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="143" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/agriculture.webp" alt=""></span><span class="sp-text"><b>Shri Ravi Ranjan Singh</b><span>Director, Digital, Department of Agriculture and Farmers Welfare</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=yadava"><img class="sp-photo" width="300" height="400" loading="lazy" decoding="async" src="images/past-speakers/cards/akshay-yadava.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="98" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/uidai.webp" alt=""></span><span class="sp-text"><b>Akshay Yadava</b><span>Director, UIDAI</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=khemnar"><img class="sp-photo" width="300" height="400" loading="lazy" decoding="async" src="images/past-speakers/cards/kunal-khemnar.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="86" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/midc.webp" alt=""></span><span class="sp-text"><b>Dr. Kunal Khemnar (IAS)</b><span>Joint CEO, MIDC</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=nagarajan"><img class="sp-photo" width="240" height="320" loading="lazy" decoding="async" src="images/past-speakers/cards/ganesh-nagarajan.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="165" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/tribal-affairs.webp" alt=""></span><span class="sp-text"><b>Shri Ganesh Nagarajan</b><span>Deputy Secretary, Ministry of Tribal Affairs</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
                 </ul>
-                <p class="dl-past-group" id="past-industry">From industry and research</p>
-                <ul class="dl-faces" tabindex="0" aria-labelledby="past-industry">
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/manish-gupta-google.webp" alt=""><b>Dr. Manish Gupta</b><span>Director, Google Research India</span><small>Data Science Congress</small></li>
-                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/ashish-tendulkar.webp" alt=""><b>Dr. Ashish Tendulkar</b><span>Lead AI, Google</span><small>Mumbai 2026</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/vishal-dhupar.webp" alt=""><b>Vishal Dhupar</b><span>Managing Director, NVIDIA South Asia</span><small>Data Science Congress</small></li>
-                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/mukesh-jain.webp" alt=""><b>Mukesh Jain</b><span>Global EVP and CTO, Capgemini</span><small>Mumbai 2026</small></li>
-                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/rajkumar-upadhyay.webp" alt=""><b>Dr. Rajkumar Upadhyay</b><span>CEO and Chairman, C-DOT</span><small>Mumbai 2026</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/umesh-sachdev.webp" alt=""><b>Umesh Sachdev</b><span>Co-founder and CEO, Uniphore</span><small>Data Science Congress</small></li>
-                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/manish-agrawal.webp" alt=""><b>Manish Agrawal</b><span>President and COO, Comviva</span><small>Mumbai 2026</small></li>
-                    <li data-event="mumbai"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/tarun-chugh.webp" alt=""><b>Tarun Chugh</b><span>MD and CEO, Bajaj Life Insurance</span><small>Mumbai 2026</small></li>
-                    <li data-event="dsc"><img width="192" height="192" loading="lazy" decoding="async" src="images/past-speakers/thumbs/geetha-manjunath.webp" alt=""><b>Dr. Geetha Manjunath</b><span>Co-founder and CEO, NIRAMAI</span><small>Data Science Congress</small></li>
+                <div class="sp-head">
+                    <p class="dl-past-group" id="past-industry">From industry and research</p>
+                    <div class="sp-nav" data-row="sp-row-industry"><button type="button" class="sp-prev" aria-label="Earlier speakers"><i class="fas fa-arrow-left" aria-hidden="true"></i></button><button type="button" class="sp-next" aria-label="More speakers"><i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
+                </div>
+                <ul class="sp-row" id="sp-row-industry" tabindex="0" aria-labelledby="past-industry">
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=manish%20gupta%20director%2C%20research"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/manish-gupta-google.webp" alt=""><span class="sp-logo"><img width="192" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/google.webp" alt=""></span><span class="sp-text"><b>Dr. Manish Gupta</b><span>Director, Google Research India</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=tendulkar"><img class="sp-photo" width="144" height="192" loading="lazy" decoding="async" src="images/past-speakers/cards/ashish-tendulkar.webp" alt=""><span class="sp-logo"><img width="192" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/google.webp" alt=""></span><span class="sp-text"><b>Dr. Ashish Tendulkar</b><span>Lead AI, Google</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=dhupar"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/vishal-dhupar.webp" alt=""><span class="sp-logo"><img width="347" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/nvidia.webp" alt=""></span><span class="sp-text"><b>Vishal Dhupar</b><span>Managing Director, NVIDIA South Asia</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=mukesh%20jain"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/mukesh-jain.webp" alt=""><span class="sp-logo"><img width="256" height="58" loading="lazy" decoding="async" src="images/past-speakers/logos/capgemini.webp" alt=""></span><span class="sp-text"><b>Mukesh Jain</b><span>Global EVP and CTO, Capgemini</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=upadhyay"><img class="sp-photo" width="284" height="378" loading="lazy" decoding="async" src="images/past-speakers/cards/rajkumar-upadhyay.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="41" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/c-dot.webp" alt=""></span><span class="sp-text"><b>Dr. Rajkumar Upadhyay</b><span>CEO and Chairman, C-DOT</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=sachdev"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/umesh-sachdev.webp" alt=""><span class="sp-logo"><img width="193" height="39" loading="lazy" decoding="async" src="images/past-speakers/logos/uniphore.webp" alt=""></span><span class="sp-text"><b>Umesh Sachdev</b><span>Co-founder and CEO, Uniphore</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=manish%20agrawal"><img class="sp-photo" width="480" height="640" loading="lazy" decoding="async" src="images/past-speakers/cards/manish-agrawal.webp" alt=""><span class="sp-logo"><img width="269" height="56" loading="lazy" decoding="async" src="images/past-speakers/logos/comviva.webp" alt=""></span><span class="sp-text"><b>Manish Agrawal</b><span>President and COO, Comviva</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=chugh"><img class="sp-photo" width="300" height="400" loading="lazy" decoding="async" src="images/past-speakers/cards/tarun-chugh.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="92" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/bajaj-life.webp" alt=""></span><span class="sp-text"><b>Tarun Chugh</b><span>MD and CEO, Bajaj Life Insurance</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=manjunath"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/geetha-manjunath.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="181" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/niramai.webp" alt=""></span><span class="sp-text"><b>Dr. Geetha Manjunath</b><span>Co-founder and CEO, NIRAMAI</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
                 </ul>
             </div>
             <div class="cv-actions">
@@ -3911,6 +3954,25 @@
     <script src="js/main.js?v=20261112b"></script>
     <script src="js/conference-motion.js?v=20261209" defer></script>
     <script>
+    // Past speakers (10 Dec 2026): on a wide screen the two round buttons move a row of cards; a phone swipes
+    (function () {
+      var smooth = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      Array.prototype.forEach.call(document.querySelectorAll('.sp-nav'), function (nav) {
+        var row = document.getElementById(nav.getAttribute('data-row'));
+        var prev = nav.querySelector('.sp-prev'), next = nav.querySelector('.sp-next');
+        if (!row || !prev || !next) return;
+        function edges() {
+          prev.disabled = row.scrollLeft < 8;
+          next.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 8;
+        }
+        function go(dir) { row.scrollBy({ left: dir * row.clientWidth * 0.75, behavior: smooth ? 'smooth' : 'auto' }); }
+        prev.addEventListener('click', function () { go(-1); });
+        next.addEventListener('click', function () { go(1); });
+        row.addEventListener('scroll', edges, { passive: true });
+        window.addEventListener('resize', edges);
+        edges();
+      });
+    })();
         // ---- The Mumbai 2026 record: one tab at a time (Schedule, Tracks, Speakers, Innovation Talks).
         var recTabs = Array.prototype.slice.call(document.querySelectorAll('.cv-rec-tab'));
         function openRec(id) {
