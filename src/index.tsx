@@ -46830,7 +46830,7 @@ function adminPageScript(): string {
     // Exhibitor emails (8 Dec 2026): what exhibitors want to send to attendees, read and
     // approved here, and the limit for each company, in /js/admin-exhmail.js (one global,
     // ExhMailDesk, its styles inside). Bump EXHMAIL_DESK_VERSION on any change to it.
-    var EXHMAIL_DESK_VERSION = '202612104';
+    var EXHMAIL_DESK_VERSION = '202612105';
     var exhMailDeskAsset = null;
     function exhMailDeskLoad() {
       if (window.ExhMailDesk) return Promise.resolve();
