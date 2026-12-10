@@ -2,11 +2,14 @@
 // public/static/exhibitor-mail.js), and the organisers' Admin -> Exhibitor emails on a laptop.
 // The bank's booth contact signs in on a phone, opens Email attendees from the folded menu,
 // sees what is left of its limit, sees "Suggested for you" first with why under each name (the
-// booth visitor on top), switches to "Search everyone", picks Startups, chooses two people, writes the email, sees
+// booth visitor on top), says who it wants to reach (kinds of people, seniority, a sector, a job
+// title word) and sees the suggestions follow, switches to "Search everyone", picks Startups, chooses two people, writes the email, sees
 // the From line with her name, picks "Another address" for replies and confirms it with the
 // code we email (Enter asks for the code, never sends), sees the preview, sends it for
-// review and finds it under Your emails; nothing wider than the
-// screen, no address anywhere on the page. Then the organiser opens Exhibitor emails, reads it
+// review and finds it under Your emails, beside an earlier email with how many people opened
+// it and clicked its button (totals only); nothing wider than the
+// screen, no address anywhere on the page. Then the organiser opens Exhibitor emails, sees
+// what is read before an email goes (first only, every email, none), reads it
 // and approves it. No page errors. SHOTS=<folder> saves screenshots to look at.
 // Needs exhibitor-mail-harness.mjs (HARNESS_PORT, default 8852). Started by run-all.mjs.
 const crypto = require('crypto');
@@ -45,7 +48,7 @@ const shot = async (pg, name, full) => { if (SHOTS) await pg.screenshot({ path: 
     for (let i = 0; i < 4 && !(await navInView()); i++) { await page.locator('#dash-sidebar-toggle').click(); await sleep(600); }
     await page.locator('#dash-nav-mail').click();
     const root = page.locator('#xm-root');
-    check('it opens: the limit left, how it works, 20 a day', await until(async () => /50 more people/.test(await root.innerText())) && /with your name/.test(await root.innerText()) && /20 emails a day/.test(await root.innerText()) && /never see their email address/.test(await root.innerText()), await root.innerText().catch(() => ''));
+    check('it opens: the limit left, how it works, 20 a day', await until(async () => /44 more people/.test(await root.innerText())) && /with your name/.test(await root.innerText()) && /20 emails a day/.test(await root.innerText()) && /never see their email address/.test(await root.innerText()), await root.innerText().catch(() => ''));
     check('people are listed', await until(async () => (await page.locator('.xm-person').count()) > 5));
     const whys = () => page.evaluate(() => [...document.querySelectorAll('.xm-person')].map(r => (r.querySelector('.xm-why') || {}).textContent || ''));
     check('Suggested for you first: why under every name, the booth visitor on top', await until(async () => { const w = await whys(); return w.length > 5 && w.every(Boolean) && /^Why: Visited your booth/.test(w[0]); }), JSON.stringify(await whys().catch(() => [])));
@@ -54,6 +57,25 @@ const shot = async (pg, name, full) => { if (SHOTS) await pg.screenshot({ path: 
     await shot(page, 'xm-phone-1-choose');
     await page.locator('#xm-basis').scrollIntoViewIfNeeded();
     await shot(page, 'xm-phone-1b-suggested');
+
+    // "Who do you want to reach?" (10 Dec 2026): saved for the company, and the suggestions follow.
+    check('it asks who they want to reach', /Tell us who you want to reach/.test(await page.locator('#xm-target').innerText()), await page.locator('#xm-target').innerText().catch(() => ''));
+    await page.locator('#xm-target-open').click();
+    const tform = page.locator('#xm-target-form');
+    check('the form: kinds of people, seniority, sectors, job title words', await until(() => tform.isVisible()) && /Kinds of people/.test(await tform.innerText()) && /Seniority/.test(await tform.innerText()) && /Sectors \(up to 8\)/.test(await tform.innerText()) && await page.locator('#xm-t-words').isVisible(), await tform.innerText().catch(() => ''));
+    await tform.locator('[data-xm-tw="government"]').click();
+    await tform.locator('[data-xm-tl="top"]').click();
+    await tform.locator('[data-xm-ts="Manufacturing"]').check();
+    await page.fill('#xm-t-words', 'data');
+    await noSideScroll('Who do you want to reach');
+    await tform.scrollIntoViewIfNeeded();
+    await shot(page, 'xm-phone-1c-reach');
+    await page.locator('#xm-target-save').click();
+    check('saved: the line says who they want to reach', await until(async () => /You want to reach: Government, Founders and company heads, Manufacturing, .data.\./.test(await page.locator('#xm-target').innerText())), await page.locator('#xm-target').innerText().catch(() => ''));
+    check('and the suggestions follow, each saying why; the booth visitor stays on top', await until(async () => { const w = await whys(); return w.length > 5 && /^Why: Visited your booth/.test(w[0]) && w.some(x => /a sector you chose/.test(x)) && w.some(x => /as you chose/.test(x)) && w.some(x => /Job title has/.test(x)); }), JSON.stringify(await whys().catch(() => [])));
+    check('it says the people they chose come next', /the people you said you want to reach/.test(await page.locator('#xm-basis').innerText()), await page.locator('#xm-basis').innerText().catch(() => ''));
+    await page.locator('#xm-target').scrollIntoViewIfNeeded();
+    await shot(page, 'xm-phone-1d-reach-saved');
 
     await page.getByRole('button', { name: 'Search everyone' }).click();
     check('Search everyone: the search and the filters', await until(() => page.locator('#xm-q').isVisible()), '');
@@ -99,7 +121,8 @@ const shot = async (pg, name, full) => { if (SHOTS) await pg.screenshot({ path: 
     await shot(page, 'xm-phone-4-preview', true);
     await page.locator('#xm-send-btn').click();
     check('sent for review, shown under Your emails', await until(async () => /Waiting for our team/.test(await root.innerText())), await root.innerText().catch(() => ''));
-    check('and the limit went down', /48 more people/.test(await root.innerText()), await root.innerText());
+    check('and the limit went down', /42 more people/.test(await root.innerText()), await root.innerText());
+    check('an earlier email shows how many opened and clicked, totals only', /Opened by about 3 people\. 1 person clicked your button\./.test(await root.innerText()) && /You see totals only, never who opened or clicked/.test(await root.innerText()), await root.innerText().catch(() => ''));
     await noSideScroll('Your emails');
     await shot(page, 'xm-phone-5-sent', true);
     // The smallest phones: the steps, the filters and the list still fit.
@@ -109,6 +132,14 @@ const shot = async (pg, name, full) => { if (SHOTS) await pg.screenshot({ path: 
     const w320 = await page.evaluate(() => document.documentElement.scrollWidth);
     check('nothing wider than a 320px screen', w320 <= 321, 'scrollWidth ' + w320);
     await shot(page, 'xm-phone-6-320');
+    await page.getByRole('button', { name: 'Suggested for you' }).click();
+    await until(() => page.locator('#xm-target-open').isVisible());
+    await page.locator('#xm-target-open').click();
+    await until(() => page.locator('#xm-target-form').isVisible());
+    const t320 = await page.evaluate(() => document.documentElement.scrollWidth);
+    check('"Who do you want to reach?" fits a 320px screen, with what was chosen still ticked', t320 <= 321 && (await page.locator('#xm-target-form [data-xm-tw="government"]').getAttribute('aria-pressed')) === 'true' && await page.locator('#xm-target-form [data-xm-ts="Manufacturing"]').isChecked() && (await page.inputValue('#xm-t-words')) === 'data', 'scrollWidth ' + t320);
+    await page.locator('#xm-target-form').scrollIntoViewIfNeeded();
+    await shot(page, 'xm-phone-7-320-reach');
     check('no page errors on the phone', errors.length === 0, errors.join(' | '));
     if (SHOTS) {
       const wide = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -136,6 +167,8 @@ const shot = async (pg, name, full) => { if (SHOTS) await pg.screenshot({ path: 
     const sec = admin.locator('#section-exhmail');
     check('Admin: the email waits, with the company, the subject and where replies go', await until(async () => /Waiting for you \(1\)/.test(await sec.innerText()) && /IDFC FIRST Bank/.test(await sec.innerText()) && /Banking made for AI startups/.test(await sec.innerText()) && /Replies to startups@idfc\.test/.test(await sec.innerText()), 15000), await sec.innerText().catch(() => ''));
     check('Admin: emails a company may send in a day, 20', (await admin.locator('#xmd-day').inputValue()) === '20');
+    check('Admin: what is read before an email goes (first only, every email, none)', (await admin.locator('#xmd-review-mode').inputValue()) === 'all' && (await admin.locator('#xmd-review-mode option').count()) === 3 && /first email only/.test(await admin.locator('#xmd-review-mode').innerText()), await admin.locator('#xmd-review-mode').innerText().catch(() => ''));
+    check('Admin: the earlier email with its opens and clicks', /Opened by about 3 people, 1 clicked the button/.test(await sec.innerText()), '');
     await sec.getByRole('button', { name: 'Read it and see who' }).first().click();
     check('reading it shows the email and the two people', await until(async () => (await sec.locator('.xmd-who li').count()) === 2 && /Dear /.test(await admin.frameLocator('#xmd-open iframe').locator('body').innerText())), '');
     await shot(admin, 'xm-admin-1-review', true);

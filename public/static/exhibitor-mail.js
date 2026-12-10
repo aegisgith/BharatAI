@@ -6,7 +6,12 @@
  * writer's name on it ("Priya Menon from IDFC FIRST Bank via Bharat AI Innovation"). It never
  * sees an address: replies come straight to an address the writer picks (its own, or
  * another confirmed with a 6-digit code). Up to 20 go out a day for a company, the company
- * has a limit for the edition, and the organisers read each email first.
+ * has a limit for the edition, and the organisers read a company's first email before it
+ * goes (info.review / info.review_first say what applies to this company now).
+ * "Who do you want to reach?" (10 Dec 2026): the company picks kinds of people, seniority,
+ * sectors and job title words; they are saved for the company and lead its suggestions.
+ * "Your emails" shows how many people opened each email and clicked its button: totals
+ * only, never who, and only once an email has reached info.stats_min people.
  * The server is src/routes/exhibitor-mail.ts (/api/mp/dashboard/mail...). Loaded after
  * marketplace-dashboard.js, whose esc(), api(), showToast() and switchSection() it uses.
  */
@@ -24,6 +29,7 @@
   var step = 'choose';        // choose | write | sent
   var mode = 'suggested';     // suggested (GET .../suggested) | all (search everyone)
   var basis = null;           // what the suggestions were made from
+  var targetOpen = false;     // the "Who do you want to reach?" form is open
   var busy = false;
   var draftKey = '';
 
@@ -82,6 +88,17 @@
       '.xm-mode .xm-chip{min-height:44px;padding:0 10px;font-weight:600;white-space:nowrap}',
       '.xm-basis{margin:0 0 10px;font-size:14px;line-height:1.6;color:#3A4060}',
       '.xm-empty{padding:18px;text-align:center;color:#5A6080;font-size:14px;line-height:1.6}',
+      '.xm-target{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#F6F7FB;font-size:14px;line-height:1.6;color:#3A4060;overflow-wrap:anywhere}',
+      '.xm-targetbox{margin:0 0 14px;padding:14px;border:1px solid #D6DAEA;border-radius:12px;background:#FAFBFD}',
+      '.xm-targetbox h4{margin:0 0 4px;font-size:16px;color:#1E2140}',
+      '.xm-targetbox p{margin:0 0 10px;font-size:14px;line-height:1.6;color:#3A4060}',
+      '.xm-tl{display:block;margin:12px 0 6px;font-weight:700;font-size:14px;color:#1E2140}',
+      '.xm-sectors{max-height:216px;overflow:auto;border:1px solid #E1E4EF;border-radius:10px;background:#fff;padding:2px 12px}',
+      '.xm-sectors .xm-check{border-bottom:1px solid #F1F3F9}',
+      '.xm-sectors .xm-check:last-child{border-bottom:0}',
+      '.xm-targetbox input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1px solid #D6DAEA;border-radius:10px;font:inherit;background:#fff;color:#1E2140;box-sizing:border-box}',
+      '.xm-targetbox small{display:block;margin-top:4px;font-size:12px;color:#6B7290}',
+      '.xm-stats{font-weight:600;color:#1E2140 !important}',
       '.xm-dock{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:14px;background:#1E2140;color:#fff;box-shadow:0 8px 24px rgba(30,33,64,.25)}',
       '.xm-dock strong{font-size:16px}',
       '.xm-dock button{min-height:44px}',
@@ -160,7 +177,7 @@
           '<li>Start with the people we suggest for you, or search everyone by name, job, company, sector and city. You never see their email address or phone number.</li>' +
           '<li>Your email goes from <strong>' + esc(info.from_email || 'register@bharataiinnovation.com') + '</strong> with your name and <strong>' + esc(info.company) + '</strong> on it. Replies come straight to you, at the address you choose.</li>' +
           '<li>Up to <strong>' + plural(perDay(), 'email', 'emails') + ' a day</strong> go out from ' + esc(info.company) + ', between 9 am and 9 pm (' + (Number(info.sent_today) || 0).toLocaleString('en-IN') + ' today so far). A bigger email goes out over a few days.</li>' +
-          (info.review ? '<li>Our team reads each email before it goes, usually within one working day.</li>' : '') +
+          (info.review ? '<li>' + (info.review_first ? 'Our team reads your first email before it goes, usually within one working day. After that, your emails go straight out.' : 'Our team reads each email before it goes, usually within one working day.') + '</li>' : '') +
           '<li>Each person gets at most ' + plural(info.person_week, 'email', 'emails') + ' a week from exhibitors, and one from you every ' + Number(info.same_company_days || 30) + ' days. Anyone can stop them in one tap.</li>' +
         '</ul>' +
       '</div>' +
@@ -189,6 +206,7 @@
       p.innerHTML =
         '<div class="dash-card">' + modes +
           '<p class="xm-basis" id="xm-basis">' + basisWords() + '</p>' +
+          '<div id="xm-target">' + targetBox() + '</div>' +
           '<div class="xm-acts">' +
             '<button type="button" class="xm-mini" id="xm-all-shown">Choose all suggested</button>' +
             '<button type="button" class="xm-mini" id="xm-clear"' + (chosen.size ? '' : ' disabled') + '>Clear</button>' +
@@ -224,8 +242,73 @@
     if (!basis) return 'Finding the people most likely to want to hear from you...';
     var s = 'We picked these people for you. Under each name is why.';
     if (basis.activity) s += ' People who visited your booth, asked about your products or met your team come first.';
-    if (!basis.sells_to || !basis.sells_to.length) s += ' Tip: add your products to the AI Marketplace, with the sectors you sell to, and the picks get better.';
+    if (basis.chose) s += (basis.activity ? ' Then come' : ' First come') + ' the people you said you want to reach.';
+    else if (!basis.sells_to || !basis.sells_to.length) s += ' Tip: tell us who you want to reach, and the picks get better.';
     return esc(s);
+  }
+
+  // ---------- who do you want to reach? ----------
+  function labelOf(list, k) { var x = (list || []).filter(function (o) { return o.key === k; })[0]; return x ? x.label : k; }
+  function targetParts() {
+    var t = info.target || {};
+    return [].concat(
+      (t.who || []).map(function (k) { return labelOf(info.who, k); }),
+      (t.levels || []).map(function (k) { return labelOf(info.levels, k); }),
+      t.sectors || [],
+      (t.words || []).map(function (w) { return '\u201c' + w + '\u201d'; }));
+  }
+  function targetBox() {
+    var t = info.target || {};
+    var parts = targetParts();
+    if (!targetOpen) {
+      return '<p class="xm-target">' + (parts.length ? '<strong>You want to reach:</strong> ' + esc(parts.join(', ')) + '.' : 'Tell us who you want to reach, and your suggestions follow.') +
+        ' <button type="button" class="xm-link" id="xm-target-open">' + (parts.length ? 'Change' : 'Who do you want to reach?') + '</button></p>';
+    }
+    var has = function (list, k) { return (list || []).indexOf(k) >= 0; };
+    var chip = function (attr, o, on) { return '<button type="button" class="xm-chip" ' + attr + '="' + esc(o.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(o.label) + '</button>'; };
+    var max = info.target_max || { sectors: 8, words: 5 };
+    // Every sector people of this edition work in, and any the company chose before.
+    var sectors = (info.sectors || []).slice();
+    (t.sectors || []).forEach(function (x) { if (sectors.indexOf(x) < 0) sectors.push(x); });
+    return '<div class="xm-targetbox" id="xm-target-form">' +
+      '<h4>Who do you want to reach?</h4>' +
+      '<p>Choose what fits. We put these people first in your suggestions. You can change it at any time.</p>' +
+      '<span class="xm-tl" id="xm-tl-who">Kinds of people</span>' +
+      '<div class="xm-chips" role="group" aria-labelledby="xm-tl-who">' + (info.who || []).map(function (o) { return chip('data-xm-tw', o, has(t.who, o.key)); }).join('') + '</div>' +
+      '<span class="xm-tl" id="xm-tl-level">Seniority</span>' +
+      '<div class="xm-chips" role="group" aria-labelledby="xm-tl-level">' + (info.levels || []).map(function (o) { return chip('data-xm-tl', o, has(t.levels, o.key)); }).join('') + '</div>' +
+      (sectors.length ? '<span class="xm-tl" id="xm-tl-sector">Sectors (up to ' + Number(max.sectors) + ')</span>' +
+        '<div class="xm-sectors" role="group" aria-labelledby="xm-tl-sector">' + sectors.map(function (x) {
+          return '<label class="xm-check"><input type="checkbox" data-xm-ts="' + esc(x) + '"' + (has(t.sectors, x) ? ' checked' : '') + '> ' + esc(x) + '</label>';
+        }).join('') + '</div>' : '') +
+      '<label class="xm-tl" for="xm-t-words">Job title words (optional, up to ' + Number(max.words) + ')</label>' +
+      '<input type="text" id="xm-t-words" maxlength="170" autocomplete="off" autocapitalize="none" value="' + esc((t.words || []).join(', ')) + '" placeholder="e.g. CTO, data, procurement">' +
+      '<small>Separate them with commas. We look for these words in people\u2019s job titles.</small>' +
+      '<div id="xm-target-error" class="team-error" role="alert" hidden style="margin-top:10px"></div>' +
+      '<div class="xm-acts"><button type="button" class="mp-btn-primary" id="xm-target-save">Save and update suggestions</button>' +
+      '<button type="button" class="mp-btn-secondary" id="xm-target-cancel">Cancel</button></div>' +
+    '</div>';
+  }
+  function drawTarget() { var b = document.getElementById('xm-target'); if (b) b.innerHTML = targetBox(); }
+  function targetError(msg) { var e = document.getElementById('xm-target-error'); if (e) { e.textContent = msg; e.hidden = !msg; } else if (msg) showToast(msg, true); }
+  async function saveTarget(btn) {
+    var form = document.getElementById('xm-target-form');
+    if (!form) return;
+    var pressed = function (attr) { return Array.prototype.map.call(form.querySelectorAll('[' + attr + '][aria-pressed="true"]'), function (b) { return b.getAttribute(attr); }); };
+    var body = {
+      who: pressed('data-xm-tw'), levels: pressed('data-xm-tl'),
+      sectors: Array.prototype.map.call(form.querySelectorAll('[data-xm-ts]:checked'), function (b) { return b.getAttribute('data-xm-ts'); }),
+      words: String((document.getElementById('xm-t-words') || {}).value || '').split(',').map(function (w) { return w.trim(); }).filter(Boolean),
+    };
+    btn.disabled = true;
+    try {
+      var r = await api('/api/mp/dashboard/mail/target', { method: 'PUT', body: JSON.stringify(body) });
+      info.target = r.target || {};
+      targetOpen = false;
+      drawTarget();
+      showToast(targetParts().length ? 'Saved. Your suggestions now follow who you want to reach.' : 'Saved.');
+      if (mode === 'suggested') loadPeople(false);
+    } catch (err) { targetError(err.message || 'That did not save. Please try again.'); btn.disabled = false; }
   }
 
   function personRow(x) {
@@ -291,7 +374,7 @@
         '</div>' +
         replyField(d) +
         '<p class="xm-note"><strong>From:</strong> <span class="xm-from" id="xm-from">' + esc(fromWords(d.sign_name)) + '</span> &lt;' + esc(info.from_email || 'register@bharataiinnovation.com') + '&gt;' +
-          (paceWords(chosen.size) ? '<br>' + esc(paceWords(chosen.size)) : '') + (info.review ? '<br>Our team reads it before it goes.' : '') + '</p>' +
+          (paceWords(chosen.size) ? '<br>' + esc(paceWords(chosen.size)) : '') + (info.review ? '<br>' + (info.review_first ? 'This is your first email, so our team reads it before it goes. Your next ones go straight out.' : 'Our team reads it before it goes.') : '') + '</p>' +
         '<div id="xm-error" class="team-error" role="alert" hidden></div>' +
         '<div class="xm-acts">' +
           '<button type="button" class="mp-btn-secondary" id="xm-preview-btn">Preview</button>' +
@@ -370,6 +453,12 @@
   }
 
   var STATES = { review: 'Waiting for our team', sending: 'Going out', sent: 'Sent', rejected: 'Needs a change', cancelled: 'Stopped' };
+  // "Opened by about 12 people. 4 people clicked your button." Totals only, from the server.
+  function statsLine(m) {
+    if (!m.marked || !(Number(m.sent) > 0)) return '';
+    if (m.opened == null) return 'Opens and clicks show once an email has reached ' + Number(info.stats_min || 5) + ' people.';
+    return 'Opened by about ' + plural(m.opened, 'person', 'people') + (m.has_link ? '. ' + plural(m.clicked, 'person', 'people') + ' clicked your button.' : '.');
+  }
   function drawSent() {
     var p = document.getElementById('xm-panel');
     var mails = info.mails || [];
@@ -377,7 +466,9 @@
       p.innerHTML = '<div class="dash-card"><p class="text-sm" style="margin:0 0 12px">You have not sent an email yet.</p><button type="button" class="mp-btn-primary" data-xm-step="choose">Choose people</button></div>';
       return;
     }
-    p.innerHTML = '<div class="xm-list">' + mails.map(function (m) {
+    var anyStats = mails.some(function (m) { return m.marked && Number(m.sent) > 0; });
+    p.innerHTML = (anyStats ? '<p class="xm-basis">Opens are a rough count: some mail apps hide them, and some count them early. You see totals only, never who opened or clicked.</p>' : '') +
+      '<div class="xm-list">' + mails.map(function (m) {
       var st = String(m.status);
       var line = st === 'review' ? 'To ' + plural(m.total, 'person', 'people') + '. We will email you when it is approved.'
         : st === 'sending' ? 'Sent to ' + Number(m.sent).toLocaleString('en-IN') + ' of ' + plural(m.total, 'person', 'people') + ' so far.' + (Number(m.waiting) > perDay() ? ' Up to ' + perDay() + ' go out each day.' : '')
@@ -387,6 +478,7 @@
       return '<div class="xm-mail"><h4>' + esc(m.subject) + '</h4>' +
         '<p><span class="xm-state xm-state--' + esc(st) + '">' + esc(STATES[st] || st) + '</span>' + esc(fmtDateTime(m.created_at)) + (m.sign_name ? ' &middot; by ' + esc(m.sign_name) : '') + '</p>' +
         '<p>' + esc(line) + '</p>' +
+        (statsLine(m) ? '<p class="xm-stats">' + esc(statsLine(m)) + '</p>' : '') +
         (st === 'rejected' && m.review_note ? '<p class="xm-note" style="background:#FFF7ED;margin:8px 0">' + esc(m.review_note) + '</p>' : '') +
         '<div class="xm-acts">' +
           '<button type="button" class="mp-btn-secondary" data-xm-open="' + m.id + '">See who and the email</button>' +
@@ -508,7 +600,7 @@
     if (invalid(d)) return;
     var n = chosen.size;
     var ask = 'Send "' + d.subject.trim() + '" to ' + plural(n, 'person', 'people') + '?\n\nReplies go to ' + d.reply_to + '.' +
-      (paceWords(n) ? '\n' + paceWords(n) : '') + (info.review ? '\nOur team reads it first, usually within one working day.' : '');
+      (paceWords(n) ? '\n' + paceWords(n) : '') + (info.review ? '\n' + (info.review_first ? 'This is your first email, so our team reads it first, usually within one working day. Your next ones go straight out.' : 'Our team reads it first, usually within one working day.') : '');
     if (!window.confirm(ask)) return;
     btn.disabled = true;
     try {
@@ -577,6 +669,11 @@
     if (md) { mode = md.getAttribute('data-xm-mode'); people = []; more = false; drawChoose(); loadPeople(false); return; }
     var w = e.target.closest('[data-xm-who]');
     if (w) { filters.who = w.getAttribute('data-xm-who'); root.querySelectorAll('[data-xm-who]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === w)); }); loadPeople(false); return; }
+    if (e.target.closest('#xm-target-open')) { targetOpen = true; drawTarget(); var tf = document.getElementById('xm-target-form'); if (tf) tf.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+    if (e.target.closest('#xm-target-cancel')) { targetOpen = false; drawTarget(); return; }
+    if (e.target.closest('#xm-target-save')) { saveTarget(e.target.closest('#xm-target-save')); return; }
+    var tc = e.target.closest('[data-xm-tw],[data-xm-tl]');
+    if (tc) { tc.setAttribute('aria-pressed', tc.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); return; }
     if (e.target.closest('#xm-more')) { loadPeople(true); return; }
     if (e.target.closest('#xm-all-shown')) {
       var room = left() - chosen.size, added = 0;
@@ -620,6 +717,12 @@
       var row = box.closest('.xm-person'); if (row) row.classList.toggle('is-on', box.checked);
       updateCount(); return;
     }
+    if (e.target.hasAttribute && e.target.hasAttribute('data-xm-ts')) {
+      var maxS = Number((info.target_max || {}).sectors) || 8;
+      if (e.target.checked && root.querySelectorAll('[data-xm-ts]:checked').length > maxS) { e.target.checked = false; targetError('Please choose up to ' + maxS + ' sectors.'); }
+      else targetError('');
+      return;
+    }
     if (e.target.id === 'xm-sector') { filters.sector = e.target.value; loadPeople(false); return; }
     if (e.target.id === 'xm-leads') { filters.leads = e.target.checked; loadPeople(false); return; }
     if (e.target.id === 'xm-reply_to') { replyChanged(e.target); saveDraft(); return; }
@@ -632,6 +735,9 @@
       if (e.target.id === 'xm-body') bodyCount();
       if (e.target.id === 'xm-sign_name') { var f = document.getElementById('xm-from'); if (f) f.textContent = fromWords(e.target.value); }
     }
+  });
+  root.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.id === 'xm-t-words') { e.preventDefault(); var sb = document.getElementById('xm-target-save'); if (sb) saveTarget(sb); }
   });
   root.addEventListener('submit', function (e) {
     if (e.target.id !== 'xm-form') return;

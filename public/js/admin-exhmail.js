@@ -2,9 +2,11 @@
  *
  * Exhibitors and partners (IDFC FIRST Bank and every company with a dashboard) write one
  * email to people they choose on their dashboard (Email attendees). Here the organisers
- * read each one, with who it goes to, and approve it or send it back with a note; stop one
- * that is going out; switch the reading off; and set how many people each company may
- * email in an edition, and how many such emails one person may get in a week.
+ * read an email, with who it goes to, and approve it or send it back with a note; stop one
+ * that is going out; choose what is read before it goes (each company's first email only,
+ * every email, or none); see how many people opened each email and clicked its button; and
+ * set how many people each company may email in an edition, and how many such emails one
+ * person may get in a week.
  * The server is src/routes/exhibitor-mail.ts (/api/admin/exh-mail...).
  *
  * The admin page loads this file the first time the section opens and calls
@@ -46,6 +48,7 @@
       '.xmd-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:8px 0 12px}',
       '.xmd-set label{display:grid;gap:4px;font-weight:700;font-size:13px}',
       '.xmd-set input[type=number]{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;max-width:140px}',
+      '.xmd-set select{min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:9px;max-width:100%;background:#fff;color:var(--ink);font-weight:600}',
       '.xmd-toggle{display:flex !important;align-items:center;gap:8px;font-weight:700}',
       '.xmd-toggle input{width:18px;height:18px}',
       '.xmd-btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;margin:0 6px 6px 0}',
@@ -93,6 +96,7 @@
       + '<p>By ' + esc(m.sign_name) + (m.sign_title ? ', ' + esc(m.sign_title) : '') + ' (' + esc(m.sent_by) + ') &middot; ' + esc(when(m.created_at)) + '</p>'
       + (m.reply_to && m.reply_to !== m.sent_by ? '<p>Replies to ' + esc(m.reply_to) + ' (confirmed with a code)</p>' : '')
       + '<p>' + esc(progress) + (m.reviewed_by ? ' &middot; ' + (st === 'rejected' ? 'sent back' : 'approved') + ' by ' + esc(m.reviewed_by) : '') + '</p>'
+      + (m.marked && Number(m.sent) > 0 && m.opened != null ? '<p><b>Opened by about ' + plural(m.opened, 'person', 'people') + '</b>' + (m.has_link || m.clicked ? ', ' + Number(m.clicked).toLocaleString('en-IN') + ' clicked the button' : '') + '</p>' : '')
       + (st === 'rejected' && m.review_note ? '<p>Note: ' + esc(m.review_note) + '</p>' : '')
       + '<div style="margin-top:8px">' + acts + '</div>'
       + (open === m.id ? '<div id="xmd-open">' + drawDetail() + '</div>' : '')
@@ -127,15 +131,17 @@
     var q = query.toLowerCase();
     var cos = (d.companies || []).filter(function (r) { return !q || String(r.company).toLowerCase().indexOf(q) >= 0; });
     var head = '<div class="xmd-card"><h2><i class="fas fa-paper-plane" aria-hidden="true"></i> Exhibitor emails</h2>'
-      + '<p class="xmd-lead">Exhibitors and partners choose attendees on their dashboard (Email attendees) and write one email. We send it from our address with the writer&rsquo;s name on it (&ldquo;Priya Menon from IDFC FIRST Bank via Bharat AI Innovation&rdquo;); replies go straight to an address they choose, confirmed with a code if it is not their sign-in address. They never see an attendee&rsquo;s address. Nobody gets one who unsubscribed, said no to updates, stopped that company or all exhibitors, registered for a campus panel only, or is on the organising team. An email goes out as soon as it is sent, unless &ldquo;Read each email before it goes&rdquo; is ticked; you can stop any email that is going out.</p>'
+      + '<p class="xmd-lead">Exhibitors and partners choose attendees on their dashboard (Email attendees) and write one email. We send it from our address with the writer&rsquo;s name on it (&ldquo;Priya Menon from IDFC FIRST Bank via Bharat AI Innovation&rdquo;); replies go straight to an address they choose, confirmed with a code if it is not their sign-in address. They never see an attendee&rsquo;s address. Nobody gets one who unsubscribed, said no to updates, stopped that company or all exhibitors, registered for a campus panel only, or is on the organising team. Below you choose what you read before it goes: only each company&rsquo;s first email, every email, or none. You can stop any email that is going out. Opens and clicks are rough counts; a company sees its own totals, never who.</p>'
       + (d.sending_now ? '' : '<p class="xmd-warn">Emails go out from 9 am to 9 pm in India. Anything approved now starts at 9 am.</p>')
       + '<div class="xmd-set">'
-      + '<label class="xmd-toggle"><input type="checkbox" id="xmd-review"' + (d.review ? ' checked' : '') + '> Read each email before it goes</label>'
+      + '<label>Before an exhibitor email goes<select id="xmd-review-mode">'
+      + [['first', 'Read each company\u2019s first email only'], ['all', 'Read every email'], ['off', 'Read none: send straight away']].map(function (o) { return '<option value="' + o[0] + '"' + ((d.review_mode || 'first') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('')
+      + '</select><span class="xmd-sub">First only: once you approve one, that company\u2019s next emails go straight out</span></label>'
       + '<label>People one company may email per event<input type="number" id="xmd-limit" min="0" step="1" value="' + Number(d.limit) + '"><span class="xmd-sub">Unless set for the company below</span></label>'
       + '<label>Emails one company may send in a day<input type="number" id="xmd-day" min="1" max="500" step="1" value="' + Number(d.day_limit || 20) + '"><span class="xmd-sub">India time, 9 am to 9 pm. A bigger email goes out over several days</span></label>'
       + '<label>Exhibitor emails one person may get in a week<input type="number" id="xmd-week" min="1" max="20" step="1" value="' + Number(d.person_week) + '"><span class="xmd-sub">All companies together. The same company: once in ' + Number(d.same_company_days || 30) + ' days</span></label>'
       + '</div><button type="button" class="xmd-btn xmd-go" data-act="save-settings"' + (busy ? ' disabled' : '') + '>Save</button><button type="button" class="xmd-btn" data-act="reload">Refresh</button></div>';
-    var wait = !d.review && !waiting.length ? '' : '<div class="xmd-card"><h2><i class="fas fa-inbox" aria-hidden="true"></i> Waiting for you (' + waiting.length + ')</h2>'
+    var wait = d.review_mode === 'off' && !waiting.length ? '' : '<div class="xmd-card"><h2><i class="fas fa-inbox" aria-hidden="true"></i> Waiting for you (' + waiting.length + ')</h2>'
       + (waiting.length ? waiting.map(mailCard).join('') : '<p class="xmd-sub">Nothing to read.</p>') + '</div>';
     var rest = '<div class="xmd-card"><h2><i class="fas fa-clock" aria-hidden="true"></i> Sent and earlier</h2>'
       + (others.length ? others.map(mailCard).join('') : '<p class="xmd-sub">None yet.</p>') + '</div>';
@@ -274,7 +280,7 @@
       return;
     }
     if (a === 'save-settings') {
-      var body = { review: !!(document.getElementById('xmd-review') || {}).checked,
+      var body = { review_mode: (document.getElementById('xmd-review-mode') || {}).value || 'first',
         limit: Number((document.getElementById('xmd-limit') || {}).value),
         day_limit: Number((document.getElementById('xmd-day') || {}).value),
         person_week: Number((document.getElementById('xmd-week') || {}).value) };

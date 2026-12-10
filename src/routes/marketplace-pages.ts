@@ -1006,7 +1006,7 @@ export function marketplaceDashboardPageHTML(): string {
   <script src="/static/team-guest.js?v=20261119"></script>
   <script src="/static/marketplace-dashboard.js?v=17"></script>
   <script src="/static/booth-photos.js?v=20261124"></script>
-  <script src="/static/exhibitor-mail.js?v=20261210"></script>
+  <script src="/static/exhibitor-mail.js?v=202612102"></script>
 </body>
 </html>`
 }

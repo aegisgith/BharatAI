@@ -27,6 +27,13 @@
 //  - the how-to email (10 Dec 2026, Admin -> Exhibitor emails, "Tell exhibitors how to use it"):
 //    one a company to its booth contact, Admin only, preview with the live numbers, sent once
 //    unless "again", logged; its button signs in and lands on Email attendees (go=mail).
+//  - only a company's first email is read (10 Dec 2026, the default): it waits and the team is
+//    told why; once one is approved the next go straight out; Admin can choose all or none.
+//  - "Who do you want to reach?": sectors, kinds of people, seniority and job title words,
+//    saved for the company, checked, and first in its suggestions with the reason said.
+//  - opened and clicked: the email sent by the clock carries a 1x1 picture and its button goes
+//    through /exh-mail/go; a test and a preview do not; signed; a mail scanner is not counted;
+//    a company sees totals only, from 5 people; Admin always.
 // Run after `npm run build`:  node scripts/verify/smoke-exhibitor-mail.mjs
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -99,7 +106,7 @@ db.exec(readFileSync(new URL('../../migrations/0073_exhibitor_mail.sql', import.
 // ---- the overview ----
 r = await hit('GET', BASE, undefined, mpAs(10));
 const o = r.json || {};
-check('the company, its edition, the default limit 50, review OFF by default, replies to the account', r.status === 200 && o.ready === true && o.company === 'IDFC FIRST Bank' && o.limit === 50 && o.used === 0 && o.left === 50 && o.review === false && o.reply_to === 'priya@idfc.test' && /Mumbai/.test(o.event), r.text);
+check('the company, its edition, the default limit 50, its FIRST email is read by default, replies to the account', r.status === 200 && o.ready === true && o.company === 'IDFC FIRST Bank' && o.limit === 50 && o.used === 0 && o.left === 50 && o.review === true && o.review_first === true && o.reply_to === 'priya@idfc.test' && /Mumbai/.test(o.event), r.text);
 check('20 a day, none today; replies can go to the account; it goes from our address', o.day_limit === 20 && o.sent_today === 0 && o.still_to_go === 0 && JSON.stringify(o.reply_options) === '["priya@idfc.test"]' && /@bharataiinnovation\.com$/.test(o.from_email || ''), r.text);
 check('the "who" choices start with Startups', (o.who || [])[0]?.key === 'startup' && (o.who || [])[0]?.label === 'Startups', JSON.stringify(o.who));
 
@@ -430,6 +437,131 @@ r = await hit('GET', link31.replace(/^https:\/\/[^/]+/, ''));
 check('and the link opens Email attendees', r.status === 302 && /\/marketplace\/dashboard#mail$/.test(r.headers.get('location') || ''), r.status + ' ' + r.headers.get('location'));
 r = await hit('GET', '/api/admin/exh-mail-guide/4/preview', undefined, ADMIN);
 check('a New Delhi company: its edition and dates', r.status === 200 && /2027 in New Delhi/.test(r.json.html) && /Bharat Mandapam/.test(r.json.html), (r.json?.html || '').replace(/<[^>]+>/g, ' ').slice(0, 200));
+
+// ---- only a company's first email is read (10 Dec 2026) ----
+r = await hit('PUT', '/api/admin/exh-mail/settings', { review_mode: 'sometimes' }, ADMIN);
+check('what is read: every email, the first only, or none', r.status === 400, r.text);
+r = await hit('PUT', '/api/admin/exh-mail/settings', { review_mode: 'first' }, ADMIN);
+check('Admin chooses "first email only"', r.status === 200 && r.json.review_mode === 'first', r.text);
+r = await hit('GET', '/api/admin/exh-mail', undefined, ADMIN);
+check('and Admin shows it', r.json?.review_mode === 'first' && r.json.review === false, JSON.stringify([r.json?.review_mode, r.json?.review]));
+r = await hit('GET', BASE, undefined, mpAs(10));
+check('a company whose email has gone through is not read again', r.json?.review === false && r.json.review_first === false, JSON.stringify([r.json?.review, r.json?.review_first]));
+exhibitor(40, 'New Co'); account(40, 'New Co', 40, 'nina@newco.test');
+const news = [801, 802, 803, 804, 805, 806, 807, 808].map(i => person(i, { name: 'Newco Reader ' + i }));
+r = await hit('GET', BASE, undefined, mpAs(40));
+check('a company that has sent nothing: its first email will be read', r.json?.review === true && r.json.review_first === true, JSON.stringify([r.json?.review, r.json?.review_first]));
+const nDraft = (o = {}) => draft({ subject: 'New Co says hello', sign_name: 'Nina Rao', ...o });
+r = await hit('POST', BASE, { ...nDraft(), to: news.slice(0, 6) }, mpAs(40));
+const f1 = r.json?.mail;
+check('its first email waits, and the team is told it is their first', r.status === 200 && f1?.status === 'review' && r.json.first === true && alerts().some(a => /New Co wants to email 6 attendees \(their first email\)/.test(a.Content.Subject)), JSON.stringify(alerts().map(a => a.Content.Subject)));
+r = await hit('POST', BASE, { ...nDraft({ subject: 'New Co second' }), to: [news[6]] }, mpAs(40));
+const f2 = r.json?.mail;
+check('another one sent before the first is approved waits too', f2?.status === 'review', r.text);
+r = await hit('POST', '/api/admin/exh-mail/' + f1.id + '/approve', {}, ADMIN);
+const onWay = sent.filter(p => toOf(p) === 'nina@newco.test' && /on its way/.test(p.Content.Subject)).pop();
+check('approved: the company is told its next emails go straight out', r.status === 200 && /We read only your first email/.test(onWay?.Content?.Body?.[0]?.Content || ''), (onWay?.Content?.Body?.[0]?.Content || '').replace(/<[^>]+>/g, ' ').slice(0, 300));
+r = await hit('GET', BASE, undefined, mpAs(40));
+check('and its dashboard no longer says "we read it first"', r.json?.review === false && r.json.review_first === false, JSON.stringify([r.json?.review, r.json?.review_first]));
+
+// ---- opened, and clicked the button ----
+n0 = ourMail().length; r = await tick();
+const nm = ourMail().slice(n0).filter(p => /from New Co via/.test(p.Content.From));
+check('the clock sends the six', nm.length === 6, JSON.stringify(r.json?.exhibitor_mail));
+const bodyOf = (p) => p?.Content?.Body?.[0]?.Content || '';
+const markOf = (h, kind) => { const m = h.match(new RegExp('/exh-mail/' + kind.replace('.', '\\.') + '\\?i=(\\d+)&amp;t=([0-9a-f]{32})')); return m ? { tid: Number(m[1]), url: '/exh-mail/' + kind + '?i=' + m[1] + '&t=' + m[2] } : { tid: 0, url: '' }; };
+const [ma, mb, mc, md] = nm.map(p => ({ open: markOf(bodyOf(p), 'o.gif'), go: markOf(bodyOf(p), 'go') }));
+check('each carries its own 1x1 picture and a button that goes through us; the real site is still named', nm.every(p => /\/exh-mail\/o\.gif\?i=\d+&amp;t=[0-9a-f]{32}/.test(bodyOf(p)) && /href="https:\/\/bharataiinnovation\.com\/exh-mail\/go\?i=\d+&amp;t=[0-9a-f]{32}"/.test(bodyOf(p)) && !/href="https:\/\/www\.idfcfirstbank\.com/.test(bodyOf(p)) && /Opens idfcfirstbank\.com/.test(bodyOf(p))) && new Set(nm.map(p => markOf(bodyOf(p), 'go').tid)).size === 6, bodyOf(nm[0]).slice(-600));
+check('the stop links are not touched', nm.every(p => /\/exh-mail\/stop\?a=\d+&amp;x=40&amp;t=/.test(bodyOf(p))), '');
+r = await hit('POST', BASE + '/test', nDraft(), mpAs(40));
+const testMail = sent[sent.length - 1];
+check('a test carries no picture and the plain link', r.status === 200 && /^\[Test\]/.test(testMail.Content.Subject) && !/exh-mail\/o\.gif|exh-mail\/go/.test(bodyOf(testMail)) && /href="https:\/\/www\.idfcfirstbank\.com\/startups"/.test(bodyOf(testMail)), bodyOf(testMail).slice(-300));
+r = await hit('POST', BASE + '/preview', nDraft(), mpAs(40));
+check('nor does a preview', r.status === 200 && !/exh-mail\/o\.gif|exh-mail\/go/.test(r.json.html), '');
+const marksOf = (action, tid) => q('SELECT detail FROM admin_audit WHERE action = ? AND entity = ? AND entity_id = ?', action, 'exh_mail_to', String(tid));
+r = await hit('GET', ma.open.url);
+check('the picture: a 1x1 GIF, and the open is marked', r.status === 200 && /image\/gif/.test(r.headers.get('content-type') || '') && marksOf('exh_mail.opened', ma.open.tid).length === 1, r.status + ' ' + r.headers.get('content-type'));
+await hit('GET', ma.open.url);
+check('opening twice is one person, counted twice inside', marksOf('exh_mail.opened', ma.open.tid).length === 1 && JSON.parse(marksOf('exh_mail.opened', ma.open.tid)[0].detail).n === 2, JSON.stringify(marksOf('exh_mail.opened', ma.open.tid)));
+r = await hit('GET', ma.open.url.replace(/t=[0-9a-f]/, m => (m === 't=0' ? 't=1' : 't=0')));
+check('a picture link that is not signed right still shows a picture and marks nothing', r.status === 200 && q("SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'exh_mail.opened'")[0].n === 1, r.status);
+r = await hit('GET', mb.go.url);
+check('the button: on to the company\'s own link, and the click is marked', r.status === 302 && r.headers.get('location') === 'https://www.idfcfirstbank.com/startups' && marksOf('exh_mail.clicked', mb.go.tid).length === 1, r.status + ' ' + r.headers.get('location'));
+await hit('GET', mc.open.url); await hit('GET', mc.go.url);
+r = await hit('GET', md.go.url, undefined, { 'User-Agent': 'Mozilla/5.0 (compatible; MailScanner SafeLinks/1.0)' });
+check('a mail scanner following the link is sent on but not counted', r.status === 302 && r.headers.get('location') === 'https://www.idfcfirstbank.com/startups' && marksOf('exh_mail.clicked', md.go.tid).length === 0, r.status);
+r = await hit('GET', mb.go.url.replace(/i=\d+/, 'i=' + mc.go.tid));
+check('a link signed for someone else goes to our home page, never to an address in the link', r.status === 302 && r.headers.get('location') === 'https://bharataiinnovation.com', r.headers.get('location'));
+r = await hit('GET', '/exh-mail/go?i=' + mb.go.tid + '&t=' + mb.go.url.slice(-32) + '&u=https://evil.example');
+check('and nothing in the link can change where it goes', r.headers.get('location') === 'https://www.idfcfirstbank.com/startups', r.headers.get('location'));
+r = await hit('GET', BASE, undefined, mpAs(40));
+const s1 = (r.json?.mails || []).find(m => m.id === f1.id);
+check('the company sees totals: 3 opened (a click is also an open), 2 clicked', s1?.marked === true && s1.sent === 6 && s1.opened === 3 && s1.clicked === 2 && s1.has_link === true && r.json.stats_min === 5, JSON.stringify(s1));
+r = await hit('GET', BASE + '/' + f1.id, undefined, mpAs(40));
+check('but never who: the list of people says only sent or not', r.status === 200 && r.json.people.length === 6 && !/open|click/i.test(JSON.stringify(r.json.people)), JSON.stringify(r.json?.people?.[0]));
+r = await hit('POST', BASE, { ...nDraft({ subject: 'New Co to one' }), to: [news[7]] }, mpAs(40));
+const f3 = r.json?.mail;
+check('its next email goes straight out', r.status === 200 && f3?.status === 'sending' && r.json.first === false && q('SELECT status FROM exh_mail WHERE id = ?', f2.id)[0].status === 'review', r.text);
+n0 = ourMail().length; await tick();
+const one1 = ourMail().slice(n0).find(p => toOf(p) === 'p808@example.com');
+await hit('GET', markOf(bodyOf(one1), 'o.gif').url);
+r = await hit('GET', BASE, undefined, mpAs(40));
+const s3 = (r.json?.mails || []).find(m => m.id === f3.id);
+check('an email to fewer than 5 people shows no totals to the company', s3?.marked === true && s3.sent === 1 && s3.opened === null && s3.clicked === null, JSON.stringify(s3));
+check('the marks start at the first email the clock sent', q("SELECT value FROM app_settings WHERE key = 'exh_mail_marks_from'")[0]?.value === String(m1.id), JSON.stringify(q("SELECT value FROM app_settings WHERE key = 'exh_mail_marks_from'")));
+// As on the live site, where emails sent before this was built carry no marks: say they began at New Co's.
+db.run("UPDATE app_settings SET value = ? WHERE key = 'exh_mail_marks_from'", [String(f1.id)]);
+r = await hit('GET', '/api/admin/exh-mail', undefined, ADMIN);
+const a1 = (r.json?.mails || []).find(m => m.id === f1.id), a3 = (r.json?.mails || []).find(m => m.id === f3.id), aOld = (r.json?.mails || []).find(m => m.id === m1.id);
+check('Admin sees both, and nothing for an email from before the marks', a1?.opened === 3 && a1.clicked === 2 && a3?.opened === 1 && a3.clicked === 0 && aOld?.marked === false && aOld.opened === null, JSON.stringify([a1, a3, aOld].map(x => x && [x.marked, x.opened, x.clicked])));
+r = await hit('GET', BASE, undefined, mpAs(10));
+check('another company sees none of it', !(r.json?.mails || []).some(m => m.id === f1.id), '');
+
+// ---- "Who do you want to reach?" ----
+const NONE = '{"sectors":[],"who":[],"levels":[],"words":[]}';
+r = await hit('GET', BASE, undefined, mpAs(12));
+check('nothing chosen yet; the choices are offered', JSON.stringify(r.json?.target) === NONE && (r.json.levels || []).map(x => x.key).join() === 'top,head' && r.json.target_max?.sectors === 8 && r.json.target_max.words === 5, JSON.stringify([r.json?.target, r.json?.levels]));
+r = await hit('PUT', BASE + '/target', { who: ['government'] });
+check('saving it needs the company signed in', r.status === 401, r.status);
+r = await hit('PUT', BASE + '/target', { who: ['aliens'] }, mpAs(12));
+check('a kind of person that is not on the list is refused', r.status === 400, r.text);
+r = await hit('PUT', BASE + '/target', { words: ['x'] }, mpAs(12));
+check('a job title word needs two letters', r.status === 400 && /2 to 30/.test(r.json?.error || ''), r.text);
+r = await hit('PUT', BASE + '/target', { words: ['one', 'two', 'three', 'four', 'five', 'six'] }, mpAs(12));
+check('five words at most', r.status === 400 && /up to 5/.test(r.json?.error || ''), r.text);
+r = await hit('PUT', BASE + '/target', { sectors: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9'] }, mpAs(12));
+check('eight sectors at most', r.status === 400 && /up to 8/.test(r.json?.error || ''), r.text);
+const T_ALL = person(814, { name: 'Tara All', industry: 'Manufacturing', attendee_type: 'government', job_title: 'Director, Procurement' });
+const T_SECTOR = person(811, { name: 'Tara Sector', industry: 'Manufacturing' });
+const T_WORD = person(813, { name: 'Tara Word', job_title: 'Procurement Manager' });
+const T_GOV = person(812, { name: 'Tara Gov', attendee_type: 'government' });
+r = await hit('GET', BASE + '/suggested', undefined, mpAs(12));
+check('before choosing: none of them stands out', r.json?.basis?.chose === false && !(r.json.people || []).some(p => /you chose/.test(p.why.join(' '))), JSON.stringify((r.json?.people || []).slice(0, 4).map(p => [p.id, p.why])));
+r = await hit('PUT', BASE + '/target', { sectors: ['Manufacturing', 'Not A Sector Anyone Is In'], who: ['government'], levels: ['top'], words: 'Procurement, procurement' }, mpAs(12));
+check('saved: a sector nobody works in is dropped, the same word is kept once', r.status === 200 && JSON.stringify(r.json.target) === JSON.stringify({ sectors: ['Manufacturing'], who: ['government'], levels: ['top'], words: ['Procurement'] }), r.text);
+check('the log says who chose it', W.rows('exh_mail.target', 3).some(x => x.actor === 'Other AI'), '');
+r = await hit('GET', BASE + '/suggested', undefined, mpAs(12));
+const tg = r.json?.people || [];
+const tAt = (id) => tg.findIndex(p => p.id === id);
+const tWhy = (id) => (tg.find(p => p.id === id)?.why || []).join(' | ');
+check('the people they chose come first, the one who fits everything on top', r.json?.basis?.chose === true && tAt(T_ALL) === 0 && tAt(T_SECTOR) >= 0 && tAt(T_SECTOR) < tAt(T_WORD) && tAt(T_WORD) < tAt(T_GOV) && [T_SECTOR, T_WORD, T_GOV, FOUNDER].every(x => [BUYER, VP, CAME, ACTIVE].every(g => tAt(g) < 0 || tAt(g) > tAt(x))), JSON.stringify(tg.slice(0, 8).map(p => [p.id, p.why])));
+check('and each says why', /Works in Manufacturing, a sector you chose/.test(tWhy(T_SECTOR)) && /Job title has "Procurement"/.test(tWhy(T_WORD)) && /In government, as you chose/.test(tWhy(T_GOV)) && /Founder or company head, as you chose/.test(tWhy(FOUNDER)) && /a sector you chose/.test(tWhy(T_ALL)) && /as you chose/.test(tWhy(T_ALL)), JSON.stringify([tWhy(T_SECTOR), tWhy(T_WORD), tWhy(T_GOV), tWhy(FOUNDER), tWhy(T_ALL)]));
+check('a director is not a company head: seniority they did not choose stays a small reason', /Director or head of a team$/.test(tWhy(VP)) || tAt(VP) < 0, tWhy(VP));
+r = await hit('GET', BASE + '/suggested', undefined, mpAs(10));
+check('another company\'s suggestions do not change', r.json?.basis?.chose === false && !(r.json.people || []).some(p => /you chose/.test(p.why.join(' '))), '');
+r = await hit('PUT', BASE + '/target', { who: ['media'] }, mpAs(10));
+r = await hit('GET', BASE, undefined, mpAs(11));
+check('the company\'s other account sees the same choice', JSON.stringify(r.json?.target?.who) === '["media"]', JSON.stringify(r.json?.target));
+// The rough score that picks the pool binds its values in the order they are written: with
+// 330 people who have nothing, someone whose only tie is an interest still makes the pool
+// (on 10 Dec the kinds of people and the interests were swapped, and such a person fell out).
+let lowId = 5000; while ((lowId * 7919 + 1 * 104729) % 13 !== 0) lowId++;
+const LATE = person(lowId, { name: 'Late Interest', interests: 'Fintech lending' });
+for (let i = 0; i < 330; i++) person(6000 + i, { name: 'Filler ' + i });
+r = await hit('GET', BASE + '/suggested', undefined, mpAs(10));
+check('someone whose only tie is an interest is still found among hundreds', (r.json?.people || []).some(p => p.id === LATE && /Interested in Fintech/.test(p.why.join(' '))), JSON.stringify((r.json?.people || []).map(p => p.id)));
+r = await hit('PUT', BASE + '/target', {}, mpAs(10));
+check('choosing nothing clears it', r.status === 200 && JSON.stringify(r.json.target) === NONE && q("SELECT COUNT(*) AS n FROM app_settings WHERE key = 'exh_mail_target:1'")[0].n === 0, r.text);
 
 Date.now = realNow;
 console.log(fails() ? `\n${fails()} FAILED` : '\nall passed');
