@@ -181,10 +181,6 @@
     .cv-show img:not([src]) { display: none; }
     .cv-show img.is-on { opacity: 1; }
     .cv-show-ui { position: absolute; z-index: 3; right: 0; bottom: 1.25rem; display: flex; align-items: flex-end; gap: 1rem; max-width: 66%; }
-    .cv-show-caps { display: grid; }
-    .cv-show-cap[hidden] { display: block; visibility: hidden; }
-    .cv-show-cap { grid-area: 1 / 1; align-self: end; margin: 0; font-size: 0.8rem; line-height: 1.4; text-align: right; color: rgba(255,255,255,0.78); text-shadow: 0 1px 10px rgba(6,8,28,0.8); }
-    .cv-show-cap b { display: block; font-size: 0.9rem; font-weight: 700; color: #fff; }
     .cv-show-ctl { display: flex; flex: none; align-items: center; gap: 0.6rem; }
     .cv-show-dots { display: flex; gap: 4px; }
     .cv-show-dots button { position: relative; width: 30px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -208,7 +204,6 @@
         .cv-show img { object-position: var(--pm, 50% 50%); }
         .cv-show::after { background: linear-gradient(180deg, rgba(11,14,42,0.5) 0%, rgba(11,14,42,0.58) 30%, rgba(11,14,42,0.8) 62%, rgba(11,14,42,0.9) 82%, var(--cv-ink2) 100%); }
         .cv-show-ui { position: static; max-width: none; margin-top: 2rem; flex-direction: column-reverse; align-items: flex-start; gap: 0.7rem; }
-        .cv-show-cap { text-align: left; }
         .cv-facts ul { grid-template-columns: 1fr 1fr; gap: 1.1rem 1rem; padding: 1.25rem 0; }
         .cv-facts b { font-size: 1.15rem; }
     }
@@ -1066,13 +1061,6 @@
                     <p class="cv-hero-more">Coming with your team, department or students? <a href="#delegations">Book as a delegation</a></p>
                 </div>
                 <div class="cv-show-ui" role="group" aria-label="Photos from our past events">
-                    <div class="cv-show-caps">
-                        <p class="cv-show-cap"><b>Dr. Usama Fayyad&rsquo;s keynote to a full hall</b>Data Science Congress, the predecessor to Bharat AI Innovation, which started in 2017</p>
-                        <p class="cv-show-cap" hidden><b>The AI for Viksit Bharat session, a full hall</b>Bharat AI Innovation Mumbai 2026, World Trade Center</p>
-                        <p class="cv-show-cap" hidden><b>Dr. Tetiana Kodliuk, V.I.Tech, on stage</b>Data Science Congress, the predecessor to Bharat AI Innovation, which started in 2017</p>
-                        <p class="cv-show-cap" hidden><b>Vishal Dhupar, Managing Director, NVIDIA South Asia, giving a keynote</b>Data Science Congress, the predecessor to Bharat AI Innovation, which started in 2017</p>
-                        <p class="cv-show-cap" hidden><b>A full main auditorium</b>Data Science Congress, the predecessor to Bharat AI Innovation, which started in 2017</p>
-                    </div>
                     <div class="cv-show-ctl">
                         <div class="cv-show-dots">
                             <button type="button" class="is-on" aria-current="true" aria-label="Photo 1 of 5: Dr. Usama Fayyad&rsquo;s keynote to a full hall"></button>
