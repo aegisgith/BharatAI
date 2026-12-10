@@ -180,18 +180,8 @@
     .cv-show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); opacity: 0; transition: opacity 1.4s ease; }
     .cv-show img:not([src]) { display: none; }
     .cv-show img.is-on { opacity: 1; }
-    .cv-show-ui { position: absolute; z-index: 3; right: 0; bottom: 1.25rem; display: flex; align-items: flex-end; gap: 1rem; max-width: 66%; }
-    .cv-show-ctl { display: flex; flex: none; align-items: center; gap: 0.6rem; }
-    .cv-show-dots { display: flex; gap: 4px; }
-    .cv-show-dots button { position: relative; width: 30px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
-    .cv-show-dots button::before, .cv-show-dots button::after { content: ""; position: absolute; left: 3px; right: 3px; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: rgba(255,255,255,0.32); }
-    .cv-show-dots button::after { background: var(--cv-acc-hi); transform: scaleX(0); transform-origin: left center; }
-    .cv-show-dots button.is-on::after { transform: scaleX(1); }
-    .cv-show-dots button:focus-visible, .cv-show-pp:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
-    .cv-show-pp { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.45); background: rgba(11,14,42,0.4); color: #fff; font-size: 0.8rem; cursor: pointer; }
-    .cv-show-pp:hover { border-color: #fff; }
-    .cv-show-pp .fa-play, .cv-hero.cv-playing .cv-show-pp .fa-pause { display: inline-block; }
-    .cv-show-pp .fa-pause, .cv-hero.cv-playing .cv-show-pp .fa-play { display: none; }
+    /* less motion asked for: style.css cuts every transition to 0.01ms there, so the fade is restated */
+    @media (prefers-reduced-motion: reduce) { .cv-show img { transition: opacity 1.4s ease !important; } }
     .cv-facts { position: relative; z-index: 2; }
     .cv-facts { border-top: 1px solid rgba(255,255,255,0.12); }
     .cv-facts ul { list-style: none; margin: 0; padding: 1.6rem 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
@@ -203,7 +193,6 @@
         .cv-show { top: -6.25rem; width: 100%; -webkit-mask-image: none; mask-image: none; }
         .cv-show img { object-position: var(--pm, 50% 50%); }
         .cv-show::after { background: linear-gradient(180deg, rgba(11,14,42,0.5) 0%, rgba(11,14,42,0.58) 30%, rgba(11,14,42,0.8) 62%, rgba(11,14,42,0.9) 82%, var(--cv-ink2) 100%); }
-        .cv-show-ui { position: static; max-width: none; margin-top: 2rem; flex-direction: column-reverse; align-items: flex-start; gap: 0.7rem; }
         .cv-facts ul { grid-template-columns: 1fr 1fr; gap: 1.1rem 1rem; padding: 1.25rem 0; }
         .cv-facts b { font-size: 1.15rem; }
     }
@@ -212,12 +201,10 @@
     @media (prefers-reduced-motion: no-preference) {
         .cv-hero h1 .cf-w > span { animation: cf-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i) * 60ms + 100ms); }
         .cv-show img.is-on { animation: cv-drift 9s ease-out both; }
-        .cv-hero.cv-playing .cv-show-dots button.is-on::after { animation: cv-fill 6.5s linear both; }
-        .cv-hero.cf-off .cv-show img.is-on, .cv-hero.cf-off .cv-show-dots button.is-on::after { animation-play-state: paused; }
+        .cv-hero.cf-off .cv-show img.is-on { animation-play-state: paused; }
         .cv-hero.cf-off .cf-aurora i { animation-play-state: paused; }
     }
     @keyframes cv-drift { from { transform: scale(1.07); } to { transform: scale(1); } }
-    @keyframes cv-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
     /* The two days */
     .cv-formats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
@@ -281,8 +268,8 @@
     .sp-logo-text { font-weight: 800; font-size: 0.78rem; letter-spacing: 0; color: var(--charcoal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sp-text { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 0 3.5rem 0.95rem 0.95rem; display: flex; flex-direction: column; gap: 0.3rem; }
     .sp-text b { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: 1.14rem; line-height: 1.02; letter-spacing: -0.01em; color: #fff; text-wrap: balance; }
-    .sp-text span { font-size: 0.76rem; line-height: 1.35; color: rgba(255,255,255,0.88); }
-    .sp-text small { font-size: 0.68rem; font-weight: 500; line-height: 1.3; color: rgba(255,255,255,0.64); }
+    .sp-text span { font-size: 0.8125rem; line-height: 1.35; color: rgba(255,255,255,0.88); }
+    .sp-text small { font-size: 0.75rem; font-weight: 500; line-height: 1.3; color: rgba(255,255,255,0.64); }
     .sp-arrow { position: absolute; z-index: 2; right: 0.8rem; bottom: 0.95rem; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--indigo); display: grid; place-items: center; font-size: 0.88rem; transform: rotate(-45deg); transition: transform 0.3s, background 0.3s, color 0.3s; }
     @media (hover: hover) {
         .sp-card:hover::after { opacity: 1; }
@@ -356,7 +343,7 @@
     .cv-wa input { flex: none; width: 20px; height: 20px; min-height: 0; accent-color: var(--cv-acc); }
     .cv-err { margin: 0.85rem 0 0; padding: 0.7rem 0.85rem; border-radius: 10px; background: #FEF3F2; color: #B42318; font-size: 0.9rem; line-height: 1.45; }
     .cv-form button[type="submit"] { width: 100%; justify-content: center; min-height: 52px; margin-top: 1rem; }
-    .cv-fine { margin: 0.75rem 0 0; font-size: 0.78rem; line-height: 1.5; color: var(--cv-muted); }
+    .cv-fine { margin: 0.75rem 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--cv-muted); }
     .cv-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     .cv-done { padding: 0.5rem 0.25rem; text-align: center; }
     .cv-done[hidden] { display: none; }
@@ -434,7 +421,7 @@
     .cv-dsc li:first-child { grid-row: span 2; }
     .cv-dsc img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 12px; background: #1c2150; }
     .cv-dsc li:first-child img { height: calc(100% - 1.6rem); aspect-ratio: auto; }
-    .cv-dsc figcaption { margin-top: 0.4rem; font-size: 0.8rem; color: rgba(255,255,255,0.68); }
+    .cv-dsc figcaption { margin-top: 0.4rem; font-size: 0.8125rem; color: rgba(255,255,255,0.68); }
     .cv-dsc figure { margin: 0; height: 100%; }
     @media (max-width: 760px) {
         .cv-dsc { padding: 1.25rem; border-radius: 16px; }
@@ -453,6 +440,13 @@
     .cv-rec-panel { scroll-margin-top: 104px; }
     .cv-js .cv-rec-panel { display: none; }
     .cv-js .cv-rec-panel.on { display: block; }
+    /* 10 Dec 2026 (design review): the Mumbai record is most of this page's length, so it opens folded: the start of
+       the chosen tab, then one button. Nothing leaves the page, and without the script it all shows. */
+    #record.cv-rec-folded .cv-rec-panel.on { position: relative; max-height: 34rem; overflow: hidden; }
+    #record.cv-rec-folded .cv-rec-panel.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8rem; background: linear-gradient(180deg, rgba(243,242,239,0), var(--cv-soft) 88%); pointer-events: none; }
+    .cv-rec-more { margin-top: 0.5rem; text-align: center; }
+    .cv-rec-more .btn { min-height: 50px; }
+    @media print { #record.cv-rec-folded .cv-rec-panel.on { max-height: none; overflow: visible; } .cv-rec-more { display: none; } }
     .cv-rec-intro { margin: 0 0 1.5rem; font-size: 0.95rem; line-height: 1.55; color: var(--cv-muted); }
 
     /* Questions */
@@ -1028,7 +1022,7 @@
                 <a href="/ai-readiness" class="nav-link">AI Readiness</a>
                 <a href="https://bellaward.com" target="_blank" rel="noopener noreferrer" class="nav-link">AGBA</a>
                 <a href="/contact" class="nav-link">Contact</a>
-                <a href="/delhi-register?source=conference" class="nav-cta">Register <i class="fas fa-arrow-right"></i></a>
+                <a href="/delhi-register?source=conference" class="nav-cta">Get your pass <i class="fas fa-arrow-right"></i></a>
             </div>
             <div class="nav-toggle" id="nav-toggle">
                 <span class="bar"></span><span class="bar"></span><span class="bar"></span>
@@ -1060,34 +1054,19 @@
                     </div>
                     <p class="cv-hero-more">Coming with your team, department or students? <a href="#delegations">Book as a delegation</a></p>
                 </div>
-                <div class="cv-show-ui" role="group" aria-label="Photos from our past events">
-                    <div class="cv-show-ctl">
-                        <div class="cv-show-dots">
-                            <button type="button" class="is-on" aria-current="true" aria-label="Photo 1 of 5: Dr. Usama Fayyad&rsquo;s keynote to a full hall"></button>
-                            <button type="button" aria-current="false" aria-label="Photo 2 of 5: Bharat AI Innovation Mumbai 2026"></button>
-                            <button type="button" aria-current="false" aria-label="Photo 3 of 5: Dr. Tetiana Kodliuk on stage"></button>
-                            <button type="button" aria-current="false" aria-label="Photo 4 of 5: the NVIDIA keynote"></button>
-                            <button type="button" aria-current="false" aria-label="Photo 5 of 5: a full main auditorium"></button>
-                        </div>
-                        <button type="button" class="cv-show-pp" aria-label="Pause the photos"><i class="fas fa-pause" aria-hidden="true"></i><i class="fas fa-play" aria-hidden="true"></i></button>
-                    </div>
-                </div>
             </div>
         </div>
         </div>
         <script>
-            /* The hero photos: the first loads with the page, the rest after it; one fades to the next every 6.5 seconds.
-               Still when the visitor asks for less motion, while the tab is hidden, and while the hero is off screen. */
+            /* The hero photos: the first loads with the page, the rest after it; one fades to the next every 6.5 seconds,
+               for everyone (10 Dec 2026: as on the home page, with no bars and no pause button; when the visitor asks for
+               less motion it is a plain fade with no drift). Rests while the tab is hidden and while the hero is off screen. */
             (function () {
                 var hero = document.querySelector('.cv-hero');
                 var show = hero && hero.querySelector('.cv-show');
                 if (!show) return;
                 var slides = show.querySelectorAll('img');
-                var caps = hero.querySelectorAll('.cv-show-cap');
-                var dots = hero.querySelectorAll('.cv-show-dots button');
-                var pp = hero.querySelector('.cv-show-pp');
-                var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                var at = 0, timer = 0, playing = false, loaded = false, WAIT = 6500;
+                var at = 0, loaded = false, WAIT = 6500;
                 function loadRest() {
                     if (loaded) return;
                     loaded = true;
@@ -1096,36 +1075,16 @@
                         if (!s.getAttribute('src') && s.getAttribute('data-src')) { s.setAttribute('srcset', s.getAttribute('data-srcset')); s.setAttribute('src', s.getAttribute('data-src')); }
                     }
                 }
-                function go(n) {
-                    at = (n + slides.length) % slides.length;
-                    if (!slides[at].getAttribute('src')) loadRest();
-                    for (var i = 0; i < slides.length; i++) {
-                        var on = i === at;
-                        slides[i].classList.toggle('is-on', on);
-                        if (caps[i]) caps[i].hidden = !on;
-                        if (dots[i]) { dots[i].classList.toggle('is-on', on); dots[i].setAttribute('aria-current', on ? 'true' : 'false'); }
-                    }
-                }
-                function arm() { clearTimeout(timer); if (playing) timer = setTimeout(tick, WAIT); }
                 function tick() {
                     var next = slides[(at + 1) % slides.length];
-                    if (document.hidden || hero.classList.contains('cf-off') || !next.complete || !next.naturalWidth) { loadRest(); timer = setTimeout(tick, 1000); return; }
-                    go(at + 1);
-                    arm();
+                    if (document.hidden || hero.classList.contains('cf-off') || !next.complete || !next.naturalWidth) { loadRest(); setTimeout(tick, 1000); return; }
+                    at = (at + 1) % slides.length;
+                    for (var i = 0; i < slides.length; i++) slides[i].classList.toggle('is-on', i === at);
+                    setTimeout(tick, WAIT);
                 }
-                function play(on) {
-                    playing = on;
-                    hero.classList.toggle('cv-playing', on);
-                    pp.setAttribute('aria-label', on ? 'Pause the photos' : 'Play the photos');
-                    arm();
-                }
-                for (var d = 0; d < dots.length; d++) {
-                    dots[d].addEventListener('click', (function (n) { return function () { go(n); arm(); }; })(d));
-                }
-                pp.addEventListener('click', function () { play(!playing); });
                 if (document.readyState === 'complete') setTimeout(loadRest, 600);
                 else window.addEventListener('load', function () { setTimeout(loadRest, 600); });
-                play(!calm);
+                setTimeout(tick, WAIT);
             })();
         </script>
         <div class="cv-facts">
@@ -3810,6 +3769,7 @@
                     <a href="/delhi-exhibit" class="btn btn-outline">Apply for a booth</a>
                 </div>
             </div>
+            <div class="cv-rec-more" id="cv-rec-more" hidden><button type="button" class="btn btn-outline" id="cv-rec-open">Show the full Mumbai programme <i class="fas fa-chevron-down" aria-hidden="true"></i></button></div>
             <p class="cv-note">Before Mumbai, we took the conversation to campuses. <a href="/campus-series">See the Campus Series panels</a>.</p>
         </div>
     </section>
@@ -3945,6 +3905,23 @@
     <script src="js/main.js?v=20261112b"></script>
     <script src="js/conference-motion.js?v=20261209" defer></script>
     <script>
+    /* The Mumbai record opens folded (10 Dec 2026). The button opens it; so do a link to a session or a person inside it
+       and anything pressed inside it. Without this script it all shows. */
+    (function () {
+        var rec = document.getElementById('record'), more = document.getElementById('cv-rec-more'), btn = document.getElementById('cv-rec-open');
+        if (!rec || !more || !btn) return;
+        function inside() {
+            var t = null;
+            try { t = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null; } catch (e) { t = null; }
+            return !!(t && t !== rec && rec.contains(t) && !t.classList.contains('cv-rec-panel'));
+        }
+        function open() { rec.classList.remove('cv-rec-folded'); more.hidden = true; }
+        if (!inside()) { rec.classList.add('cv-rec-folded'); more.hidden = false; }
+        btn.addEventListener('click', open);
+        // anything pressed inside the programme (a hall, a day, a session in Tracks) opens it, so nothing lands under the fold
+        rec.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.cv-rec-panel a, .cv-rec-panel button, .cv-rec-panel summary')) open(); }, true);
+        window.addEventListener('hashchange', function () { if (inside()) open(); });
+    })();
     // Past speakers (10 Dec 2026): on a wide screen the two round buttons move a row of cards; a phone swipes
     (function () {
       var smooth = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);

@@ -66,8 +66,8 @@ swap('Get your pass', 'अपना पास लें', 4);
 swap('<span>28–29 July 2027</span>', '<span>28–29 जुलाई 2027</span>');
 swap('<span>Bharat Mandapam<span class="dl-wide">, New Delhi</span></span>', '<span>भारत मंडपम<span class="dl-wide">, नई दिल्ली</span></span>');
 swap('<p class="dl-kicker">International AI Conference &amp; Exhibition</p>', '<p class="dl-kicker">अंतरराष्ट्रीय एआई कॉन्फ्रेंस और प्रदर्शनी</p>');
-swap('India’s B2B platform for AI. The government ministries and departments, enterprises and startups already running AI in production, the AI companies providing it, and the policymakers shaping it for empowering Bharat. Two days at Bharat Mandapam, New Delhi.',
-  'भारत का B2B एआई प्लेटफ़ॉर्म। सरकार के मंत्रालय और विभाग, वे उद्यम और स्टार्टअप जो एआई को असल काम में चला रहे हैं, उसे उपलब्ध कराने वाली एआई कंपनियाँ, और भारत को सशक्त बनाने के लिए उसे दिशा देने वाले नीति-निर्माता। भारत मंडपम, नई दिल्ली में दो दिन।');
+swap('India’s B2B platform for AI. The government ministries and departments, enterprises and startups already running AI in production, the AI companies providing it, and the policymakers shaping it for empowering Bharat.',
+  'भारत का B2B एआई प्लेटफ़ॉर्म। सरकार के मंत्रालय और विभाग, वे उद्यम और स्टार्टअप जो एआई को असल काम में चला रहे हैं, उसे उपलब्ध कराने वाली एआई कंपनियाँ, और भारत को सशक्त बनाने के लिए उसे दिशा देने वाले नीति-निर्माता।');
 // Who it is for, above the button (8 Dec 2026); the same words as the Take part cards
 swap('<ul class="dl-aud" aria-label="Who it is for"><li>Government</li><li>Embassies</li><li>Corporates</li><li>Startups</li><li>MSMEs</li><li>Academia</li><li>Media</li></ul>',
   '<ul class="dl-aud" aria-label="यह किनके लिए है"><li>सरकार</li><li>दूतावास</li><li>कॉर्पोरेट</li><li>स्टार्टअप्स</li><li>एमएसएमई</li><li>शिक्षा जगत</li><li>मीडिया</li></ul>');
@@ -381,7 +381,7 @@ swap('<small>Mumbai 2026</small>', '<small>मुंबई 2026</small>', 10);
 // 10 Dec 2026: the speakers became tall photo cards; the round buttons that move a row, and room for Hindi roles
 swap('aria-label="Earlier speakers"', 'aria-label="पहले के वक्ता देखें"', 3);
 swap('aria-label="More speakers"', 'aria-label="और वक्ता देखें"', 3);
-swap('.sp-text span { font-size: 0.76rem; line-height: 1.35;', '.sp-text span { font-size: 0.76rem; line-height: 1.55;');
+swap('.sp-text span { font-size: 0.8125rem; line-height: 1.35;', '.sp-text span { font-size: 0.8125rem; line-height: 1.55;');
 for (const [a, b] of [
   ["<span>Father of the Internet, Google</span>", "<span>इंटरनेट के जनक, Google</span>"],
   ["<span>Director, Google Research India</span>", "<span>निदेशक, Google Research India</span>"],
@@ -434,7 +434,7 @@ swap('<b>28–29 July 2027</b><span>Bharat Mandapam, New Delhi</span>', '<b>28�
 // ---- the Prime Minister's quote (kept on the home page, 24 Nov 2026): the quote stays in his words ----
 swap('alt="Shri Narendra Modi, Hon\'ble Prime Minister of India, speaking on Artificial Intelligence"', 'alt="माननीय प्रधानमंत्री श्री नरेन्द्र मोदी, आर्टिफ़िशियल इंटेलिजेंस पर बोलते हुए"');
 swap('<blockquote class="pm-vision-quote">', '<blockquote class="pm-vision-quote" lang="en">');
-swap('<div class="pm-vision-name">Narendra Modi</div>', '<div class="pm-vision-name">नरेन्द्र मोदी</div>');
+swap('<div class="pm-vision-name">Shri Narendra Modi</div>', '<div class="pm-vision-name">श्री नरेन्द्र मोदी</div>');
 swap('<div class="pm-vision-title">Hon\'ble Prime Minister of India</div>', '<div class="pm-vision-title">माननीय प्रधानमंत्री, भारत</div>');
 swap('This conference is built on PM Modi\'s conviction that AI must strengthen innovation, empower citizens, and drive inclusive growth across every sector of the Indian economy.',
   'यह सम्मेलन प्रधानमंत्री मोदी के इस विश्वास पर आधारित है कि एआई नवाचार को मज़बूत करे, नागरिकों को सशक्त बनाए और भारतीय अर्थव्यवस्था के हर क्षेत्र में समावेशी विकास को आगे बढ़ाए।');

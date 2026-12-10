@@ -428,6 +428,14 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
 
 ## 14. Change log
 
+**10 Dec 2026 (design review of the home, conference and exhibition pages; the organiser: "make it live"):** a SWOT of the three pages, measured on a laptop and a phone, then these fixes, shown as a preview first.
+- **Phone hero (ea52209).** The loop opens on the full auditorium, a photo with no printed words; "Heartiest Welcome" is third. On a phone the photos fill the top of the hero behind the menu, the label and date are plain lines, and `--hx-top` keeps "Get your pass" on the first screen. Never put a photo with printed words first.
+- **Home: Delhi first.** Our vision and What is on in New Delhi come straight after the PM's words, above Before Delhi, Mumbai (the programme starts on laptop screen 2.5, was about 7). The hero paragraph no longer ends "Two days at Bharat Mandapam, New Delhi." The quote is signed **Shri Narendra Modi** (home, /mumbai, Hindi).
+- **Conference.** The hero photos change by themselves, as on the home page: no bars, no pause button. The Mumbai record opens folded (`#record.cv-rec-folded`, the start of the tab and **Show the full Mumbai programme**); a link into it, or anything pressed inside it, opens it; without the script it all shows.
+- **Exhibition.** A **Call me back** form in the closing band (`#call-me`): an `exhibition` enquiry on the Inquiries desk, subject "Delhi 2027 · Booth · Call me back", the team emailed at info@.
+- **Text sizes.** Reading text on the three pages is 13px or more (menu, footer headings and capital-letter labels left as they were).
+- **One name for the top button.** The 17 pages that said **Register** now say **Get your pass**; /exhibition keeps **Book a Booth**.
+
 **10 Dec 2026 (networking app walked on a phone as five kinds of user; eight gaps closed):** the organiser: "make networking app best app for all users find gaps and improvement areas". The Delhi app was run on the real worker with about 50 made-up people (paid Delegate with requests waiting, free Visitor, new paid Delegate with an empty profile, exhibitor, student) at 390px, and every tap was followed. What was found and changed:
 - **Inbox → Connections was squeezed on a phone.** The status and the answer buttons sat beside the words, so a name broke over two lines and a designation over four. The buttons now sit under the words on a phone (`flex-wrap`, `w-full sm:w-auto`).
 - **Answers were icons, statuses were database words.** A tick and a cross became **Accept** and **Not now** (meetings: **Accept**, **Decline**, **Another time**), each 44px. `pending` and `accepted` became whose turn it is: **Waiting for you**, **Waiting for them**, **Connected** (meetings: **Confirmed**) through `waitWord(status, mine, okWord)` in `mainPageHTML()`. The same words are on My Profile.

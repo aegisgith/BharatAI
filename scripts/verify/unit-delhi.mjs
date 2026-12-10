@@ -157,7 +157,9 @@ const hero = html.slice(html.indexOf('class="dl-hero"'), html.indexOf('</section
 check('the hero has one button, Get your pass; booths, partners and speakers go through Take part', (hero.match(/class="btn /g) || []).length === 1 && /<a [^>]*class="btn [^"]*"[^>]*>Get your pass/.test(hero) && hero.includes('<a href="#take-part">Exhibit, partner or speak</a>'), (hero.match(/class="btn [^"]*"[^>]*>[^<]*/g) || []).join(' | '));
 // 10 Dec 2026, the organiser: "on home page remove this" (the What a Delegate Pass gets you box under the button)
 check('no "What a Delegate Pass gets you" box under the button, and no price in the hero', !html.includes('Delegate Pass gets you') && !html.includes('dl-gets') && !/₹|&#8377;|GST/.test(hero));
-check('Before Delhi, Mumbai comes straight after the PM\'s words, before the programme', html.indexOf('id="mumbai"') > html.indexOf('id="pm-vision"') && html.indexOf('id="mumbai"') < html.indexOf('id="programme"') && (html.match(/id="mumbai"/g) || []).length === 1);
+// 10 Dec 2026 (design review, the organiser: "make it live"): Delhi first. The vision and the programme come straight
+// after the PM's words; Before Delhi, Mumbai follows them, then the Government AI Showcase
+check('Delhi first: the PM\'s words, the vision, the programme, then Before Delhi, Mumbai', html.indexOf('id="pm-vision"') < html.indexOf('id="vision"') && html.indexOf('id="vision"') < html.indexOf('id="programme"') && html.indexOf('id="programme"') < html.indexOf('id="mumbai"') && html.indexOf('id="mumbai"') < html.indexOf('id="government"') && (html.match(/id="mumbai"/g) || []).length === 1);
 const record = JSON.parse(read('scripts/data/mumbai-2026-speakers.json'));
 const spoke = new Set(record.speakers.map((s) => s.name.replace(/^(Dr\.|Shri|Smt\.|Prof\.|Mr\.|Ms\.)\s+/i, '').replace(/\s*\(IAS\)/, '').toLowerCase()));
 const faces = [...html.matchAll(/<li data-event="(mumbai|dsc)">[\s\S]*?<b>(.*?)<\/b>/g)].map((m) => ({ event: m[1], name: m[2].replace(/^(Dr\.|Shri|Smt\.|Prof\.|Justice)\s+/i, '').replace(/\s*\((IAS|Retd\.)\)/, '').toLowerCase() }));
@@ -186,7 +188,8 @@ check('the old 30-second Short stays off the home page, and no video is in the s
   check('the cover pictures exist', ['images/video/mumbai-2026-highlights-720.webp', 'images/video/mumbai-2026-highlights.webp'].every((f) => existsSync(new URL('../../public/' + f, import.meta.url))));
 }
 // 10 Dec 2026, the organiser gave the hero paragraph word for word
-check('the hero paragraph is the organiser\'s own wording', html.includes('<p class="dl-hero-desc">India’s B2B platform for AI. The government ministries and departments, enterprises and startups already running AI in production, the AI companies providing it, and the policymakers shaping it for empowering Bharat. Two days at Bharat Mandapam, New Delhi.</p>'));
+check('the hero paragraph is the organiser\'s own wording', html.includes('<p class="dl-hero-desc">India’s B2B platform for AI. The government ministries and departments, enterprises and startups already running AI in production, the AI companies providing it, and the policymakers shaping it for empowering Bharat.</p>') && !html.includes('Two days at Bharat Mandapam, New Delhi.</p>'));
+check('the PM is named with his title, as the organiser asked on 10 Dec 2026', html.includes('<div class="pm-vision-name">Shri Narendra Modi</div>'));
 // 10 Dec 2026, the organiser's own idea: stage photos behind the hero words, a globe over them, no buttons
 {
   const show = html.slice(html.indexOf('<div class="hx-show"'), html.indexOf('<canvas id="heroGlobe"'));

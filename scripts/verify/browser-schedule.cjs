@@ -126,6 +126,14 @@ const HALL1_FIRST = (() => { const x = HALL1_DAY1.find((y) => peopleIn(y)); retu
       check(name + ': the second hall\'s tab shows each of its ' + HALL1_N + ' people on day 1, the first one named', tabs.expoShown && tabs.expoPeople === HALL1_N && tabs.expoText.includes(HALL1_FIRST), JSON.stringify(tabs));
       check(name + ': the Full Schedule shows people on both days, each row with its hall', tabs.fullPeople >= 40 && tabs.fullHallTags >= 20 && tabs.day2People >= 15, JSON.stringify(tabs));
 
+      // Since 10 Dec 2026 the Mumbai record opens folded: the start of the chosen tab, then one button that opens it all.
+      const fold = await p.evaluate(() => { const rec = document.getElementById('record'); const panel = rec.querySelector('.cv-rec-panel.on'); return { folded: rec.classList.contains('cv-rec-folded'), btn: !document.getElementById('cv-rec-more').hidden, h: Math.round(panel.getBoundingClientRect().height), full: panel.scrollHeight }; });
+      check(name + ': the Mumbai programme opens folded, the start of it shown, with one button to open it all', fold.folded && fold.btn && fold.h < fold.full && fold.h > 300, JSON.stringify(fold));
+      await p.locator('#cv-rec-open').click();
+      await p.waitForTimeout(300);
+      const unfold = await p.evaluate(() => { const rec = document.getElementById('record'); const panel = rec.querySelector('.cv-rec-panel.on'); return { folded: rec.classList.contains('cv-rec-folded'), btn: !document.getElementById('cv-rec-more').hidden, h: Math.round(panel.getBoundingClientRect().height), full: panel.scrollHeight, max: getComputedStyle(panel).maxHeight, clip: getComputedStyle(panel).overflowY }; });
+      check(name + ': "Show the full Mumbai programme" opens all of it, and the button goes', !unfold.folded && !unfold.btn && unfold.max === 'none' && unfold.clip === 'visible' && unfold.h >= unfold.full - 8, JSON.stringify(unfold));
+
       // Tracks: press a session, and the schedule opens on its hall and day with it in view.
       // Since 9 Dec 2026 the Mumbai record sits in tabs: open Tracks first, as a visitor does.
       await p.locator('.cv-rec-tab', { hasText: 'Tracks' }).click();
