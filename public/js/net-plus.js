@@ -119,6 +119,28 @@
       + '<button type="button" data-np-close class="w-full mt-2 py-2 text-sm text-gray-400">Later</button></div>';
   }
 
+  // ---------- after a yes: the next step with that person ----------
+  // Most accepted requests at Mumbai went no further: the yes was the last thing either person did.
+  function connected(connId) {
+    var me = user();
+    if (!me) return;
+    req('GET', '/api/attendees/' + Number(me.id) + '/connections').then(function (list) {
+      var c = (Array.isArray(list) ? list : []).filter(function (x) { return Number(x.id) === Number(connId); })[0];
+      if (!c || c.status !== 'accepted' || !Number(c.other_id)) return;
+      var paid = !call('isVisitorPass');
+      var host = sheet('np-match');
+      host.querySelector('.np-body').innerHTML =
+        '<div class="text-center">'
+        + '<div class="w-14 h-14 rounded-full mx-auto flex items-center justify-center mb-3" style="background:#FFF1E6;"><i class="fas fa-handshake text-xl" style="color:#C84F00;"></i></div>'
+        + '<h3 class="font-bold text-lg">You are connected</h3>'
+        + '<p class="text-sm text-gray-400 mt-1">' + h(c.other_name) + (c.other_job_title || c.other_company ? ', ' + h([c.other_job_title, c.other_company].filter(Boolean).join(', ')) : '') + '</p>'
+        + '<p class="text-xs text-gray-500 mt-2">' + (paid ? 'Say hello now, or pick a time to meet. A meeting with a time on it happens.' : 'Say hello now. Messaging someone you are connected with is free on your pass.') + '</p>'
+        + '<button type="button" data-np-hello="' + Number(c.other_id) + '" data-name="' + h(c.other_name) + '" data-company="' + h(c.other_company || '') + '" class="w-full mt-4 rounded-xl text-sm font-semibold" style="' + BTN + '">Say hello</button>'
+        + (paid ? '<button type="button" data-np-meet="' + Number(c.other_id) + '" class="w-full mt-2 rounded-xl text-sm font-semibold" style="min-height:44px;border:1px solid #C84F00;color:#C84F00;background:#fff;">Pick a time to meet</button>' : '')
+        + '<button type="button" data-np-close class="w-full mt-2 py-2 text-sm text-gray-400">Later</button></div>';
+    });
+  }
+
   // ---------- a bottom sheet ----------
   function sheet(id) {
     var old = $(id); if (old) old.remove();
@@ -266,7 +288,7 @@
         + '<form id="np-ask-form" class="flex gap-2 mt-3"><label for="np-ask" class="sr-only">Who would you like to meet?</label>'
         + '<input id="np-ask" maxlength="300" autocomplete="off" placeholder="For example: heads of IT in hospitals" class="flex-1 min-w-0 px-4 py-3 rounded-xl text-sm">'
         + '<button type="submit" class="px-4 rounded-xl text-sm font-semibold shrink-0" style="' + BTN + '">Find</button></form>'
-        + '<div class="flex flex-wrap gap-1.5 mt-2">' + examples.map(function (x) { return '<button type="button" data-np-eg="' + h(x) + '" class="px-3 rounded-full text-[11px] text-gray-400 glass" style="min-height:44px;">' + h(x) + '</button>'; }).join('') + '</div>'
+        + '<div class="flex gap-1.5 mt-2 overflow-x-auto no-scrollbar">' + examples.map(function (x) { return '<button type="button" data-np-eg="' + h(x) + '" class="px-3 rounded-full text-[11px] text-gray-400 glass shrink-0 whitespace-nowrap" style="min-height:44px;">' + h(x) + '</button>'; }).join('') + '</div>'
         + '<p class="text-[10px] text-gray-500 mt-2">Only the words you type are read by an AI model, run by Cloudflare, who host this app. Nobody’s profile is sent to it.</p>'
         + '</div></div><div id="np-ask-out" class="hidden mt-4"></div></div>'
         + '<div id="np-filters" class="flex flex-wrap items-center gap-2 mb-5"></div>';
@@ -498,6 +520,7 @@
       call('openChat', id, nm, co);
       return;
     }
+    if ((b = t.closest('[data-np-meet]'))) { closeSheet($('np-match')); call('openMeetingModal', Number(b.getAttribute('data-np-meet'))); return; }
     if ((b = t.closest('[data-np-open]'))) { call('viewProfile', Number(b.getAttribute('data-np-open'))); return; }
     if ((b = t.closest('[data-np-eg]'))) { var i = $('np-ask'); if (i) { i.value = b.getAttribute('data-np-eg'); ask(); } return; }
     if ((b = t.closest('[data-np-go]'))) { call('switchTab', b.getAttribute('data-np-go')); return; }
@@ -510,7 +533,7 @@
   });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && cam.stream && !$('np-scan')) stopCamera(); });
 
-  window.NetPlus = { profile: profile, grid: grid, qs: qs, home: home, inbox: inbox, meetingForm: meetingForm, scan: scan, safety: safety, refresh: function () { return loadMe(true); }, _state: NP };
+  window.NetPlus = { profile: profile, grid: grid, qs: qs, home: home, inbox: inbox, connected: connected, meetingForm: meetingForm, scan: scan, safety: safety, refresh: function () { return loadMe(true); }, _state: NP };
   // /app.js may have drawn Home and the directory before this file arrived.
   if (user()) { home(); if ($('attendee-grid') && $('attendee-grid').children.length) grid(); }
 })();

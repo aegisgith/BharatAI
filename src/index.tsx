@@ -12598,7 +12598,7 @@ app.get('/api/admin/events/:id/networking', async (c) => {
 // "Find people for me", "Usually replies within a day", Here today, your contacts and the
 // email after an event: routes/networking-plus.ts. Configured here, below the constants it
 // is handed, so none is read before it is set. The app's side is public/js/net-plus.js.
-const NET_PLUS_VERSION = '20261206b'
+const NET_PLUS_VERSION = '20261210'
 // public/js/app-plus.js (Start here, Ask anything, Plan my day, 8 Dec 2026): bump with it.
 const APP_PLUS_VERSION = '20261208b'
 configureNetworkingPlus({
@@ -38888,7 +38888,7 @@ function mainPageScript(): string {
       set('upgrade-modal-copy', function (el) {
         el.innerHTML = IS_DELHI
           ? (unpaid ? 'People, connections, messages and meetings open the moment the payment goes through. Pay now to finish.'
-            : 'Asking to connect, messaging first and proposing a meeting come with a paid Delhi pass. Answering anyone who asks you is free on every pass.')
+            : 'Asking to connect, messaging first and proposing a meeting come with a paid Delhi pass. Answering anyone who asks you is free on every pass. So is Interested: tap it on a profile, and if they tap it on you too, you are connected.')
           : unpaid
           ? 'People, connections, messages and meetings open the moment the payment goes through. The payment link is in your registration email.'
           : 'In the summit app, people, connections, messages and meetings come with a paid <span class="text-white font-semibold">Delegate</span> or <span class="text-white font-semibold">VIP Pass</span>, a confirmed Buyer or Investor Pass, and for exhibitors and speakers. Your pass, photo and share card are here on every pass.';
@@ -39289,7 +39289,7 @@ function mainPageScript(): string {
       });
     }
     function setDirectoryFilter(key, value) {
-      directoryFilters[key] = value;
+      if (key) directoryFilters[key] = value; else directoryFilters.industry = directoryFilters.city = directoryFilters.goal = '';
       renderDirectoryChips();
       loadAttendees();
     }
@@ -39318,6 +39318,8 @@ function mainPageScript(): string {
         + '</div>';
     }
 
+    // A slow reply to an older search must not land on top of a newer one (venue Wi-Fi).
+    var attendeeSeq = 0;
     async function loadAttendees(page) {
       const fresh = (page === undefined || page === null || page === false);
       // The guard is for page moves only. A fresh load - a keystroke in the
@@ -39334,6 +39336,7 @@ function mainPageScript(): string {
       if (fresh) { attendeePageCursors = ['']; attendeePage = 0; attendeeHasMore = false; }
       const cursor = attendeePageCursors[target] || '';
       attendeeLoading = true;
+      const seq = ++attendeeSeq;
 
       try {
         // fetch() rather than api.get() because the next-page cursor rides in a
@@ -39363,6 +39366,7 @@ function mainPageScript(): string {
           throw err;
         }
         const attendees = await resp.json();
+        if (seq !== attendeeSeq) return;
         const nextCursor = resp.headers.get('X-Next-Cursor') || '';
         attendeeHasMore = resp.headers.get('X-Has-More') === '1';
         attendeePage = target;
@@ -39421,7 +39425,7 @@ function mainPageScript(): string {
         }).join('');
 
         const grid = document.getElementById('attendee-grid');
-        grid.innerHTML = gridHTML || '<div class="text-center text-gray-500 py-12 col-span-full"><i class="fas fa-search text-4xl mb-3 block"></i>Nobody matches that search. Try a company or a job title.</div>';
+        grid.innerHTML = gridHTML || '<div class="text-center text-gray-500 py-12 col-span-full"><i class="fas fa-search text-4xl mb-3 block"></i>' + (chipFiltered ? 'Nobody matches all of these filters.<br><button type="button" onclick="setDirectoryFilter(0)" class="mt-4 px-5 rounded-xl text-sm font-semibold text-white" style="min-height:44px;background:#C84F00;">Clear the filters</button>' : 'Nobody matches that search. Try a company or a job title.') + '</div>';
 
         renderPager();
 
@@ -39724,7 +39728,7 @@ function mainPageScript(): string {
           <div class="flex gap-2">
             <button data-act="connect" data-gate="1" data-id="\${a.id}" data-name="\${esc(a.name)}" class="flex-1 py-2.5 rounded-xl text-sm font-medium bg-primary-600 hover:bg-primary-500 text-white transition"><i class="fas \${isVisitorPass() ? 'fa-lock' : 'fa-user-plus'} mr-2"></i>Connect</button>
             <button data-act="chat" data-gate="1" data-id="\${a.id}" data-name="\${esc(a.name)}" data-company="\${esc(a.company || '')}" class="flex-1 py-2.5 rounded-xl text-sm font-medium bg-accent-500/20 text-accent-300 hover:bg-accent-500/30 transition"><i class="fas fa-comment mr-2"></i>Message</button>
-            <button data-act="meet" data-gate="1" data-id="\${a.id}" data-name="\${esc(a.name)}" class="py-2.5 px-4 rounded-xl text-sm font-medium glass hover:bg-white/10 transition"><i class="fas \${isVisitorPass() ? 'fa-lock' : 'fa-calendar-plus'}"></i></button>
+            <button data-act="meet" data-gate="1" data-id="\${a.id}" data-name="\${esc(a.name)}" class="flex-1 py-2.5 rounded-xl text-sm font-medium glass hover:bg-white/10 transition"><i class="fas \${isVisitorPass() ? 'fa-lock' : 'fa-calendar-plus'} mr-2"></i>Meet</button>
           </div>
         \`;
         document.getElementById('profile-modal').classList.remove('hidden');
@@ -41896,7 +41900,7 @@ function mainPageScript(): string {
         if (!Array.isArray(connections)) { inboxLoadFailed('inbox-connections', connections); return; }
         document.getElementById('inbox-connections').innerHTML = connections.length ? connections.map(conn => \`
           <div class="glass rounded-xl p-4 card-hover">
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 flex-wrap sm:flex-nowrap">
               <div class="relative">
                 <img src="\${getAvatarUrl(conn.other_email, conn.other_name, 96, conn.other_avatar)}" alt="\${esc(conn.other_name)}" class="w-12 h-12 rounded-full object-cover">
                 <span class="\${conn.other_online ? 'online-dot' : 'offline-dot'} absolute -bottom-0.5 -right-0.5 border-2 border-dark-900"></span>
@@ -41909,14 +41913,14 @@ function mainPageScript(): string {
                 <p class="text-xs text-gray-400">\${esc(conn.other_job_title || '')}\${conn.other_job_title && conn.other_company ? ' · ' : ''}\${esc(conn.other_company || '')}</p>
                 \${conn.message ? \`<p class="text-xs text-gray-300 mt-1.5 leading-relaxed border-l-2 border-primary-500/40 pl-2">"\${esc(conn.message)}"</p>\` : ''}
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="px-2 py-0.5 rounded-full text-xs font-medium \${conn.status === 'accepted' ? 'bg-green-500/20 text-green-400' : conn.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-red-500/20 text-red-400'}">\${esc(conn.status)}</span>
+              <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto sm:shrink-0">
+                <span class="px-2 py-0.5 rounded-full text-xs font-medium \${conn.status === 'accepted' ? 'bg-green-500/20 text-green-400' : conn.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-red-500/20 text-red-400'}">\${waitWord(conn.status, conn.from_attendee_id == currentUser.id)}</span>
                 \${conn.status === 'pending' && conn.to_attendee_id == currentUser.id ? \`
-                  <button onclick="updateConnection(\${conn.id}, 'accepted')" class="px-2 py-1 rounded text-xs bg-green-500/20 text-green-400 hover:bg-green-500/30"><i class="fas fa-check"></i></button>
-                  <button onclick="updateConnection(\${conn.id}, 'declined')" class="px-2 py-1 rounded text-xs bg-red-500/20 text-red-400 hover:bg-red-500/30"><i class="fas fa-times"></i></button>
+                  <button onclick="updateConnection(\${conn.id}, 'accepted')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-green-500/20 text-green-400 hover:bg-green-500/30"><i class="fas fa-check mr-1"></i>Accept</button>
+                  <button onclick="updateConnection(\${conn.id}, 'declined')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-red-500/20 text-red-400 hover:bg-red-500/30">Not now</button>
                 \` : ''}
-                \${conn.status === 'pending' && conn.from_attendee_id == currentUser.id ? \`<button onclick="withdrawConnection(\${conn.id})" class="px-2 py-1 rounded text-xs text-gray-400 hover:text-white" title="Withdraw this request">Withdraw</button>\` : ''}
-                \${conn.status === 'accepted' ? \`<button data-act="chat" data-id="\${conn.other_id}" data-name="\${esc(conn.other_name || '')}" data-company="\${esc(conn.other_company || '')}" class="px-2 py-1 rounded text-xs bg-primary-500/20 text-primary-300 hover:bg-primary-500/30"><i class="fas fa-comment"></i></button>\` : ''}
+                \${conn.status === 'pending' && conn.from_attendee_id == currentUser.id ? \`<button onclick="withdrawConnection(\${conn.id})" class="px-3 py-2 rounded-lg text-xs text-gray-400 hover:text-white" title="Withdraw this request">Withdraw</button>\` : ''}
+                \${conn.status === 'accepted' ? \`<button data-act="chat" data-id="\${conn.other_id}" data-name="\${esc(conn.other_name || '')}" data-company="\${esc(conn.other_company || '')}" class="px-3 py-2 rounded-lg text-xs font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30"><i class="fas fa-comment mr-1"></i>Message</button>\` : ''}
               </div>
             </div>
           </div>
@@ -41934,37 +41938,11 @@ function mainPageScript(): string {
         checkUnread();
         if (status !== 'accepted') { showToast('Request declined. They are not told.', 'success'); return; }
         showToast('Connected! They can message you now.', 'success');
-        // The moment a connection is agreed is the one moment both people are
-        // thinking about actually meeting. The boardrooms are the only bookable
-        // space on site and they are charged by the hour, so this is where that
-        // gets offered rather than in a menu nobody opens.
-        setTimeout(() => offerRoomAfterConnect(), 700);
+        if (window.NetPlus) NetPlus.connected(id);
       } catch(e) { showToast('Failed to update connection', 'error'); }
     }
-
-    function offerRoomAfterConnect() {
-      // Rooms are a Delegate/VIP facility at Bharat AI Innovation; the summit has no boardrooms.
-      if (GATED_APP || isVisitorPass()) return;
-      let el = document.getElementById('room-nudge');
-      if (el) el.remove();
-      el = document.createElement('div');
-      el.id = 'room-nudge';
-      el.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] w-[min(94vw,26rem)] glass rounded-2xl p-4 shadow-2xl border border-primary-500/30';
-      el.innerHTML = \`
-        <div class="flex items-start gap-3">
-          <div class="w-9 h-9 rounded-xl bg-primary-500/20 flex items-center justify-center shrink-0"><i class="fas fa-handshake text-primary-300"></i></div>
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-semibold">Make it a real meeting?</p>
-            <p class="text-[11px] text-gray-400 mt-0.5 leading-relaxed">Reserve one of the four WTC boardrooms by the hour for 20 or 21 November. First asked, first served.</p>
-            <div class="flex gap-2 mt-2.5">
-              <button onclick="document.getElementById('room-nudge').remove(); window.open('/contact#meeting_room', '_blank', 'noopener');" class="flex-1 py-2 rounded-lg text-xs font-semibold bg-primary-600 hover:bg-primary-500 text-white transition">Ask about a room</button>
-              <button onclick="document.getElementById('room-nudge').remove()" class="px-3 py-2 rounded-lg text-xs text-gray-400 hover:text-white transition">Later</button>
-            </div>
-          </div>
-        </div>\`;
-      document.body.appendChild(el);
-      setTimeout(() => document.getElementById('room-nudge')?.remove(), 15000);
-    }
+    // The word a person reads for a request: whose turn it is, never the database's word.
+    function waitWord(s, mine, ok) { return s === 'accepted' ? (ok || 'Connected') : s === 'pending' ? (mine ? 'Waiting for them' : 'Waiting for you') : esc(s); }
 
     async function loadMeetings() {
       if (!currentUser) return;
@@ -41984,21 +41962,21 @@ function mainPageScript(): string {
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2 mb-1">
                     <h3 class="font-semibold text-sm">\${esc(m.title || 'Meeting')}</h3>
-                    <span class="px-2 py-0.5 rounded-full text-xs font-medium \${m.status === 'accepted' ? 'bg-green-500/20 text-green-400' : m.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' : m.status === 'cancelled' ? 'bg-red-500/20 text-red-400' : 'bg-gray-500/20 text-gray-400'}">\${esc(m.status)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-medium \${m.status === 'accepted' ? 'bg-green-500/20 text-green-400' : m.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' : m.status === 'cancelled' ? 'bg-red-500/20 text-red-400' : 'bg-gray-500/20 text-gray-400'}">\${waitWord(m.status, isRequester, 'Confirmed')}</span>
                   </div>
                   <p class="text-xs text-gray-400">with <span class="text-white">\${esc(otherName)}</span> · \${esc(otherCompany || '')}</p>
                   <div class="flex items-center gap-3 mt-2 text-xs text-gray-500">
-                    <span><i class="fas fa-clock mr-1"></i>\${new Date(m.meeting_time).toLocaleString()}</span>
+                    <span><i class="fas fa-clock mr-1"></i>\${esc(waitWhen(m.meeting_time))}</span>
                     <span><i class="fas fa-hourglass-half mr-1"></i>\${esc(m.duration_minutes)} min</span>
                     \${m.location ? \`<span><i class="fas fa-map-pin mr-1"></i>\${esc(m.location)}</span>\` : ''}
                   </div>
                 </div>
                 \${!isRequester && m.status === 'pending' ? \`
-                  <div class="flex gap-1 flex-wrap w-full sm:w-auto sm:shrink-0 justify-start sm:justify-end">
-                    <button onclick="updateMeeting(\${m.id}, 'accepted')" title="Accept" aria-label="Accept" class="px-2 py-1 rounded text-xs bg-green-500/20 text-green-400 hover:bg-green-500/30"><i class="fas fa-check"></i></button>
-                    <button onclick="updateMeeting(\${m.id}, 'declined')" title="Decline" aria-label="Decline" class="px-2 py-1 rounded text-xs bg-red-500/20 text-red-400 hover:bg-red-500/30"><i class="fas fa-times"></i></button>
-                    <button onclick="openProposeTime(\${m.id})" class="px-2 py-1 rounded text-xs bg-primary-500/20 text-primary-300 hover:bg-primary-500/30"><i class="fas fa-clock mr-1"></i>Another time</button>
-                    <button data-act="chat" data-id="\${m.requester_id}" data-name="\${esc(otherName || '')}" data-company="\${esc(otherCompany || '')}" class="px-2 py-1 rounded text-xs bg-white/5 text-gray-300 hover:bg-white/10"><i class="fas fa-comment mr-1"></i>Message</button>
+                  <div class="flex gap-2 flex-wrap w-full sm:w-auto sm:shrink-0 justify-start sm:justify-end">
+                    <button onclick="updateMeeting(\${m.id}, 'accepted')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-green-500/20 text-green-400 hover:bg-green-500/30"><i class="fas fa-check mr-1"></i>Accept</button>
+                    <button onclick="updateMeeting(\${m.id}, 'declined')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-red-500/20 text-red-400 hover:bg-red-500/30">Decline</button>
+                    <button onclick="openProposeTime(\${m.id})" class="px-3 py-2 rounded-lg text-xs font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30"><i class="fas fa-clock mr-1"></i>Another time</button>
+                    <button data-act="chat" data-id="\${m.requester_id}" data-name="\${esc(otherName || '')}" data-company="\${esc(otherCompany || '')}" class="px-3 py-2 rounded-lg text-xs bg-white/5 text-gray-300 hover:bg-white/10"><i class="fas fa-comment mr-1"></i>Message</button>
                   </div>
                 \` : ''}
               </div>
@@ -42013,7 +41991,7 @@ function mainPageScript(): string {
         const r = await api.put(\`/api/meetings/\${id}\`, { status });
         const why = apiFailed(r);
         if (why) { showToast(why, 'error'); return; }
-        showToast(\`Meeting \${status}!\`, 'success');
+        showToast(status === 'accepted' ? 'Meeting confirmed. We have told them.' : 'Done. We have told them, so they can suggest another time.', 'success');
         loadMeetings();
         checkUnread();
       } catch(e) { showToast('Failed to update meeting', 'error'); }
@@ -42132,6 +42110,7 @@ function mainPageScript(): string {
       else showToast(status === 'accepted' ? 'Meeting confirmed. We have told them.' : 'Done. We have told them, so they can suggest another time.', 'success');
       afterWaitAnswer();
       if (kind === 'c') loadConnections(); else loadMeetings();
+      if (kind === 'c' && status === 'accepted' && window.NetPlus) NetPlus.connected(id);
     }
 
     // ==================== NOTIFICATION CENTER ====================
@@ -44022,7 +44001,7 @@ function mainPageScript(): string {
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2">
                   <h4 class="font-semibold text-sm truncate">\${esc(m.title || 'Meeting')}</h4>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 \${m.status === 'accepted' ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}">\${esc(m.status)}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 \${m.status === 'accepted' ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}">\${waitWord(m.status, m.requester_id == currentUser.id, 'Confirmed')}</span>
                 </div>
                 <p class="text-xs text-gray-400">with \${esc(otherN)}\${otherC ? ' &middot; ' + esc(otherC) : ''}</p>
                 <p class="text-xs text-gray-500 mt-1"><i class="fas fa-clock mr-1"></i>\${new Date(m.meeting_time).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})} &middot; \${esc(m.duration_minutes)}min\${m.location ? ' &middot; <i class="fas fa-map-pin ml-1 mr-1"></i>' + esc(m.location) : ''}</p>
@@ -44229,7 +44208,7 @@ function mainPageScript(): string {
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <h4 class="font-semibold text-sm">\${esc(m.title || 'Meeting')}</h4>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-medium \${m.status === 'accepted' ? 'bg-green-500/20 text-green-400' : m.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-red-500/20 text-red-400'}">\${esc(m.status)}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-medium \${m.status === 'accepted' ? 'bg-green-500/20 text-green-400' : m.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-red-500/20 text-red-400'}">\${waitWord(m.status, m.requester_id == currentUser.id, 'Confirmed')}</span>
                 </div>
                 <p class="text-xs text-gray-400 mt-0.5">with <span class="text-white">\${esc(otherN)}</span>\${otherC ? ' &middot; ' + esc(otherC) : ''}</p>
                 <p class="text-xs text-gray-500 mt-1">
@@ -44306,7 +44285,7 @@ function mainPageScript(): string {
         const r = await api.put(\`/api/meetings/\${meetingId}\`, { status });
         const why = apiFailed(r);
         if (why) { showToast(why, 'error'); return; }
-        showToast(\`Meeting \${status}!\`, 'success');
+        showToast(status === 'accepted' ? 'Meeting confirmed. We have told them.' : 'Done. We have told them, so they can suggest another time.', 'success');
         loadMyProfile();
       } catch(e) { showToast('Failed to update meeting', 'error'); }
     }

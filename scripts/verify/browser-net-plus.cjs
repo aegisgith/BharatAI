@@ -108,6 +108,49 @@ const NET = {
   check('Inbox: download my contacts, to the phone or as a spreadsheet, never an email or mobile', !!keep && /Keep the people/.test(keep.text) && keep.links.includes('/api/net/contacts?format=vcf') && keep.links.includes('/api/net/contacts?format=csv') && /Never anyone/.test(keep.text), JSON.stringify(keep));
   check('Inbox: both links at least 44px', !(await small('#np-contacts a')).length, JSON.stringify(await small('#np-contacts a')));
 
+  // ---- Inbox, 10 Dec 2026: whose turn it is, answers in words, and the next step after a yes ----
+  let said = false;
+  const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  await page.route('**/api/attendees/*/connections', (route) => json(route, [
+    { id: 77, from_attendee_id: 9, to_attendee_id: 5, status: said ? 'accepted' : 'pending', other_id: 9, other_name: HOSTILE, other_job_title: 'VP', other_company: 'Beta', message: 'Could we talk for 15 minutes?' },
+    { id: 78, from_attendee_id: 5, to_attendee_id: 12, status: 'pending', other_id: 12, other_name: 'Asha Rao', other_job_title: 'CIO', other_company: 'CityCare' },
+  ]));
+  await page.route('**/api/connections/77', (route) => { said = true; return json(route, { success: true }); });
+  await page.route('**/api/attendees/*/meetings', (route) => json(route, [{ id: 31, requester_id: 9, requestee_id: 5, requester_name: 'Asha Rao', requester_company: 'CityCare', requestee_name: 'Me', title: 'Radiology AI', status: 'pending', meeting_time: '2027-07-28 11:30:00', duration_minutes: 15 }]));
+  await page.evaluate(() => switchInboxTab('connections'));
+  await sleep(1500);
+  const conns = await page.evaluate(() => { const el = document.getElementById('inbox-connections'); return { text: el.innerText, buttons: Array.from(el.querySelectorAll('button')).map((b) => b.innerText.trim()) }; });
+  check('Inbox: a request says whose turn it is, never "pending"', /Waiting for you/.test(conns.text) && /Waiting for them/.test(conns.text) && !/pending/i.test(conns.text), conns.text);
+  check('Inbox: the answers are words: Accept, Not now, Withdraw', ['Accept', 'Not now', 'Withdraw'].every((w) => conns.buttons.includes(w)), JSON.stringify(conns.buttons));
+  check('Inbox: every answer button is at least 44px', !(await small('#inbox-connections button')).length, JSON.stringify(await small('#inbox-connections button')));
+  check('Inbox: the request cards fit the phone', (await wide()) <= 390, String(await wide()));
+  await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#inbox-connections button')).find((x) => /Accept/.test(x.innerText)); if (b) b.click(); });
+  await sleep(1800);
+  const next = await page.evaluate(() => { const el = document.getElementById('np-match'); return el ? { text: el.innerText, hello: el.querySelectorAll('[data-np-hello="9"]').length, meet: el.querySelectorAll('[data-np-meet="9"]').length, paid: !isVisitorPass() } : null; });
+  check('after Accept: "You are connected" with Say hello', !!next && /You are connected/.test(next.text) && next.hello === 1, JSON.stringify(next));
+  check('after Accept: a paid pass is offered a time to meet, a free pass is not', !!next && next.meet === (next.paid ? 1 : 0), JSON.stringify(next));
+  check('after Accept: a hostile name stays text', !!next && next.text.includes(HOSTILE) && !(await page.evaluate(() => window.__xss90)), '');
+  check('after Accept: its buttons are at least 44px', !(await small('#np-match [data-np-hello], #np-match [data-np-meet]')).length, '');
+  if (await page.locator('#np-match [data-np-close]').count()) await page.locator('#np-match [data-np-close]').first().click();
+  await page.evaluate(() => switchInboxTab('meetings'));
+  await sleep(1500);
+  const meets = await page.evaluate(() => document.getElementById('inbox-meetings').innerText);
+  check('Inbox: a meeting shows "28 Jul, 11:30 am", whose turn it is, and Accept in words', /28 Jul, 11:30 am/.test(meets) && !/11:30:00/.test(meets) && /Waiting for you/.test(meets) && /Accept/.test(meets) && /Decline/.test(meets), meets);
+  check('Inbox: every meeting button is at least 44px', !(await small('#inbox-meetings button')).length, JSON.stringify(await small('#inbox-meetings button')));
+
+  // ---- Network: filters that leave nobody say so, with one tap back ----
+  // The list is fetched by the page itself; a filter nobody has is answered here with an empty list.
+  await page.evaluate(() => { const real = window.fetch; window.fetch = function (u, o) { return /industry=Nobody/.test(String(u)) ? Promise.resolve(new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json', 'X-Has-More': '0' } })) : real.call(window, u, o); }; });
+  await page.evaluate(() => { switchTab('networking'); });
+  await sleep(1500);
+  await page.evaluate(() => { setDirectoryFilter('industry', 'Nobody'); });
+  await sleep(1800);
+  const none = await page.evaluate(() => document.getElementById('attendee-grid').innerText);
+  check('Network: filters with nobody say so and offer Clear the filters', /Nobody matches all of these filters/.test(none) && /Clear the filters/.test(none), none);
+  await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#attendee-grid button')).find((x) => /Clear the filters/.test(x.innerText)); if (b) b.click(); });
+  await sleep(1500);
+  check('Network: Clear the filters empties all three', await page.evaluate(() => !directoryFilters.industry && !directoryFilters.city && !directoryFilters.goal), '');
+
   check('no script error', !errors.length, errors.join(' | '));
   await browser.close();
   console.log(fails ? `\n${fails} failed` : '\nall passed');
