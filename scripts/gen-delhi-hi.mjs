@@ -120,8 +120,8 @@ for (const [a, b] of [
 
 // ---- the vision and the plan (24 Nov 2026) ----
 swap('Our vision: AI for a <span class="accent">Viksit Bharat</span>', 'हमारा विज़न: <span class="accent">विकसित भारत</span> के लिए एआई');
-swap('India’s ministries, public sector companies and leading enterprises make their AI decisions in Delhi. Bharat AI Innovation brings together the people who buy AI, the people who build it and the people who write its rules, so that good ideas become real projects across India.',
-  'भारत के मंत्रालय, सार्वजनिक क्षेत्र की कंपनियाँ और प्रमुख उद्यम अपने एआई फ़ैसले दिल्ली में लेते हैं। भारत एआई इनोवेशन एआई ख़रीदने वालों, उसे बनाने वालों और उसके नियम लिखने वालों को एक साथ लाता है, ताकि अच्छे विचार पूरे भारत में असली परियोजनाएँ बनें।');
+swap('India’s ministries, public sector companies and leading enterprises make their AI decisions in Delhi. Bharat AI Innovation brings together the people who buy AI, the people who build it and the people who write its rules, so that good ideas become real projects across India. Let us build AI that not only ignites but empowers the dreams of 1.5 billion Indians.',
+  'भारत के मंत्रालय, सार्वजनिक क्षेत्र की कंपनियाँ और प्रमुख उद्यम अपने एआई फ़ैसले दिल्ली में लेते हैं। भारत एआई इनोवेशन एआई ख़रीदने वालों, उसे बनाने वालों और उसके नियम लिखने वालों को एक साथ लाता है, ताकि अच्छे विचार पूरे भारत में असली परियोजनाएँ बनें। आइए ऐसा एआई बनाएँ जो 1.5 अरब भारतीयों के सपनों को न केवल जगाए, बल्कि उन्हें साकार करने की शक्ति भी दे।');
 swap('<p class="dl-plan-head">Our plan for the two days</p>', '<p class="dl-plan-head">दो दिनों की हमारी योजना</p>');
 for (const [a, b] of [
   ['<b>Show what works</b><span>Startups, companies and government teams show AI already in use, on stage and on the exhibition floor.</span>', '<b>जो काम करता है, वह दिखाएँ</b><span>स्टार्टअप्स, कंपनियाँ और सरकारी टीमें मंच पर और प्रदर्शनी में वह एआई दिखाती हैं जो पहले से उपयोग में है।</span>'],

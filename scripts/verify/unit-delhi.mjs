@@ -189,19 +189,25 @@ check('the old 30-second Short stays off the home page, and no video is in the s
 }
 // 10 Dec 2026, the organiser gave the hero paragraph word for word
 check('the hero paragraph is the organiser\'s own wording', html.includes('<p class="dl-hero-desc">India’s B2B platform for AI. The government ministries and departments, enterprises and startups already running AI in production, the AI companies providing it, and the policymakers shaping it for empowering Bharat.</p>') && !html.includes('Two days at Bharat Mandapam, New Delhi.</p>'));
+// 10 Dec 2026, later, the organiser: the date and venue under the Hindi title; on a phone the title on the photo and no paragraph
+check('the date and venue come under the Hindi title, in plain case', hero.indexOf('class="hero-dateline"') > hero.indexOf('class="hero-title-hi"') && hero.indexOf('class="hero-dateline"') < hero.indexOf('class="dl-hero-desc"') && /\.dl-hero \.hero-dateline \{[^}]*text-transform: none;/.test(html));
+check('on a phone the long paragraph is not shown, and the photos reach below the Hindi title', /@media \(max-width: 768px\) \{[^@]*\.dl-hero \.dl-hero-desc \{ display: none; \}/.test(html));
+check('the vision ends with the organiser\'s sentence', html.includes('so that good ideas become real projects across India. Let us build AI that not only ignites but empowers the dreams of 1.5 billion Indians.</p>'));
 check('the PM is named with his title, as the organiser asked on 10 Dec 2026', html.includes('<div class="pm-vision-name">Shri Narendra Modi</div>'));
 // 10 Dec 2026, the organiser's own idea: stage photos behind the hero words, a globe over them, no buttons
 {
   const show = html.slice(html.indexOf('<div class="hx-show"'), html.indexOf('<canvas id="heroGlobe"'));
   const pics = [...show.matchAll(/<img ([^>]*)>/g)].map((m) => m[1]);
   const files = pics.flatMap((t) => [...t.matchAll(/(?:data-)?src(?:set)?="([^"]+)"/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(' ')[0])));
-  check('the hero has nine stage photos behind the words; the first loads with the page and the rest wait', pics.length === 9 && / src="img\/gallery\/dsc-2017\/dsc-full-auditorium\.webp"/.test(pics[0]) && pics[0].includes('class="is-on"') && pics.slice(1).every((t) => !/ src="/.test(t) && / data-src="/.test(t)), pics.length);
+  check('the hero has eight stage photos behind the words; the first loads with the page and the rest wait', pics.length === 8 && / src="img\/gallery\/dsc-2017\/dsc-full-auditorium\.webp"/.test(pics[0]) && pics[0].includes('class="is-on"') && pics.slice(1).every((t) => !/ src="/.test(t) && / data-src="/.test(t)), pics.length);
   // 10 Dec 2026: on a phone the "Heartiest Welcome" banner read as the page's own headline (the organiser: "look on mobile
   // is not good"), so the loop opens on a photo with no printed words; the organiser's three picks stay in the loop
-  check('it opens with the full auditorium, a photo with no printed words, then the Mumbai hall; the organiser\'s picks stay in the loop', /dsc-full-auditorium/.test(pics[0]) && /mumbai-2026\/hall-from-back/.test(pics[1]) && /dsc-minister-welcome/.test(pics[2]) && /577B0776/.test(pics[3]) && pics.some((t) => /7C2A3159/.test(t)));
-  check('on a phone the photos sit behind the top of the hero and the words start under them: no pill on the photo\'s edge, the date on one line', /\.hx-show \{ position: absolute; left: 0; right: 0; top: 0;[^}]*height: calc\(var\(--hx-top\) \+ 170px\)/.test(html) && /\.dl-hero-copy \{[^}]*padding: var\(--hx-top\) 1rem/.test(html) && /@supports \(height: 100svh\) \{ \.dl-hero \{ --hx-top: clamp\(/.test(html) && /\.dl-hero \.dl-kicker \{ display: block;[^}]*border: 0;[^}]*background: none;/.test(html) && !/max-height: 780px/.test(html));
+  // 10 Dec 2026, later: the organiser: "remove this photo of minister which show clearly data science congress brand"
+  check('it opens with the full auditorium, a photo with no printed words, then the Mumbai hall and the Fayyad keynote', /dsc-full-auditorium/.test(pics[0]) && /mumbai-2026\/hall-from-back/.test(pics[1]) && /577B0776/.test(pics[2]) && pics.some((t) => /7C2A3159/.test(t)));
+  check('the "Heartiest Welcome" minister photo, with the Data Science Congress banner across it, is gone from the hero', !show.includes('dsc-minister-welcome'));
+  check('on a phone the photos sit behind the top of the hero and the words start under them: no pill on the photo\'s edge, the date on one line', /\.hx-show \{ position: absolute; left: 0; right: 0; top: 0;[^}]*height: calc\(var\(--hx-top\) \+ 250px\)/.test(html) && /\.dl-hero-copy \{[^}]*padding: var\(--hx-top\) 1rem/.test(html) && /@supports \(height: 100svh\) \{ \.dl-hero \{ --hx-top: clamp\(/.test(html) && /\.dl-hero \.dl-kicker \{ display: block;[^}]*border: 0;[^}]*background: none;/.test(html) && !/max-height: 780px/.test(html));
   const lost = [...new Set(files)].filter((f) => !existsSync(new URL('../../public/' + f, import.meta.url)));
-  check('every hero photo file exists, in both sizes', files.length === 27 && lost.length === 0, lost.join(', '));
+  check('every hero photo file exists, in both sizes', files.length === 24 && lost.length === 0, lost.join(', '));
   check('the photos and the globe are decoration: hidden from screen readers, no words, no bars and no pause button', /<div class="hx-show" aria-hidden="true">/.test(show) && pics.every((t) => / alt=""/.test(t)) && /<canvas id="heroGlobe" class="hx-globe" aria-hidden="true"><\/canvas>/.test(html) && !/hx-dots|hx-pp|hx-ui/.test(html));
   check('the loop is its own file, asked for with a version, after the page', html.includes('<script src="js/home-hero.js?v=20261210a" defer></script>'));
   const heroJs = read('public/js/home-hero.js');

@@ -59,7 +59,9 @@
     .dl-photo::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 42%; background: linear-gradient(180deg, rgba(10,12,28,0), rgba(10,12,28,0.72) 62%, var(--dl-night)); pointer-events: none; }
     @keyframes dlRise { from { opacity: 0.4; transform: scale(1.05); } to { opacity: 1; transform: scale(1); } }
     .dl-hero-copy { position: relative; z-index: 2; margin-top: 0; padding: var(--hx-top) 1rem 2.5rem; text-align: center; }
-    .dl-hero .hero-dateline { justify-content: center; margin-bottom: 0.9rem; color: rgba(255,255,255,0.86); flex-wrap: wrap; }
+    /* 10 Dec 2026, the organiser: the date and venue go under the Hindi title, in plain case, "28–29 July 2027 · Bharat Mandapam, New Delhi" */
+    .dl-hero .hero-dateline { justify-content: center; margin: 0.55rem 0 1rem; color: #fff; flex-wrap: wrap; text-transform: none; letter-spacing: 0; font-size: 1rem; font-weight: 700; }
+    .dl-hero .hero-dateline .hero-dateline-sep { color: var(--saffron-light); font-weight: 800; }
     .dl-title {
         font-family: var(--font-display); font-weight: 800; letter-spacing: -0.03em; line-height: 1.0; color: #fff;
         font-size: clamp(2.5rem, 11.4vw, 3.2rem); margin: 0; text-wrap: balance;
@@ -104,6 +106,7 @@
         .dl-title br { display: none; }
         .dl-hero .hero-title-hi { font-size: clamp(1.7rem, 2.9vw, 2.65rem); margin-top: 0.5rem; }
         .dl-hero-desc { font-size: 1.1rem; line-height: 1.55; margin: 0.8rem auto 1.2rem; }
+        .dl-hero .hero-dateline { font-size: 1.15rem; margin: 0.7rem 0 0.4rem; }
         .dl-aud { margin: -0.3rem auto 1.2rem; font-size: 1.02rem; }
         .dl-aud::after { display: none; }
         .dl-aud li + li::before, .dl-aud li:nth-child(4)::before { display: inline-block; margin: 0 0.85rem; }
@@ -629,9 +632,9 @@
     /* a phone (10 Dec 2026, the organiser: "look on mobile is not good"): the photos fill the top of the hero, behind the
        menu, and fade into the night under the title; the globe turns over them; Bharat Mandapam comes after the words.
        --hx-top is where the words start: as low as the screen allows with the button still on the first screen. */
-    .dl-hero { --hx-top: clamp(132px, calc(100vh - 570px), 300px); }
-    @supports (height: 100svh) { .dl-hero { --hx-top: clamp(132px, calc(100svh - 514px), 300px); } }
-    .hx-show { position: absolute; left: 0; right: 0; top: 0; z-index: 0; height: calc(var(--hx-top) + 170px); overflow: hidden; pointer-events: none; background: var(--dl-night); }
+    .dl-hero { --hx-top: clamp(112px, calc(100vh - 500px), 230px); }
+    @supports (height: 100svh) { .dl-hero { --hx-top: clamp(112px, calc(100svh - 444px), 230px); } }
+    .hx-show { position: absolute; left: 0; right: 0; top: 0; z-index: 0; height: calc(var(--hx-top) + 250px); overflow: hidden; pointer-events: none; background: var(--dl-night); }
     .dl-hero .dl-photo { order: 5; }
     .hx-show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pm, 50% 50%); opacity: 0; transition: opacity 1.6s ease; }
     .hx-show img:not([src]) { display: none; }
@@ -643,16 +646,23 @@
         .hx-show img { transition: opacity 1.6s ease !important; }
         .hx-show img.is-on { animation: none !important; }
     }
-    .hx-show::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,12,28,0.6) 0, rgba(10,12,28,0.16) 26%, rgba(10,12,28,0.3) 48%, rgba(10,12,28,0.82) 70%, var(--dl-night) 92%); }
+    .hx-show::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,12,28,0.6) 0, rgba(10,12,28,0.18) 22%, rgba(10,12,28,0.44) 42%, rgba(10,12,28,0.56) 70%, rgba(10,12,28,0.86) 86%, var(--dl-night) 100%); }
     .dl-hero .dl-hero-desc, .dl-hero .dl-aud, .dl-hero .hero-dateline { text-shadow: 0 1px 2px rgba(0,0,0,0.55), 0 0 18px rgba(10,12,28,0.7); }
-    .dl-hero #heroGlobe.hx-globe { position: absolute; z-index: 1; inset: 0 0 auto 0; width: 100%; height: calc(var(--hx-top) + 170px); pointer-events: none; opacity: 0.5; }
-    /* a phone: the label and the date are plain lines, not pills, so nothing sits on the photo's edge */
+    .dl-hero #heroGlobe.hx-globe { position: absolute; z-index: 1; inset: 0 0 auto 0; width: 100%; height: calc(var(--hx-top) + 250px); pointer-events: none; opacity: 0.5; }
+    /* a phone (10 Dec 2026, the organiser): the title and the Hindi line sit ON the photo, the date and venue under
+       them, and the long paragraph is not shown. The label and the date are plain lines, not pills. */
     @media (max-width: 768px) {
-        .dl-hero .dl-kicker { display: block; margin: 0 0 0.3rem; padding: 0; border: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 0.66rem; letter-spacing: 0.09em; text-shadow: 0 1px 2px rgba(0,0,0,0.6), 0 0 14px rgba(10,12,28,0.8); }
-        .dl-hero .hero-dateline { gap: 0.45rem; margin-bottom: 0.7rem; font-size: 0.72rem; letter-spacing: 0.1em; color: #fff; }
+        .dl-hero .dl-kicker { display: block; margin: 0 0 0.45rem; padding: 0; border: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 0.66rem; letter-spacing: 0.09em; text-shadow: 0 1px 2px rgba(0,0,0,0.6), 0 0 14px rgba(10,12,28,0.8); }
+        .dl-hero .dl-title, .dl-hero .hero-title-hi { filter: drop-shadow(0 2px 10px rgba(5,7,20,0.7)); }
+        .dl-hero .hero-dateline { gap: 0.4rem; margin: 0.7rem 0 1.1rem; font-size: 0.95rem; }
         .dl-hero .hero-dateline span:not(.hero-dateline-sep) { padding: 0; border: 0; border-radius: 0; background: none; line-height: 1.5; }
-        .dl-hero .hero-dateline .hero-dateline-sep { display: inline; color: var(--saffron-light); font-weight: 800; }
+        .dl-hero .hero-dateline .hero-dateline-sep { display: inline; }
+        .dl-hero .hero-dateline .dl-wide { display: inline; }
+        .dl-hero .dl-hero-desc { display: none; }
+        .dl-hero .dl-aud { margin-top: 0; }
     }
+    /* a narrow phone: the date on one line and the venue under it, never broken in the middle */
+    @media (max-width: 380px) { .dl-hero .hero-dateline { flex-direction: column; gap: 0; } .dl-hero .hero-dateline .hero-dateline-sep { display: none; } }
     @media (min-width: 769px) {
         /* wide: the photos fill the sky behind the words and fade into Bharat Mandapam at the foot */
         .hx-show { position: absolute; left: 0; right: 0; top: 0; bottom: 21vw; height: auto; -webkit-mask-image: linear-gradient(180deg, #000 0, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 0, #000 70%, transparent); }
@@ -788,7 +798,6 @@
         <div class="hx-show" aria-hidden="true">
             <img class="is-on" style="--pos:50% 50%;--pm:42% 50%" width="1600" height="1067" decoding="async" src="img/gallery/dsc-2017/dsc-full-auditorium.webp" srcset="img/gallery/dsc-2017/dsc-full-auditorium-720.webp 720w, img/gallery/dsc-2017/dsc-full-auditorium.webp 1600w" sizes="100vw" alt="">
             <img style="--pos:40% 45%;--pm:24% 40%" width="1600" height="1067" decoding="async" data-src="img/gallery/mumbai-2026/hall-from-back.webp" data-srcset="img/gallery/mumbai-2026/hall-from-back-720.webp 720w, img/gallery/mumbai-2026/hall-from-back.webp 1600w" sizes="100vw" alt="">
-            <img style="--pos:40% 45%;--pm:24% 40%" width="1600" height="1067" decoding="async" data-src="img/gallery/dsc-2017/dsc-minister-welcome.webp" data-srcset="img/gallery/dsc-2017/dsc-minister-welcome-720.webp 720w, img/gallery/dsc-2017/dsc-minister-welcome.webp 1600w" sizes="100vw" alt="">
             <img style="--pos:44% 50%;--pm:36% 50%" width="1600" height="1067" decoding="async" data-src="images/gallery/577B0776.webp" data-srcset="img/t/577B0776.webp 720w, images/gallery/577B0776.webp 1600w" sizes="100vw" alt="">
             <img style="--pos:30% 30%;--pm:30% 40%" width="1600" height="1067" decoding="async" data-src="img/gallery/dsc-2017/dsc-tetiana-kodliuk.webp" data-srcset="img/gallery/dsc-2017/dsc-tetiana-kodliuk-720.webp 720w, img/gallery/dsc-2017/dsc-tetiana-kodliuk.webp 1600w" sizes="100vw" alt="">
             <img style="--pos:50% 45%;--pm:50% 50%" width="1600" height="1067" decoding="async" data-src="img/gallery/mumbai-2026/panel-viksit-bharat-full.webp" data-srcset="img/gallery/mumbai-2026/panel-viksit-bharat-full-720.webp 720w, img/gallery/mumbai-2026/panel-viksit-bharat-full.webp 1600w" sizes="100vw" alt="">
@@ -799,13 +808,13 @@
         <canvas id="heroGlobe" class="hx-globe" aria-hidden="true"></canvas>
         <div class="dl-hero-copy">
             <p class="dl-kicker">अंतरराष्ट्रीय एआई कॉन्फ्रेंस और प्रदर्शनी</p>
+            <h1 class="dl-title"><span class="dl-l"><span class="grad">Bharat AI</span></span> <br><span class="dl-l"><span>Innovation</span></span> <span class="ed dl-l"><span>Delhi 2027</span></span></h1>
+            <span class="hero-title-hi" lang="hi"><span class="hi-saffron">भारत</span> <span class="hi-white">एआई</span> <span class="hi-green">इनोवेशन</span> <span class="dl-hi-place">· नई दिल्ली</span></span>
             <div class="hero-dateline">
                 <span>28–29 जुलाई 2027</span>
                 <span class="hero-dateline-sep">·</span>
                 <span>भारत मंडपम<span class="dl-wide">, नई दिल्ली</span></span>
             </div>
-            <h1 class="dl-title"><span class="dl-l"><span class="grad">Bharat AI</span></span> <br><span class="dl-l"><span>Innovation</span></span> <span class="ed dl-l"><span>Delhi 2027</span></span></h1>
-            <span class="hero-title-hi" lang="hi"><span class="hi-saffron">भारत</span> <span class="hi-white">एआई</span> <span class="hi-green">इनोवेशन</span> <span class="dl-hi-place">· नई दिल्ली</span></span>
             <p class="dl-hero-desc">भारत का B2B एआई प्लेटफ़ॉर्म। सरकार के मंत्रालय और विभाग, वे उद्यम और स्टार्टअप जो एआई को असल काम में चला रहे हैं, उसे उपलब्ध कराने वाली एआई कंपनियाँ, और भारत को सशक्त बनाने के लिए उसे दिशा देने वाले नीति-निर्माता।</p>
             <ul class="dl-aud" aria-label="यह किनके लिए है"><li>सरकार</li><li>दूतावास</li><li>कॉर्पोरेट</li><li>स्टार्टअप्स</li><li>एमएसएमई</li><li>शिक्षा जगत</li><li>मीडिया</li></ul>
             <div class="dl-hero-actions">
@@ -850,7 +859,7 @@
         <div class="container">
             <div class="reveal">
                 <h2 class="section-title">हमारा विज़न: <span class="accent">विकसित भारत</span> के लिए एआई</h2>
-                <p class="dl-who-lead">भारत के मंत्रालय, सार्वजनिक क्षेत्र की कंपनियाँ और प्रमुख उद्यम अपने एआई फ़ैसले दिल्ली में लेते हैं। भारत एआई इनोवेशन एआई ख़रीदने वालों, उसे बनाने वालों और उसके नियम लिखने वालों को एक साथ लाता है, ताकि अच्छे विचार पूरे भारत में असली परियोजनाएँ बनें।</p>
+                <p class="dl-who-lead">भारत के मंत्रालय, सार्वजनिक क्षेत्र की कंपनियाँ और प्रमुख उद्यम अपने एआई फ़ैसले दिल्ली में लेते हैं। भारत एआई इनोवेशन एआई ख़रीदने वालों, उसे बनाने वालों और उसके नियम लिखने वालों को एक साथ लाता है, ताकि अच्छे विचार पूरे भारत में असली परियोजनाएँ बनें। आइए ऐसा एआई बनाएँ जो 1.5 अरब भारतीयों के सपनों को न केवल जगाए, बल्कि उन्हें साकार करने की शक्ति भी दे।</p>
             </div>
             <div class="reveal reveal-delay-1">
                 <p class="dl-plan-head">दो दिनों की हमारी योजना</p>
