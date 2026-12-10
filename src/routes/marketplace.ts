@@ -286,8 +286,9 @@ const verifySignInToken = async (c: any, token: string): Promise<{ id: number; f
 }
 // go: where the link lands, from a fixed list ('team' opens the dashboard's Team screen,
 // 'leads' its Leads screen, for the exhibitor results email after the event, 'photos' its
-// Booth photos screen, for the booth photos email, routes/exhibitor-photos.ts).
-export const signInLink = async (c: any, companyId: number | string, go: '' | 'team' | 'leads' | 'photos' = '') => {
+// Booth photos screen, for the booth photos email, routes/exhibitor-photos.ts; 'mail' its
+// Email attendees screen, for the how-to email, routes/exhibitor-mail.ts).
+export const signInLink = async (c: any, companyId: number | string, go: '' | 'team' | 'leads' | 'photos' | 'mail' = '') => {
   const row = await c.env.DB.prepare('SELECT password_hash FROM mp_companies WHERE id = ?').bind(companyId).first() as any
   return `${siteOrigin(c)}/marketplace/signin?t=${await signInToken(c, companyId, String(row?.password_hash || ''))}${go ? '&go=' + go : ''}`
 }
@@ -757,13 +758,15 @@ mp.get('/marketplace/signin', async (c) => {
   try { await hooks.audit?.(c, SIGNED_IN, 'mp_company', company.id, undefined, { actor: 'marketplace', kind: 'system' }) } catch { /* the sign-in stands either way */ }
   // Leads and Booth photos are the linked exhibitor's event (Mumbai's results emails): the
   // dashboard opens on that event even when the company has a later one too.
-  if (['leads', 'photos'].includes(String(c.req.query('go') || '')) && company.exhibitor_id) {
+  if (['leads', 'photos', 'mail'].includes(String(c.req.query('go') || '')) && company.exhibitor_id) {
     const ev = await c.env.DB.prepare('SELECT event_id FROM exhibitors WHERE id = ?').bind(company.exhibitor_id).first().catch(() => null) as any
     if (ev && Number(ev.event_id)) c.header('Set-Cookie', dashEventCookie(Number(ev.event_id)), { append: true })
   }
   // The "add your team" email lands on the Team screen.
   if (c.req.query('go') === 'team' && company.exhibitor_id) return c.redirect('/marketplace/dashboard#team')
   if (c.req.query('go') === 'leads' && company.exhibitor_id) return c.redirect('/marketplace/dashboard#leads')
+  // The how-to email for Email attendees lands on that screen.
+  if (c.req.query('go') === 'mail' && company.exhibitor_id) return c.redirect('/marketplace/dashboard#mail')
   // Photos: an exhibitor's representative with an account of their own (no booth) too.
   if (c.req.query('go') === 'photos') return c.redirect('/marketplace/dashboard#photos')
   // An exhibitor with a stage slot has two things to do, the listing and the talk, and

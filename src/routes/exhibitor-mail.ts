@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { titledName } from '../lib/greet'
+import { signInLink } from './marketplace'
 
 // ==================== EXHIBITORS EMAIL ATTENDEES (8 Dec 2026) ====================
 //
@@ -1020,6 +1021,7 @@ xm.get('/api/admin/exh-mail', async (c) => {
   return c.json({
     ready: true, review: await reviewOn(c), limit: dflt, person_week: await personWeek(c), same_company_days: SAME_COMPANY_DAYS,
     day_limit: await dayLimit(c), sending_now: sendingHours(),
+    guide: (await guideRows(c)).map(r => ({ key: r.key, event_id: r.event_id, event: r.event, company: r.company, email: r.email, account: r.account > 0, sent_at: r.sent_at, sent_count: r.sent_count })),
     mails: mails.map(m => ({ ...m, event: eventName(Number(m.event_id)), sent: Number(m.sent) || 0, waiting: Number(m.waiting) || 0, not_sent: Number(m.not_sent) || 0 })),
     companies: companies.map(r => {
       const k = Number(r.key)
@@ -1142,4 +1144,133 @@ xm.put('/api/admin/exh-mail/limit', async (c) => {
   }
   if (hooks.audit) await hooks.audit(c, 'exh_mail.limit', 'exhibitor', key, { company: ex.company_name, limit: b.limit === '' ? null : b.limit })
   return c.json({ ok: true, limit: await limitFor(c, key) })
+})
+
+// ---------- the how-to email to exhibitors ----------
+//
+// The organiser, 10 Dec 2026: "we need to simply write email to exhibitors how to use the
+// platform and guideline for using this service", then "first create and show me". One email
+// a company and edition, to its booth contact, from Admin -> Exhibitor emails ("Tell
+// exhibitors how to use it": Preview, Send, Send to everyone not sent yet). Its button signs
+// the company's dashboard account in and opens Email attendees (go=mail); a company with no
+// account yet signs in with the booth contact's address and a code, which makes one. Once
+// only, unless "Send again"; the audit log (exh_mail_guide.sent) says who has it. The numbers
+// in it are the live settings and the company's own limit.
+const EVENT_DATES: Record<number, string> = { 1: '20&ndash;21 Nov 2026 &bull; WTC Mumbai', 2: '28&ndash;29 July 2027 &bull; Bharat Mandapam, New Delhi' }
+export const GUIDE_ACTION = 'exh_mail_guide.sent'
+
+export type GuideRow = { key: number; event_id: number; event: string; company: string; email: string; name: string; account: number; sent_at: string; sent_count: number }
+export async function guideRows(c: any): Promise<GuideRow[]> {
+  const ex = await all(c, "SELECT id, event_id, company_name, contact_email FROM exhibitors WHERE TRIM(COALESCE(company_name, '')) <> '' ORDER BY id")
+  const names = new Map<number, string>()
+  try { for (const r of await all(c, "SELECT exhibitor_id, contact_name FROM exhibitor_team_settings WHERE TRIM(COALESCE(contact_name, '')) <> ''")) names.set(Number(r.exhibitor_id), String(r.contact_name)) } catch { /* no names yet */ }
+  let accts: any[] = []
+  try { accts = await all(c, "SELECT id, exhibitor_id, lower(trim(email)) AS email FROM mp_companies WHERE COALESCE(role, '') <> 'admin' ORDER BY id") } catch { accts = [] }
+  const sent = new Map<string, { at: string; n: number }>()
+  try { for (const r of await all(c, `SELECT entity_id, MAX(created_at) AS at, COUNT(*) AS n FROM admin_audit WHERE action = '${GUIDE_ACTION}' AND entity = 'exhibitor' GROUP BY entity_id`)) sent.set(String(r.entity_id), { at: String(r.at || ''), n: Number(r.n) || 0 }) } catch { /* no audit table */ }
+  const groups = new Map<string, any[]>()
+  for (const r of ex) {
+    const k = (Number(r.event_id) || 1) + ':' + String(r.company_name).trim().toLowerCase()
+    if (!groups.has(k)) groups.set(k, [])
+    groups.get(k)!.push(r)
+  }
+  const out: GuideRow[] = []
+  for (const list of groups.values()) {
+    const key = Number(list[0].id), ev = Number(list[0].event_id) || 1
+    const ids = new Set(list.map(r => Number(r.id)))
+    const email = normEmail(list.map(r => r.contact_email).find(e => EMAIL_RE.test(normEmail(e))) || '')
+    const name = list.map(r => names.get(Number(r.id)) || '').find(Boolean) || ''
+    const mine = accts.filter(a => ids.has(Number(a.exhibitor_id)))
+    const acct = mine.find(a => email && a.email === email) || mine[0] || (email ? accts.find(a => a.email === email) : null)
+    const s = sent.get(String(key))
+    out.push({ key, event_id: ev, event: eventName(ev), company: String(list[0].company_name).trim(), email, name, account: acct ? Number(acct.id) : 0, sent_at: s ? s.at : '', sent_count: s ? s.n : 0 })
+  }
+  return out.sort((a, b) => a.event_id - b.event_id || a.company.localeCompare(b.company))
+}
+
+export async function guideMail(c: any, r: GuideRow, preview = false): Promise<{ subject: string; html: string }> {
+  let link = SITE + '/marketplace?signin=1'
+  if (r.account) link = preview ? SITE + '/marketplace/dashboard#mail' : await signInLink(c, r.account, 'mail').catch(() => SITE + '/marketplace/dashboard#mail')
+  const day = await dayLimit(c), week = await personWeek(c), limit = await limitFor(c, r.key)
+  const co = escH(r.company)
+  const who = titledName(r.name)
+  const p = (t: string) => `<p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#555;">${t}</p>`
+  const h = (t: string) => `<p style="margin:24px 0 10px;font-size:16px;line-height:1.4;font-weight:bold;color:#1E2140;">${t}</p>`
+  const item = (t: string) => `<li style="margin:0 0 8px;font-size:14px;line-height:1.6;color:#555;">${t}</li>`
+  const ul = (xs: string[]) => `<ul style="margin:0;padding:0 0 0 20px;">${xs.map(item).join('')}</ul>`
+  const ol = (xs: string[]) => `<ol style="margin:0;padding:0 0 0 20px;">${xs.map(item).join('')}</ol>`
+  const b = (t: string) => `<strong style="color:#1E2140;">${t}</strong>`
+  const button = `<div style="text-align:center;margin:22px 0 8px;"><a href="${escH(link)}" style="display:inline-block;padding:13px 32px;background:#C84F00;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:15px;">Open Email attendees</a></div>`
+    + `<p style="margin:0 0 6px;font-size:12.5px;line-height:1.6;color:#888;text-align:center;">${r.account ? 'This button signs you in to your exhibitor dashboard.' : 'Sign in with ' + (r.email ? escH(r.email) : 'your booth contact address') + '. We email you a 6-digit code.'}</p>`
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+    <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
+      ${hooks.emailHeader ? hooks.emailHeader('Email attendees from your dashboard', EVENT_DATES[r.event_id] || '') : ''}
+      <div style="padding:26px 22px;">
+        <p style="margin:0 0 14px;font-size:15px;color:#333;">Dear ${b(who ? escH(who) : co + ' team')},</p>
+        ${p(`You can now email attendees of ${escH(eventName(r.event_id))} from your exhibitor dashboard. Here is how it works, and a few simple rules.`)}
+        ${button}
+        ${h('How to send an email')}
+        ${ol([
+          `Tap ${b('Open Email attendees')} above.`,
+          `Choose people. Start with ${b('Suggested for you')}. We put first the people who visited your booth, asked about your products or met your team. Each name shows why we picked them. Or tap ${b('Search everyone')} and search by name, job, company, sector or city.`,
+          'Write your email: a subject, a short message, and one button with a link if you want one. Add your name and job title.',
+          'Choose where replies go. Your sign-in address is already filled in. To use a different address, we first email it a 6-digit code.',
+          `Tap ${b('Preview')}, then ${b('Send me a test')}. Check it, then send.`,
+        ])}
+        ${h('What happens next')}
+        ${ul([
+          `Your email goes from register@bharataiinnovation.com with your name and company on it, like this: &ldquo;Your Name from ${co} via Bharat AI Innovation&rdquo;.`,
+          'Replies come straight to you.',
+          `Up to ${day} emails go out each day, between 9 am and 9 pm. A bigger email goes out over a few days.`,
+          `${b('Your emails')} shows each one. You can stop one that is still going out.`,
+          'You don&rsquo;t see attendees&rsquo; email addresses or phone numbers. When someone replies, you get their address.',
+        ])}
+        ${h('Limits')}
+        ${ul([
+          `${co} can email up to ${limit} people for this event. If you need more, reply to this email.`,
+          `Each attendee gets at most ${week} ${week === 1 ? 'email' : 'emails'} a week from all exhibitors together, and at most one from you every ${SAME_COMPANY_DAYS} days.`,
+          'Every email has a link to stop emails from your company, or from all exhibitors.',
+        ])}
+        <div style="margin:24px 0 0;padding:18px 18px 10px;border:1px solid #F0D9C7;border-radius:12px;background:#FFF8F2;">
+          <p style="margin:0 0 10px;font-size:16px;font-weight:bold;color:#1E2140;">Guidelines</p>
+          ${ul([
+            'Write to people who will find your offer useful. A short email to the right people works better than a long one to everyone.',
+            'In the first two lines, say who you are and why you are writing to them.',
+            'Keep it short: one offer, one link.',
+            'Be honest. No claims you can&rsquo;t back up, no false deadlines, no prizes.',
+            'Links must start with https and go to your own website.',
+            'Never ask for passwords, OTPs, bank details or payment.',
+            'When someone replies, carry on the conversation. Don&rsquo;t add them to your mailing lists unless they agree.',
+          ])}
+          <p style="margin:6px 0 8px;font-size:13px;line-height:1.6;color:#555;">We may stop an email, or switch this off for a company, if these guidelines are not followed.</p>
+        </div>
+        <p style="margin:22px 0 14px;font-size:14px;line-height:1.7;color:#555;">${b('Tip:')} list your products on the AI Marketplace with the sectors you sell to. Your suggestions get better.</p>
+        ${p('Any questions? Just reply to this email. It reaches the organising team.')}
+        <p style="margin:0;font-size:14px;line-height:1.7;color:#555;">Warm regards,<br>Team Bharat AI Innovation</p>
+        <p style="margin:22px 0 0;font-size:11.5px;line-height:1.6;color:#999;text-align:center;">You are getting this because ${co} exhibits at ${escH(eventName(r.event_id))}.</p>
+      </div>
+    </div></body></html>`
+  return { subject: 'You can now email Bharat AI attendees from your dashboard', html }
+}
+
+xm.get('/api/admin/exh-mail-guide/:key/preview', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const r = (await guideRows(c)).find(x => x.key === Number(c.req.param('key')))
+  if (!r) return c.json({ error: 'Unknown company.' }, 404)
+  const mail = await guideMail(c, r, true)
+  return c.json({ to: r.email, subject: mail.subject, html: mail.html })
+})
+xm.post('/api/admin/exh-mail-guide/:key/send', async (c) => {
+  if (!(await ready(c))) return c.json({ error: 'Not switched on yet.' }, 503)
+  const b = await c.req.json().catch(() => ({})) as any
+  const r = (await guideRows(c)).find(x => x.key === Number(c.req.param('key')))
+  if (!r) return c.json({ error: 'Unknown company.' }, 404)
+  if (r.sent_count && b.again !== true) return c.json({ error: 'Already sent on ' + r.sent_at.slice(0, 16) + '. Choose "Send again" to send it once more.', already: true }, 409)
+  if (!EMAIL_RE.test(r.email)) return c.json({ error: 'This company has no booth contact email. Add one under Exhibitors first.' }, 400)
+  if (!hooks.notify) return c.json({ error: 'Email is not set up.' }, 503)
+  const mail = await guideMail(c, r)
+  const sent = await hooks.notify(c, r.email, mail.subject, mail.html)
+  if (sent && sent.ok === false) return c.json({ error: sent.error || 'The email did not go.' }, 502)
+  if (hooks.audit) await hooks.audit(c, GUIDE_ACTION, 'exhibitor', r.key, { to: r.email, company: r.company, event: r.event_id, again: b.again === true })
+  return c.json({ ok: true, sent_at: nowIso() })
 })

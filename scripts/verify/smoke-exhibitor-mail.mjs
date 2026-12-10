@@ -24,6 +24,9 @@
 //    the team first, then sector, interests, buying, seniority, came, active; an earlier
 //    edition found by email; never the private "Interested" tap, the blocked, the unsubscribed,
 //    or someone the company just emailed; never an address.
+//  - the how-to email (10 Dec 2026, Admin -> Exhibitor emails, "Tell exhibitors how to use it"):
+//    one a company to its booth contact, Admin only, preview with the live numbers, sent once
+//    unless "again", logged; its button signs in and lands on Email attendees (go=mail).
 // Run after `npm run build`:  node scripts/verify/smoke-exhibitor-mail.mjs
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -375,6 +378,36 @@ const dg = r.json?.people || [];
 check('New Delhi: the Mumbai booth visitor first, said so', dg[0]?.id === D_BOOTH && dg[0].why[0] === 'Visited your booth in Mumbai', JSON.stringify(dg.map(p => [p.id, p.why])));
 check('New Delhi: came to Mumbai', /Came to Bharat AI in Mumbai/.test((dg.find(p => p.id === D_CAME)?.why || []).join(' ')), JSON.stringify(dg.map(p => [p.id, p.why])));
 check('New Delhi: only New Delhi people, nobody without a reason', dg.every(p => [D_BOOTH, D_CAME, DELHI].includes(p.id)) && !dg.some(p => p.id === D_NONE), JSON.stringify(dg.map(p => p.id)));
+
+// ---- the how-to email ----
+const guideMails = () => sent.filter(p => /email Bharat AI attendees from your dashboard/.test(p?.Content?.Subject || ''));
+r = await hit('GET', '/api/admin/exh-mail-guide/1/preview');
+check('how-to email: Admin only', r.status === 401 || r.status === 403, r.status);
+r = await hit('GET', '/api/admin/exh-mail', undefined, ADMIN);
+const g1 = (r.json?.guide || []).find(x => x.key === 1);
+check('Admin lists each company once an edition, with its booth contact, not sent yet', g1 && g1.company === 'IDFC FIRST Bank' && g1.event_id === 1 && g1.email === 'spoc1@ex.test' && g1.account === true && g1.sent_count === 0
+  && (r.json.guide || []).filter(x => x.company === 'IDFC FIRST Bank').length === 2, JSON.stringify(r.json?.guide));
+r = await hit('GET', '/api/admin/exh-mail-guide/1/preview', undefined, ADMIN);
+const gh = r.json?.html || '';
+check('the preview: to the booth contact, the subject, the button, the steps', r.status === 200 && r.json.to === 'spoc1@ex.test' && r.json.subject === 'You can now email Bharat AI attendees from your dashboard'
+  && /Open Email attendees/.test(gh) && /Suggested for you/.test(gh) && /Search everyone/.test(gh) && /Send me a test/.test(gh), r.text.slice(0, 200));
+check('the live numbers: its own limit (500), 20 a day, 2 a week, 30 days', /IDFC FIRST Bank can email up to 500 people/.test(gh) && /Up to 20 emails go out each day/.test(gh) && /at most 2 emails a week/.test(gh) && /every 30 days/.test(gh), gh.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300));
+check('the guidelines, and no sign-in token in a preview', /Guidelines/.test(gh) && /Never ask for passwords/.test(gh) && !/signin\?t=/.test(gh), '');
+r = await hit('POST', '/api/admin/exh-mail-guide/1/send', {}, ADMIN);
+const gm = guideMails();
+check('sent: one email to the booth contact, logged', r.status === 200 && gm.length === 1 && toOf(gm[0]) === 'spoc1@ex.test' && W.rows('exh_mail_guide.sent', 1).length === 1, r.text);
+const signIn = ((gm[0]?.Content?.Body?.[0]?.Content || '').match(/https:\/\/[^"]*\/marketplace\/signin\?t=[^"&]+&(?:amp;)?go=mail/) || [''])[0].replace('&amp;', '&');
+check('its button is a sign-in link to Email attendees', !!signIn, (gm[0]?.Content?.Body?.[0]?.Content || '').slice(0, 200));
+r = await hit('GET', signIn.replace(/^https:\/\/[^/]+/, ''));
+check('the link signs in and opens Email attendees', r.status === 302 && /\/marketplace\/dashboard#mail$/.test(r.headers.get('location') || '') && /mp_session=/.test(r.headers.get('set-cookie') || ''), r.status + ' ' + r.headers.get('location'));
+r = await hit('POST', '/api/admin/exh-mail-guide/1/send', {}, ADMIN);
+check('not twice by accident', r.status === 409 && r.json?.already === true && guideMails().length === 1, r.text);
+r = await hit('POST', '/api/admin/exh-mail-guide/1/send', { again: true }, ADMIN);
+check('"Send again" sends it once more', r.status === 200 && guideMails().length === 2, r.text);
+r = await hit('GET', '/api/admin/exh-mail', undefined, ADMIN);
+check('Admin shows it sent twice', (r.json?.guide || []).find(x => x.key === 1)?.sent_count === 2, JSON.stringify((r.json?.guide || []).find(x => x.key === 1)));
+r = await hit('GET', '/api/admin/exh-mail-guide/4/preview', undefined, ADMIN);
+check('a New Delhi company: its edition and dates', r.status === 200 && /2027 in New Delhi/.test(r.json.html) && /Bharat Mandapam/.test(r.json.html), (r.json?.html || '').replace(/<[^>]+>/g, ' ').slice(0, 200));
 
 Date.now = realNow;
 console.log(fails() ? `\n${fails()} FAILED` : '\nall passed');

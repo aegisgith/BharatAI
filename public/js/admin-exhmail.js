@@ -14,6 +14,7 @@
   'use strict';
 
   var opts = null, host = null, data = null, open = 0, detail = null, query = '', busy = false;
+  var guideOpen = 0, guide = null, guideBusy = false;   // the how-to email: whose preview is open, and it
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -148,13 +149,60 @@
           + '<td><button type="button" class="xmd-btn" data-act="save-limit" data-key="' + r.key + '">Save</button></td></tr>';
       }).join('')
       + '</tbody></table></div></div>';
-    host.innerHTML = '<div class="xmd">' + head + wait + rest + limits + '</div>';
+    host.innerHTML = '<div class="xmd">' + head + guideCard(d) + wait + rest + limits + '</div>';
     paintFrame();
+  }
+
+  // "Tell exhibitors how to use it" (10 Dec 2026): one how-to email a company, previewed first.
+  function guideCard(d) {
+    var rows = d.guide || [];
+    var todo = rows.filter(function (r) { return !r.sent_count && r.email; });
+    return '<div class="xmd-card"><h2><i class="fas fa-envelope-open-text" aria-hidden="true"></i> Tell exhibitors how to use it</h2>'
+      + '<p class="xmd-lead">One email to each company&rsquo;s booth contact: how to use Email attendees, the limits and the guidelines. Its button signs them in and opens Email attendees. Preview it first; nothing goes until you press Send.</p>'
+      + '<p style="margin:0 0 12px"><button type="button" class="xmd-btn xmd-go" data-act="guide-all"' + (todo.length && !guideBusy ? '' : ' disabled') + '>Send to everyone not sent yet (' + todo.length + ')</button></p>'
+      + '<div class="xmd-scroll"><table class="xmd-table"><thead><tr><th>Company</th><th>Event</th><th>Booth contact</th><th>Sent</th><th></th></tr></thead><tbody>'
+      + rows.map(function (r) {
+        var line = '<tr><td><b>' + esc(r.company) + '</b>' + (r.account ? '' : '<div class="xmd-sub">No dashboard account yet: they sign in with a code</div>') + '</td><td>' + esc(r.event) + '</td>'
+          + '<td>' + (r.email ? esc(r.email) : '<span class="xmd-sub">No email</span>') + '</td>'
+          + '<td>' + (r.sent_count ? esc(when(r.sent_at)) + (r.sent_count > 1 ? ' (' + r.sent_count + ' times)' : '') : '<span class="xmd-sub">Not yet</span>') + '</td>'
+          + '<td style="white-space:nowrap"><button type="button" class="xmd-btn" data-act="guide-preview" data-key="' + r.key + '">' + (guideOpen === r.key ? 'Close' : 'Preview') + '</button> '
+          + '<button type="button" class="xmd-btn xmd-go" data-act="guide-send" data-key="' + r.key + '"' + (r.email && !guideBusy ? '' : ' disabled') + '>' + (r.sent_count ? 'Send again' : 'Send') + '</button></td></tr>';
+        if (guideOpen === r.key) {
+          line += '<tr><td colspan="5"><div class="xmd-frame" id="xmd-guide-open"><div class="xmd-frame-head"><b>To:</b> ' + esc(r.email || 'no email') + '<br><b>Subject:</b> ' + esc(guide ? guide.subject : '...') + '</div>'
+            + (guide ? '<iframe title="The how-to email" sandbox=""></iframe>' : '<p class="xmd-sub" style="padding:10px">Loading...</p>') + '</div></td></tr>';
+        }
+        return line;
+      }).join('')
+      + '</tbody></table></div></div>';
   }
 
   function paintFrame() {
     var f = host.querySelector('#xmd-open iframe');
     if (f && detail && detail.html) f.srcdoc = detail.html;
+    var g = host.querySelector('#xmd-guide-open iframe');
+    if (g && guide && guide.html) g.srcdoc = guide.html;
+  }
+
+  async function guidePreview(key) {
+    if (guideOpen === key) { guideOpen = 0; guide = null; draw(); return; }
+    guideOpen = key; guide = null; draw();
+    try { guide = await opts.api.get('/api/admin/exh-mail-guide/' + key + '/preview'); }
+    catch (err) { toast(err.message || 'The preview did not load.', 'error'); guideOpen = 0; }
+    draw();
+  }
+
+  async function guideSend(rows) {
+    if (guideBusy || !rows.length) return;
+    guideBusy = true; draw();
+    var ok = 0, failed = [];
+    for (var i = 0; i < rows.length; i++) {
+      try { await opts.api.post('/api/admin/exh-mail-guide/' + rows[i].key + '/send', { again: !!rows[i].sent_count }); ok++; }
+      catch (err) { failed.push(rows[i].company + ': ' + (err.message || 'did not go')); }
+    }
+    guideBusy = false;
+    if (ok) toast('Sent to ' + plural(ok, 'company', 'companies') + '.');
+    if (failed.length) toast('Not sent: ' + failed.join('; '), 'error');
+    await load();
   }
 
   async function load() {
@@ -187,6 +235,21 @@
     var a = b.getAttribute('data-act'), id = Number(b.getAttribute('data-id')) || 0;
     var m = (data && data.mails || []).filter(function (x) { return x.id === id; })[0];
     if (a === 'reload') { load(); return; }
+    if (a === 'guide-preview') { guidePreview(Number(b.getAttribute('data-key'))); return; }
+    if (a === 'guide-send') {
+      var gr = (data && data.guide || []).filter(function (x) { return x.key === Number(b.getAttribute('data-key')); })[0];
+      if (!gr) return;
+      if (!window.confirm((gr.sent_count ? 'Send the how-to email AGAIN' : 'Send the how-to email') + ' to ' + gr.company + ' (' + gr.email + ')?')) return;
+      guideSend([gr]);
+      return;
+    }
+    if (a === 'guide-all') {
+      var todo = (data && data.guide || []).filter(function (x) { return !x.sent_count && x.email; });
+      if (!todo.length) return;
+      if (!window.confirm('Send the how-to email to ' + plural(todo.length, 'company', 'companies') + ' that have not had it yet?')) return;
+      guideSend(todo);
+      return;
+    }
     if (a === 'read') { read(id); return; }
     if (a === 'approve') {
       if (!window.confirm('Send "' + (m ? m.subject : '') + '" from ' + (m ? m.company : '') + ' to ' + plural(m ? m.total : 0, 'person', 'people') + '?')) return;

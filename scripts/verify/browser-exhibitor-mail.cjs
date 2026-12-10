@@ -140,6 +140,12 @@ const shot = async (pg, name, full) => { if (SHOTS) await pg.screenshot({ path: 
     await shot(admin, 'xm-admin-1-review', true);
     await sec.getByRole('button', { name: 'Approve and send' }).first().click();
     check('approved: it moves out of Waiting', await until(async () => /Waiting for you \(0\)/.test(await sec.innerText())), await sec.innerText().catch(() => ''));
+    // The how-to email for exhibitors (10 Dec 2026): Preview shows it for a company.
+    check('Admin: "Tell exhibitors how to use it" lists the bank, not sent yet', /Tell exhibitors how to use it/.test(await sec.innerText()) && /spoc@idfc\.test/.test(await sec.innerText()) && /Not yet/.test(await sec.innerText()), '');
+    await sec.getByRole('button', { name: 'Preview', exact: true }).first().click();
+    check('Admin: Preview shows the how-to email with its button', await until(async () => /Open Email attendees/.test(await admin.frameLocator('#xmd-guide-open iframe').locator('body').innerText().catch(() => ''))), '');
+    await admin.locator('#xmd-guide-open').scrollIntoViewIfNeeded();
+    await shot(admin, 'xm-admin-3-guide');
     await shot(admin, 'xm-admin-2-after', true);
     check('no page errors in Admin', aerr.length === 0, aerr.join(' | '));
   } finally { await browser.close(); }
