@@ -66,6 +66,10 @@ for (let i = 0; i < 60; i++) {
     [1000 + i, name, 'person' + i + '@example.test', TYPES_[i % TYPES_.length], SECTORS[i % SECTORS.length], CITIES[i % CITIES.length], JOBS[i % JOBS.length], ['Rao Labs', 'Kumar Robotics', 'Shah Steel', 'Iyer Health AI', 'Das Analytics'][i % 5] + (i > 4 ? ' ' + i : '')]);
 }
 db.run("INSERT INTO exhibitor_leads (event_id, exhibitor_id, attendee_id) VALUES (1, 1, 1003)");
+// Reading each email first is off unless Admin ticks it (10 Dec 2026). On here, so the phone
+// check can follow an email through Admin's "Approve and send"; smoke-exhibitor-mail.mjs
+// checks that it is off by default and that an email then goes straight out.
+db.run("INSERT INTO app_settings (key, value) VALUES ('exh_mail_review', 'on')");
 
 const TYPES = { '.webmanifest': 'application/manifest+json', '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json' };
 const viaWorker = (p) => p.startsWith('/api/') || p === '/marketplace' || p.startsWith('/marketplace/') || p === '/app' || p === '/app.js' || p === '/admin' || p === '/admin.js' || p.startsWith('/exh-mail/');

@@ -19,6 +19,11 @@
 //    with a note -> nothing sent, not counted; the exhibitor's own Stop;
 //  - the stop links: signed, a GET changes nothing, POST stops one company or all;
 //  - review off; an interrupted send is never sent twice; Admin needs the admin key.
+//  - review is OFF unless Admin ticks it (10 Dec 2026: "let exhibitors start sending emails").
+//  - "Suggested for you" (10 Dec 2026): booth, product question, meeting and connection with
+//    the team first, then sector, interests, buying, seniority, came, active; an earlier
+//    edition found by email; never the private "Interested" tap, the blocked, the unsubscribed,
+//    or someone the company just emailed; never an address.
 // Run after `npm run build`:  node scripts/verify/smoke-exhibitor-mail.mjs
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -91,7 +96,7 @@ db.exec(readFileSync(new URL('../../migrations/0073_exhibitor_mail.sql', import.
 // ---- the overview ----
 r = await hit('GET', BASE, undefined, mpAs(10));
 const o = r.json || {};
-check('the company, its edition, the default limit 50, review on, replies to the account', r.status === 200 && o.ready === true && o.company === 'IDFC FIRST Bank' && o.limit === 50 && o.used === 0 && o.left === 50 && o.review === true && o.reply_to === 'priya@idfc.test' && /Mumbai/.test(o.event), r.text);
+check('the company, its edition, the default limit 50, review OFF by default, replies to the account', r.status === 200 && o.ready === true && o.company === 'IDFC FIRST Bank' && o.limit === 50 && o.used === 0 && o.left === 50 && o.review === false && o.reply_to === 'priya@idfc.test' && /Mumbai/.test(o.event), r.text);
 check('20 a day, none today; replies can go to the account; it goes from our address', o.day_limit === 20 && o.sent_today === 0 && o.still_to_go === 0 && JSON.stringify(o.reply_options) === '["priya@idfc.test"]' && /@bharataiinnovation\.com$/.test(o.from_email || ''), r.text);
 check('the "who" choices start with Startups', (o.who || [])[0]?.key === 'startup' && (o.who || [])[0]?.label === 'Startups', JSON.stringify(o.who));
 
@@ -173,6 +178,8 @@ r = await hit('POST', BASE + '/reply-to', { email: 'a4@idfc.test' }, mpAs(10));
 check('five codes a day for a company', r.status === 429 && /5 codes today/.test(r.json?.error || '') && codeMails().length === 5, r.text);
 
 // ---- sending to people: review ----
+r = await hit('PUT', '/api/admin/exh-mail/settings', { review: true }, ADMIN);
+check('Admin ticks "Read each email before it goes"', r.status === 200 && r.json.review === true, r.text);
 const alerts = () => sent.filter(p => /wants to email/.test(p?.Content?.Subject || ''));
 r = await hit('POST', BASE, { ...draft(), to: [ASHA, RAVI, KAVITA, 504, 99999, DELHI], reply_to: NEW }, mpAs(10));
 const m1 = r.json?.mail;
@@ -308,6 +315,66 @@ shift += 86400000;
 n0 = ourMail().length; r = await tick();
 check('the next day the last one goes and the email is finished', ourMail().length === n0 + 1 && /from Other AI/.test(ourMail()[n0].Content.From) && q("SELECT status FROM exh_mail WHERE subject = 'Other AI to three'")[0].status === 'sent', JSON.stringify(r.json?.exhibitor_mail));
 await hit('PUT', '/api/admin/exh-mail/settings', { day_limit: 20, review: true }, ADMIN);
+
+// ---- "Suggested for you" ----
+db.run('CREATE TABLE IF NOT EXISTS net_interest (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER, from_id INTEGER, to_id INTEGER)');
+db.run('CREATE TABLE IF NOT EXISTS net_blocks (id INTEGER PRIMARY KEY AUTOINCREMENT, blocker_id INTEGER, blocked_id INTEGER)');
+const S = (id, o = {}) => person(id, { name: 'Sugg ' + id, ...o });
+const BOOTH = S(601, { industry: 'Healthcare & Hospitals' });
+const MEET = S(602);
+const CONN = S(603);
+const ENQ = S(604, { email: 'enq604@example.com' });
+const SECTOR = S(605, { industry: 'Banking & Financial Services' });
+const INTEREST = S(606, { interests: 'Payments, fintech, cricket' });
+const BUYER = S(607, { networking_goals: 'buying,learning' });
+const FOUNDER = S(608, { job_title: 'Co-founder & CEO' });
+const VP = S(609, { job_title: 'Vice President, Sales' });
+const STUDENT = S(610, { job_title: 'Student' });
+const TAPPED = S(611);
+const BLOCKER = S(612, { name: 'Blocker Person' });
+const CAME = S(613, { checked_in_at: '2026-11-20 10:00:00' });
+const ACTIVE = S(614, { last_login_at: new Date(realNow()).toISOString().replace('T', ' ').slice(0, 19) });
+const UNSUB = S(615, { unsubscribed_at: '2026-11-01 10:00:00', industry: 'Healthcare & Hospitals' });
+const LIKE = S(616, { industry: 'Healthcare & Hospitals' });
+db.run('INSERT INTO booth_visits (exhibitor_id, attendee_id, event_id) VALUES (2, ?, 1), (1, ?, 1), (1, ?, 1)', [BOOTH, BLOCKER, UNSUB]);
+db.run("INSERT INTO meetings (event_id, requester_id, requestee_id, meeting_time, status) VALUES (1, ?, ?, '2026-11-20 11:00:00', 'pending')", [MEET, OWN]);
+db.run("INSERT INTO meetings (event_id, requester_id, requestee_id, meeting_time, status) VALUES (1, ?, ?, '2026-11-20 12:00:00', 'declined')", [STUDENT, OWN]);
+db.run("INSERT INTO connections (event_id, from_attendee_id, to_attendee_id, status) VALUES (1, ?, ?, 'accepted')", [OWN, CONN]);
+db.run("INSERT INTO mp_listings (id, company_id, company_name, product_name, description, target_industry, tags, ai_category, status, exhibitor_id) VALUES (900, 10, 'IDFC FIRST Bank', 'Startup Current Account', 'A bank account for startups.', 'Banking, Industry Agnostic', 'Fintech, AI', 'Fraud Detection', 'approved', 1)");
+db.run("INSERT INTO mp_inquiries (listing_id, inquirer_name, inquirer_email) VALUES (900, 'Enq', ' ENQ604@Example.com ')");
+db.run('INSERT INTO net_interest (event_id, from_id, to_id) VALUES (1, ?, ?)', [TAPPED, OWN]);
+db.run('INSERT INTO net_blocks (blocker_id, blocked_id) VALUES (?, ?)', [BLOCKER, OWN]);
+r = await hit('GET', BASE + '/suggested');
+check('suggested: nobody signed in, 401', r.status === 401, r.status);
+r = await hit('GET', BASE + '/suggested', undefined, mpAs(10));
+const sg = r.json?.people || [];
+const sgIds = sg.map(p => p.id);
+const whyOf = (id) => (sg.find(p => p.id === id)?.why || []).join(' | ');
+check('suggested: 200, a list with reasons', r.status === 200 && sg.length > 0 && sg.every(p => Array.isArray(p.why) && p.why.length >= 1 && p.why.length <= 3), r.text.slice(0, 300));
+check('booth visitors first (their badge scanned too), then a product question, a meeting asked for, a connection', JSON.stringify(sgIds.slice(0, 5)) === JSON.stringify([BOOTH, LEAD, ENQ, MEET, CONN]), JSON.stringify(sg.slice(0, 5).map(p => [p.id, p.why])));
+check('the reasons in plain words', whyOf(BOOTH).startsWith('Visited your booth') && whyOf(ENQ).startsWith('Asked about Startup Current Account') && whyOf(MEET).startsWith('Asked to meet your team') && whyOf(CONN).startsWith('Connected with your team'), JSON.stringify(sg.slice(0, 4).map(p => p.why)));
+check('a sector they sell to (from "Banking" on their listing)', /Works in Banking & Financial Services, a sector you sell to/.test(whyOf(SECTOR)), whyOf(SECTOR));
+check('interests that match their listing\'s tags', /Interested in Fintech/.test(whyOf(INTEREST)), whyOf(INTEREST));
+check('buying, founder, vice president, came, active', /Looking to buy/.test(whyOf(BUYER)) && /Founder or company head/.test(whyOf(FOUNDER)) && /Director or head of a team/.test(whyOf(VP)) && !/Founder/.test(whyOf(VP)) && /Came to the event/.test(whyOf(CAME)) && /Used the app this month/.test(whyOf(ACTIVE)), JSON.stringify([whyOf(BUYER), whyOf(FOUNDER), whyOf(VP), whyOf(CAME), whyOf(ACTIVE)]));
+check('the sector of people who came to them', /Works in Healthcare & Hospitals, like others who showed interest in you/.test(whyOf(LIKE)), whyOf(LIKE));
+check('never: no reason, a declined meeting, the private "Interested" tap, the blocked, the unsubscribed, their own team', [STUDENT, TAPPED, BLOCKER, UNSUB, OWN].every(i => !sgIds.includes(i)), JSON.stringify(sgIds));
+check('nobody they emailed in the last 30 days', !sgIds.includes(ASHA), JSON.stringify(sgIds));
+check('no address anywhere in it', !/@/.test(r.text) && !/"email"/.test(r.text), r.text.slice(0, 200));
+check('what it was made from: activity, their sectors and tags', r.json?.basis?.activity === true && (r.json.basis.sells_to || []).includes('Banking & Financial Services') && (r.json.basis.keywords || []).includes('Fintech'), JSON.stringify(r.json?.basis));
+r = await hit('GET', BASE + '/people?q=blocker', undefined, mpAs(10));
+check('someone who blocked their team is not in the list either', r.status === 200 && (r.json?.people || []).length === 0, r.text);
+r = await hit('GET', BASE + '/suggested', undefined, mpAs(12));
+check('another company gets its own suggestions, not IDFC\'s booth', r.status === 200 && !(r.json?.people || []).some(p => /Visited your booth|Asked about/.test(p.why.join(' '))), r.text.slice(0, 300));
+// The same bank in New Delhi: Mumbai's booth visitor and a Mumbai attendee, found by email.
+exhibitor(5, 'IDFC FIRST Bank', 2); account(14, 'IDFC FIRST Bank', 5, 'delhi@idfc.test');
+const D_BOOTH = person(701, { event_id: 2, name: 'Delhi Booth', email: 'p601@example.com' });
+const D_CAME = person(702, { event_id: 2, name: 'Delhi Came', email: 'p613@example.com' });
+const D_NONE = person(703, { event_id: 2, name: 'Delhi Nothing' });
+r = await hit('GET', BASE + '/suggested', undefined, mpAs(14));
+const dg = r.json?.people || [];
+check('New Delhi: the Mumbai booth visitor first, said so', dg[0]?.id === D_BOOTH && dg[0].why[0] === 'Visited your booth in Mumbai', JSON.stringify(dg.map(p => [p.id, p.why])));
+check('New Delhi: came to Mumbai', /Came to Bharat AI in Mumbai/.test((dg.find(p => p.id === D_CAME)?.why || []).join(' ')), JSON.stringify(dg.map(p => [p.id, p.why])));
+check('New Delhi: only New Delhi people, nobody without a reason', dg.every(p => [D_BOOTH, D_CAME, DELHI].includes(p.id)) && !dg.some(p => p.id === D_NONE), JSON.stringify(dg.map(p => p.id)));
 
 Date.now = realNow;
 console.log(fails() ? `\n${fails()} FAILED` : '\nall passed');

@@ -22,6 +22,8 @@
   var chosen = new Map();     // id -> person, kept across filters
   var filters = { q: '', who: '', sector: '', city: '', leads: false };
   var step = 'choose';        // choose | write | sent
+  var mode = 'suggested';     // suggested (GET .../suggested) | all (search everyone)
+  var basis = null;           // what the suggestions were made from
   var busy = false;
   var draftKey = '';
 
@@ -74,6 +76,11 @@
       '.xm-tag{font-size:12px;padding:2px 8px;border-radius:999px;background:#F1F3F9;color:#5A6080}',
       '.xm-tag--lead{background:#E7F6EC;color:#17663A;font-weight:600}',
       '.xm-tag--done{background:#FFF4D6;color:#7A5600}',
+      '.xm-why{display:block;margin-top:4px;font-size:13px;line-height:1.5;color:#17663A;overflow-wrap:anywhere}',
+      '.xm-why b{font-weight:700}',
+      '.xm-mode{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:6px;max-width:420px;margin:0 0 12px}',
+      '.xm-mode .xm-chip{min-height:44px;padding:0 10px;font-weight:600;white-space:nowrap}',
+      '.xm-basis{margin:0 0 10px;font-size:14px;line-height:1.6;color:#3A4060}',
       '.xm-empty{padding:18px;text-align:center;color:#5A6080;font-size:14px;line-height:1.6}',
       '.xm-dock{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:14px;background:#1E2140;color:#fff;box-shadow:0 8px 24px rgba(30,33,64,.25)}',
       '.xm-dock strong{font-size:16px}',
@@ -150,7 +157,7 @@
         '<div class="xm-meter"><strong>' + plural(left(), 'more person', 'more people') + '</strong><span class="text-sm" style="color:#5A6080">you can email for ' + esc(info.event || 'this event') + ' (' + used.toLocaleString('en-IN') + ' of ' + limit.toLocaleString('en-IN') + ' used)</span></div>' +
         '<div class="xm-bar" role="img" aria-label="' + used + ' of ' + limit + ' used"><span style="width:' + pct + '%"></span></div>' +
         '<ul class="xm-how">' +
-          '<li>Choose people by name, job, company, sector and city. You never see their email address or phone number.</li>' +
+          '<li>Start with the people we suggest for you, or search everyone by name, job, company, sector and city. You never see their email address or phone number.</li>' +
           '<li>Your email goes from <strong>' + esc(info.from_email || 'register@bharataiinnovation.com') + '</strong> with your name and <strong>' + esc(info.company) + '</strong> on it. Replies come straight to you, at the address you choose.</li>' +
           '<li>Up to <strong>' + plural(perDay(), 'email', 'emails') + ' a day</strong> go out from ' + esc(info.company) + ', between 9 am and 9 pm (' + (Number(info.sent_today) || 0).toLocaleString('en-IN') + ' today so far). A bigger email goes out over a few days.</li>' +
           (info.review ? '<li>Our team reads each email before it goes, usually within one working day.</li>' : '') +
@@ -173,8 +180,27 @@
     var sectors = (info.sectors || []).map(function (s) { return '<option value="' + esc(s) + '"' + (filters.sector === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
     var chips = '<button type="button" class="xm-chip" data-xm-who=""' + (filters.who ? '' : ' aria-pressed="true"') + '>Everyone</button>' +
       (info.who || []).map(function (w) { return '<button type="button" class="xm-chip" data-xm-who="' + esc(w.key) + '" aria-pressed="' + (filters.who === w.key) + '">' + esc(w.label) + '</button>'; }).join('');
+    var modes = '<div class="xm-mode" role="group" aria-label="Which people">' +
+      '<button type="button" class="xm-chip" data-xm-mode="suggested" aria-pressed="' + (mode === 'suggested') + '">Suggested for you</button>' +
+      '<button type="button" class="xm-chip" data-xm-mode="all" aria-pressed="' + (mode === 'all') + '">Search everyone</button></div>';
+    var dock = '<div class="xm-dock" id="xm-dock"' + (chosen.size ? '' : ' hidden') + '><strong id="xm-count">' + plural(chosen.size, 'person', 'people') + ' chosen</strong>' +
+      '<button type="button" class="mp-btn-primary" id="xm-to-write"' + (chosen.size ? '' : ' disabled') + '>Next: write your email</button></div>';
+    if (mode === 'suggested') {
+      p.innerHTML =
+        '<div class="dash-card">' + modes +
+          '<p class="xm-basis" id="xm-basis">' + basisWords() + '</p>' +
+          '<div class="xm-acts">' +
+            '<button type="button" class="xm-mini" id="xm-all-shown">Choose all suggested</button>' +
+            '<button type="button" class="xm-mini" id="xm-clear"' + (chosen.size ? '' : ' disabled') + '>Clear</button>' +
+          '</div>' +
+          '<div id="xm-list" class="xm-list" aria-live="polite"></div>' +
+          '<div id="xm-more-wrap" style="margin-top:10px"></div>' + dock +
+        '</div>';
+      drawPeople();
+      return;
+    }
     p.innerHTML =
-      '<div class="dash-card">' +
+      '<div class="dash-card">' + modes +
         '<div class="xm-chips" role="group" aria-label="Who">' + chips + '</div>' +
         '<div class="xm-tools">' +
           '<input id="xm-q" type="search" autocomplete="off" aria-label="Search by name, job or company" placeholder="Search by name, job or company" value="' + esc(filters.q) + '">' +
@@ -188,18 +214,26 @@
           '<button type="button" class="xm-mini" id="xm-clear"' + (chosen.size ? '' : ' disabled') + '>Clear</button>' +
         '</div>' +
         '<div id="xm-list" class="xm-list" aria-live="polite"></div>' +
-        '<div id="xm-more-wrap" style="margin-top:10px"></div>' +
-        '<div class="xm-dock" id="xm-dock"' + (chosen.size ? '' : ' hidden') + '><strong id="xm-count">' + plural(chosen.size, 'person', 'people') + ' chosen</strong>' +
-          '<button type="button" class="mp-btn-primary" id="xm-to-write"' + (chosen.size ? '' : ' disabled') + '>Next: write your email</button></div>' +
+        '<div id="xm-more-wrap" style="margin-top:10px"></div>' + dock +
       '</div>';
     drawPeople();
+  }
+
+  // What the suggestions were made from, in a sentence or two.
+  function basisWords() {
+    if (!basis) return 'Finding the people most likely to want to hear from you...';
+    var s = 'We picked these people for you. Under each name is why.';
+    if (basis.activity) s += ' People who visited your booth, asked about your products or met your team come first.';
+    if (!basis.sells_to || !basis.sells_to.length) s += ' Tip: add your products to the AI Marketplace, with the sectors you sell to, and the picks get better.';
+    return esc(s);
   }
 
   function personRow(x) {
     var on = chosen.has(x.id);
     var off = !!x.emailed;
     var tags = [];
-    if (x.lead) tags.push('<span class="xm-tag xm-tag--lead">Visited your booth</span>');
+    var why = Array.isArray(x.why) ? x.why : [];
+    if (x.lead && !why.some(function (w) { return /^Visited your booth/.test(w); })) tags.push('<span class="xm-tag xm-tag--lead">Visited your booth</span>');
     if (x.who && whoLabel(x.who)) tags.push('<span class="xm-tag">' + esc(whoLabel(x.who)) + '</span>');
     if (x.sector && !(x.who === 'startup' && x.sector === 'Startup / Early stage')) tags.push('<span class="xm-tag">' + esc(x.sector) + '</span>');
     if (x.city) tags.push('<span class="xm-tag">' + esc(x.city) + '</span>');
@@ -209,6 +243,7 @@
       '<input type="checkbox" data-xm-id="' + x.id + '"' + (on ? ' checked' : '') + (off ? ' disabled' : '') + ' aria-label="Choose ' + esc(x.name) + '">' +
       '<span class="xm-av" aria-hidden="true">' + (x.photo ? '<img src="' + esc(x.photo) + '" alt="" loading="lazy">' : esc(initials(x.name))) + '</span>' +
       '<span class="xm-who"><span class="xm-name">' + esc(x.name) + '</span>' + (job ? '<span class="xm-job"> ' + esc(job) + '</span>' : '') +
+      (why.length ? '<span class="xm-why"><b>Why:</b> ' + why.map(esc).join('; ') + '</span>' : '') +
       (tags.length ? '<span class="xm-tags">' + tags.join('') + '</span>' : '') + '</span></label>';
   }
 
@@ -217,7 +252,9 @@
     var wrap = document.getElementById('xm-more-wrap');
     if (!list) return;
     if (!people.length) {
-      list.innerHTML = '<div class="xm-empty">' + (busy ? 'Loading...' : 'Nobody matches. Try fewer words, or another sector or city.') + '</div>';
+      list.innerHTML = '<div class="xm-empty">' + (busy ? 'Loading...' : mode === 'suggested'
+        ? 'No suggestions yet. They grow as people visit your booth, ask about your products or meet your team.<br><button type="button" class="xm-link" data-xm-mode="all">Search everyone instead</button>'
+        : 'Nobody matches. Try fewer words, or another sector or city.') + '</div>';
     } else {
       list.innerHTML = people.map(personRow).join('');
     }
@@ -362,6 +399,7 @@
   // ---------- loading ----------
   var loadSeq = 0;
   async function loadPeople(append) {
+    if (mode === 'suggested') return loadSuggested();
     var seq = ++loadSeq;
     busy = true;
     if (!append) { people = []; drawPeople(); }
@@ -380,6 +418,23 @@
     } catch (err) {
       if (seq !== loadSeq) return;
       showToast(err.message || 'The list did not load.', true);
+    } finally {
+      if (seq === loadSeq) { busy = false; drawPeople(); }
+    }
+  }
+
+  async function loadSuggested() {
+    var seq = ++loadSeq;
+    busy = true; people = []; more = false; drawPeople();
+    try {
+      var d = await api('/api/mp/dashboard/mail/suggested');
+      if (seq !== loadSeq) return;
+      people = d.people || [];
+      basis = d.basis || {};
+      var b = document.getElementById('xm-basis'); if (b) b.innerHTML = basisWords();
+    } catch (err) {
+      if (seq !== loadSeq) return;
+      showToast(err.message || 'The suggestions did not load.', true);
     } finally {
       if (seq === loadSeq) { busy = false; drawPeople(); }
     }
@@ -518,6 +573,8 @@
       if (step === 'choose') { if (!people.length) loadPeople(false); else drawPeople(); }
       return;
     }
+    var md = e.target.closest('[data-xm-mode]');
+    if (md) { mode = md.getAttribute('data-xm-mode'); people = []; more = false; drawChoose(); loadPeople(false); return; }
     var w = e.target.closest('[data-xm-who]');
     if (w) { filters.who = w.getAttribute('data-xm-who'); root.querySelectorAll('[data-xm-who]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === w)); }); loadPeople(false); return; }
     if (e.target.closest('#xm-more')) { loadPeople(true); return; }

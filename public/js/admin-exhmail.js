@@ -126,7 +126,7 @@
     var q = query.toLowerCase();
     var cos = (d.companies || []).filter(function (r) { return !q || String(r.company).toLowerCase().indexOf(q) >= 0; });
     var head = '<div class="xmd-card"><h2><i class="fas fa-paper-plane" aria-hidden="true"></i> Exhibitor emails</h2>'
-      + '<p class="xmd-lead">Exhibitors and partners choose attendees on their dashboard (Email attendees) and write one email. We send it from our address with the writer&rsquo;s name on it (&ldquo;Priya Menon from IDFC FIRST Bank via Bharat AI Innovation&rdquo;); replies go straight to an address they choose, confirmed with a code if it is not their sign-in address. They never see an attendee&rsquo;s address. Nobody gets one who unsubscribed, said no to updates, stopped that company or all exhibitors, registered for a campus panel only, or is on the organising team.</p>'
+      + '<p class="xmd-lead">Exhibitors and partners choose attendees on their dashboard (Email attendees) and write one email. We send it from our address with the writer&rsquo;s name on it (&ldquo;Priya Menon from IDFC FIRST Bank via Bharat AI Innovation&rdquo;); replies go straight to an address they choose, confirmed with a code if it is not their sign-in address. They never see an attendee&rsquo;s address. Nobody gets one who unsubscribed, said no to updates, stopped that company or all exhibitors, registered for a campus panel only, or is on the organising team. An email goes out as soon as it is sent, unless &ldquo;Read each email before it goes&rdquo; is ticked; you can stop any email that is going out.</p>'
       + (d.sending_now ? '' : '<p class="xmd-warn">Emails go out from 9 am to 9 pm in India. Anything approved now starts at 9 am.</p>')
       + '<div class="xmd-set">'
       + '<label class="xmd-toggle"><input type="checkbox" id="xmd-review"' + (d.review ? ' checked' : '') + '> Read each email before it goes</label>'
@@ -134,7 +134,7 @@
       + '<label>Emails one company may send in a day<input type="number" id="xmd-day" min="1" max="500" step="1" value="' + Number(d.day_limit || 20) + '"><span class="xmd-sub">India time, 9 am to 9 pm. A bigger email goes out over several days</span></label>'
       + '<label>Exhibitor emails one person may get in a week<input type="number" id="xmd-week" min="1" max="20" step="1" value="' + Number(d.person_week) + '"><span class="xmd-sub">All companies together. The same company: once in ' + Number(d.same_company_days || 30) + ' days</span></label>'
       + '</div><button type="button" class="xmd-btn xmd-go" data-act="save-settings"' + (busy ? ' disabled' : '') + '>Save</button><button type="button" class="xmd-btn" data-act="reload">Refresh</button></div>';
-    var wait = '<div class="xmd-card"><h2><i class="fas fa-inbox" aria-hidden="true"></i> Waiting for you (' + waiting.length + ')</h2>'
+    var wait = !d.review && !waiting.length ? '' : '<div class="xmd-card"><h2><i class="fas fa-inbox" aria-hidden="true"></i> Waiting for you (' + waiting.length + ')</h2>'
       + (waiting.length ? waiting.map(mailCard).join('') : '<p class="xmd-sub">Nothing to read.</p>') + '</div>';
     var rest = '<div class="xmd-card"><h2><i class="fas fa-clock" aria-hidden="true"></i> Sent and earlier</h2>'
       + (others.length ? others.map(mailCard).join('') : '<p class="xmd-sub">None yet.</p>') + '</div>';

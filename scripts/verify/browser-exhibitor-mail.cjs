@@ -1,7 +1,8 @@
 // Phone check for Email attendees on the exhibitor dashboard (8 Dec 2026, routes/exhibitor-mail.ts,
 // public/static/exhibitor-mail.js), and the organisers' Admin -> Exhibitor emails on a laptop.
 // The bank's booth contact signs in on a phone, opens Email attendees from the folded menu,
-// sees what is left of its limit, picks Startups, chooses two people, writes the email, sees
+// sees what is left of its limit, sees "Suggested for you" first with why under each name (the
+// booth visitor on top), switches to "Search everyone", picks Startups, chooses two people, writes the email, sees
 // the From line with her name, picks "Another address" for replies and confirms it with the
 // code we email (Enter asks for the code, never sends), sees the preview, sends it for
 // review and finds it under Your emails; nothing wider than the
@@ -39,14 +40,23 @@ const shot = async (pg, name, full) => { if (SHOTS) await pg.screenshot({ path: 
 
     await page.goto(BASE + signInLink(1));
     check('the menu has Email attendees for an exhibitor', await until(async () => !(await page.locator('#dash-nav-mail').getAttribute('class')).includes('hidden')), '');
-    await page.locator('#dash-sidebar-toggle').click(); await sleep(450);
+    // The first tap can land before the page's script is ready: tap again until the menu is open.
+    const navInView = () => page.evaluate(() => { const r = document.getElementById('dash-nav-mail').getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; });
+    for (let i = 0; i < 4 && !(await navInView()); i++) { await page.locator('#dash-sidebar-toggle').click(); await sleep(600); }
     await page.locator('#dash-nav-mail').click();
     const root = page.locator('#xm-root');
     check('it opens: the limit left, how it works, 20 a day', await until(async () => /50 more people/.test(await root.innerText())) && /with your name/.test(await root.innerText()) && /20 emails a day/.test(await root.innerText()) && /never see their email address/.test(await root.innerText()), await root.innerText().catch(() => ''));
     check('people are listed', await until(async () => (await page.locator('.xm-person').count()) > 5));
+    const whys = () => page.evaluate(() => [...document.querySelectorAll('.xm-person')].map(r => (r.querySelector('.xm-why') || {}).textContent || ''));
+    check('Suggested for you first: why under every name, the booth visitor on top', await until(async () => { const w = await whys(); return w.length > 5 && w.every(Boolean) && /^Why: Visited your booth/.test(w[0]); }), JSON.stringify(await whys().catch(() => [])));
+    check('it says how they were picked', /We picked these people for you/.test(await page.locator('#xm-basis').innerText()), await page.locator('#xm-basis').innerText().catch(() => ''));
     await noSideScroll('Email attendees');
     await shot(page, 'xm-phone-1-choose');
+    await page.locator('#xm-basis').scrollIntoViewIfNeeded();
+    await shot(page, 'xm-phone-1b-suggested');
 
+    await page.getByRole('button', { name: 'Search everyone' }).click();
+    check('Search everyone: the search and the filters', await until(() => page.locator('#xm-q').isVisible()), '');
     await page.getByRole('button', { name: 'Startups' }).click();
     const tagsOf = () => page.evaluate(() => [...document.querySelectorAll('.xm-person')].map(r => [...r.querySelectorAll('.xm-tag')].map(x => x.textContent)));
     check('Startups: every row a startup', await until(async () => { const t = await tagsOf(); return t.length > 3 && t.every(x => x.some(s => /^Startup/.test(s))); }), await tagsOf().catch(() => ''));
