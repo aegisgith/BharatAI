@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { titledName } from '../lib/greet'
-import { signInLink } from './marketplace'
+import { signInLink, ensureExhibitorAccount } from './marketplace'
 
 // ==================== EXHIBITORS EMAIL ATTENDEES (8 Dec 2026) ====================
 //
@@ -1230,9 +1230,12 @@ export async function guideRows(c: any): Promise<GuideRow[]> {
   return out.sort((a, b) => a.event_id - b.event_id || a.company.localeCompare(b.company))
 }
 
+// A booth contact with no account yet gets one when the email goes (as Admin's sign-in link
+// does), so every email carries the one-click button; the preview shows it that way.
 export async function guideMail(c: any, r: GuideRow, preview = false): Promise<{ subject: string; html: string }> {
+  const oneClick = r.account > 0 || (preview && EMAIL_RE.test(r.email))
   let link = SITE + '/marketplace?signin=1'
-  if (r.account) link = preview ? SITE + '/marketplace/dashboard#mail' : await signInLink(c, r.account, 'mail').catch(() => SITE + '/marketplace/dashboard#mail')
+  if (oneClick) link = preview ? SITE + '/marketplace/dashboard#mail' : await signInLink(c, r.account, 'mail').catch(() => SITE + '/marketplace/dashboard#mail')
   const day = await dayLimit(c), week = await personWeek(c), limit = await limitFor(c, r.key)
   const co = escH(r.company)
   const who = titledName(r.name)
@@ -1243,7 +1246,7 @@ export async function guideMail(c: any, r: GuideRow, preview = false): Promise<{
   const ol = (xs: string[]) => `<ol style="margin:0;padding:0 0 0 20px;">${xs.map(item).join('')}</ol>`
   const b = (t: string) => `<strong style="color:#1E2140;">${t}</strong>`
   const button = `<div style="text-align:center;margin:22px 0 8px;"><a href="${escH(link)}" style="display:inline-block;padding:13px 32px;background:#C84F00;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:15px;">Open Email attendees</a></div>`
-    + `<p style="margin:0 0 6px;font-size:12.5px;line-height:1.6;color:#888;text-align:center;">${r.account ? 'This button signs you in to your exhibitor dashboard.' : 'Sign in with ' + (r.email ? escH(r.email) : 'your booth contact address') + '. We email you a 6-digit code.'}</p>`
+    + `<p style="margin:0 0 6px;font-size:12.5px;line-height:1.6;color:#888;text-align:center;">${oneClick ? 'This button signs you in to your exhibitor dashboard.' : 'Sign in with ' + (r.email ? escH(r.email) : 'your booth contact address') + '. We email you a 6-digit code.'}</p>`
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
     <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
       ${hooks.emailHeader ? hooks.emailHeader('Email attendees from your dashboard', EVENT_DATES[r.event_id] || '') : ''}
@@ -1310,6 +1313,7 @@ xm.post('/api/admin/exh-mail-guide/:key/send', async (c) => {
   if (r.sent_count && b.again !== true) return c.json({ error: 'Already sent on ' + r.sent_at.slice(0, 16) + '. Choose "Send again" to send it once more.', already: true }, 409)
   if (!EMAIL_RE.test(r.email)) return c.json({ error: 'This company has no booth contact email. Add one under Exhibitors first.' }, 400)
   if (!hooks.notify) return c.json({ error: 'Email is not set up.' }, 503)
+  if (!r.account) r.account = await ensureExhibitorAccount(c, { id: r.key, company_name: r.company, contact_email: r.email }).catch(() => null) || 0
   const mail = await guideMail(c, r)
   const sent = await hooks.notify(c, r.email, mail.subject, mail.html)
   if (sent && sent.ok === false) return c.json({ error: sent.error || 'The email did not go.' }, 502)

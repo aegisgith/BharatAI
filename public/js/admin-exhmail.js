@@ -162,7 +162,7 @@
       + '<p style="margin:0 0 12px"><button type="button" class="xmd-btn xmd-go" data-act="guide-all"' + (todo.length && !guideBusy ? '' : ' disabled') + '>Send to everyone not sent yet (' + todo.length + ')</button></p>'
       + '<div class="xmd-scroll"><table class="xmd-table"><thead><tr><th>Company</th><th>Event</th><th>Booth contact</th><th>Sent</th><th></th></tr></thead><tbody>'
       + rows.map(function (r) {
-        var line = '<tr><td><b>' + esc(r.company) + '</b>' + (r.account ? '' : '<div class="xmd-sub">No dashboard account yet: they sign in with a code</div>') + '</td><td>' + esc(r.event) + '</td>'
+        var line = '<tr><td><b>' + esc(r.company) + '</b>' + (r.account ? '' : '<div class="xmd-sub">No dashboard account yet: sending makes one for the booth contact</div>') + '</td><td>' + esc(r.event) + '</td>'
           + '<td>' + (r.email ? esc(r.email) : '<span class="xmd-sub">No email</span>') + '</td>'
           + '<td>' + (r.sent_count ? esc(when(r.sent_at)) + (r.sent_count > 1 ? ' (' + r.sent_count + ' times)' : '') : '<span class="xmd-sub">Not yet</span>') + '</td>'
           + '<td style="white-space:nowrap"><button type="button" class="xmd-btn" data-act="guide-preview" data-key="' + r.key + '">' + (guideOpen === r.key ? 'Close' : 'Preview') + '</button> '

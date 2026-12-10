@@ -415,6 +415,19 @@ r = await hit('POST', '/api/admin/exh-mail-guide/1/send', { again: true }, ADMIN
 check('"Send again" sends it once more', r.status === 200 && guideMails().length === 2, r.text);
 r = await hit('GET', '/api/admin/exh-mail', undefined, ADMIN);
 check('Admin shows it sent twice', (r.json?.guide || []).find(x => x.key === 1)?.sent_count === 2, JSON.stringify((r.json?.guide || []).find(x => x.key === 1)));
+// A booth with a contact but no dashboard account: sending makes the account, so the button still signs in.
+exhibitor(31, 'No Account AI');
+r = await hit('GET', '/api/admin/exh-mail', undefined, ADMIN);
+check('Admin: a booth contact with no account yet', (r.json?.guide || []).find(x => x.key === 31)?.account === false, JSON.stringify((r.json?.guide || []).find(x => x.key === 31)));
+r = await hit('GET', '/api/admin/exh-mail-guide/31/preview', undefined, ADMIN);
+check('its preview shows the one-click button, not "sign in with a code"', r.status === 200 && /This button signs you in/.test(r.json.html) && !/We email you a code/.test(r.json.html), (r.json?.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 400));
+r = await hit('POST', '/api/admin/exh-mail-guide/31/send', {}, ADMIN);
+const made = q("SELECT id, exhibitor_id FROM mp_companies WHERE lower(email) = 'spoc31@ex.test'");
+const g31 = guideMails().pop();
+const link31 = ((g31?.Content?.Body?.[0]?.Content || '').match(/https:\/\/[^"]*\/marketplace\/signin\?t=[^"&]+&(?:amp;)?go=mail/) || [''])[0].replace('&amp;', '&');
+check('sending made the account, tied to the booth, and the email signs in', r.status === 200 && made.length === 1 && made[0].exhibitor_id === 31 && toOf(g31) === 'spoc31@ex.test' && !!link31, r.text + ' ' + JSON.stringify(made));
+r = await hit('GET', link31.replace(/^https:\/\/[^/]+/, ''));
+check('and the link opens Email attendees', r.status === 302 && /\/marketplace\/dashboard#mail$/.test(r.headers.get('location') || ''), r.status + ' ' + r.headers.get('location'));
 r = await hit('GET', '/api/admin/exh-mail-guide/4/preview', undefined, ADMIN);
 check('a New Delhi company: its edition and dates', r.status === 200 && /2027 in New Delhi/.test(r.json.html) && /Bharat Mandapam/.test(r.json.html), (r.json?.html || '').replace(/<[^>]+>/g, ' ').slice(0, 200));
 

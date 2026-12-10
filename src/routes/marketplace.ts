@@ -443,7 +443,7 @@ const findExhibitorByEmail = async (c: any, email: string) => {
 // The account behind an invitation, made from the booth record with no password. The
 // sign-in link opens it, and "Create Account" with the same email claims it (sets a
 // password) instead of being refused as already registered.
-const ensureExhibitorAccount = async (c: any, exhibitor: { id: number; company_name: string; contact_email: string }): Promise<number | null> => {
+export const ensureExhibitorAccount = async (c: any, exhibitor: { id: number; company_name: string; contact_email: string }): Promise<number | null> => {
   const email = String(exhibitor.contact_email || '').trim().toLowerCase()
   if (!email) return null
   const existing = await c.env.DB.prepare('SELECT id, exhibitor_id FROM mp_companies WHERE lower(email) = ? ORDER BY id LIMIT 1').bind(email).first() as any
