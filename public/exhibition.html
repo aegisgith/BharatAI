@@ -454,6 +454,91 @@
         .xh-bar .btn { min-height: 46px; padding: 0.7rem 1.2rem; white-space: nowrap; }
     }
     @media (prefers-reduced-motion: reduce) { .xh-bar, .xh-bar.on { transition: none; } .xf-video video { transition: none; } }
+
+    /* Phones (12 Dec 2026, the organiser: "world class" on a phone, less text, rows that swipe,
+       nothing cut off). .xh-m lines show on a phone, their .xh-d twins on a laptop. The Mumbai
+       photos, what a booth does and the sectors and pavilions swipe; who comes and the floor
+       are tiles with their titles only. Laptops keep every line. */
+    @media (min-width: 641px) { .xh-m { display: none !important; } }
+    @media (max-width: 640px) {
+        .xh-d { display: none !important; }
+        .xh-sec { padding: 2.75rem 0; }
+        .xh-head { margin-bottom: 1.25rem; }
+        .xh-hint { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0 0; font-size: 0.8125rem; font-weight: 700; color: var(--xh-muted); }
+        .xh-hint i { color: var(--xh-acc); font-size: 0.75rem; }
+        #zones .xh-hint { margin: -0.5rem 0 1rem; }
+
+        .xh-bento, .xv-grid, #zones .zone-grid, .xb-picks { --gut: 1rem; display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: flex-start; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--gut)); padding: 0.15rem var(--gut) 0.6rem; scroll-padding-inline: var(--gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .xh-bento::-webkit-scrollbar, .xv-grid::-webkit-scrollbar, #zones .zone-grid::-webkit-scrollbar, .xb-picks::-webkit-scrollbar { display: none; }
+
+        /* Mumbai photos */
+        .xh-bento figure { flex: 0 0 min(80vw, 320px); min-width: 0; scroll-snap-align: start; }
+        .xh-bento .xh-bimg, .xh-b1 .xh-bimg, .xh-b4 .xh-bimg { aspect-ratio: 4 / 3; flex: none; }
+        .xh-bento figcaption { font-size: 0.8125rem; }
+        .xh-proof-links { margin-top: 0.75rem; }
+
+        /* Booth picker */
+        .xb-picks { align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+        .xb-picks > * { flex: none; scroll-snap-align: start; }
+        .xb-img { aspect-ratio: 16 / 10; }
+        .xb-info .package-features { gap: 0.45rem; margin-bottom: 1.25rem; }
+        .xb-info .package-features li { font-size: 0.86rem; }
+
+        /* The floor: four tiles, titles only */
+        .xf-grid { gap: 1.25rem; }
+        .xf-under { margin-top: 0.75rem; }
+        .xf-list { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+        .xf-list li { grid-template-columns: 1fr; gap: 0.5rem; padding: 0.85rem; background: #fff; border: 1px solid var(--xh-line); border-radius: 14px; }
+        .xf-list li > i { width: 2.2rem; height: 2.2rem; border-radius: 10px; font-size: 0.95rem; }
+        .xf-list b { margin: 0; font-size: 0.92rem; line-height: 1.3; }
+        .xf-list span { display: none; }
+
+        /* Who comes: Hosted buyers in full, the rest as tiles with their titles */
+        .xa-bento { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+        .xa-hb { grid-column: 1 / -1; min-height: 260px; padding: 1.25rem; }
+        .xa-hb b { font-size: 1.35rem; }
+        .xa-hb p { font-size: 0.92rem; }
+        .xa-wide { grid-column: auto; }
+        .xa-tile:not(.xa-hb) { gap: 0.3rem; padding: 0.9rem; }
+        .xa-tile:not(.xa-hb) > i { margin-bottom: 0.15rem; font-size: 1.1rem; }
+        .xa-tile:not(.xa-hb) b { font-size: 0.98rem; }
+        .xa-tile:not(.xa-hb) p { display: none; }
+
+        /* What a booth does */
+        .xv-grid > .xv-item { flex: 0 0 min(80vw, 300px); min-width: 0; scroll-snap-align: start; grid-template-columns: 1fr; gap: 0.6rem; padding: 1.1rem; }
+        .xv-item > i { width: 2.5rem; height: 2.5rem; border-radius: 12px; font-size: 1rem; }
+        .xv-item b { font-size: 1.05rem; }
+        .xv-item p { font-size: 0.88rem; line-height: 1.5; }
+        .xv-grid > .xv-first { gap: 0; padding: 0; }
+        .xv-first figure { aspect-ratio: 16 / 10; }
+        .xv-first > div { padding: 1.1rem; }
+        .xv-first > div > i { width: 2.5rem; height: 2.5rem; margin-bottom: 0.3rem; }
+        .xv-first b { font-size: 1.15rem; }
+
+        /* Sectors and pavilions: one row each */
+        #zones .seg-group { margin-top: 1.5rem; }
+        #zones .seg-group-title { margin-bottom: 0.6rem; font-size: 1.1rem; }
+        #zones .seg-group-note { display: none; }
+        #zones .zone-grid { align-items: stretch; }
+        #zones .zone-grid > .zone-card { flex: 0 0 min(72vw, 270px); min-width: 0; scroll-snap-align: start; }
+        .xg-title { margin-top: 1.75rem; font-size: 1.1rem; }
+        .xg-grid { gap: 0.6rem; }
+        .xg-tile { padding: 0.95rem 1rem; }
+        .xg-tile span { font-size: 0.86rem; }
+
+        /* How booking works */
+        .xw-steps { gap: 1.1rem; }
+        .xw-steps b { font-size: 1.02rem; }
+        .xw-steps p { font-size: 0.88rem; line-height: 1.5; }
+        .xw-trust { gap: 0.45rem; margin-top: 1.4rem; }
+        .xw-trust span { padding: 0.4rem 0.75rem; font-size: 0.8125rem; }
+
+        /* Innovation Talks: smaller photos */
+        #xt-rail .speakers-grid { grid-auto-columns: min(62vw, 240px); scroll-padding-inline: 0.25rem; }
+        #xt-rail .speaker-photo { width: 88px !important; height: 88px !important; }
+        #xt-rail .talk-topic { font-size: 0.8125rem !important; }
+        .pstrip .pstrip-role { font-size: 12px; letter-spacing: 0.04em; }
+    }
     </style>
 </head>
 <body>
@@ -523,7 +608,8 @@
         <div class="container">
             <div class="xh-head">
                 <h2 class="xh-h2">We filled the floor in Mumbai first</h2>
-                <p class="xh-lead">Companies, startups and a central ministry showed their AI at World Trade Center Mumbai on 20 and 21 November 2026.</p>
+                <p class="xh-lead xh-d">Companies, startups and a central ministry showed their AI at World Trade Center Mumbai on 20 and 21 November 2026.</p>
+                <p class="xh-lead xh-m">Companies, startups and a central ministry showed their AI in Mumbai, November 2026.</p>
             </div>
             <div class="xh-bento">
                 <figure class="xh-b1"><div class="xh-bimg"><img src="/img/mumbai-2026/booth-crowd.webp" srcset="/img/mumbai-2026/booth-crowd-720.webp 720w, /img/mumbai-2026/booth-crowd.webp 1600w" sizes="(min-width: 860px) 520px, 100vw" width="1600" height="1066" alt="Visitors gathered at a lit exhibition booth" loading="lazy" decoding="async"></div><figcaption>Visitors at an exhibitor's booth</figcaption></figure>
@@ -531,6 +617,7 @@
                 <figure class="xh-b3"><div class="xh-bimg"><img src="/img/mumbai-2026/panel-telecom-720.webp" width="720" height="480" alt="A panel on AI in telecom, with TV cameras and a full audience in front of the stage" loading="lazy" decoding="async"></div><figcaption>TV cameras at a panel session</figcaption></figure>
                 <figure class="xh-b4"><div class="xh-bimg"><img src="/img/mumbai-2026/full-hall.webp" srcset="/img/mumbai-2026/full-hall-720.webp 720w, /img/mumbai-2026/full-hall.webp 1600w" sizes="(min-width: 860px) 680px, 100vw" width="1600" height="1066" alt="A full conference hall, seen from the back, listening to a session on the stage" loading="lazy" decoding="async"></div><figcaption>A full hall for the conference sessions</figcaption></figure>
             </div>
+            <p class="xh-hint xh-m" aria-hidden="true">Swipe for more photos <i class="fas fa-arrow-right"></i></p>
             <div class="xh-proof-links">
                 <a class="xh-link" href="/gallery">See the Mumbai photos <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 <a class="xh-link" href="/past-speakers">Who spoke in Mumbai <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
@@ -782,7 +869,8 @@
         <div class="container" id="packages">
             <div class="xh-head">
                 <h2 class="xh-h2">Choose your booth</h2>
-                <p class="xh-lead">Eight sizes. Each one comes with passes for your team and an Innovation Talk on stage. Prices are in rupees, plus 18% GST.</p>
+                <p class="xh-lead xh-d">Eight sizes. Each one comes with passes for your team and an Innovation Talk on stage. Prices are in rupees, plus 18% GST.</p>
+                <p class="xh-lead xh-m">Eight sizes, each with team passes and a talk on stage. Prices plus 18% GST.</p>
             </div>
             <div class="xb-picks" aria-label="Help me choose">
                 <span>Not sure?</span>
@@ -1170,7 +1258,8 @@
         <div class="container">
             <div class="xh-head">
                 <h2 class="xh-h2">See where your booth will stand</h2>
-                <p class="xh-lead">The booths, the four conference halls and the meeting tables share one floor at Bharat Mandapam. Walk it in 3D and pick a free booth before you apply.</p>
+                <p class="xh-lead xh-d">The booths, the four conference halls and the meeting tables share one floor at Bharat Mandapam. Walk it in 3D and pick a free booth before you apply.</p>
+                <p class="xh-lead xh-m">Booths, four conference halls and meeting tables on one floor. Walk it in 3D and pick a free booth.</p>
             </div>
             <div class="xf-grid">
                 <div>
@@ -1237,6 +1326,7 @@
                 <div class="xv-item"><i class="fas fa-bullhorn" aria-hidden="true"></i><div><b>Seen before the doors open</b><p>Your logo on the exhibitor list on this website and in the event app, with a profile visitors can read.</p></div></div>
                 <div class="xv-item"><i class="fas fa-id-badge" aria-hidden="true"></i><div><b>Passes for your team</b><p>From 1 to 15 exhibitor passes by booth size. Your booth contact adds the team in the dashboard.</p></div></div>
             </div>
+            <p class="xh-hint xh-m" aria-hidden="true">Swipe for all five <i class="fas fa-arrow-right"></i></p>
         </div>
     </section>
 
@@ -1246,8 +1336,10 @@
         <div class="container">
             <div class="xh-head">
                 <h2 class="xh-h2">Sectors and pavilions</h2>
-                <p class="xh-lead">Your booth sits with your sector, close to the buyers and the government bodies that work in it. Tell us your sector when you apply.</p>
+                <p class="xh-lead xh-d">Your booth sits with your sector, close to the buyers and the government bodies that work in it. Tell us your sector when you apply.</p>
+                <p class="xh-lead xh-m">Your booth sits with your sector, near its buyers and the government bodies that work in it.</p>
             </div>
+            <p class="xh-hint xh-m" aria-hidden="true">Swipe each row for every sector and pavilion <i class="fas fa-arrow-right"></i></p>
             <!-- segments:start -->
                 <div class="seg-group" id="segments-sector">
                 <h3 class="seg-group-title">Sector segments</h3>
@@ -1296,7 +1388,8 @@
         <div class="container">
             <div class="xh-head">
                 <h2 class="xh-h2">How booking works</h2>
-                <p class="xh-lead">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy.</p>
+                <p class="xh-lead xh-d">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy.</p>
+                <p class="xh-lead xh-m">We review every application, so the floor stays useful to buyers.</p>
             </div>
             <ol class="xw-steps">
                 <li><i class="fas fa-pen-to-square" aria-hidden="true"></i><b>Apply</b><p>Your company, the booth you want and what you will show. You can pick your exact booth on the 3D floor.</p></li>
