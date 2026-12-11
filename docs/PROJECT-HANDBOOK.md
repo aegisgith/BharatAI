@@ -438,6 +438,15 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
 - **Call me back gets an email (the organiser: "yes go ahead and build").** The person always gets **We will call you (BHAI-INQ-…)**, with the number they gave and a reply-to-correct line, even while the general acknowledgement switch (Admin → Inquiries → Automation) is off. `inquiryIsCallBack()` = type `exhibition`, `metadata.want = call_back`, a phone. Same limits as every acknowledgement (once per address a day, 20 an hour per connection); written down as `inquiry.autoack` with `kind: call_back`.
 - **Home hero and vision, later on 10 Dec (1549d36).** The "Heartiest Welcome" minister photo is gone (its banner says Data Science Congress); the hero has 8 photos. The date and venue sit under the Hindi line. On a phone the long paragraph is hidden, so the title, Hindi line and date sit on the photo with the button on the first screen. The vision now ends "Let us build AI that not only ignites but empowers the dreams of 1.4 billion Indians." (Hindi pair in gen-delhi-hi.mjs).
 - **Phone hero, 11 Dec (27a4683).** The organiser: the title, Hindi line and date "over the image", "shift it upward toward top in mobile view". `--hx-top` is now `calc(var(--nav-h) + 0.9rem)` (the words start just under the menu on every phone), the photo band is `--hx-top + 380px` so the photo runs on under the audiences, and the dark layer is an even 0.46 behind the words. Laptops are unchanged.
+- **Phone polish, 11 Dec (e1bc223).** The organiser: "mobile responsive view need to be world class". The phone page went from 23.6 screens to 19.8 (390x844). The changes:
+  - Our vision is `overflow: clip`. Never use `hidden` on a section with scroll-driven effects: `hidden` makes the section its own scroll box, and the row pictures stuck part-way on phones.
+  - Take part is a swipe row below 640px (`.tp-grid`, like `.sp-row`). It was 3,570px tall.
+  - `.dl-cta-row` buttons are full width.
+  - Section titles are `clamp(1.55rem, 7vw, 1.8rem)` (the site's phone rule had made every h2 22px).
+  - The hero link dots are `.dl-dot` spans, hidden on phones.
+  - The India Gate credit sits under the photo.
+  - The footer link lists sit two side by side. That rule is in index.html only; other pages keep the one-column footer.
+  - browser-delhi checks the swipe row, the wipes and the footer.
 
 **10 Dec 2026 (networking app walked on a phone as five kinds of user; eight gaps closed):** the organiser: "make networking app best app for all users find gaps and improvement areas". The Delhi app was run on the real worker with about 50 made-up people (paid Delegate with requests waiting, free Visitor, new paid Delegate with an empty profile, exhibitor, student) at 390px, and every tap was followed. What was found and changed:
 - **Inbox → Connections was squeezed on a phone.** The status and the answer buttons sat beside the words, so a name broke over two lines and a designation over four. The buttons now sit under the words on a phone (`flex-wrap`, `w-full sm:w-auto`).
