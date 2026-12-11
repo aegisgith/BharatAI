@@ -758,6 +758,52 @@
     @media (min-width: 768px) { .dl-who .dl-video-btn { width: 92px; height: 92px; margin: -46px 0 0 -46px; } .dl-who .dl-video-btn svg { width: 36px; height: 36px; } }
     @media (min-width: 768px) { .dl-video { margin: 2rem 0 1.75rem; } .dl-video-btn { width: 112px; height: 112px; margin: -56px 0 0 -56px; } .dl-video-btn svg { width: 42px; height: 42px; } }
     @media (prefers-reduced-motion: reduce) { .dl-video-play:hover img, .dl-video-play:hover .dl-video-btn, .dl-video-play:focus-visible .dl-video-btn { transform: none; } }
+
+    /* Phone polish (11 Dec 2026, the organiser: "mobile responsive view need to be world class").
+       Our vision clips with overflow: clip, not hidden: hidden made the section its own scroll box, so the
+       pictures behind "Show what works" and the rows under it stopped part-way (80%, 42%, 5%, 0%) on a phone. */
+    .dl-who { overflow: clip; }
+    @media (max-width: 768px) {
+        /* section titles a step above the card titles (the site's phone rule makes every h2 22px) */
+        .dl-sec h2.section-title:not(.ev-title), .dl-mumbai h2 { font-size: clamp(1.55rem, 7vw, 1.8rem) !important; line-height: 1.15 !important; }
+        .dl-sec .section-header { margin-bottom: 1.75rem; }
+        /* a long paragraph under a centred title reads from the left */
+        .dl-apply-words, .dl-photo-note { text-align: left; }
+        /* one button shape: full width, stacked */
+        .dl-cta-row { flex-direction: column; align-items: stretch; }
+        .dl-cta-row .btn, .dl-venue .btn { width: 100%; justify-content: center; }
+        .dl-venue .btn-sm { min-height: 52px; font-size: 1rem; }
+        /* "See the conference": a full-size target, the underline where it was */
+        .ev-more { position: relative; }
+        .ev-more::after { content: ""; position: absolute; inset: -8px -6px; }
+        /* the hero links wrap without a dot starting a line; the label is 12px, not 10.6px */
+        .dl-hero-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1.25rem; }
+        .dl-hero-alt .dl-dot { display: none; }
+        .dl-hero .dl-kicker { font-size: clamp(0.66rem, 3.3vw, 0.78rem); letter-spacing: 0.06em; }
+        /* India Gate: the credit is a line under the photo, not a box over it */
+        .dl-intl .dl-split-media { overflow: visible; aspect-ratio: auto; background: none; box-shadow: none; }
+        .dl-intl .dl-split-media img { height: auto; aspect-ratio: 4 / 3; border-radius: 18px; box-shadow: 0 18px 44px rgba(10,12,28,0.18); }
+        .dl-intl .dl-photo-credit { position: static; margin: 0.5rem 0 0; padding: 0; background: none; font-size: 0.75rem; color: rgba(255,255,255,0.6); text-align: right; }
+        /* footer: the link lists side by side, lined up under their headings (the arrow only shows on a mouse) */
+        .footer { padding-top: 3rem; }
+        .footer .footer-content { grid-template-columns: 1fr 1fr !important; gap: 2rem 1.25rem; padding-bottom: 2rem; }
+        .footer-content > :first-child, .footer-content > :last-child { grid-column: 1 / -1; }
+        .footer-section h4 { margin-bottom: 0.4rem; }
+        .footer-links a { line-height: 1.3; }
+        .footer-links a::before { display: none; }
+        .footer-bottom { gap: 0.25rem; }
+        .footer-bottom-links { gap: 0 1.25rem; }
+    }
+    /* Take part on a phone: the seven cards side by side, swiped, like the past speakers (stacked, they
+       were 3,570px, four screens). The next card shows at the edge so it is plain there are more. */
+    @media (max-width: 639px) {
+        /* --tp-pad is the page's side margin (style.css: 1rem to 480px, 1.25rem above) */
+        .tp-grid { --tp-pad: 1.25rem; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; gap: 0.85rem; margin-inline: calc(-1 * var(--tp-pad)); padding: 0.25rem var(--tp-pad) 0.75rem; scroll-padding-inline: var(--tp-pad); }
+        .tp-grid::-webkit-scrollbar { display: none; }
+        .tp-tile { flex: 0 0 min(84%, 340px); scroll-snap-align: start; }
+        .tp-grid .tp-tile.reveal { opacity: 1; transform: none; animation: none; }
+    }
+    @media (max-width: 480px) { .tp-grid { --tp-pad: 1rem; } }
 </style>
 </head>
 <body>
@@ -824,7 +870,7 @@
             <div class="dl-hero-actions">
                 <a href="/delhi-register?source=home-hero" class="btn btn-primary btn-lg dl-shine">अपना पास लें <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
-            <p class="dl-hero-alt"><a href="#take-part">प्रदर्शक, पार्टनर या वक्ता बनें</a> · <a href="/delhi-2027.ics" id="dl-save-date" download="bharat-ai-innovation-delhi-2027.ics"><i class="fas fa-calendar-plus" aria-hidden="true"></i> कैलेंडर में जोड़ें</a> · <a href="/" hreflang="en" lang="en">Read in English</a></p>
+            <p class="dl-hero-alt"><a href="#take-part">प्रदर्शक, पार्टनर या वक्ता बनें</a><span class="dl-dot" aria-hidden="true"> · </span><a href="/delhi-2027.ics" id="dl-save-date" download="bharat-ai-innovation-delhi-2027.ics"><i class="fas fa-calendar-plus" aria-hidden="true"></i> कैलेंडर में जोड़ें</a><span class="dl-dot" aria-hidden="true"> · </span><a href="/" hreflang="en" lang="en">Read in English</a></p>
         </div>
     </section>
 

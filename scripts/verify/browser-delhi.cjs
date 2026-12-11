@@ -173,12 +173,23 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await p.goto(BASE + '/', { waitUntil: 'load' });
       await settled(p);
       const r = await p.evaluate(() => {
-        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,.sp-row')].filter((e) => !e.parentElement.closest('.sp-row')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
+        // the speaker rows and, on a phone, the Take part cards are swipe rows: what waits off to the side is meant to
+        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,.sp-row,.tp-grid')].filter((e) => !e.parentElement.closest('.sp-row') && !(e.parentElement.closest('.tp-grid') && getComputedStyle(e.parentElement.closest('.tp-grid')).overflowX === 'auto')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
         const roof = document.querySelector('.dl-hero-alt').getBoundingClientRect().bottom;
         const img = document.querySelector('.dl-photo img').getBoundingClientRect();
         return { over: document.documentElement.scrollWidth - innerWidth, bad, src: document.querySelector('.dl-photo img').currentSrc, btn: document.querySelector('.dl-hero-actions .btn').getBoundingClientRect().bottom, words: roof, imgTop: img.top, imgH: img.height, vh: innerHeight };
       });
       check(`${w}px: nothing runs off the screen`, r.over <= 0 && r.bad.length === 0, JSON.stringify(r.bad));
+      if (w < 640) {
+        // 11 Dec 2026 (the organiser: "mobile responsive view need to be world class"): Take part is a swipe row with
+        // the next card showing; the Our vision row pictures finish wiping in (they stuck part-way while the
+        // section was overflow: hidden); the footer's two link lists sit side by side.
+        const tp = await p.evaluate(() => { const g = document.querySelector('.tp-grid'); const t = [...g.children].map((e) => e.getBoundingClientRect()); return { n: t.length, edge: Math.round(t[0].left), pad: Math.round(parseFloat(getComputedStyle(document.querySelector('#take-part .container')).paddingLeft)), peek: Math.round(innerWidth - t[1].left), swipe: getComputedStyle(g).overflowX, snap: getComputedStyle(g).scrollSnapType }; });
+        check(`${w}px: Take part is a swipe row of 7 cards, the next one showing`, tp.n === 7 && tp.swipe === 'auto' && /x/.test(tp.snap) && tp.edge === tp.pad && tp.peek > 24, JSON.stringify(tp));
+        check(`${w}px: Our vision is clipped without being its own scroll box`, await p.evaluate(() => getComputedStyle(document.querySelector('.dl-who')).overflowY === 'clip'));
+        const ft = await p.evaluate(() => [...document.querySelectorAll('.footer-content > .footer-section')].slice(1, 3).map((e) => Math.round(e.getBoundingClientRect().top)));
+        check(`${w}px: the footer's Quick Links and Event Info side by side`, ft[0] === ft[1], ft.join(','));
+      }
       const cut = await p.evaluate(() => [...document.querySelectorAll('.dl-field label, .dl-way > span, .dl-tile > div')].filter((e) => e.scrollWidth > e.clientWidth + 1 || (e.matches('.dl-tile > div') && e.getBoundingClientRect().height > e.parentElement.getBoundingClientRect().height)).map((e) => e.textContent.trim().slice(0, 24)));
       check(`${w}px: no form label or programme words cut off`, cut.length === 0, cut.join(', '));
       check(`${w}px: the right photograph (${photo})`, new RegExp(photo).test(r.src), r.src);
@@ -333,6 +344,10 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await p.locator('#partner').scrollIntoViewIfNeeded();
       for (let i = 0; i < 8; i++) { wide = Math.max(wide, await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)); await p.waitForTimeout(350); }
       check('effects, phone: nothing widens the page', wide <= 0, wide);
+      // a finger, no mouse: each Our vision row's picture has wiped all the way in once the row's middle passes the
+      // middle of the screen (11 Dec 2026: with the section overflow: hidden they stuck at 80%, 42%, 5% and 0%)
+      const rows = await p.evaluate(async () => { const out = []; for (const li of document.querySelectorAll('.dl-rows li')) { scrollTo({ top: li.getBoundingClientRect().top + scrollY - innerHeight * 0.45 + li.offsetHeight / 2, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 150)); out.push(parseFloat(getComputedStyle(li.querySelector('img')).clipPath.split(' ')[1]) || 0); } return out; });
+      check("effects, phone: each Our vision row's picture wipes all the way in", rows.length === 4 && rows.every((x) => x < 2), rows.join(','));
       await c.close();
     }
     {
