@@ -354,6 +354,115 @@
             .air-hero-stats { grid-template-columns: 1fr; }
             .air-sc-metrics { grid-template-columns: 1fr; gap: 0.85rem; }
         }
+
+        /* ── Phones (12 Dec 2026): short lines, rows that swipe, nothing cut.
+           An .air-m line shows on a phone only and its longer .air-d twin on a
+           laptop only. Every card is still there, one swipe away. ── */
+        @media (min-width: 641px) { .air-m { display: none !important; } }
+        @media (max-width: 640px) {
+            .air-d { display: none !important; }
+            .section-pad-sm { padding: 2.75rem 0; }
+            .section-header { margin-bottom: 1.4rem; }
+            .feature-card { padding: 1.25rem 1.15rem; }
+            /* the hero: a short line, two full-width buttons, a compact sample result */
+            .agba-lockup { margin-bottom: 1.1rem !important; }
+            .air-hero-copy > p.air-m { font-size: 1.02rem; line-height: 1.55; }
+            .air-hero-btns { margin-top: 1.3rem !important; gap: 0.6rem !important; }
+            .air-hero-btns .btn { width: 100%; justify-content: center; padding: 0.9rem 1.25rem; }
+            .air-hero-copy .air-login { margin-top: 0.5rem; }
+            .air-hero-copy .air-login a, .air-trust a { padding: 0.75rem 0; }
+            .air-trust { justify-content: flex-start; margin-top: 0.4rem; }
+            .air-hero-grid { gap: 1.5rem; }
+            .air-scorecard { padding: 1.1rem; }
+            .air-sc-top { margin-bottom: 0.9rem; }
+            .air-gauge-row { flex-direction: row; gap: 1rem; }
+            .air-ladder { width: auto; gap: 0.3rem; }
+            .air-rung { font-size: 0.75rem; }
+            .air-gauge .g-lvl { max-width: 86px; line-height: 1.15; letter-spacing: 0.04em; }
+            .air-sc-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-top: 1rem; padding-top: 1rem; text-align: center; }
+            .air-sc-metrics .m-l { letter-spacing: 0.02em; }
+            .air-sc-foot { display: none; }
+            .air-hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 1.5rem; }
+            .air-hero-stats > div { padding: 0.85rem 0.7rem; }
+            .air-hero-stats .v { font-size: 1.5rem; }
+            .air-hero-stats .l { font-size: 0.75rem; }
+            /* a row that swipes, edge to edge, each card snapping to the gutter */
+            .air-row { --air-gut: 2rem; display: flex !important; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.75rem !important; margin-inline: calc(-1 * var(--air-gut)); padding: 0.15rem var(--air-gut) 0.6rem; scroll-padding-inline: var(--air-gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+            .air-row::-webkit-scrollbar { display: none; }
+            .air-row > * { flex: 0 0 min(80vw, 330px); min-width: 0; scroll-snap-align: start; }
+            .air-row--sm > * { flex-basis: min(62vw, 240px); }
+            .air-hint { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0 0; font-size: 0.8rem; font-weight: 700; color: var(--mid-grey); }
+            .air-qnum { width: 34px; height: 34px; font-size: 0.95rem; margin-bottom: 0.7rem; }
+            .air-row .feature-card-icon { width: 44px; height: 44px; margin-bottom: 0.8rem; }
+            /* the value: four short cards, two to a row */
+            .air-value { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+            .air-value > div, .air-value > div:first-child { display: block; padding: 0.8rem 0.85rem; border: 1px solid var(--light); border-radius: 12px; background: #fff; }
+            .air-value dt { font-size: 0.92rem; margin-bottom: 0.25rem; }
+            .air-value dd { font-size: 0.84rem; line-height: 1.45; }
+            /* the need: two big numbers, then rows of figures */
+            .air-gap { gap: 0.5rem; }
+            .air-gap-side { padding: 1.1rem 1.15rem; }
+            .air-gap-side b { font-size: 2.4rem; }
+            .air-gap-side .gl { margin-top: 0.4rem; font-size: 0.95rem; }
+            .air-gap-side .gd { display: none; }
+            .air-gap-side .gs { margin-top: 0.5rem; }
+            .air-note { padding: 1rem 1.1rem; font-size: 0.9rem; line-height: 1.6; }
+            .air-elite-say { margin: 1.5rem 0 0.75rem !important; font-size: 0.95rem !important; }
+            /* the cost, and what makes it defensible: one card at a time */
+            .air-row.air-risk > div, .air-row.air-dl > div, .air-row.air-dl > div:first-child { display: block; padding: 1.1rem 1.15rem; background: #fff; border: 1px solid var(--light); border-radius: var(--r-xl); }
+            .air-risk .when { padding: 0 0 0.35rem; }
+            .air-risk h3 { font-size: 1.02rem; }
+            .air-risk p, .air-row.air-dl .dd { font-size: 0.88rem; line-height: 1.55; }
+            .air-row.air-dl .dt { font-size: 0.98rem; margin-bottom: 0.35rem; }
+            .air-chips { --air-gut: 2rem; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 1.1rem calc(-1 * var(--air-gut)) 0; padding: 0 var(--air-gut) 0.3rem; scrollbar-width: none; }
+            .air-chips::-webkit-scrollbar { display: none; }
+            .air-chips span { flex: none; white-space: nowrap; font-size: 0.78rem; }
+            /* the ladder and the steps: one short line each */
+            .air-levels { grid-template-columns: minmax(0, 1fr) !important; gap: 0.45rem !important; }
+            .air-levels > .feature-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 0.75rem; padding: 0.7rem 1rem !important; text-align: left !important; }
+            .air-levels > .feature-card > div { grid-column: 1 / -1; }
+            .air-levels h3 { margin: 0.15rem 0 0 !important; }
+            .air-steps { grid-template-columns: minmax(0, 1fr) !important; gap: 0.5rem !important; }
+            .air-steps > .feature-card { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: 0.5rem; padding: 0.85rem 1rem; }
+            .air-steps > .feature-card > div:first-child { grid-row: span 2; font-size: 1.3rem !important; line-height: 1.25; }
+            .air-steps h3 { margin: 0 0 0.15rem; }
+            .air-steps p { margin: 0; font-size: 0.88rem !important; line-height: 1.5; }
+            /* the leaders, and who it is for: two to a row */
+            .air-two { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0.5rem !important; }
+            .air-two > .feature-card { padding: 0.85rem; }
+            .air-two h3 { font-size: 0.95rem !important; margin-bottom: 0.3rem; }
+            .air-two p { font-size: 0.82rem !important; line-height: 1.45; margin: 0; }
+            .air-fee { margin-top: 1rem !important; }
+            /* the issuer: the logo and three plain facts */
+            .air-issuer { padding: 1.1rem 1.15rem; gap: 0.9rem; }
+            .air-issuer-logo img { height: 48px; }
+            .air-issuer-facts { gap: 0.55rem; }
+            .air-issuer-facts b { font-size: 0.98rem; margin: 0; }
+            .air-issuer-facts p { display: none; }
+            /* on stage: the photograph first, then one line and the date */
+            .air-felic-grid { gap: 1rem; }
+            .air-felic-grid .air-fig { order: -1; }
+            .air-evt { display: none; }
+            .air-felic-grid p { font-size: 0.95rem; line-height: 1.6; margin-bottom: 0.8rem; }
+            .air-felic-note { font-size: 0.88rem; padding: 0.85rem 1rem; }
+            .air-xcard { padding: 1.2rem 1.15rem; }
+            .air-xcard p { font-size: 0.88rem; line-height: 1.55; }
+            /* the specimen certificate: its score on one line */
+            .air-cert-sval { white-space: nowrap; font-size: 48px; }
+            .air-cert-fig figcaption a { padding: 0.75rem 0; }
+            .air-faq summary { font-size: 0.95rem; padding: 0.95rem 0; }
+            /* the last call: buttons that wrap, a short line, a Log in you can tap */
+            .registration-cta .cta-buttons .btn { white-space: normal; justify-content: center; text-align: center; padding: 1rem 1.25rem; font-size: 1rem; }
+            .registration-cta .early-bird { display: block; border-radius: 16px; padding: 0.75rem 1rem; text-align: center; }
+            .registration-cta .early-bird a { padding: 0.75rem 0; }
+            .pstrip .pstrip-role { font-size: 12px; letter-spacing: .04em; }
+        }
+        @media (max-width: 480px) { .air-row, .air-chips { --air-gut: 1rem; } }
+        @media (max-width: 400px) {
+            .air-gauge, .air-gauge svg { width: 112px; height: 112px; }
+            .air-gauge .g-num { font-size: 1.7rem; }
+            .air-gauge .g-lvl { max-width: 80px; }
+        }
     </style>
 
     <!-- Schema.org Structured Data -->
@@ -444,15 +553,16 @@
                         <img src="images/agba-logo.png" alt="Aegis Graham Bell Awards" width="208" height="83">
                     </div>
                     <h1>How AI-ready is your organisation, <span class="accent">really?</span></h1>
-                    <p>An independent <strong>AI-maturity rating</strong> that places you on the <strong>global maturity curve</strong>, and maps you to <strong>ISO/IEC 42001</strong>, the <strong>NIST AI RMF</strong>, the <strong>EU AI Act</strong> and India&rsquo;s <strong>DPDP Act</strong>. Get your maturity level, your <strong>pillar-by-pillar gap map</strong>, and a <strong>board-grade roadmap</strong> to move up a tier.</p>
+                    <p class="air-m">An independent check of how ready your organisation is for AI. You get your level, your gaps and a plan to move up.</p>
+                    <p class="air-d">An independent <strong>AI-maturity rating</strong> that places you on the <strong>global maturity curve</strong>, and maps you to <strong>ISO/IEC 42001</strong>, the <strong>NIST AI RMF</strong>, the <strong>EU AI Act</strong> and India&rsquo;s <strong>DPDP Act</strong>. Get your maturity level, your <strong>pillar-by-pillar gap map</strong>, and a <strong>board-grade roadmap</strong> to move up a tier.</p>
 
-                    <div style="display:flex;flex-wrap:wrap;gap:1rem;margin-top:2rem;">
+                    <div class="air-hero-btns" style="display:flex;flex-wrap:wrap;gap:1rem;margin-top:2rem;">
                         <a href="https://assessfy.com/innovation_register?product=ai_readiness" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg">Get AI Readiness Certified <i class="fas fa-arrow-right"></i></a>
                         <a href="#pillars" class="btn btn-ghost btn-lg">See what we measure</a>
                     </div>
                     <p class="air-login">Already applied? <a href="https://assessfy.com/index.html" target="_blank" rel="noopener noreferrer">Log in to your assessment</a></p>
 
-                    <div class="air-trust" style="margin-top:1.25rem;">
+                    <div class="air-trust air-d" style="margin-top:1.25rem;">
                         <i class="fas fa-circle-check" style="color:var(--emerald);"></i>
                         <span><b>Evidence-gated &amp; non-compensatory</b> &middot; DPDP Act &middot; EU AI Act &middot; NIST AI RMF &middot; ISO/IEC 42001</span>
                     </div>
@@ -523,33 +633,36 @@
                 <h2 class="section-title">Three questions <span class="accent">we kept hearing</span></h2>
                 <p class="section-subtitle">From hundreds of conversations with AI solution providers and AI solution buyers.</p>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;">
+            <div class="air-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;">
                 <div class="feature-card reveal reveal-delay-1" style="text-align:left;">
                     <div class="air-qnum">1</div>
                     <h3>Why should I trust you?</h3>
-                    <p>Whether you build, sell, deploy or use AI, capability claims are no longer enough. Customers, partners, boards and stakeholders want evidence. AGBA AI Readiness Certification is an <strong>independent, evidence-backed assessment</strong> of your organisation or SBU.</p>
+                    <p class="air-m">Customers and boards want proof, not claims. This is an independent, evidence-backed check of your organisation or business unit.</p>
+                    <p class="air-d">Whether you build, sell, deploy or use AI, capability claims are no longer enough. Customers, partners, boards and stakeholders want evidence. AGBA AI Readiness Certification is an <strong>independent, evidence-backed assessment</strong> of your organisation or SBU.</p>
                 </div>
                 <div class="feature-card reveal reveal-delay-2" style="text-align:left;">
                     <div class="air-qnum">2</div>
                     <h3>Where am I in this AI game?</h3>
-                    <p>How mature is your organisation, really? AGBA assesses <strong>6 pillars and 25 evidence-backed metrics</strong> &mdash; Strategy &amp; Leadership, Data &amp; Infrastructure, Talent &amp; Adoption, Governance &amp; Responsible AI, AI Adoption &amp; Business Value, and GenAI, Agentic AI &amp; Security &mdash; giving you a clear view of your AI maturity and your critical gaps.</p>
+                    <p class="air-m">We check 6 pillars and 25 metrics, from strategy and data to GenAI and security. You see your level and your biggest gaps.</p>
+                    <p class="air-d">How mature is your organisation, really? AGBA assesses <strong>6 pillars and 25 evidence-backed metrics</strong> &mdash; Strategy &amp; Leadership, Data &amp; Infrastructure, Talent &amp; Adoption, Governance &amp; Responsible AI, AI Adoption &amp; Business Value, and GenAI, Agentic AI &amp; Security &mdash; giving you a clear view of your AI maturity and your critical gaps.</p>
                 </div>
                 <div class="feature-card reveal reveal-delay-3" style="text-align:left;">
                     <div class="air-qnum">3</div>
                     <h3>What do I need to do next?</h3>
-                    <p>An assessment should not end with a score. AGBA identifies the areas that need attention and provides a <strong>prioritised roadmap</strong>, so leadership can focus on what matters most.</p>
+                    <p class="air-m">A score is not the end. You get a plan that shows what to fix first.</p>
+                    <p class="air-d">An assessment should not end with a score. AGBA identifies the areas that need attention and provides a <strong>prioritised roadmap</strong>, so leadership can focus on what matters most.</p>
                 </div>
             </div>
 
             <div class="reveal" style="margin-top:2.5rem;">
                 <h3 style="font-family:var(--font-display);font-size:0.8rem;font-weight:800;letter-spacing:0.09em;text-transform:uppercase;color:var(--saffron);margin-bottom:1rem;">The value</h3>
-                <dl class="air-dl">
+                <dl class="air-dl air-value">
                     <div><dt>For AI buyers</dt><dd>Know whether you are ready to scale AI and turn investment into business value.</dd></div>
                     <div><dt>For AI solution providers</dt><dd>Demonstrate that customers can trust you to build, deploy and govern AI.</dd></div>
                     <div><dt>For the board</dt><dd>An independent view of AI maturity, risks and priorities.</dd></div>
                     <div><dt>For customers and partners</dt><dd>Credible, verifiable evidence of your AI readiness.</dd></div>
                 </dl>
-                <p style="margin-top:1.25rem;font-size:0.88rem;color:var(--dark-grey);line-height:1.7;">Mapped to <strong style="color:var(--charcoal);">ISO/IEC&nbsp;42001</strong>, the <strong style="color:var(--charcoal);">NIST AI&nbsp;RMF</strong>, the <strong style="color:var(--charcoal);">EU AI Act</strong> and India&rsquo;s <strong style="color:var(--charcoal);">DPDP</strong> framework. Organisations achieving <strong style="color:var(--charcoal);">Level&nbsp;3 &mdash; Scaling</strong> or above can qualify for AGBA AI Readiness Certification, subject to evidence verification.</p>
+                <p class="air-d" style="margin-top:1.25rem;font-size:0.88rem;color:var(--dark-grey);line-height:1.7;">Mapped to <strong style="color:var(--charcoal);">ISO/IEC&nbsp;42001</strong>, the <strong style="color:var(--charcoal);">NIST AI&nbsp;RMF</strong>, the <strong style="color:var(--charcoal);">EU AI Act</strong> and India&rsquo;s <strong style="color:var(--charcoal);">DPDP</strong> framework. Organisations achieving <strong style="color:var(--charcoal);">Level&nbsp;3 &mdash; Scaling</strong> or above can qualify for AGBA AI Readiness Certification, subject to evidence verification.</p>
             </div>
         </div>
     </section>
@@ -579,7 +692,7 @@
                 </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.5rem;margin-top:2rem;">
+            <div class="air-row air-row--sm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.5rem;margin-top:2rem;">
                 <div class="feature-card reveal reveal-delay-1" style="text-align:left;">
                     <div style="font-family:var(--font-display);font-size:2.6rem;font-weight:800;color:var(--saffron);line-height:1;">42%</div>
                     <p style="margin:0.6rem 0 0.4rem;font-size:0.92rem;">of companies scrapped at least one AI initiative in 2025 &mdash; up from 17% the year before.</p>
@@ -603,12 +716,12 @@
             </div>
 
             <div class="air-note reveal" style="margin-top:2rem;">
-                <strong>The common thread is not technology.</strong> 73% of failed AI projects had no agreed definition of success before they began. Projects that set quantified success measures upfront succeed <strong>54%</strong> of the time versus <strong>12%</strong> without. What is missing is measurement, not models. Stanford&rsquo;s 2026 Index puts <strong>inaccuracy</strong> as the number-one cited AI risk at <strong>74%</strong> &mdash; up 14 points in a single year and ahead of cybersecurity &mdash; which is exactly what the Data and Model-risk pillars measure.
+                <strong>The common thread is not technology.</strong> <span class="air-m">73% of failed AI projects never agreed what success meant. What is missing is measurement, not models.</span><span class="air-d">73% of failed AI projects had no agreed definition of success before they began. Projects that set quantified success measures upfront succeed <strong>54%</strong> of the time versus <strong>12%</strong> without. What is missing is measurement, not models. Stanford&rsquo;s 2026 Index puts <strong>inaccuracy</strong> as the number-one cited AI risk at <strong>74%</strong> &mdash; up 14 points in a single year and ahead of cybersecurity &mdash; which is exactly what the Data and Model-risk pillars measure.</span>
                 <span class="src">Gartner</span>
             </div>
 
-            <p class="reveal" style="margin:2.5rem 0 1.25rem;text-align:center;font-size:1rem;color:var(--dark-grey);">And the top of the field is thin. Independent studies put only a narrow elite at the frontier:</p>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem;">
+            <p class="reveal air-elite-say" style="margin:2.5rem 0 1.25rem;text-align:center;font-size:1rem;color:var(--dark-grey);">And the top of the field is thin. Independent studies put only a narrow elite at the frontier:</p>
+            <div class="air-row air-row--sm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem;">
                 <div class="feature-card reveal reveal-delay-1" style="text-align:left;">
                     <div style="font-family:var(--font-display);font-size:2.2rem;font-weight:800;color:var(--indigo);line-height:1;">~5%</div>
                     <p style="margin:0.6rem 0 0;font-size:0.92rem;">are <strong>&ldquo;future-built&rdquo;</strong>, capturing 5&times; revenue and 3&times; cost gains from AI <span style="color:var(--mid-grey);">(BCG 2025)</span></p>
@@ -633,7 +746,7 @@
                 <h2 class="section-title">The cost of <span class="accent">not being AI-ready</span></h2>
                 <p class="section-subtitle">It stopped being a technical problem. It is now a commercial one.</p>
             </div>
-            <div class="air-risk reveal">
+            <div class="air-risk air-row reveal">
                 <div>
                     <div class="when">Happening now</div>
                     <div>
@@ -663,6 +776,7 @@
                     </div>
                 </div>
             </div>
+            <p class="air-hint air-m" aria-hidden="true">Swipe for more <i class="fas fa-arrow-right"></i></p>
         </div>
     </section>
 
@@ -672,9 +786,10 @@
             <div class="section-header reveal">
                 <span class="section-eyebrow"><i class="fas fa-layer-group"></i> What we measure</span>
                 <h2 class="section-title">The six <span class="accent">AI-readiness pillars</span></h2>
-                <p class="section-subtitle">From strategy and data to talent, governance, value and the GenAI/agentic frontier &mdash; each pillar mapped to India&rsquo;s DPDP Act &amp; IT Rules, the EU AI Act, NIST AI RMF and ISO/IEC 42001. Geometric, non-compensatory scoring with critical-control gates means a weak pillar cannot be masked by a strong one.</p>
+                <p class="section-subtitle air-m">Six areas, each mapped to India&rsquo;s DPDP Act, the EU AI Act, NIST AI RMF and ISO/IEC&nbsp;42001. A weak area cannot hide behind a strong one.</p>
+                <p class="section-subtitle air-d">From strategy and data to talent, governance, value and the GenAI/agentic frontier &mdash; each pillar mapped to India&rsquo;s DPDP Act &amp; IT Rules, the EU AI Act, NIST AI RMF and ISO/IEC 42001. Geometric, non-compensatory scoring with critical-control gates means a weak pillar cannot be masked by a strong one.</p>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;">
+            <div class="air-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;">
                 <div class="feature-card reveal reveal-delay-1" style="text-align:left;">
                     <div class="feature-card-icon"><i class="fas fa-compass"></i></div>
                     <div style="font-size:0.75rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--saffron);margin-bottom:0.35rem;">R1 &middot; Capacity</div>
@@ -712,6 +827,7 @@
                     <p>Readiness for the 2025&ndash;26 frontier: generative-AI guardrails, agentic-AI oversight, model risk management, AI security and robustness, and third-party or foundation-model risk (McKinsey agentic era &middot; NIST Measure &amp; Manage &middot; Gartner AI TRiSM).</p>
                 </div>
             </div>
+            <p class="air-hint air-m" aria-hidden="true">Swipe for all six <i class="fas fa-arrow-right"></i></p>
             <div class="air-chips reveal">
                 <span>DPDP Act 2023 &amp; Rules 2025</span>
                 <span>IT Act / IT Rules 2021 (2025)</span>
@@ -729,9 +845,10 @@
             <div class="section-header reveal">
                 <span class="section-eyebrow"><i class="fas fa-stairs"></i> The maturity ladder</span>
                 <h2 class="section-title">A tier you earn, <span class="accent">not a badge you buy</span></h2>
-                <p class="section-subtitle">Certification is issued at Level 3 and above only. Below that you receive a rating, a board report and a gap map &mdash; an honest picture, not a badge.</p>
+                <p class="section-subtitle air-m">Certification starts at Level&nbsp;3. Below that you get a rating, a report and a gap map.</p>
+                <p class="section-subtitle air-d">Certification is issued at Level 3 and above only. Below that you receive a rating, a board report and a gap map &mdash; an honest picture, not a badge.</p>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;">
+            <div class="air-levels" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;">
                 <div class="feature-card reveal reveal-delay-1" style="text-align:center;padding:1.5rem 1rem;">
                     <div style="font-size:0.75rem;font-weight:700;letter-spacing:0.08em;color:var(--dark-grey);">LEVEL 0</div>
                     <h3 style="font-size:1.05rem;margin:0.35rem 0;">Nascent</h3>
@@ -769,7 +886,7 @@
                 <h2 class="section-title">From application to a <span class="accent">board-ready roadmap</span></h2>
                 <p class="section-subtitle">Independent, standards-mapped, and expert-verified at Verified tier.</p>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1.25rem;">
+            <div class="air-steps" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1.25rem;">
                 <div class="feature-card reveal reveal-delay-1" style="text-align:left;">
                     <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;color:var(--saffron);">01</div>
                     <h3 style="font-size:1.05rem;">Apply</h3>
@@ -805,9 +922,10 @@
             <div class="section-header reveal">
                 <span class="section-eyebrow"><i class="fas fa-file-lines"></i> The deliverable</span>
                 <h2 class="section-title">The report your board <span class="accent">will actually use</span></h2>
-                <p class="section-subtitle">Not a dashboard. A strategy document. Role-specific recommendation packs for every leader, grounded in your own scores.</p>
+                <p class="section-subtitle air-m">Not a dashboard. A strategy document, with a short pack for each leader.</p>
+                <p class="section-subtitle air-d">Not a dashboard. A strategy document. Role-specific recommendation packs for every leader, grounded in your own scores.</p>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.25rem;">
+            <div class="air-two" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.25rem;">
                 <div class="feature-card reveal reveal-delay-1" style="text-align:left;">
                     <h3 style="font-size:1.05rem;">Chairman &amp; Board</h3>
                     <p style="font-size:0.9rem;">Oversight, AI capital allocation, and the maturity gap to close.</p>
@@ -844,7 +962,7 @@
                 <h2 class="section-title">You choose how deeply <span class="accent">it is verified</span></h2>
                 <p class="section-subtitle">Higher tiers verify more. They never award a kinder score.</p>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.75rem;">
+            <div class="air-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.75rem;">
                 <div class="feature-card reveal reveal-delay-1" style="text-align:left;">
                     <h3>Readiness Rating</h3>
                     <p style="margin:0.35rem 0 1rem;font-size:0.8rem;color:var(--dark-grey);">Self-declared &middot; free &middot; not a certification</p>
@@ -876,7 +994,8 @@
                     </ul>
                 </div>
             </div>
-            <p class="reveal" style="margin-top:1.75rem;text-align:center;font-size:0.82rem;color:var(--dark-grey);">Fee scales with annual turnover, so a startup and a &#8377;1,000&nbsp;crore group do not pay the same. Scoped per organisation or per business unit. <a href="https://assessfy.com/innovation_pricing?product=ai_readiness" target="_blank" rel="noopener noreferrer" style="color:var(--saffron);font-weight:700;">See the fee ladder</a></p>
+            <p class="air-hint air-m" aria-hidden="true">Swipe for all three <i class="fas fa-arrow-right"></i></p>
+            <p class="reveal air-fee" style="margin-top:1.75rem;text-align:center;font-size:0.82rem;color:var(--dark-grey);">Fee scales with annual turnover, so a startup and a &#8377;1,000&nbsp;crore group do not pay the same. Scoped per organisation or per business unit. <a href="https://assessfy.com/innovation_pricing?product=ai_readiness" target="_blank" rel="noopener noreferrer" style="color:var(--saffron);font-weight:700;">See the fee ladder</a></p>
             <div class="reveal" style="text-align:center;margin-top:2rem;">
                 <a href="https://assessfy.com/innovation_register?product=ai_readiness" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg">Get AI Readiness Certified <i class="fas fa-arrow-right"></i></a>
             </div>
@@ -889,9 +1008,10 @@
             <div class="section-header reveal">
                 <span class="section-eyebrow"><i class="fas fa-certificate"></i> Why it is credible</span>
                 <h2 class="section-title">What makes the rating <span class="accent">defensible</span></h2>
-                <p class="section-subtitle">A maturity rating only has value if the market trusts it and it reflects the standards you will actually be assessed against.</p>
+                <p class="section-subtitle air-m">Why a board, a buyer or an acquirer can trust it.</p>
+                <p class="section-subtitle air-d">A maturity rating only has value if the market trusts it and it reflects the standards you will actually be assessed against.</p>
             </div>
-            <div class="air-dl reveal">
+            <div class="air-dl air-row reveal">
                 <div>
                     <p class="dt">Mapped to the standards you will be assessed against</p>
                     <p class="dd">Every pillar maps to India&rsquo;s DPDP Act and IT Rules, ISO/IEC 42001, the NIST AI RMF and the EU AI Act &mdash; so the rating doubles as a gap map toward certification and compliance.</p>
@@ -914,7 +1034,9 @@
                 </div>
             </div>
 
-            <div class="reveal" style="margin-top:3rem;">
+            <p class="air-hint air-m" aria-hidden="true">Swipe for more <i class="fas fa-arrow-right"></i></p>
+
+            <div class="reveal air-d" style="margin-top:3rem;">
                 <h3 style="text-align:center;font-family:var(--font-display);font-size:1.35rem;margin-bottom:1.25rem;">Mapped to what you will actually be assessed against</h3>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.25rem;">
                     <div class="feature-card" style="text-align:left;">
@@ -937,7 +1059,7 @@
             </div>
 
             <div class="air-note reveal" style="margin-top:2.5rem;">
-                <strong>What this is not.</strong> An AGBA rating is a conformity-<em>readiness</em> assessment. It is not a legal conformity assessment under the EU AI Act, nor an accredited ISO/IEC 42001 certification &mdash; those are granted only by the competent authority and an accredited certification body respectively. We map you to them, and we tell you what you would fail today.
+                <strong>What this is not.</strong> <span class="air-m">A readiness rating, not a legal EU AI Act assessment or an accredited ISO/IEC&nbsp;42001 certificate. We map you to them and tell you what you would fail today.</span><span class="air-d">An AGBA rating is a conformity-<em>readiness</em> assessment. It is not a legal conformity assessment under the EU AI Act, nor an accredited ISO/IEC 42001 certification &mdash; those are granted only by the competent authority and an accredited certification body respectively. We map you to them, and we tell you what you would fail today.</span>
             </div>
         </div>
     </section>
@@ -969,7 +1091,7 @@
                     </div>
                 </div>
             </div>
-            <div class="air-note reveal" style="margin-top:2rem;">
+            <div class="air-note reveal air-d" style="margin-top:2rem;">
                 India is writing the rules right now. <strong>MeitY and UNESCO</strong> ran the <strong>AI Readiness Assessment Methodology (RAM)</strong> across India from May 2024: five stakeholder consultations under the IndiaAI Mission, with NITI Aayog in the policy direction. UNESCO RAM assesses <em>countries</em>. We assess <em>organisations</em>, in the same language your regulator already uses.
             </div>
         </div>
@@ -981,7 +1103,8 @@
             <div class="section-header reveal">
                 <span class="section-eyebrow"><i class="fas fa-star"></i> Recognition</span>
                 <h2 class="section-title">Certified organisations are <span class="accent">felicitated on stage</span></h2>
-                <p class="section-subtitle">A credential earns more when it is conferred in public. Every AI Readiness Certification holder is felicitated at Bharat AI Innovation, India&rsquo;s AI conference and exhibition.</p>
+                <p class="section-subtitle air-m">Every certified organisation receives its certificate on stage at Bharat AI Innovation, India&rsquo;s AI conference and exhibition.</p>
+                <p class="section-subtitle air-d">A credential earns more when it is conferred in public. Every AI Readiness Certification holder is felicitated at Bharat AI Innovation, India&rsquo;s AI conference and exhibition.</p>
             </div>
 
             <div class="air-felic-grid reveal">
@@ -991,8 +1114,9 @@
                         <div><b>Bharat Mandapam</b><span>Pragati Maidan, New Delhi</span></div>
                         <div><b>Conference &amp; exhibition</b><span>Delegates, exhibitors, press</span></div>
                     </div>
-                    <p>Your certification is <strong>handed over on stage</strong> in front of peers, press and policymakers &mdash; not emailed as a PDF. Recognition at a national AI forum travels further than a badge on a website, and it happens where your buyers, partners and government stakeholders already gather.</p>
-                    <p>The Aegis Graham Bell Awards have felicitated India&rsquo;s innovators for <strong>16 editions</strong>. AI Readiness Certification joins that stage.</p>
+                    <p class="air-m">Handed over in front of peers, press and policymakers, where your buyers and partners already gather.</p>
+                    <p class="air-d">Your certification is <strong>handed over on stage</strong> in front of peers, press and policymakers &mdash; not emailed as a PDF. Recognition at a national AI forum travels further than a badge on a website, and it happens where your buyers, partners and government stakeholders already gather.</p>
+                    <p class="air-d">The Aegis Graham Bell Awards have felicitated India&rsquo;s innovators for <strong>16 editions</strong>. AI Readiness Certification joins that stage.</p>
                     <div class="air-felic-note">Certify before the cycle closes to be felicitated at Bharat AI Innovation Delhi 2027, 28&ndash;29 July 2027, Bharat Mandapam, New Delhi.</div>
                 </div>
                 <figure class="air-fig">
@@ -1001,7 +1125,7 @@
                 </figure>
             </div>
 
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.5rem;margin-top:2.5rem;">
+            <div class="air-d" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.5rem;margin-top:2.5rem;">
                 <div class="feature-card reveal reveal-delay-1" style="text-align:left;">
                     <h3 style="font-size:1.1rem;">A moment, not a PDF</h3>
                     <p>Certification handed over in front of peers, press and policymakers.</p>
@@ -1024,9 +1148,10 @@
             <div class="section-header reveal">
                 <span class="section-eyebrow"><i class="fas fa-sitemap"></i> Who it is for</span>
                 <h2 class="section-title">One engine, <span class="accent">four go-to-market motions</span></h2>
-                <p class="section-subtitle">Large groups are certified per business unit &mdash; every badge, certificate and registry entry states its perimeter.</p>
+                <p class="section-subtitle air-m">Large groups are certified one business unit at a time.</p>
+                <p class="section-subtitle air-d">Large groups are certified per business unit &mdash; every badge, certificate and registry entry states its perimeter.</p>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.5rem;">
+            <div class="air-two" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.5rem;">
                 <div class="feature-card reveal reveal-delay-1" style="text-align:left;">
                     <h3 style="font-size:1.1rem;">Corporates &amp; SBUs</h3>
                     <p>Certification per business unit, plus an Index position for the board pack.</p>
@@ -1053,9 +1178,10 @@
             <div class="section-header reveal">
                 <span class="section-eyebrow"><i class="fas fa-diagram-project"></i> The wider frame</span>
                 <h2 class="section-title">Part of the <span class="accent">AGBA Certification &amp; Index</span></h2>
-                <p class="section-subtitle">Readiness tells you <strong>how AI-ready you are</strong>. Two companion assessments complete the picture &mdash; the risk and governance conformity posture of each live AI system, and where your company ranks on innovation. Same evidence-gated, independently-reviewed AGBA rigour.</p>
+                <p class="section-subtitle air-m">Two companion assessments: one for each live AI system, one for where your company ranks on innovation.</p>
+                <p class="section-subtitle air-d">Readiness tells you <strong>how AI-ready you are</strong>. Two companion assessments complete the picture &mdash; the risk and governance conformity posture of each live AI system, and where your company ranks on innovation. Same evidence-gated, independently-reviewed AGBA rigour.</p>
             </div>
-            <div class="air-xsell reveal">
+            <div class="air-xsell air-row reveal">
                 <a class="air-xcard" href="https://assessfy.com/ai_risk_governance" target="_blank" rel="noopener noreferrer">
                     <div class="xtag">Companion certification</div>
                     <h3>Bharat AI Risk &amp; Governance</h3>
@@ -1213,12 +1339,13 @@
         <div class="container">
             <div class="cta-content reveal">
                 <h2>Find out exactly how AI-ready you are &mdash; <span class="accent">and how to climb.</span></h2>
-                <p>Get an independent, evidence-backed maturity rating, with the roadmap to move up a tier &mdash; and a credential an outsider can check.</p>
+                <p class="air-m">An independent rating, a plan to move up a tier, and a certificate anyone can check.</p>
+                <p class="air-d">Get an independent, evidence-backed maturity rating, with the roadmap to move up a tier &mdash; and a credential an outsider can check.</p>
                 <div class="cta-buttons">
                     <a href="https://assessfy.com/innovation_register?product=ai_readiness" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-xl">Start your AI Readiness Certification <i class="fas fa-arrow-right"></i></a>
                     <a href="/contact#general" class="btn btn-ghost btn-xl">Talk to the team</a>
                 </div>
-                <div class="early-bird">Start with the Readiness Rating &mdash; it is free, and it tells you where you stand before you commit to anything. Already applied? <a href="https://assessfy.com/index.html" target="_blank" rel="noopener noreferrer" style="color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;">Log in</a>.</div>
+                <div class="early-bird"><span class="air-d">Start with the Readiness Rating &mdash; it is free, and it tells you where you stand before you commit to anything.</span><span class="air-m">The Readiness Rating is free.</span> Already applied? <a href="https://assessfy.com/index.html" target="_blank" rel="noopener noreferrer" style="color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;">Log in</a>.</div>
             </div>
         </div>
     </section>

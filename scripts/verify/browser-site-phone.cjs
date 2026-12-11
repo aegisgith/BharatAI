@@ -13,12 +13,14 @@ const PHONE = (w) => ({ viewport: { width: w, height: 844 }, deviceScaleFactor: 
 
 // screens: the most phone screens (844 px tall at 390 px wide) the page may take.
 // rows: selectors of the rows that swipe on a phone. m / d: the phone-only and laptop-only lines.
+// fine: a picture drawn in HTML (a specimen certificate) whose small print is the document's own.
 const PAGES = [
   { path: '/past-speakers', screens: 11, rows: ['.ps-grid', '.ps-chips'], m: '.ps-m', d: '.ps-d' },
+  { path: '/ai-readiness', screens: 19, rows: ['.air-row', '.air-chips'], m: '.air-m', d: '.air-d', fine: '.air-cert' },
 ];
 
 // Everything the page shows that runs past the screen's edge, outside a row that scrolls or clips.
-const measure = () => {
+const measure = (fine) => {
   const out = { screens: +(document.documentElement.scrollHeight / innerHeight).toFixed(1), over: document.documentElement.scrollWidth - innerWidth, past: [], tiny: [] };
   for (const e of document.querySelectorAll('body *')) {
     const r = e.getBoundingClientRect();
@@ -29,7 +31,7 @@ const measure = () => {
     for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') { held = true; break; }
     if (!held && (r.right > innerWidth + 1 || r.left < -1)) out.past.push(e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]);
     const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-    if (own && parseFloat(cs.fontSize) < 11.95) out.tiny.push(cs.fontSize + ' ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]);
+    if (own && parseFloat(cs.fontSize) < 11.95 && !(fine && e.closest(fine))) out.tiny.push(cs.fontSize + ' ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]);
   }
   out.past = [...new Set(out.past)].slice(0, 6);
   out.tiny = [...new Set(out.tiny)].slice(0, 6);
@@ -50,7 +52,7 @@ const measure = () => {
         // walk down the page, so every lazy picture and reveal has its turn
         await p.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } scrollTo(0, 0); });
         await p.waitForTimeout(300);
-        const m = await p.evaluate(measure);
+        const m = await p.evaluate(measure, pg.fine || '');
         const tag = `${pg.path} at ${w}px`;
         if (w === 390) check(`${tag}: at most ${pg.screens} screens`, m.screens <= pg.screens, m.screens);
         check(`${tag}: no sideways scroll, nothing past the edge`, m.over <= 0 && m.past.length === 0, JSON.stringify(m.past) + ' over ' + m.over);
@@ -70,6 +72,15 @@ const measure = () => {
           check(`${tag}: a search finds the one person, on screen`, found.n === 1 && /Vint Cerf/.test(found.name) && found.onScreen && found.count === '1 speaker', JSON.stringify(found));
           const photo = await p.evaluate(() => { const c = document.querySelector('.ps-card'); return Math.round(c.querySelector('.speaker-photo').getBoundingClientRect().width) >= Math.round(c.getBoundingClientRect().width) - 20; });
           check(`${tag}: each photo fills its small card`, photo);
+        }
+        if (pg.path === '/ai-readiness') {
+          // the sample result's level sits inside its ring; the specimen's score reads 72.4 on one line
+          const a = await p.evaluate(() => {
+            const g = document.querySelector('.air-gauge').getBoundingClientRect(), l = document.querySelector('.air-gauge .g-lvl').getBoundingClientRect();
+            const r = document.createRange(); r.selectNodeContents(document.querySelector('.air-cert-sval'));
+            return { inRing: l.left >= g.left && l.right <= g.right, lines: r.getClientRects().length };
+          });
+          check(`${tag}: the sample level fits its ring, the specimen score is on one line`, a.inRing && a.lines === 1, JSON.stringify(a));
         }
         await ctx.close();
       }
