@@ -112,6 +112,34 @@ const shownCards = (p) => p.evaluate(() => [...document.querySelectorAll('.pv-ca
   check('phone: the Mumbai photo wall swipes sideways', await p.evaluate(() => { const m = document.querySelector('.pv-mosaic'); return m.scrollWidth > m.clientWidth + 100 && m.getBoundingClientRect().width <= 391; }));
   check('phone: no bar over the hero', !(await p.evaluate(() => document.getElementById('pr-bar').classList.contains('is-up'))));
 
+  // The phone page (11 Dec 2026, the organiser: "world class for mobile view ... not too much text, speakers'
+  // photos small, credibility, a relevant picture for each option"): half as long, nothing cut at the edge.
+  const ph = await p.evaluate(() => {
+    const total = document.documentElement.scrollHeight;
+    const cut = [];
+    document.querySelectorAll('section *, .pstrip *').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || (r.right <= 391 && r.left >= -1) || el.closest('.pr-hp, .sr-only')) return;
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { if (getComputedStyle(a).overflowX !== 'visible') return; }
+      cut.push(el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0]);
+    });
+    const vis = (el) => !!el && getComputedStyle(el).display !== 'none';
+    return {
+      screens: total / innerHeight, cut: [...new Set(cut)].slice(0, 6),
+      stats: [...document.querySelectorAll('.pv-hero-stats b')].map((b) => b.textContent).join('|'),
+      short: vis(document.querySelector('.pv-hero-lead.pv-m')) && !vis(document.querySelector('.pv-hero-lead.pv-d')),
+      speaker: Math.round(document.querySelector('#sp-row-partner li').getBoundingClientRect().width),
+      cards: [...document.querySelectorAll('.pv-card')].map((c) => ({ n: c.querySelector('h4').textContent, h: Math.round(c.getBoundingClientRect().height), pic: !!c.querySelector('.pv-card-photo img[src*="mumbai-2026"]') })),
+      kind: [...document.querySelectorAll('.pv-kind > div')].map((d) => !!d.querySelector('img.pv-kind-img[src*="mumbai-2026"]')),
+    };
+  });
+  check('phone: the page is about half as long as before (it was 39 screens)', ph.screens < 21, ph.screens.toFixed(1));
+  check('phone: nothing runs off the right edge outside a row you swipe', ph.cut.length === 0, ph.cut.join(', '));
+  check('phone: the hero says it short and shows the numbers that make the case', ph.short && ph.stats === '4,461|4 in 10|100+', ph.stats);
+  check('phone: speakers\' photos are small, as on the home page', ph.speaker <= 180, ph.speaker);
+  check('phone: every package card shows a Mumbai photo, its name and price at a glance', ph.cards.every((c) => c.pic && c.h <= 230), JSON.stringify(ph.cards.filter((c) => !c.pic || c.h > 230)));
+  check('phone: every in-kind option has its photo too', ph.kind.length === 3 && ph.kind.every(Boolean));
+
   // Choose by budget
   await p.locator('.pv-chip[data-band="hi"]').scrollIntoViewIfNeeded();
   await p.locator('.pv-chip[data-band="hi"]').tap();
@@ -187,6 +215,37 @@ const shownCards = (p) => p.evaluate(() => [...document.querySelectorAll('.pv-ca
   check('form: what they typed stays, and the button works again', (await p.inputValue('#pr-name')) === 'Test' && !(await p.locator('#pr-submit').isDisabled()) && /Start the Conversation/.test(await p.locator('#pr-submit').innerText()));
   await p.close();
   await down.close();
+
+  // Call me back (11 Dec 2026): from the hero and from the bar, a short sheet; saved as a sponsorship enquiry
+  p = await open(phone);
+  await p.locator('.pv-hero [data-callback]').tap();
+  await p.waitForTimeout(400);
+  check('call back: the hero button opens the sheet', await p.evaluate(() => document.getElementById('cb-sheet').open));
+  await p.locator('#cb-send').tap();
+  check('call back: no name is named, under the box', /your name/.test(await p.locator('#cb-err').innerText()) && (await p.locator('#cb-name').getAttribute('aria-invalid')) === 'true');
+  await p.fill('#cb-name', 'Call Sponsor'); await p.fill('#cb-company', 'Call Bank');
+  await p.fill('#cb-mobile', '98765');
+  await p.locator('#cb-send').tap();
+  check('call back: a short mobile is named', /10 digits/.test(await p.locator('#cb-err').innerText()));
+  await p.fill('#cb-mobile', '+91 98765 43210'); await p.fill('#cb-email', 'cfo@callbank.example');
+  const cbBefore = (await (await fetch(BASE + '/__inquiries')).json()).length;
+  await p.locator('#cb-send').tap();
+  await p.waitForSelector('#cb-done:not([hidden])', { timeout: 8000 }).catch(() => {});
+  check('call back: it thanks them and says which number we will call', /Thank you, Call Sponsor/.test(await p.locator('#cb-done').innerText()) && /\+91 98765 43210/.test(await p.locator('#cb-done').innerText()));
+  const cbRows = await (await fetch(BASE + '/__inquiries')).json();
+  const cb = cbRows[cbRows.length - 1] || {};
+  check('call back: one sponsorship enquiry, marked as a call back', cbRows.length === cbBefore + 1 && cb.inquiry_type === 'sponsorship' && cb.subject === 'Delhi 2027 · Sponsorship · Call me back' && /call_back/.test(String(cb.metadata)) && cb.phone === '+91 98765 43210' && cb.organization === 'Call Bank', JSON.stringify(cb).slice(0, 300));
+  await p.locator('#cb-done [data-cb-close]').tap();
+  await p.waitForTimeout(300);
+  check('call back: Close shuts the sheet and the page scrolls again', !(await p.evaluate(() => document.getElementById('cb-sheet').open)) && !(await p.evaluate(() => document.documentElement.classList.contains('cb-lock'))));
+  await p.locator('#delhi').scrollIntoViewIfNeeded();
+  await p.waitForTimeout(500);
+  check('call back: the bar under the packages offers it too', await p.evaluate(() => document.getElementById('pr-bar').classList.contains('is-up')) && (await p.locator('.pr-bar [data-callback]').innerText()).includes('Call me back'));
+  await p.locator('.pr-bar [data-callback]').tap();
+  await p.waitForTimeout(400);
+  check('call back: and opens the same sheet', await p.evaluate(() => document.getElementById('cb-sheet').open));
+  check('call back: no script errors', p.errs.length === 0, p.errs.join(' | '));
+  await p.close();
   await phone.close();
 
   // ======== on a laptop ========
@@ -198,6 +257,7 @@ const shownCards = (p) => p.evaluate(() => [...document.querySelectorAll('.pv-ca
   check('laptop: the comparison table fits without sideways scroll', await p.evaluate(() => { const w = document.querySelector('.pv-cmp-wrap'); return w.scrollWidth <= w.clientWidth + 1; }));
   check('laptop: the Data Science Congress main stage spreads across', (await box(p, '.pv-dsc-main img')).w > 1000);
   check('laptop: no bar', !(await p.locator('#pr-bar').isVisible()));
+  check('laptop: keeps its long lines; the phone\'s short ones and numbers stay hidden', await p.evaluate(() => getComputedStyle(document.querySelector('.pv-hero-lead.pv-d')).display !== 'none' && getComputedStyle(document.querySelector('.pv-hero-lead.pv-m')).display === 'none' && getComputedStyle(document.querySelector('.pv-hero-stats')).display === 'none'));
   check('laptop: no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= 1366));
   check('laptop: no script errors', p.errs.length === 0, p.errs.join(' | '));
   await p.close();

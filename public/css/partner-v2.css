@@ -136,10 +136,10 @@
 .pv-card[hidden], .pv-cards[hidden] { display: none; }
 .pv-card-photo { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--pv-ink-2); }
 .pv-card-photo img { width: 100%; height: 100%; object-fit: cover; }
-.pv-card-photo--night { display: flex; flex-direction: column; justify-content: flex-end; gap: 0.25rem; padding: 1.1rem 1.2rem; color: #fff; background: radial-gradient(22rem 12rem at 80% 20%, rgba(255, 154, 77, 0.35), transparent 65%), linear-gradient(160deg, #1B2150 0%, #0B0E24 70%); }
-.pv-card-photo--night i { font-size: 1.6rem; color: var(--pv-orange-hi); margin-bottom: auto; }
-.pv-card-photo--night b { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; }
-.pv-card-photo--night span { font-size: 0.9rem; color: rgba(255, 255, 255, 0.75); }
+/* The Leaders' Evening (11 Dec 2026): a real photo of leaders together, the evening named on a dark tag */
+.pv-card-photo--night::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 14, 36, 0) 45%, rgba(11, 14, 36, 0.78) 100%); pointer-events: none; }
+.pv-night-tag { position: absolute; z-index: 1; left: 1rem; bottom: 0.85rem; display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.92rem; color: #fff; }
+.pv-night-tag i { color: var(--pv-orange-hi); }
 .pv-card-body { display: flex; flex-direction: column; gap: 0.6rem; flex: 1 1 auto; padding: 1.15rem 1.25rem 1.3rem; }
 .pv-card-main { display: flex; flex-direction: column; gap: 0.6rem; }
 .pv-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.7rem; }
@@ -183,6 +183,7 @@
 .pv-kind h4 { margin: 0 0 0.35rem; font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; color: var(--pv-text); }
 .pv-kind p { margin: 0 0 0.6rem; font-size: 0.93rem; line-height: 1.5; color: var(--pv-muted); }
 .pv-kind a { font-weight: 700; color: var(--pv-orange-text); }
+.pv-kind-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin: 0 0 0.85rem; border-radius: 12px; background: var(--pv-tint); }
 
 /* ---------- COMPARE THE FOUR TIERS ---------- */
 .pv-cmp-wrap { overflow-x: auto; border: 1px solid var(--pv-line); border-radius: var(--pv-r); background: #fff; -webkit-overflow-scrolling: touch; }
@@ -288,8 +289,25 @@
 .pr-done h3 { margin: 0 0 0.4rem; font-family: var(--font-display); font-size: 1.5rem !important; font-weight: 800; color: var(--pv-text); }
 .pr-done p { margin: 0; color: var(--pv-muted); line-height: 1.55; }
 
-/* The bar on a phone: Enquire and Call, up after the hero, down at the form */
+/* The bar on a phone: Call me back, Enquire and Call, up after the hero, down at the form */
 .pr-bar { display: none; }
+
+/* Call me back (11 Dec 2026): a short sheet over the page; on a phone it rises from the bottom */
+.pv-cb-btn { margin: 0 0 1.5rem; }
+.cb-sheet { width: min(calc(100% - 2rem), 500px); max-width: none; max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 0; border-radius: 22px; background: #fff; color: var(--pv-text); box-shadow: 0 24px 60px rgba(11, 14, 36, 0.35); overflow: auto; overscroll-behavior: contain; }
+.cb-sheet::backdrop { background: rgba(11, 14, 36, 0.62); }
+.cb-in { position: relative; padding: 1.6rem 1.5rem 1.4rem; }
+.cb-x { position: absolute; top: 0.7rem; right: 0.7rem; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--pv-tint); color: var(--pv-text); font-size: 1.05rem; cursor: pointer; }
+.cb-x:hover { background: #E7E9F1; }
+.cb-sheet h2 { margin: 0 3.25rem 0.35rem 0; font-family: var(--font-display); font-size: 1.55rem !important; font-weight: 800; line-height: 1.15 !important; color: var(--pv-text); }
+.cb-lead { margin: 0 0 1.1rem; font-size: 0.96rem; line-height: 1.5; color: var(--pv-muted); }
+.cb-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.75rem; }
+.cb-fields .pr-field { min-width: 0; margin-bottom: 0.8rem; }
+.cb-small { margin: 0.8rem 0 0; font-size: 0.86rem; line-height: 1.45; color: var(--pv-muted); text-align: center; }
+.cb-small a { color: var(--pv-text); font-weight: 700; }
+.cb-ok { margin-top: 1.1rem; min-width: 9rem; justify-content: center; }
+html.cb-lock { overflow: hidden; }
+@keyframes cb-up { from { transform: translateY(35%); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ---------- LAPTOP AND DOWN ---------- */
 @media (max-width: 1100px) {
@@ -314,6 +332,8 @@
   .pv-faq { grid-template-columns: 1fr; }
   .pv-kind { grid-template-columns: 1fr; }
   .pv-kind > div + div { border-left: 0; border-top: 1px solid var(--pv-line); }
+  .pv-kind > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 1rem; align-items: start; }
+  .pv-kind-img { grid-row: 1 / span 3; width: 96px; height: 96px; aspect-ratio: 1; margin: 0; }
   .pv-dsc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pv-dsc-grid .pv-dsc-main img { aspect-ratio: 16 / 9; }
   /* the photo wall becomes a two-row strip you swipe sideways */
@@ -413,3 +433,190 @@
 .pv-sp-head .sp-nav button { border-color: rgba(26,35,126,0.28); color: var(--indigo); }
 .pv-sp-head .sp-nav button:hover:not(:disabled) { background: var(--indigo); color: #fff; }
 #sp-row-partner .sp-card { background: #DDE1EC; }
+
+/* ==========================================================================================================
+   PHONE, 11 Dec 2026. The organiser: "world class for mobile view, easy to understand, easy to digest the
+   options, take decisions, request call back, enquire, visually appealing, not too much text, speakers'
+   photos small as on the conference and home pages, credibility, a relevant picture for each option".
+   Every rule here is for a phone only; a laptop keeps its page. .pv-m lines are the phone's short versions,
+   .pv-d the laptop's long ones. Rows of photos and cards swipe sideways instead of stacking.
+   ========================================================================================================== */
+@media (min-width: 641px) { .pv-m { display: none !important; } }
+@media (max-width: 640px) {
+  .pv-d { display: none !important; }
+  .pv-sec { padding: 2.5rem 0; }
+  .pv-head { margin-bottom: 1rem; }
+  .pv-head .pv-sub, .pv-mumbai-head .pv-sub { display: none; }
+  .pv-h2 { margin-bottom: 0.35rem; font-size: clamp(1.6rem, 7.4vw, 2rem) !important; }
+  .pv-page [id] { scroll-margin-top: calc(var(--nav-h) + 56px); }
+
+  /* hero: the photo, one line, two buttons, three numbers */
+  .pv-hero { padding-bottom: 1.6rem; }
+  .pv-hero-grid { gap: 1.1rem; }
+  .pv-hero-photo img { aspect-ratio: 16 / 9; }
+  .pv-hero-photo figcaption { display: none; }
+  .pv-hero h1 { margin: 0.55rem 0 0.6rem; }
+  .pv-hero-lead { font-size: 1.06rem; line-height: 1.5; }
+  .pv-hero-actions { margin-top: 1.2rem; gap: 0.6rem; }
+  .pv-hero-actions .btn, .pv-hero-actions .btn-lg { flex: 1 1 140px; min-height: 52px; padding: 0.75rem 0.85rem; font-size: 1rem; justify-content: center; }
+  .pv-hero-stats { list-style: none; margin: 1.35rem 0 0; padding: 1rem 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+  .pv-hero-stats b { display: block; font-family: var(--font-display); font-size: 1.45rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: #fff; white-space: nowrap; }
+  .pv-hero-stats span { display: block; margin-top: 0.3rem; font-size: 0.75rem; line-height: 1.35; color: rgba(255, 255, 255, 0.74); }
+
+  /* Mumbai in pictures: one row you swipe */
+  .pv-mumbai { padding-top: 2.4rem; }
+  .pv-mumbai-head { margin-bottom: 0.85rem; }
+  .pv-mosaic { grid-template-rows: 170px; grid-auto-rows: 170px; grid-auto-columns: 64vw; gap: 8px; }
+  .pv-mosaic .pv-m-big, .pv-mosaic .pv-m-tall, .pv-mosaic .pv-m-wide { grid-row: auto; grid-column: auto; }
+  .pv-mumbai-foot { padding-top: 0.3rem; }
+
+  /* Data Science Congress: the main stage and two more, still labelled */
+  .pv-dsc { margin-top: 2.2rem; padding: 1.75rem 0 1.5rem; }
+  .pv-dsc-grid { gap: 0.9rem 8px; }
+  .pv-dsc-grid figure:nth-child(n+4) { display: none; }
+  .pv-dsc-grid figcaption { margin-top: 0.4rem; font-size: 0.8rem; line-height: 1.35; }
+
+  /* Mumbai's partners: shorter tiles, the role readable */
+  .pv-partners { padding-top: 2.2rem; }
+  .pv-partners .pv-h2 { font-size: 1.45rem !important; }
+  .pv-page .pstrip { padding: 0.9rem 1rem 2.2rem; }
+  .pv-page .pstrip-powered { gap: 8px; margin-bottom: 1rem; }
+  .pv-page .pstrip-powered img { height: 48px; }
+  .pv-page .pstrip-list { gap: 8px; margin-top: 10px; }
+  .pv-page .pstrip-list li { min-height: 96px; padding: 12px 8px 10px; gap: 6px; border-radius: 14px; }
+  .pv-page .pstrip-list img { max-height: 40px; }
+  .pv-page .pstrip-role { font-size: 12px; letter-spacing: 0.03em; }
+
+  /* the section menu: the bar below has Enquire; a fade says there is more to the right */
+  .pv-subnav-in { min-height: 52px; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+  .pv-subnav .pv-subnav-in { padding-right: 3rem !important; }
+  .pv-subnav a.pv-subnav-cta { display: none; }
+
+  /* what Mumbai's partners got, in photos: a row you swipe */
+  .pv-bento { display: flex; gap: 12px; margin: 0 -1rem; padding: 0 1rem 0.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 1rem; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .pv-bento::-webkit-scrollbar { display: none; }
+  .pv-bento figure { flex: 0 0 78vw; scroll-snap-align: start; }
+  .pv-bento img, .pv-bento figure:nth-child(1) img, .pv-bento figure:nth-child(6) img { flex: none; height: auto; aspect-ratio: 3 / 2; }
+  .pv-bento figcaption { margin-top: 0.55rem; font-size: 0.86rem; line-height: 1.45; }
+  .pv-bento figcaption b { font-size: 0.95rem; }
+
+  /* PACKAGES: each one a short card, photo, name and price at a glance; what's included one tap away */
+  .pv-filter { margin-bottom: 0.9rem; gap: 0.6rem; }
+  .pv-group-h { margin: 1.6rem 0 0.7rem; font-size: 1.2rem !important; }
+  .pv-group-h small { font-size: 0.84rem; }
+  .pv-cards { gap: 0.7rem; }
+  .pv-card, .pv-card--wide { display: grid; grid-template-columns: 104px minmax(0, 1fr); grid-template-areas: "photo main" "inc inc"; column-gap: 0.85rem; padding: 0.75rem 0.75rem 0; border-radius: 16px; }
+  .pv-card-body, .pv-card--wide .pv-card-body { display: contents; }
+  .pv-card-photo, .pv-card--wide .pv-card-photo { grid-area: photo; align-self: stretch; min-height: 104px; aspect-ratio: auto; border-radius: 12px; }
+  .pv-card-main, .pv-card--wide .pv-card-main { grid-area: main; gap: 0.3rem; min-width: 0; }
+  .pv-card h4, .pv-card--wide h4 { font-size: 1.08rem !important; line-height: 1.2 !important; }
+  .pv-meta { gap: 0.25rem 0.5rem; }
+  .pv-price, .pv-card--wide .pv-price { font-size: 1.15rem; }
+  .pv-price small { font-size: 0.72rem; }
+  .pv-price--ask, .pv-card--wide .pv-price--ask { font-size: 1rem; }
+  .pv-slot { padding: 0.2rem 0.55rem; font-size: 0.72rem; }
+  .pv-line { font-size: 0.88rem; line-height: 1.4; color: var(--pv-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pv-fit { display: none; }
+  .pv-night-tag { display: none; }
+  .pv-inc, .pv-card--wide .pv-inc { grid-area: inc; margin-top: 0.6rem; padding-top: 0; border-top: 1px solid var(--pv-line); }
+  .pv-inc summary { justify-content: flex-start; gap: 0.45rem; min-height: 50px; padding-right: 7.5rem; font-size: 0.9rem; }
+  .pv-inc ul { margin: 0 0 0.75rem; }
+  .pv-inc li { font-size: 0.88rem; }
+  /* Enquire sits on the same line as "What's included" */
+  .pv-card-cta, .pv-card--wide .pv-card-cta { grid-area: inc; justify-self: end; align-self: start; z-index: 1; display: block; margin: calc(0.6rem + 5px) 0 0; padding: 0; }
+  .pv-card-cta .btn { width: auto; min-height: 42px; padding: 0 1rem; font-size: 0.92rem; }
+  .pv-card-cta .btn-outline { display: none; }
+  .pv-tax { margin-top: 1rem; font-size: 0.84rem; line-height: 1.5; }
+
+  /* in-kind partners: the same short card */
+  .pv-kind { gap: 0.7rem; border: 0; background: none; overflow: visible; }
+  .pv-kind > div, .pv-kind > div + div { grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: auto auto auto; align-content: start; column-gap: 0.85rem; padding: 0.75rem; border: 1px solid var(--pv-line); border-radius: 16px; background: #fff; }
+  .pv-kind-img { width: 104px; height: 104px; }
+  .pv-kind h4 { margin-bottom: 0.2rem; font-size: 1.08rem; }
+  .pv-kind p { margin: 0; font-size: 0.86rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .pv-kind a { justify-self: start; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 42px; margin-top: 0.55rem; padding: 0 1rem; border-radius: 999px; background: var(--pv-orange); color: #fff; font-size: 0.92rem; text-decoration: none; }
+  .pv-kind-about { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+
+  /* compare: the rows that decide, the long descriptions stay on the cards */
+  .pv-cmp tbody tr:nth-child(3), .pv-cmp tbody tr:nth-child(7), .pv-cmp tbody tr:nth-child(9) { display: none; }
+  .pv-page table.pv-cmp { min-width: 600px; }
+  .pv-cmp th, .pv-cmp td { padding: 0.7rem 0.75rem; font-size: 0.86rem; }
+  .pv-cmp thead th { font-size: 0.98rem; }
+  .pv-cmp td.pv-cmp-price { font-size: 1.1rem; }
+  .pv-cmp tbody th { width: 7rem; }
+  .pv-cmp-note { font-size: 0.84rem; }
+
+  /* AI Leadership Panel: price, what you get, passes; the themes swipe (the column may not grow to fit them) */
+  .pv-panel { padding: 2.5rem 0; }
+  .pv-panel-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .pv-panel-grid > * { min-width: 0; }
+  .pv-panel-photo img { aspect-ratio: 16 / 9; }
+  .pv-panel-photo figcaption { display: none; }
+  .pv-panel-price { margin: 1rem 0 0.3rem; }
+  .pv-panel-hosts { margin-bottom: 1rem; font-size: 0.95rem; }
+  .pv-panel-list { gap: 0.5rem; margin-bottom: 1.25rem; font-size: 0.95rem; }
+  .pv-passes { margin-bottom: 1.25rem; }
+  .pv-pass { padding: 0.85rem 0.9rem; }
+  .pv-pass b { font-size: 1.7rem; }
+  .pv-themes-h { margin-bottom: 0.5rem; font-size: 0.95rem; }
+  .pv-themes { flex-wrap: nowrap; margin: 0 -1rem 1.25rem; padding: 0 1rem; overflow-x: auto; scrollbar-width: none; }
+  .pv-themes::-webkit-scrollbar { display: none; }
+  .pv-themes li { flex: none; white-space: nowrap; }
+  .pv-panel-more { margin-bottom: 1.25rem; }
+  .pv-panel .btn-lg { width: 100%; justify-content: center; }
+
+  /* reach: an icon and two short lines each */
+  .pv-reach { border-top-width: 1px; }
+  .pv-reach > div, .pv-reach > div + div { display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: 0.7rem; padding: 1rem 0; }
+  .pv-reach i { grid-row: span 2; margin-top: 0.15rem; font-size: 1.15rem; }
+  .pv-reach h3 { margin: 0 0 0.35rem; font-size: 1.08rem !important; }
+  .pv-reach ul { gap: 0.3rem; }
+  .pv-reach li { font-size: 0.9rem; line-height: 1.45; }
+
+  /* speakers: small cards, as on the home page */
+  .sp-row { gap: 0.65rem; }
+  .sp-row li { flex-basis: min(43vw, 180px); }
+  .sp-card { aspect-ratio: 3 / 4.2; border-radius: 14px; }
+  .sp-logo { top: 0.5rem; left: 0.5rem; height: 28px; max-width: calc(100% - 1rem); padding: 0 0.45rem; border-radius: 8px; }
+  .sp-logo img { height: 15px; max-width: 84px; }
+  .sp-logo-tall { height: 32px; padding: 0 0.35rem; }
+  .sp-logo-tall img { height: 24px; max-width: 100px; }
+  .sp-logo em, .sp-logo-text { font-size: 0.75rem; }
+  .sp-text { padding: 0 0.7rem 0.75rem; gap: 0.2rem; }
+  .sp-text b { font-size: clamp(0.85rem, 3.9vw, 0.98rem); line-height: 1.05; }
+  .sp-text span { font-size: 0.75rem; line-height: 1.3; }
+  .sp-text small { font-size: 0.75rem; }
+  .sp-arrow { display: none; }
+  .pv-also { margin-top: 1.1rem; font-size: 0.92rem; }
+  .pv-aud { gap: 0.4rem; margin-top: 1.2rem; padding-top: 1rem; }
+  .pv-aud li { padding: 0.35rem 0.75rem; font-size: 0.86rem; }
+
+  .pv-page .exh-strip .section-subtitle { display: none; }
+  .pv-faq summary { min-height: 54px; font-size: 0.98rem; }
+
+  /* enquire: Call me back first, then the full form */
+  .pv-enquire { padding: 2.5rem 0 2rem; }
+  .pv-enquire-grid { gap: 1.4rem; }
+  .pv-cb-btn { width: 100%; justify-content: center; margin: 0.4rem 0 0.6rem; }
+  .pv-reach-us { gap: 0.15rem; }
+  .pr-field textarea { min-height: 84px; }
+
+  /* the bar: Call me back, Enquire, and a call button */
+  .pr-bar { gap: 0.5rem; padding-left: 0.6rem; padding-right: 0.6rem; }
+  .pr-bar a { min-height: 50px; font-size: 0.98rem; }
+  .pr-bar-cb { flex: 1 1 auto; background: var(--pv-orange); color: #fff; }
+  .pr-bar-ask { flex: 1 1 auto; background: #fff; color: var(--pv-text); border: 1px solid #D6DAEA; }
+  .pr-bar-call { flex: 0 0 50px; padding: 0; }
+
+  /* the Call me back sheet rises from the bottom */
+  .cb-sheet { width: 100%; max-height: calc(100vh - 0.75rem); max-height: calc(100dvh - 0.75rem); margin: auto 0 0; border-radius: 22px 22px 0 0; }
+  .cb-sheet[open] { animation: cb-up 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  .cb-in { padding: 1.3rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 359px) {
+  .cb-fields { grid-template-columns: 1fr; }
+  .pv-hero-stats b { font-size: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cb-sheet[open] { animation: none; }
+}

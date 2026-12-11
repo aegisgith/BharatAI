@@ -154,3 +154,52 @@
   .bz-delhi .btn { width: 100%; justify-content: center; }
   .bz-step--cta .btn { width: 100%; justify-content: center; }
 }
+
+/* PHONE, 11 Dec 2026 (see the note in partner-v2.css). The hero carries the two big numbers and the donut the
+   sectors, so those two cards rest; the companies and the eight steps become rows you swipe. */
+@media (max-width: 640px) {
+  .bz-stats, .bz-sectors { display: none; }
+  .bz-card { padding: 1.1rem 1rem; }
+  .bz-aud-grid { gap: 0.8rem; }
+  .bz-sectors, .bz-orgs { margin-top: 0.8rem; }
+  .bz-h3 { margin-bottom: 0.75rem; font-size: 1.05rem !important; }
+  .bz-note { margin-top: 0.7rem; font-size: 0.8rem; }
+  .bz-bars { gap: 0.7rem; }
+  .bz-bar-l { font-size: 0.88rem; }
+  .bz-bar-t { height: 10px; }
+  .bz-bars b { font-size: 1.1rem; }
+  /* the donut beside its key; its small centre words are too small to read here */
+  .bz-donut-row { grid-template-columns: 112px minmax(0, 1fr); justify-items: stretch; gap: 1rem; }
+  .bz-donut { max-width: 112px; }
+  .bz-donut-n, .bz-donut-l, .bz-key dd { display: none; }
+  .bz-key { gap: 0.6rem; }
+  .bz-key dt { font-size: 1rem; line-height: 1.25; }
+  .bz-org-groups { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+  .bz-org-g { min-width: 0; }
+  .bz-org-g h4 { margin-bottom: 0.45rem; font-size: 0.74rem !important; }
+  .bz-chips { flex-wrap: nowrap; margin: 0 -1rem; padding: 0 1rem 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent); mask-image: linear-gradient(90deg, #000 84%, transparent); }
+  .bz-chips::-webkit-scrollbar { display: none; }
+  .bz-chips li { flex: none; padding: 0.35rem 0.75rem; font-size: 0.86rem; white-space: nowrap; }
+  .bz-delhi { grid-template-columns: minmax(0, 1fr); margin-top: 0.8rem; }
+  .bz-delhi .btn { white-space: normal; text-align: center; line-height: 1.3; }
+  .bz-delhi > div { padding: 1.25rem 1.1rem; }
+  .bz-delhi h3 { font-size: 1.35rem !important; }
+  .bz-delhi-side h3 { font-size: 1.1rem !important; }
+  .bz-delhi p { margin-bottom: 0.9rem; font-size: 0.94rem; line-height: 1.5; }
+  .bz-delhi-side p { margin-bottom: 0.25rem; }
+
+  /* the path: Before, During, After, each a row of cards */
+  .bz-phase { gap: 0.7rem; padding-top: 1.1rem; margin-top: 1.1rem; }
+  .bz-phase-h small { display: none; }
+  .bz-phase-h b { font-size: 1.1rem; }
+  .bz-steps { display: flex; gap: 10px; margin: 0 -1rem; padding: 0 1rem 0.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 1rem; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .bz-steps::-webkit-scrollbar { display: none; }
+  .bz-step { flex: 0 0 80vw; scroll-snap-align: start; }
+  .bz-step-t { padding: 1rem 1rem 0.9rem 3.4rem; }
+  .bz-num { left: 1rem; top: 1rem; width: 1.85rem; height: 1.85rem; font-size: 0.95rem; }
+  .bz-step h3 { margin-top: 0.1rem; font-size: 1.05rem !important; }
+  .bz-step p { font-size: 0.88rem; line-height: 1.45; }
+  .bz-glimpse { height: 184px; padding: 12px 22px 0; }
+  .bz-step--cta { padding: 1.25rem; }
+  .bz-step--cta h3 { font-size: 1.25rem !important; }
+}
