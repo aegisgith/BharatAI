@@ -416,6 +416,73 @@
         .cs-host { padding: 2.5rem 1.75rem; }
         .cs-host-inner { grid-template-columns: 1fr; gap: 2rem; }
     }
+    /* --- Phones (12 Dec 2026): short lines; the panels, the recordings and the format in rows
+       that swipe; no text under 12 px; taps of 44 px. The long lines wait for a laptop. --- */
+    .cs-panel-row { display: grid; gap: 2rem; }
+    .cs-hint { display: none; }
+    @media (min-width: 641px) { .cs-m { display: none !important; } }
+    @media (max-width: 640px) {
+        .cs-d { display: none !important; }
+        .cs-hero { padding: calc(var(--nav-h) + 2.25rem) 0 2.25rem; }
+        .cs-eyebrow { margin-bottom: 1rem; }
+        .cs-hero-desc { font-size: 1rem; line-height: 1.55; margin-bottom: 1.5rem; }
+        .cs-hero-actions .btn { width: 100%; justify-content: center; }
+        .cs-roadline { margin-top: 1.5rem; padding-top: 1.1rem; gap: 0.5rem 1.1rem; font-size: 0.85rem; }
+        .cs-roadline-sep { display: none; }
+        .cs-sec { padding: 2.75rem 0 !important; }
+        .section-header { margin-bottom: 1.4rem; }
+        .cs-panels { gap: 1rem; }
+        .cs-soon { padding: 1.4rem 1.25rem; }
+        .cs-soon h3 { font-size: 1.2rem; }
+        .cs-soon p { margin-bottom: 1rem; }
+        /* rows that swipe, from the page's own edge */
+        .cs-panel-row, .cs-watch, .cs-format-grid { --gut: 2rem; display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: 0.85rem; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--gut)); padding: 0.15rem var(--gut) 0.6rem; scroll-padding-inline: var(--gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .cs-panel-row::-webkit-scrollbar, .cs-watch::-webkit-scrollbar, .cs-format-grid::-webkit-scrollbar { display: none; }
+        .cs-panel-row > .cs-panel, .cs-watch > .cs-watch-card { flex: 0 0 min(84vw, 330px); min-width: 0; scroll-snap-align: start; }
+        .cs-format-grid > .cs-format-card { flex: 0 0 min(62vw, 240px); min-width: 0; scroll-snap-align: start; padding: 1.25rem 1.1rem; }
+        .cs-hint { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0 0; font-size: 0.82rem; font-weight: 700; color: var(--dark-grey); }
+        .cs-hint i { font-size: 0.72rem; color: var(--saffron); }
+        /* the panel cards */
+        .cs-panel { border-radius: 18px; }
+        .cs-panel-media { min-height: 0; padding: 0.75rem; }
+        .cs-panel-media img { max-height: 190px; }
+        .cs-panel-body { padding: 1.1rem 1.1rem 1.25rem; }
+        .cs-panel-flag { font-size: 0.75rem; margin-bottom: 0.7rem; }
+        .cs-panel-host { font-size: 0.78rem; margin-bottom: 0.5rem; }
+        .cs-panel-title { font-size: 1.3rem; margin-bottom: 0.75rem; }
+        .cs-panel-meta { gap: 0.4rem; padding: 0.75rem 0.9rem; margin-bottom: 1rem; }
+        .cs-panel-meta div { font-size: 0.85rem; }
+        .cs-panel-actions .btn { width: 100%; justify-content: center; text-align: center; white-space: normal; }
+        /* the recordings and the reports */
+        .cs-watch-card { border-radius: 18px; }
+        .cs-watch-body { grid-template-columns: 72px minmax(0, 1fr); gap: 0.9rem; padding: 1rem 1rem 1.1rem; }
+        .cs-watch-body img { max-width: none; }
+        .cs-watch-body h3 { font-size: 1.1rem; }
+        .cs-watch-body p { font-size: 0.85rem; margin-bottom: 0.4rem; }
+        .cs-ext { padding: 0.7rem 0; }
+        .cs-all { margin-top: 1.25rem !important; }
+        .cs-all .btn { width: 100%; justify-content: center; text-align: center; white-space: normal; }
+        /* the format */
+        .cs-format-icon { width: 40px; height: 40px; border-radius: 11px; margin-bottom: 0.8rem; }
+        .cs-format-card h3 { font-size: 1.02rem; }
+        .cs-format-card p { font-size: 0.88rem; line-height: 1.55; }
+        /* host a panel */
+        .cs-host { padding: 1.75rem 1.25rem; border-radius: 20px; }
+        .cs-host-inner { gap: 1.4rem; }
+        .cs-host h2 { font-size: 1.6rem; }
+        .cs-host p { margin-bottom: 1.25rem; line-height: 1.6; }
+        .cs-host .btn { width: 100%; justify-content: center; }
+        .cs-host-list { gap: 0.55rem; }
+        .cs-host-list li { font-size: 0.88rem; line-height: 1.5; }
+        /* the closing call */
+        .cs-close { padding: 3rem 0 !important; }
+        .cs-close-m { color: rgba(255,255,255,0.78); font-size: 1rem; line-height: 1.55; margin: 0 auto 1.5rem; }
+        .cs-close .btn { white-space: normal; max-width: 100%; justify-content: center; }
+        .pstrip .pstrip-role { font-size: 12px; letter-spacing: 0.04em; }
+    }
+    @media (max-width: 480px) {
+        .cs-panel-row, .cs-watch, .cs-format-grid { --gut: 1rem; }
+    }
     </style>
 </head>
 <body>
@@ -455,13 +522,14 @@
         <div class="container">
             <div class="cs-eyebrow"><i class="fas fa-graduation-cap"></i> Campus Series · Delhi 2027</div>
             <h1 class="cs-hero-title">Pre-Event <span class="accent">Panel Discussions</span></h1>
-            <p class="cs-hero-desc">
+            <p class="cs-hero-desc cs-d">
                 Next stop: Bharat Mandapam. Before Bharat AI Innovation Delhi 2027, on <span style="white-space:nowrap">28–29 July 2027</span>,
                 we are taking the conversation back onto campuses. These are free, open panel discussions
                 where students, faculty and people from industry talk through what AI is really doing to
                 their fields. We will list each college and date on this page. Colleges can ask to host
                 a panel now.
             </p>
+            <p class="cs-hero-desc cs-m">Free panels on campuses, on the road to Delhi 2027. Colleges can ask to host one now.</p>
             <div class="cs-hero-actions">
                 <a href="#host" class="btn btn-primary btn-lg">Host a Panel at Your Campus <i class="fas fa-arrow-right"></i></a>
                 <a href="#panels" class="btn btn-ghost btn-lg">See the 2026 Panels</a>
@@ -472,18 +540,19 @@
                 <span><i class="fas fa-clock"></i> 90 minutes</span>
                 <span class="cs-roadline-sep"></span>
                 <span><i class="fas fa-location-dot"></i> Hosted on campus</span>
-                <span class="cs-roadline-sep"></span>
-                <span><i class="fas fa-flag-checkered"></i> On the road to Delhi 2027 · 28–29 July, Bharat Mandapam</span>
+                <span class="cs-roadline-sep cs-d"></span>
+                <span class="cs-d"><i class="fas fa-flag-checkered"></i> On the road to Delhi 2027 · 28–29 July, Bharat Mandapam</span>
             </div>
         </div>
     </section>
 
     <!-- ===== PANELS ===== -->
-    <section id="panels" style="padding:6rem 0;background:var(--off-white);">
+    <section id="panels" class="cs-sec" style="padding:6rem 0;background:var(--off-white);">
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title">The <span class="accent">Panels</span></h2>
-                <p class="section-subtitle">The panels before Delhi 2027 are being planned. The 2026 panels below led up to Mumbai. Each was hosted by a partner institution and free for its students and faculty.</p>
+                <p class="section-subtitle cs-m">The 2026 panels that led up to Mumbai. The Delhi ones are being planned.</p>
+                <p class="section-subtitle cs-d">The panels before Delhi 2027 are being planned. The 2026 panels below led up to Mumbai. Each was hosted by a partner institution and free for its students and faculty.</p>
             </div>
 
             <div class="cs-panels">
@@ -491,10 +560,12 @@
                 <!-- Delhi 2027: coming -->
                 <div class="cs-soon reveal">
                     <h3>Panels before Delhi 2027 are coming</h3>
-                    <p>The next series leads up to Bharat AI Innovation Delhi 2027, at Bharat Mandapam on <span style="white-space:nowrap">28–29 July 2027</span>. We will add each panel here once its college and date are fixed. Would you like one at your college? Tell us.</p>
+                    <p class="cs-m">Would you like one at your college? Tell us.</p>
+                    <p class="cs-d">The next series leads up to Bharat AI Innovation Delhi 2027, at Bharat Mandapam on <span style="white-space:nowrap">28–29 July 2027</span>. We will add each panel here once its college and date are fixed. Would you like one at your college? Tell us.</p>
                     <a href="#host" class="btn btn-outline">Propose Your Campus <i class="fas fa-arrow-right"></i></a>
                 </div>
 
+                <div class="cs-panel-row">
                 <!-- Dwarkadas J. Sanghvi College of Engineering — 21 Sept 2026 -->
                 <article class="cs-panel reveal" id="djsanghvi-21sep" data-start="2026-09-21T11:00:00+05:30" data-end="2026-09-21T12:30:00+05:30">
                     <div class="cs-panel-media">
@@ -507,7 +578,7 @@
                             <i class="fas fa-university"></i> Dwarkadas J. Sanghvi College of Engineering
                         </div>
                         <h3 class="cs-panel-title">AI and Employability</h3>
-                        <p class="cs-panel-sub">Opportunities, Challenges and the Future of Work — how AI is reshaping entry-level hiring, which skills hold their value, and what students should do about it before they graduate.</p>
+                        <p class="cs-panel-sub cs-d">Opportunities, Challenges and the Future of Work — how AI is reshaping entry-level hiring, which skills hold their value, and what students should do about it before they graduate.</p>
                         <div class="cs-panel-meta">
                             <div><i class="fas fa-calendar-day"></i> Monday, 21 September 2026</div>
                             <div><i class="fas fa-clock"></i> 11:00 AM – 12:30 PM IST</div>
@@ -534,7 +605,7 @@
                             <i class="fas fa-university"></i> Jawaharlal Nehru University
                         </div>
                         <h3 class="cs-panel-title">AI and Employability</h3>
-                        <p class="cs-panel-sub">Opportunities, Challenges and the Future of Work — how AI is reshaping entry-level hiring, which skills hold their value, and what students should do about it before they graduate.</p>
+                        <p class="cs-panel-sub cs-d">Opportunities, Challenges and the Future of Work — how AI is reshaping entry-level hiring, which skills hold their value, and what students should do about it before they graduate.</p>
                         <div class="cs-panel-meta">
                             <div><i class="fas fa-calendar-day"></i> Wednesday, 30 September 2026</div>
                             <div><i class="fas fa-clock"></i> 3:00 PM – 4:30 PM IST</div>
@@ -548,17 +619,20 @@
                         </div>
                     </div>
                 </article>
+                </div>
+                <p class="cs-hint cs-m" aria-hidden="true">Swipe for the JNU panel <i class="fas fa-arrow-right"></i></p>
 
             </div>
         </div>
     </section>
 
     <!-- ===== WATCH AND READ ===== -->
-    <section id="insights" style="padding:6rem 0;background:var(--paper);scroll-margin-top:calc(var(--nav-h) + 16px);">
+    <section id="insights" class="cs-sec" style="padding:6rem 0;background:var(--paper);scroll-margin-top:calc(var(--nav-h) + 16px);">
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title">Watch the panels, <span class="accent">read the reports</span></h2>
-                <p class="section-subtitle">Both sessions were recorded, and each has become a free insights report: the key findings, the panellists&rsquo; examples and an agenda for action for students, educators, employers and policymakers.</p>
+                <p class="section-subtitle cs-m">Both panels were recorded, and each became a free report.</p>
+                <p class="section-subtitle cs-d">Both sessions were recorded, and each has become a free insights report: the key findings, the panellists&rsquo; examples and an agenda for action for students, educators, employers and policymakers.</p>
             </div>
             <div class="cs-watch">
                 <article class="cs-watch-card reveal">
@@ -596,14 +670,15 @@
                     </div>
                 </article>
             </div>
-            <p class="reveal" style="text-align:center;margin-top:2rem;">
-                <a href="/insights" class="btn btn-outline">Both reports and recordings on one page <i class="fas fa-arrow-right"></i></a>
+            <p class="cs-hint cs-m" aria-hidden="true">Swipe for the JNU report <i class="fas fa-arrow-right"></i></p>
+            <p class="reveal cs-all" style="text-align:center;margin-top:2rem;">
+                <a href="/insights" class="btn btn-outline"><span class="cs-d">Both reports and recordings on one page</span><span class="cs-m">Both reports on one page</span> <i class="fas fa-arrow-right"></i></a>
             </p>
         </div>
     </section>
 
     <!-- ===== FORMAT ===== -->
-    <section style="padding:6rem 0;background:var(--paper);">
+    <section class="cs-sec" style="padding:6rem 0;background:var(--paper);">
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title">What a Campus Panel <span class="accent">Looks Like</span></h2>
@@ -631,22 +706,24 @@
                     <p>Each panel leads up to Bharat AI Innovation Delhi 2027: two full days at Bharat Mandapam, New Delhi, on 28–29 July 2027.</p>
                 </div>
             </div>
+            <p class="cs-hint cs-m" aria-hidden="true">Swipe for more <i class="fas fa-arrow-right"></i></p>
         </div>
     </section>
 
     <!-- ===== HOST A PANEL ===== -->
-    <section id="host" style="padding:6rem 0;background:var(--off-white);">
+    <section id="host" class="cs-sec" style="padding:6rem 0;background:var(--off-white);">
         <div class="container">
             <div class="cs-host reveal">
                 <div class="cs-host-inner">
                     <div>
                         <div class="cs-eyebrow"><i class="fas fa-building-columns"></i> For Institutions</div>
                         <h2>Host a pre-event panel at <span class="accent">your campus</span></h2>
-                        <p>
+                        <p class="cs-d">
                             We are now looking for colleges to host the panels before Delhi 2027.
                             The host provides the auditorium and the audience. We bring the panellists,
                             the moderator, the format and the promotion. There is no fee to host.
                         </p>
+                        <p class="cs-m">You provide the hall and the students. We bring the panel and the promotion. No fee.</p>
                         <a href="/contact?utm_source=campus-series&amp;utm_medium=host-cta" class="btn btn-primary btn-lg">Propose Your Campus <i class="fas fa-arrow-right"></i></a>
                     </div>
                     <div>
@@ -664,12 +741,13 @@
     </section>
 
     <!-- ===== CLOSING CTA ===== -->
-    <section style="padding:5.5rem 0;background:var(--grad-hero);text-align:center;">
+    <section class="cs-close" style="padding:5.5rem 0;background:var(--grad-hero);text-align:center;">
         <div class="container">
             <h2 style="font-family:var(--font-display);font-size:clamp(1.8rem,3.5vw,2.6rem);font-weight:800;color:#fff;margin-bottom:1rem;">The panels are the warm-up.</h2>
-            <p style="color:rgba(255,255,255,0.65);font-size:1.05rem;line-height:1.75;max-width:56ch;margin:0 auto 2rem;">
+            <p class="cs-d" style="color:rgba(255,255,255,0.65);font-size:1.05rem;line-height:1.75;max-width:56ch;margin:0 auto 2rem;">
                 Bharat AI Innovation brings researchers, founders, CXOs and policymakers to Bharat Mandapam, New Delhi, on 28–29 July 2027. 4,461 people registered for Mumbai 2026 and its two campus panels. Passes are open now.
             </p>
+            <p class="cs-m cs-close-m">Bharat Mandapam, New Delhi, 28–29 July 2027. 4,461 registered for Mumbai 2026 and its campus panels.</p>
             <a href="/delhi-register?source=campus-series-cta" class="btn btn-primary btn-xl">Get your Delhi 2027 pass <i class="fas fa-arrow-right"></i></a>
         </div>
     </section>
