@@ -17,6 +17,7 @@ const PHONE = (w) => ({ viewport: { width: w, height: 844 }, deviceScaleFactor: 
 const PAGES = [
   { path: '/past-speakers', screens: 11, rows: ['.ps-grid', '.ps-chips'], m: '.ps-m', d: '.ps-d' },
   { path: '/ai-readiness', screens: 19, rows: ['.air-row', '.air-chips'], m: '.air-m', d: '.air-d', fine: '.air-cert' },
+  { path: '/mumbai', screens: 16, rows: ['#confirmed-speakers .speakers-grid', '.b2b-aud'], m: '.mb-hint', d: '.mb-faq, .mb-seo' },
 ];
 
 // Everything the page shows that runs past the screen's edge, outside a row that scrolls or clips.

@@ -826,6 +826,46 @@
         @media (prefers-reduced-motion: reduce) { .sticky-cta, .sticky-cta.is-on { transition: none; } }
         @media (min-width: 769px) { .registration-cta .cta-buttons .btn-xl { padding: 1rem 1.75rem; } }
         @media print { .sticky-cta { display: none; } }
+
+        /* --- Phones (12 Dec 2026): no text under 12 px and taps of 44 px; every speaker and
+           the three audiences in rows that swipe; the ministers as short rows with small faces;
+           the Prime Minister's and Chief Minister's photographs smaller. The questions and the
+           event summary wait for a laptop, as on the home page. --- */
+        .mb-hint { display: none; }
+        @media (max-width: 640px) {
+            .hero-powered span { font-size: 0.75rem; }
+            .ptile-role { font-size: 12px; letter-spacing: 0.04em; }
+            .pm-vision-img-frame img, .cm-vision-img-frame img { max-width: 230px; }
+            .pm-vision-img-frame::before, .cm-vision-img-frame::before { max-width: 238px; }
+            .pm-vision-divider, .pm-vision-inspired, .cm-vision-highlight-box { display: none; }
+            /* the ministers: a small face, the name, the office */
+            .keynotes { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+            .keynote, .keynote:nth-child(3n+1):nth-last-child(2), .keynote:nth-child(3n+1):last-child { grid-column: auto; display: flex; align-items: center; gap: 0.85rem; padding: 0.6rem 0.75rem; border-radius: 14px; }
+            .keynote img { width: 64px !important; height: 64px !important; aspect-ratio: 1; flex: none; border-radius: 50%; }
+            .keynote div { padding: 0; min-width: 0; }
+            .kn-tag { display: block; font-size: 0.75rem; margin-bottom: 0.15rem; }
+            .keynote b { font-size: 0.98rem; }
+            .kn-role { font-size: 0.8rem; }
+            /* every speaker, one small card at a time, all of them in the row */
+            #confirmed-speakers .speakers-grid { --mb-gut: 2rem; display: flex; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.75rem; margin-inline: calc(-1 * var(--mb-gut)); padding: 0.15rem var(--mb-gut) 0.6rem; scroll-padding-inline: var(--mb-gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+            #confirmed-speakers .speakers-grid::-webkit-scrollbar { display: none; }
+            #confirmed-speakers .speakers-grid > .speaker-card { flex: 0 0 min(40vw, 160px); min-width: 0; scroll-snap-align: start; }
+            #spkGrid.is-collapsed > .more-item { display: flex !important; }
+            [data-show-all="spkGrid"] { display: none !important; }
+            #confirmed-speakers .speaker-card h4 { font-size: 0.9rem; }
+            #confirmed-speakers .speaker-card p { font-size: 0.75rem !important; display: block; -webkit-line-clamp: unset; overflow: visible; }
+            .mb-hint { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0 0; font-size: 0.8rem; font-weight: 700; color: var(--mid-grey); }
+            /* the app on a phone: its own words at 12 px; a link you can tap */
+            .np-h, .np-who small, .np-pill, .np-slot b { font-size: 0.75rem; }
+            .net-link { display: inline-block; padding: 0.7rem 0; }
+            /* who does business here: one card at a time */
+            .b2b-aud { --mb-gut: 2rem; display: flex; flex-wrap: nowrap; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.75rem; margin: 0 calc(-1 * var(--mb-gut)) 2rem; padding: 0.15rem var(--mb-gut) 0.6rem; scroll-padding-inline: var(--mb-gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+            .b2b-aud::-webkit-scrollbar { display: none; }
+            .b2b-aud > div { flex: 0 0 min(80vw, 330px); min-width: 0; scroll-snap-align: start; }
+            details.more > summary { min-height: 44px; }
+            .mb-faq, .mb-seo { display: none; }
+        }
+        @media (max-width: 480px) { #confirmed-speakers .speakers-grid, .b2b-aud { --mb-gut: 1rem; } }
     </style>
 </head>
 <body>
@@ -1862,6 +1902,7 @@
                     <!-- speakers:end -->
                 </div>
             </div>
+            <p class="mb-hint" aria-hidden="true">Swipe for every speaker <i class="fas fa-arrow-right"></i></p>
             <button type="button" class="show-all" data-show-all="spkGrid" data-more="See all speakers" data-less="Show fewer speakers" aria-expanded="false" hidden><span class="show-label">See all speakers</span><span class="chev" aria-hidden="true"></span></button>
         </div>
     </section>
@@ -1987,7 +2028,7 @@
                 <div class="reveal">
                     <h4>CXO AI Leadership Panels</h4>
                     <p class="lead">Sponsor-curated panels, with your clients invited. <a href="/partner#leadership-panel" class="b2b-link">Sponsor a panel &rarr;</a></p>
-                    <details class="more"><summary><span class="more-l">More</span><span class="less">Less</span></summary><p>CXOs, founders and policymakers debate a theme you set, with your own clients and prospects invited into the room.</p></details>
+                    <details class="more"><summary><span class="more-l">More</span><span class="less">Less</span></summary><p>CXOs, founders and policymakers debate a theme you set, with your own clients and prospects invited.</p></details>
                 </div>
                 <div class="reveal">
                     <h4>Innovation Showcase &amp; Stage</h4>
@@ -2007,7 +2048,7 @@
                 <div class="reveal">
                     <h4>Bharat AI Leaders’ Evening</h4>
                     <p class="lead">The Day 1 gala evening. VIP Pass holders are invited. <a href="/conference#schedule" class="b2b-link">See the programme &rarr;</a></p>
-                    <details class="more"><summary><span class="more-l">More</span><span class="less">Less</span></summary><p>The Bharat AI Leaders’ Evening on Day 1: a cocktail evening for senior leaders and ministers, the room where day-two meetings get set up, and an evening a sponsor can host.</p></details>
+                    <details class="more"><summary><span class="more-l">More</span><span class="less">Less</span></summary><p>The Bharat AI Leaders’ Evening on Day 1: a cocktail evening for senior leaders and ministers, where day-two meetings get set up, and an evening a sponsor can host.</p></details>
                 </div>
             </div>
             <div class="b2b-ctas reveal">
@@ -2399,7 +2440,7 @@
     </section>
 
     <!-- ===== FAQ SECTION (Dark themed, seamless) ===== -->
-    <section style="position:relative;background:linear-gradient(180deg, #0D0F1A 0%, #131729 100%);padding:5rem 0;overflow:hidden;">
+    <section class="mb-faq" style="position:relative;background:linear-gradient(180deg, #0D0F1A 0%, #131729 100%);padding:5rem 0;overflow:hidden;">
         <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.02) 1px,transparent 1px);background-size:60px 60px;"></div>
         <div class="container" style="position:relative;z-index:1;">
             <div style="max-width:900px;margin:0 auto;">
@@ -2462,7 +2503,7 @@
     </section>
 
     <!-- ===== SEO CONTENT SECTION ===== -->
-    <section style="position:relative;background:linear-gradient(135deg, #0D0F1A 0%, #1A1F3C 50%, #0D0F1A 100%);padding:5rem 0;overflow:hidden;">
+    <section class="mb-seo" style="position:relative;background:linear-gradient(135deg, #0D0F1A 0%, #1A1F3C 50%, #0D0F1A 100%);padding:5rem 0;overflow:hidden;">
         <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.025) 1px,transparent 1px);background-size:60px 60px;"></div>
         <div style="position:absolute;top:-20%;left:-10%;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(255,107,0,0.06) 0%,transparent 70%);"></div>
         <div style="position:absolute;bottom:-20%;right:-10%;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(43,140,255,0.05) 0%,transparent 70%);"></div>
