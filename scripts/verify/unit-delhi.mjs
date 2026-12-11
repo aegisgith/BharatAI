@@ -208,7 +208,12 @@ check('the PM is named with his title, as the organiser asked on 10 Dec 2026', h
   check('the "Heartiest Welcome" minister photo, with the Data Science Congress banner across it, is gone from the hero', !show.includes('dsc-minister-welcome'));
   // 11 Dec 2026, the organiser: the title, the Hindi line and the date "over the image", "shift it upward toward top in mobile view"
   check('on a phone the words start just under the menu, on the photo, and the photo runs on under them: no pill on the photo\'s edge, the date on one line', /\.hx-show \{ position: absolute; left: 0; right: 0; top: 0;[^}]*height: calc\(var\(--hx-top\) \+ 380px\)/.test(html) && /\.dl-hero-copy \{[^}]*padding: var\(--hx-top\) 1rem/.test(html) && html.includes('.dl-hero { --hx-top: calc(var(--nav-h) + 0.9rem); }') && !/--hx-top: clamp\(/.test(html) && /\.dl-hero \.dl-kicker \{ display: block;[^}]*border: 0;[^}]*background: none;/.test(html) && !/max-height: 780px/.test(html));
-  const lost = [...new Set(files)].filter((f) => !existsSync(new URL('../../public/' + f, import.meta.url)));
+  // 11 Dec 2026: on a phone Take part is a swipe row of cards 84% wide, so each card asks for the 720px photo, not all
+  // seven 1600px ones at once (810 KB, slow enough on a live phone that the cards sat empty)
+  const tpSizes = [...html.matchAll(/<img class="tp-photo"[^>]*sizes="([^"]*)"/g)].map((m) => m[1]);
+  check('Take part card photos say their phone width (min(84vw, 340px)), so a phone takes the 720px file', tpSizes.length === 7 && tpSizes.every((s) => s.endsWith(', min(84vw, 340px)')), tpSizes.join(' | '));
+  check('Our vision clips with overflow: clip, so its scroll effects follow the screen', /\.dl-who \{ overflow: clip; \}/.test(html));
+  const lost =[...new Set(files)].filter((f) => !existsSync(new URL('../../public/' + f, import.meta.url)));
   check('every hero photo file exists, in both sizes', files.length === 24 && lost.length === 0, lost.join(', '));
   check('the photos and the globe are decoration: hidden from screen readers, no words, no bars and no pause button', /<div class="hx-show" aria-hidden="true">/.test(show) && pics.every((t) => / alt=""/.test(t)) && /<canvas id="heroGlobe" class="hx-globe" aria-hidden="true"><\/canvas>/.test(html) && !/hx-dots|hx-pp|hx-ui/.test(html));
   check('the loop is its own file, asked for with a version, after the page', html.includes('<script src="js/home-hero.js?v=20261210a" defer></script>'));
