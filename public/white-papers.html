@@ -76,6 +76,7 @@
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
     <link rel="stylesheet" href="css/style.css?v=20261211">
     <link rel="stylesheet" href="css/campus-panel.css?v=20261209">
+    <link rel="stylesheet" href="css/campus-panel-phone.css?v=20261212">
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
 
     <style>
@@ -205,6 +206,23 @@
         .wp-paper-actions { grid-column: 1 / -1; }
         .wp-paper-actions .wp-get { flex: 1 1 100%; justify-content: center; }
     }
+    /* Phones (12 Dec 2026, the organiser: "world class" on a phone, less text, rows that swipe).
+       campus-panel-phone.css gives the short lines (.cp-m / .cp-d) and the spacing; here the eight
+       papers sit in one row that swipes, every card the same height with its button at the foot. */
+    @media (max-width: 640px) {
+        .wp-hero { padding: calc(var(--nav-h) + 1.25rem) 0 2.25rem; }
+        .wp-desc { margin-bottom: 1.25rem; }
+        .wp-facts { margin-top: 1.25rem; padding-top: 1rem; }
+        .wp-covers img { width: 27%; }
+        .wp-grid { --gut: 2rem; display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--gut)); padding: 0.15rem var(--gut) 0.6rem; scroll-padding-inline: var(--gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .wp-grid::-webkit-scrollbar { display: none; }
+        .wp-grid > .wp-paper { flex: 0 0 min(84vw, 330px); min-width: 0; scroll-snap-align: start; grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-content: stretch; box-shadow: none; }
+        .wp-voices { align-self: start; }
+        .wp-paper-when { font-size: 0.75rem; letter-spacing: 0.05em; }
+        #get .cp-reg { gap: 1.25rem; }
+        #get .cp-reg-lede { margin-bottom: 0; }
+    }
+    @media (max-width: 480px) { .wp-grid { --gut: 1rem; } }
     </style>
 </head>
 <body>
@@ -246,7 +264,8 @@
                 <a href="/mumbai" class="cp-back"><i class="fas fa-arrow-left"></i> Mumbai 2026</a>
                 <div class="wp-eyebrow"><i class="fas fa-file-lines"></i> White papers &middot; Bharat AI Innovation 2026</div>
                 <h1 class="wp-title">Eight panels, <span class="accent">eight white papers</span></h1>
-                <p class="wp-desc">
+                <p class="wp-desc cp-m">Eight Mumbai 2026 panels, written up: what each found, where the speakers differed, and an agenda for action. Each comes with its recording.</p>
+                <p class="wp-desc cp-d">
                     On 20 and 21 November 2026, Bharat AI Innovation brought government, industry and academia
                     to the World Trade Center Mumbai. Eight of its panels have become white papers: what each
                     panel found, in the speakers&rsquo; own examples, where their views differed, and an agenda
@@ -279,7 +298,8 @@
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title">The <span class="accent">white papers</span></h2>
-                <p class="section-subtitle">Every paper sets out the findings, where the panel disagreed and an agenda for action. Quotes lightly edited for clarity; figures as cited by the speakers. Papers are released one by one.</p>
+                <p class="section-subtitle cp-d">Every paper sets out the findings, where the panel disagreed and an agenda for action. Quotes lightly edited for clarity; figures as cited by the speakers. Papers are released one by one.</p>
+                <p class="section-subtitle cp-m">Findings, disagreements and an agenda for action. Quotes lightly edited for clarity.</p>
             </div>
             <div class="wp-grid">
 
@@ -452,6 +472,7 @@
                 </article>
 
             </div>
+            <p class="cp-hint cp-m" aria-hidden="true">Swipe for all eight <i class="fas fa-arrow-right"></i></p>
         </div>
     </section>
 
@@ -462,11 +483,12 @@
                 <div>
                     <div class="cp-eyebrow cp-eyebrow--light"><i class="fas fa-download"></i> Free download</div>
                     <h2>Get the white papers <span class="accent">in a minute</span></h2>
-                    <p class="cp-reg-lede">
+                    <p class="cp-reg-lede cp-m">Every paper that is out opens straight away, and we email you the links. It is free and signs you up for nothing else.</p>
+                    <p class="cp-reg-lede cp-d">
                         Tell us who you are and every paper that is out opens straight away. We also email you
                         the links, so they are on your phone when you want them.
                     </p>
-                    <ul class="cp-reg-points">
+                    <ul class="cp-reg-points cp-d">
                         <li><i class="fas fa-check-circle"></i> Free, and no payment details asked for</li>
                         <li><i class="fas fa-check-circle"></i> Share them with your team; to quote one, please credit Bharat AI Innovation 2026</li>
                         <li><i class="fas fa-check-circle"></i> Asking for the papers does not register you for anything; a pass for Bharat AI Innovation Delhi 2027 is a separate choice</li>
