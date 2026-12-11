@@ -66,6 +66,7 @@
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
     <link rel="stylesheet" href="css/style.css?v=20261211">
     <link rel="stylesheet" href="css/campus-panel.css?v=20261209">
+    <link rel="stylesheet" href="css/campus-panel-phone.css?v=20261212">
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
 
     <style>
@@ -176,6 +177,57 @@
         .ir-report img { max-width: 170px; }
         .ir-covers img { width: 46%; }
     }
+    /* Phones (12 Dec 2026): short lines (.cp-m) while the long ones wait for a laptop (.cp-d);
+       the two reports and the two recordings sit in rows that swipe; each report is a small
+       cover beside its title; no text under 12 px; taps of 44 px. campus-panel-phone.css
+       brings the shared parts (back link, eyebrow, sections, closing, partners strip). */
+    @media (max-width: 640px) {
+        .ir-hero { padding: calc(var(--nav-h) + 1.25rem) 0 2.25rem; }
+        .ir-hero-inner { gap: 1.5rem; }
+        .ir-eyebrow { font-size: 0.78rem; margin-bottom: 1rem; padding: 0.35rem 0.85rem; }
+        .ir-title { margin-bottom: 0.8rem; }
+        .ir-desc { font-size: 1rem; line-height: 1.6; margin-bottom: 1.4rem; }
+        .ir-actions { gap: 0.75rem; }
+        .ir-actions .btn { width: 100%; justify-content: center; text-align: center; white-space: normal; }
+        .ir-facts { gap: 0.45rem 1.1rem; margin-top: 1.5rem; padding-top: 1.1rem; font-size: 0.85rem; }
+        .ir-facts-sep { display: none; }
+        .ir-covers { margin-top: 0; }
+        .ir-covers img { width: min(40%, 150px); }
+
+        .ir-grid, .ir-videos { --gut: 2rem; display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--gut)); padding: 0.15rem var(--gut) 0.6rem; scroll-padding-inline: var(--gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .ir-grid::-webkit-scrollbar, .ir-videos::-webkit-scrollbar { display: none; }
+        .ir-grid > .ir-report, .ir-videos > .ir-video { flex: 0 0 min(84vw, 330px); min-width: 0; scroll-snap-align: start; }
+
+        /* a report: the cover beside where, the title and the facts; what is inside below */
+        .ir-report { grid-template-columns: 76px minmax(0, 1fr); column-gap: 0.9rem; row-gap: 0; padding: 1.1rem; border-radius: 18px; align-content: start; }
+        .ir-report > div { display: contents; }
+        .ir-report img { grid-column: 1; grid-row: 1 / span 3; max-width: none; align-self: start; }
+        .ir-report-host, .ir-report h3, .ir-meta { grid-column: 2; }
+        .ir-report-host { font-size: 0.78rem; letter-spacing: 0.05em; margin-bottom: 0.35rem; align-items: flex-start; }
+        .ir-report-host i { margin-top: 0.15rem; }
+        .ir-report h3 { font-size: 1.15rem; }
+        .ir-meta { margin: 0.2rem 0 0; gap: 0.3rem; }
+        .ir-meta span { padding: 0.2rem 0.6rem; }
+        .ir-inside { grid-column: 1 / -1; order: 2; margin: 1rem 0; gap: 0.4rem; }
+        .ir-inside li { font-size: 0.88rem; line-height: 1.5; }
+        .ir-report-actions { grid-column: 1 / -1; order: 3; gap: 0.25rem 1rem; }
+        .ir-ext { padding: 0.65rem 0; }
+
+        /* the form: after it is sent, only the links, nothing twice */
+        #get .cp-reg { gap: 1.25rem; }
+        #get .cp-reg-lede { line-height: 1.6; margin-bottom: 0; }
+        #get:has(.cp-reg-done) .cp-reg > div:first-child { display: none; }
+        #get .cp-reg-done p { display: block; }
+
+        .ir-video h3 { font-size: 1.05rem; margin-top: 0.8rem; }
+        .ir-video p { font-size: 0.88rem; line-height: 1.5; margin-bottom: 0.2rem; }
+        .ir-video-links { gap: 0 1.1rem; }
+    }
+    @media (max-width: 480px) {
+        .ir-grid, .ir-videos { --gut: 1rem; }
+        .ir-report { grid-template-columns: 76px minmax(0, 1fr); }
+        .ir-report img { max-width: none; }
+    }
     </style>
 </head>
 <body>
@@ -217,7 +269,8 @@
                 <a href="/campus-series" class="cp-back"><i class="fas fa-arrow-left"></i> Campus Series</a>
                 <div class="ir-eyebrow"><i class="fas fa-file-lines"></i> Insights Reports &middot; September 2026</div>
                 <h1 class="ir-title">What two campuses learned about <span class="accent">AI and jobs</span></h1>
-                <p class="ir-desc">
+                <p class="ir-desc cp-m">Two campus panels on AI and jobs, at DJ Sanghvi in Mumbai and JNU in New Delhi. Each became a free report.</p>
+                <p class="ir-desc cp-d">
                     Two panels on AI and Employability, at Dwarkadas J. Sanghvi College of Engineering in Mumbai and
                     Jawaharlal Nehru University in New Delhi, with voices from Google, HDFC Life, IIT Delhi, JNU,
                     Uno Minda, the Electronics Sector Skills Council and The Times of India. Each has become a free
@@ -248,7 +301,8 @@
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title">Two panels, <span class="accent">two reports</span></h2>
-                <p class="section-subtitle">Quotes lightly edited for clarity; figures as cited by the panellists. Both reports are free and may be shared.</p>
+                <p class="section-subtitle cp-m">Both reports are free to share.</p>
+                <p class="section-subtitle cp-d">Quotes lightly edited for clarity; figures as cited by the panellists. Both reports are free and may be shared.</p>
             </div>
             <div class="ir-grid">
 
@@ -257,7 +311,7 @@
                     <div>
                         <div class="ir-report-host"><i class="fas fa-university"></i> DJ Sanghvi, Mumbai &middot; 21 September 2026</div>
                         <h3>Beyond the Fear</h3>
-                        <p class="ir-report-sub">How AI is reshaping work, skills and assessment, and what students, educators and employers must do next.</p>
+                        <p class="ir-report-sub cp-d">How AI is reshaping work, skills and assessment, and what students, educators and employers must do next.</p>
                         <ul class="ir-inside">
                             <li><i class="fas fa-check-circle"></i> Tasks change, roles remain: what AI absorbs and what people still own</li>
                             <li><i class="fas fa-check-circle"></i> Fundamentals are the moat: why using an AI tool is not, by itself, a skill</li>
@@ -277,7 +331,7 @@
                     <div>
                         <div class="ir-report-host"><i class="fas fa-university"></i> JNU, New Delhi &middot; 30 September 2026</div>
                         <h3>AI and Employability</h3>
-                        <p class="ir-report-sub">Opportunities, challenges and the future of work: perspectives from industry, academia and the skilling ecosystem.</p>
+                        <p class="ir-report-sub cp-d">Opportunities, challenges and the future of work: perspectives from industry, academia and the skilling ecosystem.</p>
                         <ul class="ir-inside">
                             <li><i class="fas fa-check-circle"></i> The readiness gap: qualified, but not yet job-ready</li>
                             <li><i class="fas fa-check-circle"></i> Consumer or creator: where India sits in the AI value chain</li>
@@ -293,6 +347,7 @@
                 </article>
 
             </div>
+            <p class="cp-hint cp-m" aria-hidden="true">Swipe for the JNU report <i class="fas fa-arrow-right"></i></p>
         </div>
     </section>
 
@@ -303,11 +358,12 @@
                 <div>
                     <div class="cp-eyebrow cp-eyebrow--light"><i class="fas fa-download"></i> Free download</div>
                     <h2>Get both reports <span class="accent">in a minute</span></h2>
-                    <p class="cp-reg-lede">
+                    <p class="cp-reg-lede cp-m">Both PDFs open straight away, and we email you the links. It is free and signs you up for nothing else.</p>
+                    <p class="cp-reg-lede cp-d">
                         Tell us who you are and both PDFs open straight away. We also email you the links,
                         so they are on your phone when you want them.
                     </p>
-                    <ul class="cp-reg-points">
+                    <ul class="cp-reg-points cp-d">
                         <li><i class="fas fa-check-circle"></i> Both reports, free, and no payment details asked for</li>
                         <li><i class="fas fa-check-circle"></i> Share them with your class, your department or your team</li>
                         <li><i class="fas fa-check-circle"></i> Asking for the reports does not register you for anything; a pass for Bharat AI Innovation Delhi 2027 is a separate choice</li>
@@ -408,7 +464,8 @@
                         <iframe src="https://www.youtube-nocookie.com/embed/fIPXB3mTNOM?enablejsapi=1" data-report="djsce" title="AI and Employability panel at Dwarkadas J. Sanghvi College of Engineering, 21 September 2026" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
                     </div>
                     <h3>DJ Sanghvi College of Engineering, Mumbai</h3>
-                    <p>Dr. Ashish Tendulkar (Google), Bala Singhania (HDFC Life), Dr. Kriti Srivastava (DJSCE), Virendra Pal and Sudarshan Shidore, moderated by Bhupesh Daheria. 21 September 2026.</p>
+                    <p class="cp-m">Voices from Google, HDFC Life and DJSCE. 21 September 2026.</p>
+                    <p class="cp-d">Dr. Ashish Tendulkar (Google), Bala Singhania (HDFC Life), Dr. Kriti Srivastava (DJSCE), Virendra Pal and Sudarshan Shidore, moderated by Bhupesh Daheria. 21 September 2026.</p>
                     <div class="ir-video-links">
                         <a class="ir-ext" href="https://www.youtube.com/watch?v=fIPXB3mTNOM" target="_blank" rel="noopener noreferrer"><i class="fas fa-play"></i> Watch on YouTube</a>
                         <a class="ir-ext" href="/campus-djsanghvi"><i class="fas fa-arrow-right"></i> About this panel</a>
@@ -419,7 +476,8 @@
                         <iframe src="https://www.youtube-nocookie.com/embed/6tlYBxAPw3g?enablejsapi=1" data-report="jnu" title="AI and Employability panel at Jawaharlal Nehru University, 30 September 2026" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
                     </div>
                     <h3>Jawaharlal Nehru University, New Delhi</h3>
-                    <p>Prof. R. K. Brojen Singh (JNU), Prof. Sougata Mukherjea (IIT Delhi), Parna Ghosh (Uno Minda), Madhvendra Singh and Narendra Mohapatra (ESSCI), Shreenivas Chetlapalli (Jade Global) and Bhupesh Daheria, moderated by Priyanka Srivastava (The Times of India). 30 September 2026.</p>
+                    <p class="cp-m">Voices from JNU, IIT Delhi, Uno Minda, ESSCI, Jade Global and The Times of India. 30 September 2026.</p>
+                    <p class="cp-d">Prof. R. K. Brojen Singh (JNU), Prof. Sougata Mukherjea (IIT Delhi), Parna Ghosh (Uno Minda), Madhvendra Singh and Narendra Mohapatra (ESSCI), Shreenivas Chetlapalli (Jade Global) and Bhupesh Daheria, moderated by Priyanka Srivastava (The Times of India). 30 September 2026.</p>
                     <div class="ir-video-links">
                         <a class="ir-ext" href="https://www.youtube.com/watch?v=6tlYBxAPw3g" target="_blank" rel="noopener noreferrer"><i class="fas fa-play"></i> Watch on YouTube</a>
                         <a class="ir-ext" href="https://www.youtube.com/watch?v=Vfr3Rhr2RKI" target="_blank" rel="noopener noreferrer"><i class="fas fa-microphone"></i> The opening keynote</a>
@@ -427,6 +485,7 @@
                     </div>
                 </div>
             </div>
+            <p class="cp-hint cp-m" aria-hidden="true">Swipe for the JNU panel <i class="fas fa-arrow-right"></i></p>
         </div>
     </section>
 
@@ -434,7 +493,8 @@
     <section class="cp-closing">
         <div class="container">
             <h2>The panels were the warm-up.</h2>
-            <p>Bharat AI Innovation brings researchers, founders, CXOs and policymakers to Bharat Mandapam, New Delhi, on 28–29 July 2027. 4,461 people registered for Mumbai 2026 and its two campus panels. Passes are open now.</p>
+            <p class="cp-d">Bharat AI Innovation brings researchers, founders, CXOs and policymakers to Bharat Mandapam, New Delhi, on 28–29 July 2027. 4,461 people registered for Mumbai 2026 and its two campus panels. Passes are open now.</p>
+            <p class="cp-m">Bharat Mandapam, New Delhi, 28–29 July 2027. 4,461 registered for Mumbai 2026 and its campus panels.</p>
             <a href="/delhi-register?source=insights-cta" class="btn btn-primary btn-xl">Get your Delhi 2027 pass <i class="fas fa-arrow-right"></i></a>
         </div>
     </section>
