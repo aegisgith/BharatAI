@@ -30,6 +30,7 @@ const PAGES = [
   { path: '/conference', screens: 20, rows: ['.sp-row', '.cv-formats', '.cv-aud', '.cv-passes', '.cv-ptiles', '.cv-bento', '.cv-dsc ul', '.cv-two-b'], m: '.cv-m', d: '.cv-d' },
   { path: '/exhibition', screens: 16, rows: ['.xh-bento', '.xb-picks', '.xv-grid', '#zones .zone-grid', '#xt-rail .speakers-grid'], m: '.xh-m', d: '.xh-d' },
   { path: '/white-papers', screens: 8, rows: ['.wp-grid'], m: '.cp-m', d: '.cp-d' },
+  { path: '/delhi-accommodation', screens: 5, rows: ['.ha-list'], m: '.ha-hint' },
 ];
 
 // Everything the page shows that runs past the screen's edge, outside a row that scrolls or clips.

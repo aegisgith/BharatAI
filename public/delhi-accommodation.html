@@ -59,6 +59,25 @@
     .ha-ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; }
     @media (min-width: 700px) { .ha-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ha-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (min-width: 1100px) { .ha-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    /* Phones (12 Dec 2026, the organiser: "world class" on a phone, rows that swipe): each tier of
+       hotels is one row that swipes, so the four tiers fit in about a screen. The venue's
+       directions link looks like a link and is a 44 px tap. */
+    .ha-facts a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-orange); font-weight: 700; }
+    .ha-hint { display: none; }
+    @media (max-width: 640px) {
+        .ha-hero { padding: 7rem 0 2.25rem; }
+        .ha-main { padding: 2rem 0 2.75rem; }
+        .ha-note { margin-bottom: 1.25rem; font-size: 0.92rem; }
+        .ha-group { margin: 1.4rem 0 0.6rem; font-size: 1.1rem; }
+        .ha-list { --gut: 2rem; display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--gut)); padding: 0.15rem var(--gut) 0.6rem; scroll-padding-inline: var(--gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .ha-list::-webkit-scrollbar { display: none; }
+        .ha-list > .ha-card { flex: 0 0 min(78vw, 300px); min-width: 0; scroll-snap-align: start; box-shadow: none; }
+        .ha-hint { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.6rem; font-size: 0.8125rem; font-weight: 700; color: var(--dark-grey); }
+        .ha-hint i { font-size: 0.75rem; color: var(--saffron); }
+        .ha-reach, .ha-abroad { padding: 2.5rem 0; }
+        .ha-facts li { padding: 0.9rem 1rem; font-size: 0.93rem; }
+    }
+    @media (max-width: 480px) { .ha-list { --gut: 1rem; } }
     </style>
 </head>
 <body>
@@ -106,6 +125,7 @@
         <section class="ha-main">
             <div class="container">
                 <p class="ha-note">Book directly with the hotel. Distances are by road and approximate; allow extra time at busy hours. Coming as a group or a delegation? <a href="/contact">Tell us</a> and our team will help.</p>
+                <p class="ha-hint" aria-hidden="true">Swipe each row for more hotels <i class="fas fa-arrow-right"></i></p>
             <h2 class="ha-group">Luxury</h2>
             <ul class="ha-list">
                 <li class="ha-card">
