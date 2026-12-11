@@ -205,6 +205,13 @@
     .dr-goal input:checked + span::before { content: "✓"; margin-right: 0.4rem; color: var(--ink-orange); font-weight: 800; }
     .dr-goal input:focus-visible + span { outline: 2px solid var(--electric); outline-offset: 2px; }
     .dr-goal-note { margin: 0.4rem 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--dark-grey); }
+    /* Registered before (12 Dec 2026): the email box had the discount code's capitals and no border, and its hint was cut
+       off on a phone; on a small screen the button goes under the box. A link at the top jumps to it. */
+    .dr-skip { margin: -0.5rem 0 1rem; font-size: 0.92rem; color: var(--dark-grey); }
+    .dr-skip a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-orange); font-weight: 700; }
+    #dr-join-form input { min-height: 46px; padding: 0.5rem 0.75rem; border: 1.5px solid #D5D9EE; border-radius: 10px; font: inherit; font-size: 1rem; color: var(--charcoal); background: #fff; box-sizing: border-box; text-transform: none; }
+    #dr-join-form input:focus { outline: none; border-color: var(--saffron); box-shadow: 0 0 0 3px rgba(255,107,0,0.15); }
+    @media (max-width: 480px) { #dr-join-form { flex-direction: column; } #dr-join-form .dr-code-btn { width: 100%; } }
     </style>
 </head>
 <body>
@@ -213,6 +220,7 @@
             <a href="/" class="dr-back">← Delhi 2027</a>
             <h1>Get your pass for Delhi</h1>
             <p class="dr-when">Bharat AI Innovation Delhi 2027. 28–29 July 2027, Bharat Mandapam, New Delhi.</p>
+            <p class="dr-skip">Registered with us before? <a href="#dr-join">Get a link instead</a></p>
             <div class="dr-card">
                 <form id="dr-form" novalidate>
                     <fieldset>
