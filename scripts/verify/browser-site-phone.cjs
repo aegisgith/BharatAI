@@ -20,6 +20,8 @@ const PAGES = [
   { path: '/mumbai', screens: 16, rows: ['#confirmed-speakers .speakers-grid', '.b2b-aud'], m: '.mb-hint', d: '.mb-faq, .mb-seo' },
   { path: '/gallery', screens: 8, rows: ['.gx-bar-in'], m: '.gx-m', d: '.gx-d' },
   { path: '/campus-series', screens: 9, rows: ['.cs-panel-row', '.cs-watch', '.cs-format-grid'], m: '.cs-m', d: '.cs-d' },
+  { path: '/campus-jnu', screens: 10, rows: ['.cp-points', '.cp-spk-grid', '.cp-related'], m: '.cp-m', d: '.cp-d' },
+  { path: '/campus-djsanghvi', screens: 10, rows: ['.cp-points', '.cp-spk-grid', '.cp-related'], m: '.cp-m', d: '.cp-d' },
 ];
 
 // Everything the page shows that runs past the screen's edge, outside a row that scrolls or clips.
