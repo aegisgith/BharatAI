@@ -22,6 +22,7 @@ import { mkdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { SECTORS } from './data/sector-pages.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('./verify/playwright.cjs')
@@ -264,6 +265,24 @@ export const CARDS = {
     chips: ['Conference', 'Exhibition', 'Business meetings'],
     photo: 'public/images/delhi/mandapam-dusk-1600.webp',
   },
+  // The sector pages (11 Dec 2026): /sectors and one page a sector, written by
+  // scripts/gen-sector-pages.mjs from scripts/data/sector-pages.mjs (the card words live there too).
+  sectors: {
+    path: '/sectors',
+    label: 'Delhi 2027 · AI by sector',
+    headline: 'AI in every sector',
+    accent: 'every sector',
+    sub: 'Fifteen tracks, from healthcare, banking and agriculture to education, manufacturing and governance.',
+    chips: ['15 sectors', '4 pavilions', 'Panels and roundtables'],
+  },
+  ...Object.fromEntries(SECTORS.map((s) => [s.slug, {
+    path: '/' + s.slug,
+    label: s.pavilion ? 'Delhi 2027 · Pavilion' : 'Delhi 2027 · Sector track',
+    headline: s.og.headline,
+    accent: s.og.accent,
+    sub: s.og.sub,
+    chips: s.og.chips,
+  }])),
 }
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

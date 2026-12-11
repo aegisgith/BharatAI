@@ -58,6 +58,27 @@ const RAW = [
 
 export const READY_MADE = RAW.map(([id, group, name, line, gov, industries, ministries]) => ({ id, group, name, line, gov, industries, ministries }))
 
+// The website's page for a segment (11 Dec 2026, scripts/gen-sector-pages.mjs): the card on
+// /exhibition links to it. A segment added in Admin with another id simply has no link.
+export const SECTOR_PAGES = {
+  'health': { href: '/ai-in-healthcare', label: 'AI in Healthcare' },
+  'banking-finance': { href: '/ai-in-banking', label: 'AI in Banking & Finance' },
+  'agriculture-rural': { href: '/ai-in-agriculture', label: 'AI in Agriculture' },
+  'manufacturing': { href: '/ai-in-manufacturing', label: 'AI in Manufacturing' },
+  'energy-climate': { href: '/ai-in-energy', label: 'AI in Energy & Climate' },
+  'mobility-logistics': { href: '/ai-in-transport-and-logistics', label: 'AI in Transport & Logistics' },
+  'defence-security': { href: '/ai-in-defence', label: 'AI in Defence & Security' },
+  'education-skills': { href: '/ai-in-education', label: 'AI in Education' },
+  'digital-india': { href: '/ai-in-telecom', label: 'AI in Telecom & Cybersecurity' },
+  'retail-consumer': { href: '/ai-in-retail', label: 'AI in Retail & E-commerce' },
+  'media-tourism': { href: '/ai-in-media', label: 'AI in Media & Entertainment' },
+  'cities-infrastructure': { href: '/ai-in-smart-cities', label: 'AI in Smart Cities' },
+  'science-space': { href: '/ai-in-science-and-space', label: 'AI in Science & Space' },
+  'inclusion-justice': { href: '/ai-for-social-good', label: 'AI for Social Good' },
+  'governance-states': { href: '/ai-in-governance', label: 'AI in Governance' },
+  'generative-ai': { href: '/generative-ai', label: 'Generative AI & AI Agents' },
+}
+
 // Partners (9 Dec 2026, the organiser: "we need to add skill partner as well as university
 // partner, ai partner"). A partner is an organisation: a skill partner (a sector skill council
 // or a training body), a university partner (hosts the sector's campus roundtables), an AI
@@ -199,6 +220,7 @@ export function renderSegments(pub) {
       out.push('                <div class="zone-card reveal ' + delays[i % 4] + '" id="segment-' + esc(s.id) + '"><h3>' + esc(s.name) + '</h3>' +
         (s.line && s.gov ? '<p class="seg-line"><b>Industry:</b> ' + esc(s.line) + '</p><p class="seg-line"><b>Government:</b> ' + esc(s.gov) + '</p>' : s.line ? '<p>' + esc(s.line) + '</p>' : '') +
         (chairs ? '<ul class="seg-chairs">' + chairs + '</ul>' : '') +
+        (SECTOR_PAGES[s.id] ? '<a class="seg-more" href="' + SECTOR_PAGES[s.id].href + '">' + esc(SECTOR_PAGES[s.id].label) + ' <i class="fas fa-arrow-right" aria-hidden="true"></i></a>' : '') +
         '<div class="zone-count">' + esc(g.chip) + '</div></div>')
     })
     out.push('                </div>')

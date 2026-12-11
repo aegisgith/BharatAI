@@ -56,12 +56,22 @@ for (const sp of programme.speakers) {
   const d = directory.get(norm(sp.name))
   if (d?.logo && onDisk(d.logo)) logoDims.set(sp.id, { src: d.logo, ...(await size(d.logo)) })
 }
+// llms.txt names the event the list belongs to (11 Dec 2026): read by ChatGPT, Claude and the
+// rest, "Confirmed speakers" under a past event read as the next event's line-up.
+function llmsHeading(ev) {
+  if (!ev || !ev.title) return 'Speakers'
+  const d = (iso) => new Date(iso + 'T00:00:00Z')
+  const month = (iso) => d(iso).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })
+  const a = ev.start_date, b = ev.end_date || ev.start_date
+  const when = a && b ? (month(a) === month(b) ? `${d(a).getUTCDate()}–${d(b).getUTCDate()} ${month(b)} ${d(b).getUTCFullYear()}` : `${d(a).getUTCDate()} ${month(a)} – ${d(b).getUTCDate()} ${month(b)} ${d(b).getUTCFullYear()}`) : ''
+  return `Speakers on the programme of ${ev.title}` + (when || ev.venue ? ` (${[when, ev.venue].filter(Boolean).join(', ')})` : '')
+}
 const r = renderSpeakers(programme.speakers, { photoOf: (sp) => photoDims.get(sp.id) || null, logoOf: (sp) => logoDims.get(sp.id) || null })
 
 for (const [page, fill] of [
   ['public/conference.html', (t) => fillBlock(t, 'speakers', r.conference)],
   ['public/mumbai.html', (t) => fillPerformers(fillBlock(t, 'speakers', r.home), r.performers)],
-  ['public/llms.txt', (t) => fillBlock(t, 'speakers', '## Confirmed speakers\n\n' + r.llms + '\n')],
+  ['public/llms.txt', (t) => fillBlock(t, 'speakers', '## ' + llmsHeading(programme.event) + '\n\n' + r.llms + '\n')],
 ]) {
   const src = lf(readFileSync(page, 'utf8'))
   if (!hasBlock(src, 'speakers')) throw new Error(`${page}: speakers markers missing`)

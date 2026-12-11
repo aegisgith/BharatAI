@@ -428,6 +428,8 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
 
 ## 14. Change log
 
+**12 Dec 2026 (being found by search engines and AI assistants; the organiser, 11 Dec, overnight: "make the entire bharat ai innovation chatgpt, claude, google, bing, yahoo search friendly" for an AI conference in India and for each sector):** 17 sector pages and the hub **/sectors** (AI in healthcare, banking, insurance, agriculture, manufacturing, education, governance, social good, telecom and cybersecurity, media, retail, energy, transport, defence, smart cities, science and space, generative AI), linked from the home page, /conference, /exhibition and the footers; llms.txt now leads with Delhi 2027 and no longer promises MeitY; the sitemap dated from each page's history; the passes page carries its prices as structured data; IndexNow for Bing and the rest. What only the organiser can do (Cloudflare's AI-bot block, the www redirect, Search Console, listings) is in §21.
+
 **11 Dec 2026 (white papers):** the eight Mumbai 2026 panel white papers at **/white-papers**, one form for every paper that is switched on, PDFs in R2 (never in the repo), opens and recording taps counted, Admin → Delhi 2027 → White papers, the footer link on every page and a band on /mumbai. Migration 0076. Everything in §20.
 
 **10 Dec 2026 (design review of the home, conference and exhibition pages; the organiser: "make it live"):** a SWOT of the three pages, measured on a laptop and a phone, then these fixes, shown as a preview first.
@@ -1757,3 +1759,42 @@ Per paper: on or off, the PDF's size, how many asked for it from its card, peopl
 4. Admin → Delhi 2027 → White papers → **Switch on**, one paper at a time, once its content is cleared. Advice of 11 Dec: Beyond Pilots and Human × AI are ready. Financial Inclusion and Learning Outcomes each have one line to fix. The Workforce paper needs company sign-offs. AI for Viksit Bharat, Intelligent Connectivity and Democratizing Healthcare quote officials and wait for their OK.
 
 **Done 11 Dec 2026 (the organiser: "yes back up and swith on", then "make all on"):** time-travel bookmark `00004b4a-000001b0-0000513e-daa7dce22d0437fb2b3a105a40e367db`, export `Downloads/backup-pre-0076-2026-12-11.sql`; 0076 run and recorded; the eight PDFs uploaded; **all eight switched on** through the Admin API (actor "Claude (for the organiser)"), against the advice above, so the open points in step 4 are now live text. One test request (row 1, ref `claude-test`, the organiser's own address) checked the form, the email, the hop page and every PDF byte for byte.
+
+## 21. Being found: search engines and AI assistants (built 11–12 Dec 2026)
+
+The organiser, 11 Dec 2026, overnight: the site should come up on Google, Bing, Yahoo, ChatGPT and Claude when people look for an AI conference and exhibition in India, and for each sector ("AI in agriculture", "AI in health", "AI in banking", "AI in insurance", "AI for governance and social good", "AI in manufacturing", "AI in education"…). Nobody can promise a ranking, and tricks (stuffed keywords, fake reviews, hidden text) get a site pushed down. This section is everything the site itself can do; what needs the organiser's logins is at the end.
+
+### The sector pages
+- **18 pages:** `/sectors` (the hub) and one page for each of Delhi 2027's 15 sector tracks, insurance on its own (it is part of Banking, Finance & Insurance), and the Generative AI & Agents pavilion: `/ai-in-healthcare`, `/ai-in-banking`, `/ai-in-insurance`, `/ai-in-agriculture`, `/ai-in-manufacturing`, `/ai-in-energy`, `/ai-in-transport-and-logistics`, `/ai-in-defence`, `/ai-in-education`, `/ai-in-telecom`, `/ai-in-retail`, `/ai-in-media`, `/ai-in-smart-cities`, `/ai-in-science-and-space`, `/ai-for-social-good`, `/ai-in-governance`, `/generative-ai`.
+- **Written, never hand-edited:** `node scripts/gen-sector-pages.mjs` writes every page from `scripts/data/sector-pages.mjs` (the words, the people, the photos, the questions), and fills the sector lines of `llms.txt` and `sitemap.xml` between `sectors:start` / `sectors:end`. Styles: `public/css/sector-pages.css`. `UPDATED` in the generator is the pages' date in the sitemap and their structured data: move it when the words change.
+- **What the generator refuses:** a Mumbai 2026 speaker who is not in `scripts/data/mumbai-2026-speakers.json` (photo-checked or confirmed by the organiser); a link, anchor, picture or icon that does not exist (icons from `fa-subset.css` only); a title over 80 or a description over 200 characters; "largest", "No. 1", "5,000", "in the room", "backed by", "supported by", "award", "MeitY", a number of booths. Prices stay on `/delhi-register`.
+- **What a page holds:** an "In short" paragraph first (the sentence an AI assistant quotes: what, when, where, the Mumbai proof); where AI is at work in that sector in India (only well-known public programmes, no figures); the themes the track is built around, with "Propose a session" opening the speaker form on that track (`/conference?track=…#speak-form`); the Mumbai 2026 panels and talks of that sector with their recordings and white papers; who it is for; how to take part (pass, booth, speak, sponsor or the Government page, Hosted Buyer); questions; every other sector.
+- **Structured data on each page:** WebPage, BreadcrumbList, the track as an Event whose `superEvent` is the Delhi event (`/#event`), the Delhi Event itself, Organization and FAQPage (each visible question word for word).
+- **Link-preview cards:** `node scripts/gen-og-cards.mjs <slug>`; the card words are `og` in each sector of the data file.
+- **Links in:** the home strip `#sectors` (after the programme; its Hindi words are pairs in `scripts/gen-delhi-hi.mjs`), the home footer, the track names on `/conference` (`a.cv-tn`), each sector card on `/exhibition` (`SECTOR_PAGES` in `scripts/lib/segments.mjs`, so the worker's live drawing links them too), and the footer of the sector pages.
+- **A sector added in Admin → Segments** gets no page and no link until it is added to the data file and to `SECTOR_PAGES`.
+
+### What AI assistants and search engines read
+- **`public/llms.txt`** leads with the Delhi 2027 facts and the sector pages, then Mumbai 2026 as "the last edition" with its record (prices, speakers, exhibitors, talks). The speaker block's heading names its event (`llmsHeading` in `scripts/gen-speakers.mjs`); it said "Confirmed speakers", which read as Delhi's line-up. "Meet … representatives from MeitY and IndiaAI Mission" is gone: nothing confirms it for Delhi.
+- **The sitemap** dates each page from its last commit (it said September for pages changed this week), and now has `/delhi-hi` and `/delhi-visa`.
+- **`/delhi-register`** carries the Delhi Event with its four passes as offers at the printed prices, GST shown as not included. Change both together; `unit-sector-pages` checks that they agree.
+- **The home page title** is "Bharat AI Innovation Delhi 2027 · AI Conference & Exhibition in India · 28–29 July, Bharat Mandapam", and its description names the sectors. The Hindi page writes its own head.
+
+### Cloudflare's 100-rule limit (`scripts/gen-routes.mjs`, 12 Dec 2026)
+- Cloudflare Pages accepts at most **100 include and exclude rules combined** in `_routes.json`, or the deploy fails. One rule for each page and one for its `.html` spelling put the list at 128 with the sector pages.
+- Now **one rule, `/*.html`**, keeps every address ending `.html` with Pages (a wildcard before an extension matches at any depth, in Cloudflare's own docs), and each page adds only its clean address. 77 rules on 12 Dec.
+- So the Worker never answers an address ending `.html`. The two it did, `/delhi.html` and `/startup-pitch.html` (both to the home page), are in **`public/_redirects`**, which Pages applies to exactly the requests the Worker does not take. A new Worker route ending `.html` will never be reached: put it in `_redirects` instead.
+- The generator stops the build over 100, and refuses a `.html` file inside a folder the Worker guards (`reports/`). `smoke-delhi`, `smoke-government` and `smoke-reports` read the rules with wildcards, as Cloudflare does.
+
+### IndexNow (Bing, and through it Yahoo, DuckDuckGo and ChatGPT search; Yandex, Seznam, Naver)
+- The key is the file `public/55541167ac130068278ee9d25a7dbcdd.txt` (it holds its own name). After a deploy, `node scripts/indexnow.mjs` sends every sitemap address; `node scripts/indexnow.mjs /sectors /ai-in-healthcare` sends just those. It refuses until the key file is live. Google does not use IndexNow; it reads the sitemap.
+
+### Still the organiser's (each needs their login; Claude cannot sign in to these)
+1. **Let the AI crawlers in.** Cloudflare → bharataiinnovation.com → Security → Bots (AI Crawl Control): allow GPTBot, ClaudeBot, PerplexityBot, CCBot (Common Crawl), Amazonbot. On 11 Dec they all got 403, so ChatGPT's, Claude's and Perplexity's own crawlers never read the site (their search fetchers do). Check: `curl -A "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot" -o /dev/null -w "%{http_code}" https://bharataiinnovation.com/` must say 200. The wrangler token reads the zone only.
+2. **www.** `www.bharataiinnovation.com` answers with a copy of the site. A Cloudflare redirect rule (www → bharataiinnovation.com, 301, keep the path) makes one site of two.
+3. **Google Search Console:** add the domain (a DNS TXT record in Cloudflare), submit `sitemap.xml`, and "Request indexing" for `/`, `/sectors` and the sector pages.
+4. **Bing Webmaster Tools:** import the site from Search Console and submit the sitemap (Bing also feeds Yahoo, DuckDuckGo and ChatGPT search).
+5. **Lists and links:** "top AI conferences in India" results are mostly lists on other sites. List Delhi 2027 on event directories (10times, AllEvents, Eventbrite, conference directories), make a LinkedIn event, and ask partners, speakers and exhibitors to link to their sector page.
+
+### Verify
+- `node scripts/gen-sector-pages.mjs --check` and `node scripts/verify/unit-sector-pages.mjs` (both in `run-all.mjs`).

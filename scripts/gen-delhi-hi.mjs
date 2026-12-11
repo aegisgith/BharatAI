@@ -431,6 +431,30 @@ swap('Speak in Delhi <i', 'दिल्ली में वक्ता बन�
 swap('>See all past speakers</a>', '>सभी पूर्व वक्ता देखें</a>');
 swap('>More photos from Mumbai</a>', '>मुंबई की और तस्वीरें</a>');
 
+// ---- AI by sector (11 Dec 2026): the strip after the programme; the links stay the English pages ----
+swap('<h2 class="section-title" id="dl-sectors-h">AI in <span class="accent">your sector</span></h2>', '<h2 class="section-title" id="dl-sectors-h"><span class="accent">आपके क्षेत्र</span> में एआई</h2>');
+swap('<p>Delhi 2027 is organised in 15 sector tracks. Each has its own panels, roundtables and zone on the exhibition floor.</p>', '<p>दिल्ली 2027 का आयोजन 15 सेक्टर ट्रैक में है। हर ट्रैक के अपने पैनल, राउंडटेबल और प्रदर्शनी में अपना ज़ोन है।</p>');
+for (const [a, b] of [
+  ['<li><a href="/ai-in-healthcare">Healthcare</a></li>', '<li><a href="/ai-in-healthcare">स्वास्थ्य सेवा</a></li>'],
+  ['<li><a href="/ai-in-banking">Banking &amp; Finance</a></li>', '<li><a href="/ai-in-banking">बैंकिंग और वित्त</a></li>'],
+  ['<li><a href="/ai-in-insurance">Insurance</a></li>', '<li><a href="/ai-in-insurance">बीमा</a></li>'],
+  ['<li><a href="/ai-in-agriculture">Agriculture</a></li>', '<li><a href="/ai-in-agriculture">कृषि</a></li>'],
+  ['<li><a href="/ai-in-manufacturing">Manufacturing</a></li>', '<li><a href="/ai-in-manufacturing">विनिर्माण</a></li>'],
+  ['<li><a href="/ai-in-energy">Energy &amp; Climate</a></li>', '<li><a href="/ai-in-energy">ऊर्जा और जलवायु</a></li>'],
+  ['<li><a href="/ai-in-transport-and-logistics">Transport &amp; Logistics</a></li>', '<li><a href="/ai-in-transport-and-logistics">परिवहन और लॉजिस्टिक्स</a></li>'],
+  ['<li><a href="/ai-in-defence">Defence &amp; Security</a></li>', '<li><a href="/ai-in-defence">रक्षा और सुरक्षा</a></li>'],
+  ['<li><a href="/ai-in-education">Education</a></li>', '<li><a href="/ai-in-education">शिक्षा</a></li>'],
+  ['<li><a href="/ai-in-telecom">Telecom &amp; Cyber</a></li>', '<li><a href="/ai-in-telecom">टेलीकॉम और साइबर सुरक्षा</a></li>'],
+  ['<li><a href="/ai-in-retail">Retail</a></li>', '<li><a href="/ai-in-retail">रिटेल</a></li>'],
+  ['<li><a href="/ai-in-media">Media &amp; Tourism</a></li>', '<li><a href="/ai-in-media">मीडिया और पर्यटन</a></li>'],
+  ['<li><a href="/ai-in-smart-cities">Smart Cities</a></li>', '<li><a href="/ai-in-smart-cities">स्मार्ट सिटी</a></li>'],
+  ['<li><a href="/ai-in-science-and-space">Science &amp; Space</a></li>', '<li><a href="/ai-in-science-and-space">विज्ञान और अंतरिक्ष</a></li>'],
+  ['<li><a href="/ai-for-social-good">Social Good</a></li>', '<li><a href="/ai-for-social-good">सामाजिक भलाई</a></li>'],
+  ['<li><a href="/ai-in-governance">Governance</a></li>', '<li><a href="/ai-in-governance">शासन</a></li>'],
+  ['<li><a href="/generative-ai">Generative AI</a></li>', '<li><a href="/generative-ai">जनरेटिव एआई</a></li>'],
+]) swap(a, b);
+swap('<p class="dl-sectors-all"><a href="/sectors">All 15 sectors <i', '<p class="dl-sectors-all"><a href="/sectors">सभी 15 सेक्टर <i');
+
 // ---- footer and the bar at the bottom ----
 swap("Advancing India's Future Through AI Innovation. Join us in creating a Viksit Bharat by 2047.", 'एआई इनोवेशन के ज़रिए भारत के भविष्य को आगे बढ़ाना। 2047 तक विकसित भारत बनाने में हमारे साथ जुड़ें।');
 swap('<h4>Quick Links</h4>', '<h4>उपयोगी लिंक</h4>');

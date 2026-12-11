@@ -10,8 +10,14 @@
 // Rule: the Worker (include "/*") handles everything EXCEPT the exclude list.
 // We exclude:
 //   - every top-level directory in dist/ (assets: css, js, images, img, cdn, static)
-//   - every top-level static file (*.html and SEO files)
+//   - every top-level static file but the pages (SEO files, icons, the IndexNow key)
+//   - every *.html page, by ONE rule, /*.html (12 Dec 2026: one rule a page put the
+//     list at 128, over Cloudflare's 100; a wildcard before an extension matches at any
+//     depth: https://developers.cloudflare.com/pages/functions/routing/)
 //   - the extensionless clean-URL twin of every *.html page (/conference, etc.)
+// So the Worker can never answer an address ending .html. The two it used to answer
+// (/delhi.html and /startup-pitch.html, both to the home page) are public/_redirects,
+// which Pages applies to exactly the requests excluded here.
 // The Hono app keeps owning dynamic routes (/app, /register, /admin, /api/*,
 // /marketplace, /contact) because those have no matching static file/dir.
 
@@ -45,6 +51,13 @@ const FORCE_DYNAMIC_DIRS = new Set(['reports'])
 
 const entries = readdirSync(DIST)
 const exclude = new Set()
+// A page inside a folder the Worker guards would be handed out by /*.html: refuse.
+for (const dir of FORCE_DYNAMIC_DIRS) {
+  let names = []
+  try { names = readdirSync(join(DIST, dir), { recursive: true }).map(String) } catch {}
+  const html = names.filter((n) => n.endsWith('.html'))
+  if (html.length) { console.error(`[gen-routes] ${dir}/ must hold no .html (/*.html would serve it without the Worker's check): ${html.join(', ')}`); process.exit(1) }
+}
 
 for (const name of entries) {
   if (name === WORKER || name === ROUTES) continue
@@ -52,7 +65,7 @@ for (const name of entries) {
   if (statSync(full).isDirectory()) {
     if (!FORCE_DYNAMIC_DIRS.has(name)) exclude.add(`/${name}/*`)
   } else {
-    exclude.add(`/${name}`)
+    exclude.add(name.endsWith('.html') ? '/*.html' : `/${name}`)
     // Add the clean-URL twin for HTML pages: /conference.html -> /conference
     if (name.endsWith('.html')) {
       const base = name.slice(0, -'.html'.length)
@@ -65,8 +78,12 @@ for (const name of entries) {
   }
 }
 
-// Cloudflare Pages allows max 100 exclude rules; we are far under.
+// Cloudflare Pages allows 100 include and exclude rules combined, or the deploy fails.
 const routes = { version: 1, include: ['/*'], exclude: [...exclude].sort() }
+if (routes.include.length + routes.exclude.length > 100) {
+  console.error(`[gen-routes] ${routes.include.length + routes.exclude.length} rules: over Cloudflare's 100. Group pages under a folder or a wildcard.`)
+  process.exit(1)
+}
 writeFileSync(join(DIST, ROUTES), JSON.stringify(routes, null, 2) + '\n')
 
 console.log(`[gen-routes] wrote ${ROUTES} with ${routes.exclude.length} exclude rules`)

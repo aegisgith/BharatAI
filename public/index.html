@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bharat AI Innovation Delhi 2027 · International AI Conference &amp; Exhibition · 28–29 July, Bharat Mandapam</title>
-    <meta name="description" content="Bharat AI Innovation Delhi 2027, an international AI conference and exhibition at Bharat Mandapam, New Delhi, on 28–29 July 2027: keynotes, panel discussions, Innovation Talks and Showcase by startups, corporates and government, AI workshops, hackathons, closed-door roundtables, an exhibition, cross-border dialogue and B2B networking. Passes, booths and partnerships are open now.">
+    <title>Bharat AI Innovation Delhi 2027 · AI Conference &amp; Exhibition in India · 28–29 July, Bharat Mandapam</title>
+    <meta name="description" content="International AI conference and exhibition in India: Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi. 15 sector tracks, from AI in healthcare, banking and agriculture to education, manufacturing and governance, with keynotes, panels, workshops and an AI expo.">
     <link rel="canonical" href="https://bharataiinnovation.com/">
     <link rel="alternate" hreflang="en" href="https://bharataiinnovation.com/">
     <link rel="alternate" hreflang="hi" href="https://bharataiinnovation.com/delhi-hi">
@@ -63,7 +63,7 @@
             "availability": "https://schema.org/InStock",
             "url": "https://bharataiinnovation.com/delhi-register"
           },
-          "keywords": "AI conference Delhi, AI exhibition New Delhi, AI event Bharat Mandapam, AI hackathon Delhi, AI workshops Delhi, B2B AI event India, Bharat AI Innovation Delhi, AI event July 2027"
+          "keywords": "AI conference India 2027, AI exhibition India, AI expo India, international AI conference India, AI conference Delhi, AI exhibition New Delhi, AI event Bharat Mandapam, AI in healthcare conference, AI in banking conference, AI in agriculture conference, AI in education conference, AI for governance conference, generative AI conference India, AI hackathon Delhi, AI workshops Delhi, B2B AI event India, Bharat AI Innovation Delhi, AI event July 2027"
         },
         {
           "@type": "Organization",
@@ -263,6 +263,16 @@
 
     /* --- The programme: photographs with the words on them, as on the home page --- */
     .dl-what { background: var(--off-white); }
+    /* AI by sector (11 Dec 2026): a chip a track, each to its own page (/sectors, /ai-in-*). */
+    .dl-sectors { background: var(--paper); }
+    .dl-sectors-head { text-align: center; max-width: 720px; margin: 0 auto; }
+    .dl-sectors-head p { margin: 0.5rem auto 0; color: var(--dark-grey); font-size: 1.05rem; line-height: 1.6; text-wrap: pretty; }
+    .dl-sector-chips { list-style: none; margin: 1.5rem auto 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.55rem; max-width: 1000px; }
+    .dl-sector-chips a { display: inline-flex; align-items: center; min-height: 44px; padding: 0.5rem 1rem; border-radius: 999px; background: #fff; border: 1px solid #E3E6F6; color: var(--charcoal); font-weight: 700; font-size: 0.95rem; transition: border-color var(--t-fast), color var(--t-fast); }
+    .dl-sector-chips a:hover { border-color: #FF9933; color: #B54800; }
+    .dl-sectors-all { text-align: center; margin: 1.25rem 0 0; }
+    .dl-sectors-all a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-weight: 800; color: #B54800; }
+    @media (max-width: 640px) { .dl-sector-chips { gap: 0.45rem; } .dl-sector-chips a { padding: 0.45rem 0.85rem; font-size: 0.9rem; } .dl-sectors-head p { font-size: 1rem; } }
     /* 9 Dec 2026, the organiser ("this is looking gd"): the programme after the Evevit theme's cards. A big
        heading on the left, one line and a link on the right; tall photo cards with a capital label on an
        indigo fade, every second column a step lower, and a round arrow that opens the card's own page
@@ -1147,6 +1157,38 @@
         </div>
     </section>
 
+    <!-- ===== AI BY SECTOR (11 Dec 2026): Delhi 2027's 15 tracks and the Generative AI pavilion,
+         each to its own page, written by scripts/gen-sector-pages.mjs. The Hindi page swaps these
+         words in scripts/gen-delhi-hi.mjs. ===== -->
+    <section class="dl-sectors dl-sec" id="sectors" aria-labelledby="dl-sectors-h">
+        <div class="container">
+            <div class="dl-sectors-head reveal">
+                <h2 class="section-title" id="dl-sectors-h">AI in <span class="accent">your sector</span></h2>
+                <p>Delhi 2027 is organised in 15 sector tracks. Each has its own panels, roundtables and zone on the exhibition floor.</p>
+            </div>
+            <ul class="dl-sector-chips reveal">
+                <li><a href="/ai-in-healthcare">Healthcare</a></li>
+                <li><a href="/ai-in-banking">Banking &amp; Finance</a></li>
+                <li><a href="/ai-in-insurance">Insurance</a></li>
+                <li><a href="/ai-in-agriculture">Agriculture</a></li>
+                <li><a href="/ai-in-manufacturing">Manufacturing</a></li>
+                <li><a href="/ai-in-energy">Energy &amp; Climate</a></li>
+                <li><a href="/ai-in-transport-and-logistics">Transport &amp; Logistics</a></li>
+                <li><a href="/ai-in-defence">Defence &amp; Security</a></li>
+                <li><a href="/ai-in-education">Education</a></li>
+                <li><a href="/ai-in-telecom">Telecom &amp; Cyber</a></li>
+                <li><a href="/ai-in-retail">Retail</a></li>
+                <li><a href="/ai-in-media">Media &amp; Tourism</a></li>
+                <li><a href="/ai-in-smart-cities">Smart Cities</a></li>
+                <li><a href="/ai-in-science-and-space">Science &amp; Space</a></li>
+                <li><a href="/ai-for-social-good">Social Good</a></li>
+                <li><a href="/ai-in-governance">Governance</a></li>
+                <li><a href="/generative-ai">Generative AI</a></li>
+            </ul>
+            <p class="dl-sectors-all"><a href="/sectors">All 15 sectors <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+        </div>
+    </section>
+
     <!-- ===== BEFORE DELHI: Mumbai, and our past speakers (7 Dec 2026: moved up from the
          foot of the page, as proof). Mumbai names come only from scripts/data/mumbai-2026-speakers.json
          (in the event photos, or confirmed by the organiser): never a minister or official who did not
@@ -1670,6 +1712,7 @@
                         <li><a href="/about">About Us</a></li>
                         <li><a href="/conference">Conference</a></li>
                         <li><a href="/exhibition">Exhibition</a></li>
+                        <li><a href="/sectors">AI by sector</a></li>
                         <li><a href="/campus-series">Campus Series</a></li>
                         <li><a href="/past-speakers">Past Speakers</a></li>
                         <li><a href="/white-papers">White Papers</a></li>

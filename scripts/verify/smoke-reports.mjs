@@ -300,7 +300,9 @@ check('/admin no longer says "or said no"', !r.text.includes('unsubscribed or sa
 
 // ---- what is built and what is served ----
 const routes = JSON.parse(readFileSync(new URL('../../dist/_routes.json', import.meta.url), 'utf8'));
-check('_routes.json keeps /reports/* with the worker', !routes.exclude.includes('/reports/*') && routes.include.includes('/*'), JSON.stringify(routes.exclude.filter(x => /report/.test(x))));
+// A rule may hold a wildcard (/*.html, 12 Dec 2026): read it as Cloudflare does.
+const covered = (p) => routes.exclude.some((r) => new RegExp('^' + r.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(p));
+check('_routes.json keeps /reports/* with the worker', !routes.exclude.includes('/reports/*') && !covered('/reports/djsce-ai-and-employability-insights-report.pdf') && routes.include.includes('/*'), JSON.stringify(routes.exclude.filter(x => /report/.test(x))));
 check('both PDFs are in the build', [DJ, JNU].every(f => existsSync(new URL('../../dist/reports/' + f, import.meta.url))), 'missing from dist/reports');
 const page = readFileSync(new URL('../../public/insights.html', import.meta.url), 'utf8');
 check('/insights has the form that posts to the worker', /id="ir-form"/.test(page) && /\/api\/reports\/request/.test(page) && /name="viewport"/.test(page), 'form or viewport missing');

@@ -1,0 +1,5 @@
+# Cloudflare Pages redirects (12 Dec 2026). Pages applies these only to requests that
+# dist/_routes.json keeps away from the Worker, and it keeps every address ending .html
+# (one /*.html rule, scripts/gen-routes.mjs). These two the Worker used to answer itself:
+/delhi.html / 301
+/startup-pitch.html / 301

@@ -1,26 +1,59 @@
-# Bharat AI Innovation Conference & Exhibition 2026
+# Bharat AI Innovation: International AI Conference & Exhibition, India
 
-> India's B2B AI conference and exhibition — the organisations already running AI in production, the companies providing it, and the policymakers shaping it. Generative AI, large language models, agentic AI, AI governance and enterprise AI deployment, across 10+ conference tracks and a 93-booth exhibition floor. Held at World Trade Center Mumbai on **20–21 November 2026**.
+> Bharat AI Innovation is an international AI conference and exhibition in India, organised by Aegis Knowledge Trust. It is a B2B event for the organisations running AI in production, the companies providing it and the policymakers shaping it. The next edition, **Bharat AI Innovation Delhi 2027**, is on **28–29 July 2027 at Bharat Mandapam, Pragati Maidan, New Delhi**. It is organised in 15 sector tracks (AI in healthcare, banking and finance, insurance, agriculture, manufacturing, education, governance, social good, telecom and cybersecurity, media, retail, energy, transport, defence, smart cities, and science and space) and 4 pavilions (including Generative AI & Agents), with keynotes, panel discussions, Innovation Talks, workshops, hackathons, closed-door roundtables, an exhibition and B2B networking. The last edition, Bharat AI Innovation 2026, was held at World Trade Center Mumbai on 20–21 November 2026; 4,461 people registered for it and its two campus panels.
 
-## Event facts
+## Delhi 2027: event facts
 
-- **Event name:** Bharat AI Innovation Conference & Exhibition 2026
-- **Dates:** 20–21 November 2026 (2 days)
-- **Venue:** World Trade Center Mumbai, Cuffe Parade, Mumbai 400005, Maharashtra, India
-- **Organizer:** Aegis Knowledge Trust
+- **Event name:** Bharat AI Innovation Delhi 2027
+- **Dates:** Wednesday 28 and Thursday 29 July 2027 (2 days)
+- **Venue:** Bharat Mandapam, Pragati Maidan, New Delhi 110001, India
+- **Organiser:** Aegis Knowledge Trust. It is not a government event.
+- **Format:** In person. Keynotes, panel discussions, Innovation Talks and Showcase by startups, corporates and government departments, AI workshops, hackathons, closed-door roundtables, an exhibition organised by sector, cross-border dialogue and B2B networking
+- **Sector tracks (15):** Health & Life Sciences; Banking, Finance & Insurance; Agriculture, Food & Rural India; Manufacturing & Industry 4.0; Energy, Mines & Climate; Transport, Mobility & Logistics; Defence, Aerospace & Security; Education, Skills & Jobs; Digital India, Telecom & Cybersecurity; Retail, Consumer & E-commerce; Media, Tourism & Culture; Cities, Infrastructure & Water; Science, Space & Deep Tech; Inclusion, Justice & Social Impact; Governance, States & Policy. One page for each: https://bharataiinnovation.com/sectors
+- **Pavilions (4):** Generative AI & Agents; Cloud, Compute & Chips; Startup Pavilion; Global Pavilion
+- **Passes:** Delegate ₹4,999, Premium Delegate ₹9,999, VIP ₹19,999, Academic ₹999 (students and faculty with a valid ID), all + 18% GST, at https://bharataiinnovation.com/delhi-register
+- **Exhibit:** walk the floor in 3D and pick a booth at https://bharataiinnovation.com/delhi-floor; apply at https://bharataiinnovation.com/delhi-exhibit (reviewed within 2 working days)
+- **Speak:** propose a talk, panel or case study at https://bharataiinnovation.com/conference#speak
+- **Sponsor:** https://bharataiinnovation.com/partner
+- **Buying AI?** Senior buyers can apply to be a Hosted Buyer (a complimentary VIP Pass and meetings set up with exhibitors): https://bharataiinnovation.com/hosted-buyers
+- **Government:** ministries, states and PSUs can show their AI work: https://bharataiinnovation.com/government
+- **Travel:** hotels near Bharat Mandapam at https://bharataiinnovation.com/delhi-accommodation; visa letters at https://bharataiinnovation.com/delhi-visa
+- **In Hindi:** https://bharataiinnovation.com/delhi-hi
 - **Contact:** info@bharataiinnovation.com | +91 89765 80367
 - **Website:** https://bharataiinnovation.com/
-- **Registration:** https://bharataiinnovation.com/register (free registration is closed; passes from ₹999 + GST); every pass compared at https://bharataiinnovation.com/passes
-- **Format:** In-person (offline)
-- **Language:** English
+
+<!-- sectors:start (made by scripts/gen-sector-pages.mjs from scripts/data/sector-pages.mjs: edit those, not this) -->
+## AI by sector at Delhi 2027
+
+Bharat AI Innovation Delhi 2027 (28–29 July 2027, Bharat Mandapam, Pragati Maidan, New Delhi) is organised in 15 sector tracks and 4 pavilions. Each track has its own panel discussions, roundtables, Innovation Talks and zone on the exhibition floor. All of them: https://bharataiinnovation.com/sectors
+
+- [AI in Healthcare](https://bharataiinnovation.com/ai-in-healthcare): Bharat AI Innovation Delhi 2027 has a Health & Life Sciences track: panel discussions and roundtables on AI in hospitals, diagnostics, pharma, medical devices and public health, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the healthcare panel took up access, affordability and outcomes, and a platform for evaluating AI in healthcare, PrAImaan, was launched on stage.
+- [AI in Banking & Finance](https://bharataiinnovation.com/ai-in-banking): Bharat AI Innovation Delhi 2027 has a Banking, Finance & Insurance track: panel discussions and roundtables on AI in banks, NBFCs, payments, fintech and capital markets, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the financial inclusion panel brought together lenders, a credit bureau and insurers, and IDFC FIRST Bank gave a keynote.
+- [AI in Insurance](https://bharataiinnovation.com/ai-in-insurance): Bharat AI Innovation Delhi 2027 covers AI in insurance in its Banking, Finance & Insurance track: panel discussions and roundtables on underwriting, claims, fraud and distribution for life, health, motor and crop insurance, and a zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, a panel of insurers, brokers and an insurtech took up reinventing insurance for Bharat with AI.
+- [AI in Agriculture](https://bharataiinnovation.com/ai-in-agriculture): Bharat AI Innovation Delhi 2027 has an Agriculture, Food & Rural India track: panel discussions and roundtables on AI for farming, dairy, fisheries, food processing and rural development, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, a panel of a Krishi Vigyan Kendra scientist, agri companies and an AI educator took up AI for farmer income.
+- [AI in Manufacturing](https://bharataiinnovation.com/ai-in-manufacturing): Bharat AI Innovation Delhi 2027 has a Manufacturing & Industry 4.0 track: panel discussions and roundtables on AI in factories, robotics, textiles, metals, chemicals and MSMEs, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Beyond Pilots panel took up how manufacturers turn AI spending into measurable value.
+- [AI in Energy & Climate](https://bharataiinnovation.com/ai-in-energy): Bharat AI Innovation Delhi 2027 has an Energy, Mines & Climate track: panel discussions and roundtables on AI in power, renewables, oil and gas, mining and climate, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. It is a new track for the Delhi edition.
+- [AI in Transport & Logistics](https://bharataiinnovation.com/ai-in-transport-and-logistics): Bharat AI Innovation Delhi 2027 has a Transport, Mobility & Logistics track: panel discussions and roundtables on AI in automotive, electric vehicles, logistics, railways, roads, aviation and ports, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, Innovation Talks showed AI for road safety and fleet telematics.
+- [AI in Defence & Security](https://bharataiinnovation.com/ai-in-defence): Bharat AI Innovation Delhi 2027 has a Defence, Aerospace & Security track: panel discussions and roundtables on AI in defence manufacturing, drones, aerospace, homeland security, policing and disaster management, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. It is a new track for the Delhi edition.
+- [AI in Education](https://bharataiinnovation.com/ai-in-education): Bharat AI Innovation Delhi 2027 has an Education, Skills & Jobs track: panel discussions and roundtables on AI in schools, universities, edtech, assessment, skilling and employability, and its own zone on the exhibition floor, plus hands-on AI workshops. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. Before it, the Campus Series holds free panels on AI and employability at universities; at Mumbai 2026, a panel of vice chancellors, a skill council and an AI university took up learning outcomes.
+- [AI in Telecom & Cybersecurity](https://bharataiinnovation.com/ai-in-telecom): Bharat AI Innovation Delhi 2027 has a Digital India, Telecom & Cybersecurity track: panel discussions and roundtables on AI in telecom networks, IT services, data centres and cybersecurity, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the telecom panel brought together C-DOT, Comviva, Tata Tele Business Services and others on intelligent connectivity.
+- [AI in Retail & E-commerce](https://bharataiinnovation.com/ai-in-retail): Bharat AI Innovation Delhi 2027 has a Retail, Consumer & E-commerce track: panel discussions and roundtables on AI in retail chains, FMCG, e-commerce, quick commerce, marketing and customer service, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, a panel took up AI-driven growth engines in sales and marketing.
+- [AI in Media & Entertainment](https://bharataiinnovation.com/ai-in-media): Bharat AI Innovation Delhi 2027 has a Media, Tourism & Culture track: panel discussions and roundtables on AI in film, OTT, broadcasting, news, gaming, travel and culture, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, a panel of studio heads, filmmakers, a streaming platform and the Asian Screen Institute took up how AI is reshaping media.
+- [AI in Smart Cities & Infrastructure](https://bharataiinnovation.com/ai-in-smart-cities): Bharat AI Innovation Delhi 2027 has a Cities, Infrastructure & Water track: panel discussions and roundtables on AI in urban planning, real estate, construction, smart buildings, utilities, water and sanitation, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, MIDC showed how it uses AI to plan industrial land.
+- [AI in Science, Space & Deep Tech](https://bharataiinnovation.com/ai-in-science-and-space): Bharat AI Innovation Delhi 2027 has a Science, Space & Deep Tech track: panel discussions and roundtables on AI in space technology, research labs, weather and climate science, quantum and deep-tech startups, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Office of the Principal Scientific Adviser gave a talk on the AI components of MANTHAN–UTTHAN.
+- [AI for Social Good](https://bharataiinnovation.com/ai-for-social-good): Bharat AI Innovation Delhi 2027 has an Inclusion, Justice & Social Impact track: panel discussions and roundtables on AI for inclusion, accessibility, Indian and tribal languages, legal aid and justice, women and children, and social welfare, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Ministry of Tribal Affairs presented Adi Vaani, AI for India’s tribal languages.
+- [AI in Governance & Public Services](https://bharataiinnovation.com/ai-in-governance): Bharat AI Innovation Delhi 2027 has a Governance, States & Policy track: panel discussions and roundtables on AI in public services, digital public infrastructure, state governments, public sector companies and AI policy, and a government showcase on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. It is organised by Aegis Knowledge Trust and is not a government event. At Mumbai 2026, officials from UIDAI, the Department of Agriculture & Farmers Welfare and the Ministry of Tribal Affairs spoke on the AI for Viksit Bharat panel.
+- [Generative AI & AI Agents](https://bharataiinnovation.com/generative-ai): Bharat AI Innovation Delhi 2027 has a Generative AI & Agents pavilion on the exhibition floor, and generative AI runs through every track: large language models, AI agents, retrieval on private data, evaluation, security and cost, with panels, Innovation Talks and hands-on workshops. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Human × AI and Enterprise AI Workforce panels took up the autonomous enterprise and who takes AI from pilot to production.
+
+<!-- sectors:end -->
 
 ## What it is
 
-Bharat AI Innovation 2026 is India's B2B platform for AI, run as a two-day conference and exhibition, covering Generative AI, Large Language Models (LLMs), enterprise AI deployment, AI governance and ethics, AI startups, AI for industry verticals (BFSI, healthcare, manufacturing, retail, agriculture, government), AI talent and skills, deep learning research, and the Indian AI ecosystem. It includes 10+ conference tracks across 4 halls, a 27,238 sq.ft exhibition floor with 93 booths across 8 industry zones, and AI/ML training workshops.
+Bharat AI Innovation is India's B2B platform for AI, run as a two-day conference and exhibition. It covers Generative AI, large language models (LLMs), AI agents, enterprise AI deployment, AI governance and ethics, AI startups, AI talent and skills, and AI in every major sector of India's economy. Delhi 2027 is organised by sector: each track has its own panel discussions, roundtables, Innovation Talks and zone on the exhibition floor. Before each edition, the Campus Series holds free panel discussions at universities (https://bharataiinnovation.com/campus-series). The event grew out of Data Science Congress, which Aegis School of Data Science started in 2017.
 
 ## Positioning
 
-Bharat AI Innovation is India's B2B platform for AI, not a footfall exhibition. It brings together the organisations already running AI in production (enterprise CIOs, CDOs, CTOs, procurement heads, and state and central government departments), the companies providing it (AI startups, product companies and solution providers) and the policymakers shaping it (MeitY, Maharashtra MITRA, ministers). Business mechanisms: sponsor-curated CXO AI Leadership Panels; an Innovation Stage (8-minute main-stage slot, bundled with select booth packages); four private boardrooms at WTC Mumbai bookable by the hour (₹10,000–₹15,000 per hour + GST); Bharat AI Connect (every pass can view the attendee directory; AI matchmaking, connection requests and 1:1 meeting booking need a paid pass, from the Expo Pass up); and the Bharat AI Leaders’ Evening.
+Bharat AI Innovation is India's B2B platform for AI, not a footfall exhibition. It brings together the organisations already running AI in production (enterprise CIOs, CDOs, CTOs, procurement heads, and state and central government departments), the companies providing it (AI startups, product companies and solution providers) and the policymakers shaping it (central and state government officials). Business mechanisms: sponsor-curated CXO AI Leadership Panels; an Innovation Stage (8-minute main-stage slot, bundled with select booth packages); private boardrooms bookable by the hour (at Mumbai 2026, ₹10,000–₹15,000 per hour + GST); Bharat AI Connect (every pass can view the attendee directory; AI matchmaking, connection requests and 1:1 meeting booking need a paid pass, from the Expo Pass up); and the Bharat AI Leaders’ Evening.
 
 ## Sponsorship and branding options for Delhi 2027 (INR, excluding GST; every package is at https://bharataiinnovation.com/partner)
 
@@ -39,7 +72,36 @@ Bharat AI Innovation is India's B2B platform for AI, not a footfall exhibition. 
 - **Call for workshop partners:** individuals and AI companies can submit a workshop proposal; the organisers decide and let them know, at https://bharataiinnovation.com/training-workshop#workshop-partners
 - Sponsorship contact: partner@bharataiinnovation.com | +91 89765 80367
 
-## Pass types and pricing (INR)
+## Exhibition booth packages
+
+Delhi 2027 (28–29 July 2027, Bharat Mandapam, New Delhi): booths of every size in Hall 1, in sector pavilions, a Startup Pavilion and a Global Pavilion. Walk the floor in 3D, see which booths are free and apply for one: https://bharataiinnovation.com/delhi-floor. All prices exclude 18% GST.
+
+- **Startup Pod** (1.5×1.5 m open kiosk) — ₹25,000, with a 10-minute Innovation Talk (5 minutes to talk, 5 to show)
+- **Startup Booth** (1.5×1.5 m, walls on three sides) — ₹48,000, with a 10-minute Innovation Talk (5 minutes to talk, 5 to show)
+- **Explorer Booth** (2×2 m) — ₹1,29,000
+- **Innovator Booth** (3×2 m) — ₹1,95,000
+- **Accelerator Booth** (3×3 m) — ₹2,91,000
+- **Enterprise Booth** (4×2 m) — ₹2,58,000
+- **Flagship Pavilion** (6×2 m) — ₹3,87,000
+- **Mega Pavilion** (7×8 m) — ₹17,40,000
+
+## Mumbai 2026, the last edition
+
+Bharat AI Innovation 2026 was held on 20–21 November 2026 at World Trade Center Mumbai. Its panels are written up as eight free white papers (https://bharataiinnovation.com/white-papers), its photographs are at https://bharataiinnovation.com/gallery, and its speakers at https://bharataiinnovation.com/past-speakers. Sales for Mumbai are closed. The facts and prices below are its record.
+
+### Mumbai 2026: event facts
+
+- **Event name:** Bharat AI Innovation Conference & Exhibition 2026
+- **Dates:** 20–21 November 2026 (2 days)
+- **Venue:** World Trade Center Mumbai, Cuffe Parade, Mumbai 400005, Maharashtra, India
+- **Organizer:** Aegis Knowledge Trust
+- **Contact:** info@bharataiinnovation.com | +91 89765 80367
+- **Website:** https://bharataiinnovation.com/
+- **Registration:** https://bharataiinnovation.com/register (free registration is closed; passes from ₹999 + GST); every pass compared at https://bharataiinnovation.com/passes
+- **Format:** In-person (offline)
+- **Language:** English
+
+### Mumbai 2026: pass types and pricing (INR)
 
 - **Expo Pass** — ₹999 + GST (the exhibition floor only, guaranteed entry on both days, the networking app; no conference, no AI Innovation Talk and Showcase, no lunch, no workshop). Free registration is closed: the free Visitor Pass is no longer offered (people who already hold one keep it).
 - **Student Pass** — ₹999 + GST (conference + one hands-on workshop + student zone; students with a valid student ID; no lunch; students may take up to half of each workshop's seats)
@@ -55,21 +117,8 @@ Bharat AI Innovation is India's B2B platform for AI, not a footfall exhibition. 
 - **Media Pass** and **Influencer Pass** — by approval, free: journalists and creators apply at https://bharataiinnovation.com/media-pass; the team reviews every request and replies by email within 2 working days
 - **Team packages:** Team 5–9, Enterprise 10–19, Corporate 20+
 
-## Exhibition booth packages
-
-Delhi 2027 (28–29 July 2027, Bharat Mandapam, New Delhi): booths of every size in Hall 1, in sector pavilions, a Startup Pavilion and a Global Pavilion. Walk the floor in 3D, see which booths are free and apply for one: https://bharataiinnovation.com/delhi-floor. All prices exclude 18% GST.
-
-- **Startup Pod** (1.5×1.5 m open kiosk) — ₹25,000, with a 10-minute Innovation Talk (5 minutes to talk, 5 to show)
-- **Startup Booth** (1.5×1.5 m, walls on three sides) — ₹48,000, with a 10-minute Innovation Talk (5 minutes to talk, 5 to show)
-- **Explorer Booth** (2×2 m) — ₹1,29,000
-- **Innovator Booth** (3×2 m) — ₹1,95,000
-- **Accelerator Booth** (3×3 m) — ₹2,91,000
-- **Enterprise Booth** (4×2 m) — ₹2,58,000
-- **Flagship Pavilion** (6×2 m) — ₹3,87,000
-- **Mega Pavilion** (7×8 m) — ₹17,40,000
-
 <!-- speakers:start (made by scripts/gen-speakers.mjs from the app's speakers (one line each): change them in Admin → Conference, not here) -->
-## Confirmed speakers
+## Speakers on the programme of Bharat AI Innovation 2026 (20–21 November 2026, World Trade Center, Mumbai)
 
 - **Hon’ble Shri Eknath Shinde** — Deputy Chief Minister, Government of Maharashtra (Special Address)
 - **Hon’ble Shri Mangal Prabhat Lodha** — Minister, Skill, Employment, Entrepreneurship & Innovation, Government of Maharashtra (Keynote Address)
@@ -305,46 +354,58 @@ Digital media partner: The Mainstream.
 ## Pages
 
 - [Home](https://bharataiinnovation.com/): The next edition, Bharat AI Innovation Delhi 2027 (28-29 July 2027, Bharat Mandapam, New Delhi): passes, booths, partnerships
+- [AI by sector](https://bharataiinnovation.com/sectors): The 15 sector tracks of Delhi 2027 and its Generative AI & Agents pavilion, one page each: AI in healthcare, banking and finance, insurance, agriculture, manufacturing, education, governance, social good, telecom and cybersecurity, media, retail, energy, transport and logistics, defence, smart cities, science and space, and generative AI
+- [Delhi 2027 passes](https://bharataiinnovation.com/delhi-register): Delegate, Premium Delegate, VIP and Academic passes for Delhi 2027, paid online
+- [Delhi 2027 exhibition floor in 3D](https://bharataiinnovation.com/delhi-floor): Walk the Hall 1 floor plan in 3D, see which booths are free, and apply for one
+- [Hosted Buyer Programme](https://bharataiinnovation.com/hosted-buyers): Senior people who buy or approve AI apply for a complimentary VIP Pass and meetings set up with exhibitors
+- [Visa letter](https://bharataiinnovation.com/delhi-visa): Visitors from outside India ask for a letter for their visa application
+- [Delhi 2027 in Hindi](https://bharataiinnovation.com/delhi-hi): भारत एआई इनोवेशन दिल्ली 2027, the Delhi page in Hindi
 - [Hotels in New Delhi](https://bharataiinnovation.com/delhi-accommodation): Hotels near Bharat Mandapam for the Delhi edition, with road distances, and how to reach the venue by metro and from the airport
-- [Mumbai 2026](https://bharataiinnovation.com/mumbai): The Mumbai edition, 20-21 November 2026 at World Trade Center Mumbai: speakers, exhibitors, partners and photographs
+- [Mumbai 2026](https://bharataiinnovation.com/mumbai): The last edition, 20-21 November 2026 at World Trade Center Mumbai: speakers, exhibitors, partners and photographs
+- [Gallery](https://bharataiinnovation.com/gallery): Photographs from Bharat AI Innovation Mumbai 2026 and Data Science Congress
 - [About](https://bharataiinnovation.com/about): About the event and Aegis Knowledge Trust
-- [Conference](https://bharataiinnovation.com/conference): 10+ tracks, schedule across 4 halls, 2 days
+- [Conference](https://bharataiinnovation.com/conference): The Delhi 2027 programme in 15 sector tracks, the call for speakers, delegations, and the Mumbai 2026 schedule as a record
 - [Exhibition](https://bharataiinnovation.com/exhibition): Delhi 2027 booths of every size, from a Startup Pod to a Mega Pavilion, sector areas and pavilions, booth packages
-- [Training & Workshop](https://bharataiinnovation.com/training-workshop): AI/ML hands-on training workshops. Featured sessions: "AI, Trust and Evolving Skills using IBM Bob", a 90-minute hands-on workshop by IBM led by KrishnaKanth Naik (Program Manager, IBM Career Education) on checking the security of the Skills an agentic AI uses (Fri 20 Nov, 11:30, Raman Theatre; bring a laptop with IBM Bob installed); "From Prototype to Production: Building Enterprise AI with Forward-Deployed Engineers", a 90-minute live-coding workshop by Dr. Ashish Tendulkar (PhD, IIT Bombay; Google AI); "Automatic Speech Recognition (Speech-to-Text)", a 90-minute hands-on workshop by Dr. Parijat Shukla (PhD in Machine Learning, Iowa State University); "LLM Fine-Tuning, Hands-On", a 2-hour hands-on workshop in Google Colab by Virendra Pal (AI and FinTech Expert; alumnus, Aegis School of Data Science and AI); plus a closed-door, 60-minute CXO Roundtable, "Building the Enterprise AI Workforce: Talent, Delivery and the Rise of Forward-Deployed Engineering", moderated by Bhupesh Daheria (CEO, Aegis School of Data Science & AI; Aegis Super Intelligence Lab) with Dr. Vinay Kulkarni and Dr. Ashish Tendulkar, for L&D Heads, Delivery Heads, Chief AI Officers, Chief Data Officers, CIOs and CTOs
+- [Training & Workshop](https://bharataiinnovation.com/training-workshop): Hands-on AI workshops; the Delhi 2027 list will be announced. At Mumbai 2026: "AI, Trust and Evolving Skills using IBM Bob", a 90-minute hands-on workshop by IBM led by KrishnaKanth Naik (Program Manager, IBM Career Education) on checking the security of the Skills an agentic AI uses (Fri 20 Nov, 11:30, Raman Theatre; bring a laptop with IBM Bob installed); "From Prototype to Production: Building Enterprise AI with Forward-Deployed Engineers", a 90-minute live-coding workshop by Dr. Ashish Tendulkar (PhD, IIT Bombay; Google AI); "Automatic Speech Recognition (Speech-to-Text)", a 90-minute hands-on workshop by Dr. Parijat Shukla (PhD in Machine Learning, Iowa State University); "LLM Fine-Tuning, Hands-On", a 2-hour hands-on workshop in Google Colab by Virendra Pal (AI and FinTech Expert; alumnus, Aegis School of Data Science and AI); plus a closed-door, 60-minute CXO Roundtable, "Building the Enterprise AI Workforce: Talent, Delivery and the Rise of Forward-Deployed Engineering", moderated by Bhupesh Daheria (CEO, Aegis School of Data Science & AI; Aegis Super Intelligence Lab) with Dr. Vinay Kulkarni and Dr. Ashish Tendulkar, for L&D Heads, Delivery Heads, Chief AI Officers, Chief Data Officers, CIOs and CTOs
 - [Partner](https://bharataiinnovation.com/partner): Sponsorship tiers, individually priced branding and activation options, AI Leadership Panel, startup path
 - [AI Readiness Certification](https://bharataiinnovation.com/ai-readiness): Independent AI maturity rating and certification, an Aegis Graham Bell Awards initiative
-- [Networking](https://bharataiinnovation.com/networking): Bharat AI Connect (AI matchmaking, connection requests and 1:1 meeting booking) and four private WTC Mumbai boardrooms bookable by the hour (₹10,000–₹15,000 per hour + GST)
-- [Accommodation](https://bharataiinnovation.com/accommodation): Premium hotels near WTC Mumbai
-- [Government](https://bharataiinnovation.com/government): For Ministries, Departments, State Governments and PSUs: how to showcase AI initiatives at Bharat AI Innovation 2026 (innovation talk and showcase, keynote and panel, closed-door roundtable, live demonstration, launch, a Government Pavilion on the exhibition floor, and a showcase for startups from incubation centres under Ministries) and a form to nominate an initiative. The event is organised by Aegis Knowledge Trust and is not a government event
+- [Networking](https://bharataiinnovation.com/networking): Bharat AI Connect (AI matchmaking, connection requests and 1:1 meeting booking, with meetings booked before you arrive) and private boardrooms, for Delhi 2027
+- [Accommodation](https://bharataiinnovation.com/accommodation): Hotels near WTC Mumbai, from Mumbai 2026
+- [Government](https://bharataiinnovation.com/government): For Ministries, Departments, State Governments and PSUs: how to showcase AI initiatives at Bharat AI Innovation Delhi 2027 (innovation talk and showcase, keynote and panel, closed-door roundtable, live demonstration, launch, a Government Pavilion on the exhibition floor, and a showcase for startups from incubation centres under Ministries) and a form to nominate an initiative. The event is organised by Aegis Knowledge Trust and is not a government event
 - [Delhi 2027](https://bharataiinnovation.com/): The Delhi edition, on the home page since 24 Nov 2026, a separate event: 28-29 July 2027 at Bharat Mandapam, Pragati Maidan, New Delhi. Keynotes, panel discussions, Innovation Talks and Showcase by startups, corporates, government departments, ministries and state governments, AI workshops, hackathons, closed-door roundtables, an exhibition, cross-border dialogue and B2B networking. Delegate (Rs 4,999), Premium Delegate (Rs 9,999), VIP (Rs 19,999) and Academic (Rs 999) passes, all + 18% GST, are on sale at https://bharataiinnovation.com/delhi-register. The free Visitor Pass (exhibition only, entry by time slot; registrants join a waitlist) is open on the page. Partnerships, 14 packages with their prices, are at https://bharataiinnovation.com/partner. Booths, at Mumbai's sizes and prices, are applied for at https://bharataiinnovation.com/delhi-exhibit: the team reviews every application and replies within 2 working days. The floor plan comes later
 - [Campus Series](https://bharataiinnovation.com/campus-series): Free pre-event panel discussions on campuses on the road to Bharat AI Innovation Delhi 2027 (colleges and dates to be announced on the page; colleges can ask to host one, no fee to host). The 2026 panels, on AI and employability: DJ Sanghvi College of Engineering, Mumbai, 21 Sep 2026; Jawaharlal Nehru University, New Delhi, 30 Sep 2026
 - [White Papers](https://bharataiinnovation.com/white-papers): Eight panels from Bharat AI Innovation 2026 (World Trade Center Mumbai, 20-21 November 2026), each written up as a free PDF white paper of 22 to 26 pages with the findings, the speakers' own examples, where views differed and an agenda for action: AI for Viksit Bharat (governance), Beyond Pilots (enterprise value), AI for Financial Inclusion, Democratizing Healthcare, Human x AI (the autonomous enterprise), Intelligent Connectivity (telecom), Building the Enterprise AI Workforce and Learning Outcomes (education). Released one by one; every panel's recording is linked. Given out after a short form (name, email, mobile, organisation)
 - [Campus Series Insights Reports](https://bharataiinnovation.com/insights): Two free PDF reports from the AI and Employability panels ("Beyond the Fear", DJ Sanghvi, 21 pages; "AI and Employability", JNU, 22 pages) with findings, panellists' examples and an agenda for action for students, educators, employers and policymakers; both recordings embedded. Given out after a short form (name, email, phone)
-- [Past Speakers](https://bharataiinnovation.com/past-speakers): Speakers from the Data Science Congress, the forerunner event hosted by Aegis School of Data Science
+- [Past Speakers](https://bharataiinnovation.com/past-speakers): More than 200 people who have spoken at Bharat AI Innovation Mumbai 2026 and at Data Science Congress, the forerunner event started by Aegis School of Data Science in 2017
 - [AI Marketplace](https://bharataiinnovation.com/marketplace): Directory of AI products and companies exhibiting at the event
-- [Passes](https://bharataiinnovation.com/passes): Every pass compared, with dated prices and the questions a buyer asks before paying
-- [Register](https://bharataiinnovation.com/register): Passes: Expo, Student, Academic, Delegate, Premium Delegate and VIP
+- [Passes](https://bharataiinnovation.com/passes): Mumbai 2026 passes (sales closed); Delhi 2027 passes are at https://bharataiinnovation.com/delhi-register
+- [Register](https://bharataiinnovation.com/register): Mumbai 2026 registration (closed); it points to Delhi 2027
 - [Book a booth](https://bharataiinnovation.com/inquiry): Exhibition booth enquiry form
 - [Contact](https://bharataiinnovation.com/contact): Contact form and event team
 - [Policies](https://bharataiinnovation.com/terms): [Terms of Service](https://bharataiinnovation.com/terms), [Privacy Policy](https://bharataiinnovation.com/privacy), [Refund & Cancellation](https://bharataiinnovation.com/refund), [Shipping & Delivery](https://bharataiinnovation.com/shipping), [Code of Conduct](https://bharataiinnovation.com/code-of-conduct)
 
 ## Common questions
 
-- **When and where is Bharat AI Innovation 2026?** 20–21 November 2026, 09:00–18:00 IST each day, at World Trade Center Mumbai, Cuffe Parade, Mumbai.
-- **Is it free to attend?** No. Free registration is closed, and there is no on-spot registration. Passes, all + 18% GST: Expo ₹999 (the exhibition floor only), Student ₹999 (with a workshop), Academic ₹3,999, Delegate ₹8,999, Premium Delegate ₹14,999, VIP ₹24,999. Every paid pass has guaranteed entry on both days and the networking app; all but the Expo Pass include the conference. Buy at https://bharataiinnovation.com/register.
-- **Who is it for?** Enterprise and government buyers of AI (CIOs, CDOs, CTOs, procurement heads), AI builders (startups, product companies, solution providers), policymakers, and investors.
+- **When and where is the next Bharat AI Innovation?** Delhi 2027: Wednesday 28 and Thursday 29 July 2027, at Bharat Mandapam, Pragati Maidan, New Delhi.
+- **Is there an AI conference in India for my sector?** Bharat AI Innovation Delhi 2027 has 15 sector tracks, each with its own panels, roundtables and exhibition zone: healthcare, banking and finance (with insurance), agriculture, manufacturing, energy and climate, transport and logistics, defence and security, education and skills, telecom and cybersecurity, retail, media and tourism, cities and infrastructure, science and space, inclusion and social impact, and governance. One page each at https://bharataiinnovation.com/sectors.
+- **Is it a conference or an exhibition?** Both: a two-day conference (keynotes, panels, Innovation Talks, workshops, roundtables) and an exhibition organised by sector, with B2B meetings.
+- **How much is a pass for Delhi 2027?** Delegate ₹4,999, Premium Delegate ₹9,999, VIP ₹19,999 and Academic ₹999, all + 18% GST, at https://bharataiinnovation.com/delhi-register.
+- **Who is it for?** Enterprise and government buyers of AI (CIOs, CDOs, CTOs, procurement heads), AI builders (startups, product companies, solution providers), policymakers, researchers, and investors.
 - **How do I exhibit?** For Delhi 2027, pick a booth on the 3D floor plan (https://bharataiinnovation.com/delhi-floor), from the Startup Pod at ₹25,000 + GST to the Mega Pavilion at ₹17,40,000 + GST, and apply at https://bharataiinnovation.com/delhi-exhibit. Every application is reviewed within 2 working days; an approved booth is paid for online. See https://bharataiinnovation.com/exhibition#delhi.
+- **How do I speak?** Propose a talk, panel or case study for a sector track at https://bharataiinnovation.com/conference#speak. The team reads every proposal.
 - **How do I sponsor?** Every sponsorship and branding option is priced separately at https://bharataiinnovation.com/partner, or write to partner@bharataiinnovation.com.
-- **Who organises it?** Aegis Knowledge Trust.
+- **Who organises it? Is it a government event?** Aegis Knowledge Trust organises it. It is not a government event; government departments are invited to show their AI work, like any other organisation.
+- **When and where was Bharat AI Innovation 2026?** 20–21 November 2026 at World Trade Center Mumbai, Cuffe Parade, Mumbai. Its panels are written up as free white papers at https://bharataiinnovation.com/white-papers.
 
 ## Key topics
 
-Generative AI, LLMs, ChatGPT, GPT-4, Claude, Gemini, RAG, AI agents, multimodal AI, foundation models, AI governance, AI ethics, responsible AI, AI policy India, AI for BFSI, AI for healthcare, AI for manufacturing, AI for agriculture, AI for retail, MLOps, AI infrastructure, GPU compute, AI startups India, AI funding, AI talent, AI skilling, deep learning, computer vision, NLP, India AI Mission, IndiaAI, sovereign AI, Bharat AI ecosystem.
+Generative AI, large language models (LLMs), AI agents and agentic AI, retrieval-augmented generation (RAG), Indian language AI, sovereign AI, foundation models built in India, AI governance and responsible AI, AI policy in India, the IndiaAI Mission, digital public infrastructure, AI in healthcare, AI in banking and financial services (BFSI), AI in insurance, AI in agriculture, AI in manufacturing and Industry 4.0, AI in education and skilling, AI and employability, AI for governance and public services, AI for social good, AI in telecom, AI in cybersecurity, AI in media and entertainment, AI in retail and e-commerce, AI in energy and climate, AI in transport and logistics, AI in defence and security, AI in smart cities, AI in space and deep tech, enterprise AI deployment, MLOps, GPU compute, AI startups in India, AI talent.
 
 ## Why attend
 
-- Meet senior policymakers including representatives from MeitY and IndiaAI Mission
+- Meet the people who buy AI in India's enterprises and governments, the companies building it, and the officials shaping policy
+- Find your own sector: its panels, closed-door roundtables and zone on the exhibition floor
 - Network with AI professionals, founders, researchers, and enterprise leaders. 4,461 people registered for Mumbai 2026 and its two campus panels
 - See live demos across the exhibition floor, in sector areas and pavilions
-- Attend deep-dive technical workshops on GenAI, LLMs, MLOps, and AI deployment
-- Establish partnerships across India's growing AI ecosystem
+- Attend hands-on workshops on generative AI, LLMs and AI deployment
+- Book meetings before you arrive on the Bharat AI Connect app

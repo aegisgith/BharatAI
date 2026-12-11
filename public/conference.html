@@ -230,6 +230,9 @@
     .cv-tracks span { font-size: 0.88rem; line-height: 1.45; color: var(--cv-muted); }
     .cv-tracks a { margin-top: auto; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; font-size: 0.86rem; font-weight: 800; color: var(--cv-acc); text-decoration: none; }
     .cv-tracks a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    /* A track name is a link to its sector page (11 Dec 2026, /ai-in-*): plain words, not the round button. */
+    .cv-tracks b a.cv-tn { display: inline; min-height: 0; width: auto; margin: 0; padding: 0; border-radius: 0; background: none; font-size: inherit; font-weight: inherit; color: inherit; text-decoration: underline; text-decoration-color: rgba(200,79,0,0.4); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .cv-tracks b a.cv-tn:hover { color: var(--cv-acc); text-decoration-color: currentColor; }
     @media (max-width: 900px) { .cv-tracks { grid-template-columns: 1fr 1fr; } }
     @media (max-width: 560px) {
         .cv-tracks { grid-template-columns: 1fr; gap: 0.5rem; }
@@ -1145,23 +1148,24 @@
                 <p class="cv-lead">Each track follows one part of India&rsquo;s economy: the companies building AI for it and the teams using it, in business and in government. Sessions appear here as they are confirmed.</p>
             </div>
             <ul class="cv-tracks">
-                <li><b>Health &amp; Life Sciences</b><span>Hospitals, diagnostics, pharma, medical devices</span><a href="#speak-form" data-track="Health &amp; Life Sciences"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Banking, Finance &amp; Insurance</b><span>Banks, NBFCs, insurers, payments, capital markets</span><a href="#speak-form" data-track="Banking, Finance &amp; Insurance"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Agriculture, Food &amp; Rural India</b><span>Agritech, dairy, fisheries, food processing</span><a href="#speak-form" data-track="Agriculture, Food &amp; Rural India"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Manufacturing &amp; Industry 4.0</b><span>Factories, robotics, textiles, metals and chemicals</span><a href="#speak-form" data-track="Manufacturing &amp; Industry 4.0"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Energy, Mines &amp; Climate</b><span>Power, renewables, oil and gas, mining</span><a href="#speak-form" data-track="Energy, Mines &amp; Climate"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Transport, Mobility &amp; Logistics</b><span>Automotive, electric vehicles, logistics, airlines, ports</span><a href="#speak-form" data-track="Transport, Mobility &amp; Logistics"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Defence, Aerospace &amp; Security</b><span>Defence manufacturing, drones, aerospace</span><a href="#speak-form" data-track="Defence, Aerospace &amp; Security"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Education, Skills &amp; Jobs</b><span>Schools, universities, edtech, training</span><a href="#speak-form" data-track="Education, Skills &amp; Jobs"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Digital India, Telecom &amp; Cybersecurity</b><span>Telecom, IT services, data centres, cybersecurity</span><a href="#speak-form" data-track="Digital India, Telecom &amp; Cybersecurity"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Retail, Consumer &amp; E-commerce</b><span>Retail chains, FMCG, e-commerce, quick commerce</span><a href="#speak-form" data-track="Retail, Consumer &amp; E-commerce"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Media, Tourism &amp; Culture</b><span>Media, film, gaming, travel and hospitality</span><a href="#speak-form" data-track="Media, Tourism &amp; Culture"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Cities, Infrastructure &amp; Water</b><span>Real estate, construction, smart buildings, utilities</span><a href="#speak-form" data-track="Cities, Infrastructure &amp; Water"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Science, Space &amp; Deep Tech</b><span>Space tech, research labs, deep-tech startups</span><a href="#speak-form" data-track="Science, Space &amp; Deep Tech"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Inclusion, Justice &amp; Social Impact</b><span>NGOs, legal and professional services, accessibility</span><a href="#speak-form" data-track="Inclusion, Justice &amp; Social Impact"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
-                <li><b>Governance, States &amp; Policy</b><span>GovTech, public sector companies, consultancies</span><a href="#speak-form" data-track="Governance, States &amp; Policy"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-healthcare">Health &amp; Life Sciences</a></b><span>Hospitals, diagnostics, pharma, medical devices</span><a href="#speak-form" data-track="Health &amp; Life Sciences"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-banking">Banking, Finance &amp; Insurance</a></b><span>Banks, NBFCs, insurers, payments, capital markets</span><a href="#speak-form" data-track="Banking, Finance &amp; Insurance"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-agriculture">Agriculture, Food &amp; Rural India</a></b><span>Agritech, dairy, fisheries, food processing</span><a href="#speak-form" data-track="Agriculture, Food &amp; Rural India"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-manufacturing">Manufacturing &amp; Industry 4.0</a></b><span>Factories, robotics, textiles, metals and chemicals</span><a href="#speak-form" data-track="Manufacturing &amp; Industry 4.0"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-energy">Energy, Mines &amp; Climate</a></b><span>Power, renewables, oil and gas, mining</span><a href="#speak-form" data-track="Energy, Mines &amp; Climate"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-transport-and-logistics">Transport, Mobility &amp; Logistics</a></b><span>Automotive, electric vehicles, logistics, airlines, ports</span><a href="#speak-form" data-track="Transport, Mobility &amp; Logistics"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-defence">Defence, Aerospace &amp; Security</a></b><span>Defence manufacturing, drones, aerospace</span><a href="#speak-form" data-track="Defence, Aerospace &amp; Security"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-education">Education, Skills &amp; Jobs</a></b><span>Schools, universities, edtech, training</span><a href="#speak-form" data-track="Education, Skills &amp; Jobs"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-telecom">Digital India, Telecom &amp; Cybersecurity</a></b><span>Telecom, IT services, data centres, cybersecurity</span><a href="#speak-form" data-track="Digital India, Telecom &amp; Cybersecurity"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-retail">Retail, Consumer &amp; E-commerce</a></b><span>Retail chains, FMCG, e-commerce, quick commerce</span><a href="#speak-form" data-track="Retail, Consumer &amp; E-commerce"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-media">Media, Tourism &amp; Culture</a></b><span>Media, film, gaming, travel and hospitality</span><a href="#speak-form" data-track="Media, Tourism &amp; Culture"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-smart-cities">Cities, Infrastructure &amp; Water</a></b><span>Real estate, construction, smart buildings, utilities</span><a href="#speak-form" data-track="Cities, Infrastructure &amp; Water"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-science-and-space">Science, Space &amp; Deep Tech</a></b><span>Space tech, research labs, deep-tech startups</span><a href="#speak-form" data-track="Science, Space &amp; Deep Tech"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-for-social-good">Inclusion, Justice &amp; Social Impact</a></b><span>NGOs, legal and professional services, accessibility</span><a href="#speak-form" data-track="Inclusion, Justice &amp; Social Impact"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
+                <li><b><a class="cv-tn" href="/ai-in-governance">Governance, States &amp; Policy</a></b><span>GovTech, public sector companies, consultancies</span><a href="#speak-form" data-track="Governance, States &amp; Policy"><i class="fas fa-microphone" aria-hidden="true"></i><span class="cv-t">Propose a session</span></a></li>
             </ul>
             <p class="cv-note">Your idea cuts across sectors? <a href="#speak-form" data-track="Across sectors">Propose it anyway</a>.</p>
+            <p class="cv-note">Each sector has its own page: <a href="/sectors">AI by sector</a>.</p>
         </div>
     </section>
 
@@ -4183,6 +4187,13 @@
                     if (r) { r.checked = true; sp.dispatchEvent(new Event('change')); }
                 }
             });
+
+            // A link from a sector page names its track (/conference?track=Health%20%26%20Life%20Sciences#speak-form).
+            (function () {
+                var t = params.get('track'), sel = $('sp-track');
+                if (!t || !sel) return;
+                for (var i = 0; i < sel.options.length; i++) if (sel.options[i].text === t) { sel.selectedIndex = i; break; }
+            })();
         })();
 
         // ---- On a phone: the pass and the call for speakers at the foot of the screen, after the
