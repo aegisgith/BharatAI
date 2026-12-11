@@ -88,6 +88,7 @@ const flat = (html) => decode(bodyOf(html).replace(/<[^>]+>/g, ' ')).replace(/\s
     const plainWords = await words(plain);
     check('without the motion files the title is on screen', await plain.evaluate(() => { const r = document.querySelector('h1').getBoundingClientRect(); return r.height > 40 && r.top < innerHeight && getComputedStyle(document.querySelector('h1')).opacity === '1'; }));
     check('without the motion files every workshop can still be opened', await plain.evaluate(() => { const d = document.querySelector('#llm-fine-tuning details'); d.querySelector('summary').click(); return d.open && d.querySelector('.tw-row-body').getBoundingClientRect().height > 40; }));
+    check('laptop: the long lines show, the phone lines and Read more do not', await plain.evaluate(() => [...document.querySelectorAll('.tw-m')].every((e) => getComputedStyle(e).display === 'none') && [...document.querySelectorAll('.tw-d, .session-takeaway')].every((e) => getComputedStyle(e).display !== 'none')));
     await plainCtx.close();
 
     for (const [name, opts] of [['phone', PHONE], ['laptop', LAPTOP]]) {
@@ -296,6 +297,22 @@ const flat = (html) => decode(bodyOf(html).replace(/<[^>]+>/g, ' ')).replace(/\s
     await p.locator('#fde-workshop .tw-row summary').first().tap();
     await p.waitForTimeout(200);
     check('animations off: a row still opens on a tap', await p.evaluate(() => document.querySelector('#fde-workshop details').open && document.querySelector('#fde-workshop details li').getBoundingClientRect().height > 10));
+    // Phones (11 Dec 2026): short lines, small faces, four lines of each workshop and Read more for the rest.
+    const ph = await p.evaluate(() => ({
+      screens: +(document.documentElement.scrollHeight / innerHeight).toFixed(1),
+      m: [...document.querySelectorAll('.tw-m')].every((e) => getComputedStyle(e).display !== 'none'),
+      d: [...document.querySelectorAll('.tw-d')].every((e) => getComputedStyle(e).display === 'none'),
+      face: Math.round(document.querySelector('.tw-tile-photo').getBoundingClientRect().width),
+      more: document.querySelectorAll('.tw-clip .tw-more').length,
+      clipped: (() => { const q = document.querySelector('#llm-fine-tuning .tw-clip > p'); return q.scrollHeight > q.clientHeight + 2; })(),
+    }));
+    check('phone: the page is short (under 18 screens)', ph.screens < 18, ph.screens);
+    check('phone: the short lines show, the long ones wait for a laptop', ph.m && ph.d, JSON.stringify(ph));
+    check('phone: the leaders\' faces are small', ph.face <= 96, ph.face);
+    check('phone: each Mumbai workshop shows four lines and a Read more', ph.more === 4 && ph.clipped, JSON.stringify(ph));
+    await p.locator('#llm-fine-tuning .tw-more').tap();
+    await p.waitForTimeout(150);
+    check('phone: Read more opens the whole description, and the button says so', await p.evaluate(() => { const b = document.querySelector('#llm-fine-tuning .session-body'); const q = b.querySelector(':scope > p'); return b.classList.contains('tw-open') && q.scrollHeight <= q.clientHeight + 2 && getComputedStyle(b.querySelector('.session-takeaway')).display !== 'none' && b.querySelector('.tw-more').getAttribute('aria-expanded') === 'true' && b.querySelector('.tw-more').textContent === 'Show less'; }));
     await ctx.close();
   } finally {
     await browser.close();

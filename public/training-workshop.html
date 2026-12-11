@@ -339,6 +339,54 @@
             .wp-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 3.5rem; align-items: start; }
             .wp-left { position: sticky; top: calc(var(--nav-h) + 2rem); }
         }
+        /* --- Phones (11 Dec 2026): short lines, small faces, cards that fit. A .tw-m line shows on a
+           phone only and its longer .tw-d twin on a laptop only. The words of the Mumbai record stay
+           on the page; on a phone each workshop keeps its first paragraph and its rows. --- */
+        @media (min-width: 641px) { .tw-m { display: none !important; } }
+        @media (max-width: 640px) {
+            .tw-d { display: none !important; }
+            .tw-hero-photo img { aspect-ratio: 16 / 9; }
+            .tw-hero-photo figcaption { font-size: 0.78rem; }
+            /* the four leaders: a small face, two to a row */
+            .tw-tiles { gap: 1.1rem 0.75rem; }
+            .tw-tile-photo { width: 88px; height: 88px; }
+            .tw-tile strong { margin-top: 0.55rem; font-size: 1rem; }
+            /* go beyond theory: no tall empty cards, words beside a small title */
+            .format-list { gap: 0.75rem; }
+            .format-row { min-height: 0 !important; padding: 1.1rem 1.15rem; gap: 0.45rem; border-radius: var(--r-xl); }
+            .format-list dt { font-size: 1.55rem; }
+            .format-list dd { font-size: 0.95rem; line-height: 1.45; }
+            .format-row img { aspect-ratio: 16 / 9; margin-top: 0.4rem; }
+            .format-row--photo .tw-card-words { display: grid; gap: 0.45rem; }
+            /* the Mumbai workshops: the leader small, the first paragraph, then the rows */
+            .session-feature { gap: 0.85rem; padding: 1.1rem; }
+            .session-feature + .session-feature { margin-top: 0.9rem; }
+            .session-lead img { width: 60px; height: 60px; }
+            .session-lead strong { font-size: 1.05rem; }
+            .session-body h3 { font-size: 1.2rem; }
+            .session-body > p { font-size: 0.93rem; line-height: 1.55; }
+            /* four lines of each description, and Read more for the rest */
+            .tw-clip > p:first-of-type { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+            .tw-clip > p ~ p, .tw-clip > .session-takeaway { display: none; }
+            .tw-clip.tw-open > p:first-of-type { display: block; overflow: visible; }
+            .tw-clip.tw-open > p ~ p, .tw-clip.tw-open > .session-takeaway { display: block; }
+            .session-tags { gap: 0.4rem 0.6rem; }
+            .workshop-badge { font-size: 0.78rem; padding: 0.22rem 0.7rem; }
+            .session-format { font-size: 0.84rem; }
+            .tw-row summary { min-height: 46px; padding: 0.45rem 0.2rem; font-size: 0.98rem; }
+            .session-people { gap: 0.55rem; }
+            .session-person { padding: 0.7rem; gap: 0.7rem; }
+            .session-person img { width: 52px; height: 52px; }
+            .session-person span:not(.facilitator-label) { font-size: 0.82rem; }
+            .tw-more { display: inline-flex; align-items: center; min-height: 44px; margin: 0.1rem 0 0.4rem; padding: 0; border: 0; background: none; font: inherit; font-size: 0.92rem; font-weight: 800; color: #B54800; cursor: pointer; }
+            /* passes: tighter cards */
+            .tw-passes { gap: 0.75rem; }
+            .tw-pass { padding: 1.1rem 1.15rem; gap: 0.3rem; }
+            .tw-pass h3 { font-size: 1.2rem; }
+            .tw-pass .btn { margin-top: 0.5rem; }
+            .wp-who { display: none; }
+            .pstrip .pstrip-role { font-size: 12px; letter-spacing: 0.04em; }
+        }
     </style>
     <link rel="stylesheet" href="css/workshop-motion.css?v=20261106">
 </head>
@@ -399,7 +447,8 @@
         <div class="container">
             <div class="tw-head">
                 <h2 class="section-title">The workshop leaders of <span class="accent">Mumbai 2026</span></h2>
-                <p>The workshop programme of Mumbai 2026, on 20 and 21 November 2026 at World Trade Center Mumbai, was led by AI practitioners and researchers who build real-world AI systems. Tap a face to see the workshop. Delhi 2027 will have hands-on AI workshops led by practitioners too, and its workshop list will be announced.</p>
+                <p class="tw-m">Mumbai 2026’s workshops were led by people who build AI for a living. Tap a face to see the workshop.</p>
+                <p class="tw-d">The workshop programme of Mumbai 2026, on 20 and 21 November 2026 at World Trade Center Mumbai, was led by AI practitioners and researchers who build real-world AI systems. Tap a face to see the workshop. Delhi 2027 will have hands-on AI workshops led by practitioners too, and its workshop list will be announced.</p>
             </div>
             <ul class="tw-tiles">
                 <li><a class="tw-tile" href="#ibm-workshop">
@@ -490,7 +539,8 @@
         <div class="container">
             <div class="tw-head">
                 <h2 class="section-title">The workshops at <span class="accent">Mumbai 2026</span></h2>
-                <p>This was the workshop programme of Mumbai 2026, on 20 and 21 November 2026 at World Trade Center Mumbai. It is over and cannot be booked. It shows what a workshop at Bharat AI Innovation is like. The Delhi 2027 workshop list will be announced.</p>
+                <p class="tw-m">The Mumbai 2026 workshops, as they ran. It is over and cannot be booked.</p>
+                <p class="tw-d">This was the workshop programme of Mumbai 2026, on 20 and 21 November 2026 at World Trade Center Mumbai. It is over and cannot be booked. It shows what a workshop at Bharat AI Innovation is like. The Delhi 2027 workshop list will be announced.</p>
             </div>
             <article class="session-feature" id="ibm-workshop">
                 <div class="session-lead">
@@ -501,12 +551,13 @@
                         <span>IBM Career Education</span>
                     </div>
                 </div>
-                <div class="session-body">
+                <div class="session-body tw-clip">
                     <div class="session-tags"><span class="workshop-badge">Hands-on</span><span class="session-format">Mumbai 2026 &middot; 90 minutes &middot; Intermediate</span></div>
                     <h3>AI, Trust and Evolving Skills using IBM Bob</h3>
                     <p>How to check the security of the Skills your agentic AI uses. A workshop by IBM, held at Mumbai 2026 on Friday 20 November 2026, 11:30 to 13:00, in Raman Theatre. People learned to use IBM Bob, IBM's AI coding assistant, saw what Skills can do, and turned a GitHub repository into a Skill of their own. Then they watched how Bob behaved differently once the new Skill was added.</p>
                     <p>The internet is full of free, open-source Skills, so the workshop taught how to check one before trusting it. A game-style storyline used Ghidra, the NSA's tool for taking apart any program on a phone or a Windows machine: people scanned a Ghidra Skill for security problems, added it to Bob, and compared Bob's answers before and after.</p>
                     <div class="session-takeaway"><strong>Who it was for:</strong> anyone starting out with coding agents, data scientists, software developers and technical leads who wanted to use agentic AI Skills to get more done, and technology leaders weighing up agentic AI Skills.</div>
+                    <button type="button" class="tw-more tw-m" aria-expanded="false">Read more</button>
                     <div class="tw-rows">
                         <details class="tw-row">
                             <summary>The eight modules</summary>
@@ -571,11 +622,12 @@
                         <span>Google AI</span>
                     </div>
                 </div>
-                <div class="session-body">
+                <div class="session-body tw-clip">
                     <div class="session-tags"><span class="workshop-badge">Live coding</span><span class="session-format">Mumbai 2026 &middot; 90 minutes</span></div>
                     <h3>From Prototype to Production: Building Enterprise AI with Forward-Deployed Engineers</h3>
                     <p>How do you turn a real business problem into an AI solution that can work in an enterprise? This 90-minute session, held at Mumbai 2026 on Friday 20 November 2026, introduced the Forward-Deployed Engineer (FDE) role and showed how business needs, AI engineering and enterprise integration come together. Through live coding, participants saw an AI-powered workflow built, tested against realistic cases, and examined through the lens of production readiness.</p>
                     <div class="session-takeaway"><strong>Who it was for:</strong> fresh engineering graduates, software developers, AI/ML engineers, data scientists, technology leaders, and enterprise decision-makers, including CIOs, CTOs and Chief Data Officers.</div>
+                    <button type="button" class="tw-more tw-m" aria-expanded="false">Read more</button>
                     <div class="tw-rows">
                         <details class="tw-row">
                             <summary>What people took away</summary>
@@ -613,11 +665,12 @@
                         <span>PhD in Machine Learning, Iowa State University</span>
                     </div>
                 </div>
-                <div class="session-body">
+                <div class="session-body tw-clip">
                     <div class="session-tags"><span class="workshop-badge">Hands-on</span><span class="session-format">Mumbai 2026 &middot; 90 minutes</span></div>
                     <h3>Automatic Speech Recognition (Speech-to-Text)</h3>
                     <p>A 90-minute workshop on Automatic Speech Recognition (ASR), also called Speech-to-Text (STT), on the Mumbai 2026 programme for Saturday 21 November 2026: the kinds of speech problems it solves, the popular models available, and how to choose the right model and the right hardware for a task, ending with a hands-on session.</p>
                     <div class="session-takeaway"><strong>Who it was for:</strong> AI/ML enthusiasts, technical entrepreneurs, and others building products with speech.</div>
+                    <button type="button" class="tw-more tw-m" aria-expanded="false">Read more</button>
                     <div class="tw-rows">
                         <details class="tw-row">
                             <summary>What the 90 minutes covered</summary>
@@ -643,11 +696,12 @@
                         <span>Alumnus, Aegis School of Data Science and AI</span>
                     </div>
                 </div>
-                <div class="session-body">
+                <div class="session-body tw-clip">
                     <div class="session-tags"><span class="workshop-badge">Hands-on</span><span class="session-format">Mumbai 2026 &middot; 2 hours &middot; Intermediate</span></div>
                     <h3>LLM Fine-Tuning, Hands-On: From Base Model to Your Own Model in 2 Hours</h3>
                     <p>Held at Mumbai 2026 on Saturday 21 November 2026. In two hours, participants fine-tuned a small open LLM on their own laptop and compared its output before and after. Most teams reach for fine-tuning too early or avoid it for too long. This session gave a clear rule for when it is the right tool, then took people through one complete run, from dataset to a working custom model, with a focus on what holds up in production.</p>
                     <div class="session-takeaway"><strong>Who it was for:</strong> ML engineers, data scientists, software developers and technical leads who use LLMs and want to customize them. The first and last segments were also for technology leaders evaluating fine-tuning proposals.</div>
+                    <button type="button" class="tw-more tw-m" aria-expanded="false">Read more</button>
                     <div class="tw-rows">
                         <details class="tw-row">
                             <summary>What people took away</summary>
@@ -757,7 +811,8 @@
         <div class="container">
             <div class="tw-head">
                 <h2 class="section-title">More workshop topics from <span class="accent">Mumbai 2026</span></h2>
-                <p>These topics were listed for Mumbai 2026 and were not opened for seats. They are not the Delhi list. The Delhi 2027 workshop list will be announced.</p>
+                <p class="tw-m">Listed for Mumbai 2026, never opened for seats. Not the Delhi list.</p>
+                <p class="tw-d">These topics were listed for Mumbai 2026 and were not opened for seats. They are not the Delhi list. The Delhi 2027 workshop list will be announced.</p>
             </div>
             <div class="tw-soon">
                 <details class="tw-row">
@@ -905,7 +960,8 @@
         <div class="container">
             <div class="tw-head">
                 <h2 class="section-title">Passes for <span class="accent">Delhi 2027</span></h2>
-                <p>Passes for Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi, are on sale now. The Delhi workshop list will be announced. The form shows each pass.</p>
+                <p class="tw-m">On sale now for 28–29 July 2027, Bharat Mandapam, New Delhi.</p>
+                <p class="tw-d">Passes for Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi, are on sale now. The Delhi workshop list will be announced. The form shows each pass.</p>
             </div>
             <div class="tw-passes">
                 <div class="tw-pass">
@@ -940,7 +996,8 @@
             <div class="wp-grid" id="workshop-partners">
                 <div class="wp-left reveal">
                     <h2 class="section-title">Call for Workshop <span class="accent">Partners</span></h2>
-                    <p class="wp-lead">Have a workshop you would like to lead? We invite individuals and AI companies to submit a proposal for Bharat AI Innovation Delhi 2027, at Bharat Mandapam, New Delhi, 28&ndash;29 July 2027.</p>
+                    <p class="wp-lead tw-m">Have a workshop to lead at Delhi 2027? Individuals and AI companies can send a proposal.</p>
+                    <p class="wp-lead tw-d">Have a workshop you would like to lead? We invite individuals and AI companies to submit a proposal for Bharat AI Innovation Delhi 2027, at Bharat Mandapam, New Delhi, 28&ndash;29 July 2027.</p>
                     <ul class="wp-who">
                         <li><b>Individuals</b>Practitioners, researchers, founders and trainers with a session to lead.</li>
                         <li><b>AI companies</b>Teams who can teach people to build with AI, using what they know best.</li>
@@ -1280,6 +1337,16 @@
         byId('wp-done').hidden = false;
       }
     })();
+    </script>
+    <script>
+    // Phones: Read more opens a Mumbai workshop's whole description (four lines show at first).
+    document.querySelectorAll('.tw-more').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var open = b.parentNode.classList.toggle('tw-open');
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        b.textContent = open ? 'Show less' : 'Read more';
+      });
+    });
     </script>
     <script src="js/main.js?v=20261112b"></script>
     <script src="js/workshop-motion.js?v=20261106" defer></script>

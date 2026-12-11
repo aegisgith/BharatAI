@@ -9,8 +9,9 @@ const ROOT = new URL('../../', import.meta.url);
 export const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 
 const inlineScript = () => {
-  const blocks = [...read('public/training-workshop.html').matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  if (blocks.length !== 1) throw new Error('expected one inline script on /training-workshop, found ' + blocks.length);
+  // The page has a second small block since 11 Dec 2026 (Read more on phones): take the form's own.
+  const blocks = [...read('public/training-workshop.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].filter((b) => b[1].includes("getElementById('wp-form')"));
+  if (blocks.length !== 1) throw new Error('expected one inline script with the call for workshop partners on /training-workshop, found ' + blocks.length);
   return blocks[0][1];
 };
 
