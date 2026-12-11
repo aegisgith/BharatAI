@@ -275,6 +275,37 @@
     .sticky-cta .btn { flex: none; width: auto !important; padding: 0.7rem 1.15rem; min-height: 46px; font-size: 0.92rem; }
     @media (prefers-reduced-motion: reduce) { .sticky-cta, .sticky-cta.is-on { transition: none; } }
     @media print { .sticky-cta { display: none; } }
+    /* --- Phones (12 Dec 2026): a shorter opening line (.hb-m; the long one waits for a laptop,
+       .hb-d); what you get swipes; the two asks sit side by side; less air under headings. --- */
+    .hb-swipe-hint { display: none; }
+    @media (min-width: 641px) { .hb-m { display: none !important; } }
+    @media (max-width: 640px) {
+        .hb-d { display: none !important; }
+        .hb-sec { padding: 2.75rem 0; }
+        .hb-sec .section-header { margin-bottom: 1.4rem; }
+        .hb-figure figcaption { font-size: 0.78rem; }
+        .hb-rows li { padding: 0.75rem 0; }
+        .hb-rows b { font-size: 1.15rem; }
+        .hb-rows span { font-size: 0.95rem; line-height: 1.5; }
+
+        .hb-gifts { --gut: 2rem; display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--gut)); padding: 0.15rem var(--gut) 0.6rem; scroll-padding-inline: var(--gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .hb-gifts::-webkit-scrollbar { display: none; }
+        .hb-gifts > li { flex: 0 0 min(66vw, 250px); min-width: 0; scroll-snap-align: start; flex-direction: column; gap: 0.75rem; padding: 1.1rem; }
+        .hb-gifts b { font-size: 1.05rem; }
+        .hb-gifts span { font-size: 0.9rem; }
+        .hb-swipe-hint { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0 0; font-size: 0.82rem; font-weight: 700; color: rgba(255,255,255,0.78); }
+        .hb-swipe-hint i { font-size: 0.72rem; color: #FFB27A; }
+        .hb-get-cta { margin-top: 1.1rem; }
+        .hb-get-cta .btn { width: 100%; justify-content: center; }
+
+        .hb-asks { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+        .hb-asks article { padding: 1rem 0.85rem; border-top-width: 4px; }
+        .hb-asks .ic { width: 40px; height: 40px; border-radius: 11px; font-size: 1.05rem; }
+        .hb-asks h3 { font-size: 1.02rem; margin-top: 0.7rem; line-height: 1.2; }
+        .hb-asks p { font-size: 0.86rem; line-height: 1.45; margin-top: 0.35rem; }
+        .hb-not { margin-top: 0.75rem; padding: 1rem; }
+    }
+    @media (max-width: 480px) { .hb-gifts { --gut: 1rem; } }
     </style>
 </head>
 <body>
@@ -320,7 +351,8 @@
                 <p class="hb-date"><span>28 and 29 July 2027</span><span>Bharat Mandapam, New Delhi</span></p>
                 <p class="hb-kicker">Hosted Buyer Programme</p>
                 <h1 class="hb-title">Buying AI? <span class="num">We set up the meetings.</span></h1>
-                <p class="hb-desc">Do you buy AI for your organisation, or approve the money for it? Come to Bharat AI Innovation Delhi 2027 as a Hosted Buyer. You get a free VIP Pass for both days, and meetings with the exhibitors who sell what you need.</p>
+                <p class="hb-desc hb-m">Come to Delhi 2027 as a Hosted Buyer: a free VIP Pass for both days, and meetings with exhibitors who sell what you need.</p>
+                <p class="hb-desc hb-d">Do you buy AI for your organisation, or approve the money for it? Come to Bharat AI Innovation Delhi 2027 as a Hosted Buyer. You get a free VIP Pass for both days, and meetings with the exhibitors who sell what you need.</p>
                 <p class="hb-limited">Places are limited.</p>
                 <div class="hb-actions">
                     <a href="#apply" class="btn btn-primary btn-lg">Apply now <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
@@ -358,6 +390,7 @@
                 <li><i class="fas fa-calendar-check" aria-hidden="true"></i><div><b>Meetings booked before the event</b><span>At a table kept for you in the Meeting Zone.</span></div></li>
                 <li><i class="fas fa-user-tie" aria-hidden="true"></i><div><b>A person from our team</b><span>They set up your meetings around what you want to buy.</span></div></li>
             </ul>
+            <p class="hb-swipe-hint hb-m" aria-hidden="true">Swipe for all four <i class="fas fa-arrow-right"></i></p>
             <div class="hb-get-cta"><a href="#apply" class="btn btn-primary btn-lg">Apply now <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
         </div>
     </section>
