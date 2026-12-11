@@ -485,6 +485,7 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
 *The video.* "we should embed a video", then "use this video for while https://www.youtube.com/watch?v=6KT88evBU28".
 - "Bharat AI Innovation 2026 | Mumbai Highlights" sits at the top of "Before Delhi, Mumbai", above the photos. The cover is our own picture (`public/images/video/`). Nothing loads from YouTube until the cover is pressed; then the player is made in place with `youtube-nocookie.com`.
 - This replaces the rule of 7 Dec ("remove this youtube video"), which was about the 30-second Short. That Short stays off. The organiser called this video a stand-in "for a while": to change it, change the id in the link and `data-yt`, and make a new cover.
+- **11 Dec 2026: the Delhi film replaces it.** The organiser: "replace old video with this one for delhi edition https://www.youtube.com/watch?v=aJWuZ1jv3t4" ("Bharat AI Innovation, New Delhi 2027 | 28-29 July, Bharat Mandapam", 2 min 20 s). It is a Delhi promo, so it moved out of "Before Delhi, Mumbai" into **Our vision**, under the paragraph. Cover `public/images/video/delhi-2027-film*.webp` (from the video's thumbnail); the play button sits on the globe so the cover's words stay clear. The Mumbai highlights video and its cover are gone.
 - The privacy page says both things in plain words (updates list, videos).
 
 *Hindi.* `scripts/gen-delhi-hi.mjs` has the pairs for the band and the video. Two form messages now appear twice on the English page (the form and the band), so their pairs carry the count 2.

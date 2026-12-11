@@ -364,9 +364,9 @@ for (const [a, b] of [
 swap('<h2>Before Delhi, <span class="accent">Mumbai</span></h2>', '<h2>दिल्ली से पहले, <span class="accent">मुंबई</span></h2>');
 swap('<p>Bharat AI Innovation 2026 took place on 20–21 November at World Trade Center Mumbai. Here are a few moments from it.</p>', '<p>भारत एआई इनोवेशन 2026, 20–21 नवंबर को वर्ल्ड ट्रेड सेंटर मुंबई में हुआ। देखिए उसकी कुछ झलकियाँ।</p>');
 swap('<nav class="dl-social" aria-label="Follow Bharat AI Innovation">', '<nav class="dl-social" aria-label="भारत एआई इनोवेशन को फ़ॉलो करें">');
-// The Mumbai highlights video (10 Dec 2026): its cover's label, and the player's title in the script
-swap('aria-label="Play the video: Bharat AI Innovation 2026, Mumbai highlights"', 'aria-label="वीडियो चलाएँ: भारत एआई इनोवेशन 2026, मुंबई की झलकियाँ"');
-swap("f.title = 'Bharat AI Innovation 2026, Mumbai highlights';", "f.title = 'भारत एआई इनोवेशन 2026, मुंबई की झलकियाँ';");
+// The Delhi 2027 film (11 Dec 2026): its cover's label, and the player's title in the script
+swap('aria-label="Play the video: Bharat AI Innovation, New Delhi 2027"', 'aria-label="वीडियो चलाएँ: भारत एआई इनोवेशन, नई दिल्ली 2027"');
+swap("f.title = 'Bharat AI Innovation, New Delhi 2027';", "f.title = 'भारत एआई इनोवेशन, नई दिल्ली 2027';");
 // Data Science Congress photos (8 Dec 2026)
 swap('<h3>And before it, <span class="accent">Data Science Congress</span></h3>', '<h3>और उससे पहले, <span class="accent">डेटा साइंस कांग्रेस</span></h3>');
 swap('<p>The predecessor to Bharat AI Innovation, which started in 2017.</p>', '<p>भारत एआई इनोवेशन से पहले का आयोजन, जो 2017 में शुरू हुआ।</p>');

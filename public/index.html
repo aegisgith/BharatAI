@@ -857,7 +857,7 @@
         .dl-sub .dl-sub-btn { min-height: 62px; flex: none; padding: 0 2.6rem; border-radius: 0 999px 999px 0; }
     }
 
-    /* The Mumbai highlights video (10 Dec 2026): the cover and a white play button; YouTube loads on press */
+    /* The Delhi 2027 film (11 Dec 2026; was the Mumbai highlights): the cover and a white play button; YouTube loads on press */
     .dl-video { position: relative; margin: 1.5rem 0 1.25rem; border-radius: 18px; overflow: hidden; background: #0A0C1C; aspect-ratio: 16 / 9; box-shadow: 0 18px 44px rgba(10,12,28,0.18); }
     .dl-video-play { position: absolute; inset: 0; display: block; color: #C84F00; }
     .dl-video-play img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease-out, ease); }
@@ -869,6 +869,10 @@
     .dl-video-play:hover .dl-video-btn, .dl-video-play:focus-visible .dl-video-btn { transform: scale(1.08); }
     .dl-video-play:focus-visible { outline: 3px solid #C84F00; outline-offset: -3px; border-radius: 18px; }
     .dl-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .dl-who .dl-video { margin-bottom: 0; box-shadow: 0 18px 44px rgba(0,0,0,0.4); }
+    /* the Delhi film's cover has words on its left: the play button sits on the globe */
+    .dl-who .dl-video-btn { left: 79%; top: 72%; }
+    @media (min-width: 768px) { .dl-who .dl-video-btn { width: 92px; height: 92px; margin: -46px 0 0 -46px; } .dl-who .dl-video-btn svg { width: 36px; height: 36px; } }
     @media (min-width: 768px) { .dl-video { margin: 2rem 0 1.75rem; } .dl-video-btn { width: 112px; height: 112px; margin: -56px 0 0 -56px; } .dl-video-btn svg { width: 42px; height: 42px; } }
     @media (prefers-reduced-motion: reduce) { .dl-video-play:hover img, .dl-video-play:hover .dl-video-btn, .dl-video-play:focus-visible .dl-video-btn { transform: none; } }
 </style>
@@ -977,6 +981,12 @@
             <div class="reveal">
                 <h2 class="section-title">Our vision: AI for a <span class="accent">Viksit Bharat</span></h2>
                 <p class="dl-who-lead">India’s ministries, public sector companies and leading enterprises make their AI decisions in Delhi. Bharat AI Innovation brings together the people who buy AI, the people who build it and the people who write its rules, so that good ideas become real projects across India. Let us build AI that not only ignites but empowers the dreams of 1.5 billion Indians.</p>
+                <div class="dl-video">
+                    <a class="dl-video-play" href="https://www.youtube.com/watch?v=aJWuZ1jv3t4" data-yt="aJWuZ1jv3t4" target="_blank" rel="noopener noreferrer" aria-label="Play the video: Bharat AI Innovation, New Delhi 2027">
+                        <img width="1280" height="720" loading="lazy" decoding="async" src="images/video/delhi-2027-film-720.webp" srcset="images/video/delhi-2027-film-720.webp 720w, images/video/delhi-2027-film.webp 1280w" sizes="(min-width: 900px) 520px, 100vw" alt="">
+                        <span class="dl-video-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" focusable="false"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" fill="currentColor"/></svg></span>
+                    </a>
+                </div>
             </div>
             <div class="reveal reveal-delay-1">
                 <p class="dl-plan-head">Our plan for the two days</p>
@@ -1075,12 +1085,6 @@
             <div class="reveal">
                 <h2>Before Delhi, <span class="accent">Mumbai</span></h2>
                 <p>Bharat AI Innovation 2026 took place on 20–21 November at World Trade Center Mumbai. Here are a few moments from it.</p>
-                <div class="dl-video">
-                    <a class="dl-video-play" href="https://www.youtube.com/watch?v=6KT88evBU28" data-yt="6KT88evBU28" target="_blank" rel="noopener noreferrer" aria-label="Play the video: Bharat AI Innovation 2026, Mumbai highlights">
-                        <img width="1280" height="720" loading="lazy" decoding="async" src="images/video/mumbai-2026-highlights-720.webp" srcset="images/video/mumbai-2026-highlights-720.webp 720w, images/video/mumbai-2026-highlights.webp 1280w" sizes="(min-width: 1240px) 1180px, 100vw" alt="">
-                        <span class="dl-video-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" focusable="false"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" fill="currentColor"/></svg></span>
-                    </a>
-                </div>
             <ul class="dl-mumbai-photos">
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-from-back-720.webp" alt="A packed conference hall in Mumbai seen from the back, the camera crew and the lit stage ahead"></li>
                 <li><img width="720" height="480" loading="lazy" decoding="async" src="img/mumbai-2026/panel-telecom-720.webp" alt="A panel on AI in telecom, with TV cameras and a full audience in front of the stage"></li>
@@ -1883,7 +1887,7 @@
       });
     })();
 
-    // The Mumbai highlights video (10 Dec 2026): YouTube's player is loaded only when the cover is pressed.
+    // The Delhi 2027 film (11 Dec 2026): YouTube's player is loaded only when the cover is pressed.
     (function () {
       var a = document.querySelector('.dl-video-play');
       if (!a) return;
@@ -1893,7 +1897,7 @@
         e.preventDefault();
         var f = document.createElement('iframe');
         f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1';
-        f.title = 'Bharat AI Innovation 2026, Mumbai highlights';
+        f.title = 'Bharat AI Innovation, New Delhi 2027';
         f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
         f.setAttribute('allowfullscreen', '');
         f.referrerPolicy = 'strict-origin-when-cross-origin';
