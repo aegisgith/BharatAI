@@ -748,10 +748,10 @@
     .dl-hero .dl-rays { display: none; }
     /* a phone (10 Dec 2026, the organiser: "look on mobile is not good"): the photos fill the top of the hero, behind the
        menu, and fade into the night under the title; the globe turns over them; Bharat Mandapam comes after the words.
-       --hx-top is where the words start: as low as the screen allows with the button still on the first screen. */
-    .dl-hero { --hx-top: clamp(112px, calc(100vh - 500px), 230px); }
-    @supports (height: 100svh) { .dl-hero { --hx-top: clamp(112px, calc(100svh - 444px), 230px); } }
-    .hx-show { position: absolute; left: 0; right: 0; top: 0; z-index: 0; height: calc(var(--hx-top) + 250px); overflow: hidden; pointer-events: none; background: var(--dl-night); }
+       --hx-top is where the words start. 11 Dec 2026, the organiser: the title, the Hindi line and the date go "over the
+       image", "shift it upward toward top": they start just under the menu, and the photo runs on under the audiences. */
+    .dl-hero { --hx-top: calc(var(--nav-h) + 0.9rem); }
+    .hx-show { position: absolute; left: 0; right: 0; top: 0; z-index: 0; height: calc(var(--hx-top) + 380px); overflow: hidden; pointer-events: none; background: var(--dl-night); }
     .dl-hero .dl-photo { order: 5; }
     .hx-show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pm, 50% 50%); opacity: 0; transition: opacity 1.6s ease; }
     .hx-show img:not([src]) { display: none; }
@@ -763,9 +763,9 @@
         .hx-show img { transition: opacity 1.6s ease !important; }
         .hx-show img.is-on { animation: none !important; }
     }
-    .hx-show::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,12,28,0.6) 0, rgba(10,12,28,0.18) 22%, rgba(10,12,28,0.44) 42%, rgba(10,12,28,0.56) 70%, rgba(10,12,28,0.86) 86%, var(--dl-night) 100%); }
+    .hx-show::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,12,28,0.62) 0, rgba(10,12,28,0.46) 16%, rgba(10,12,28,0.46) 52%, rgba(10,12,28,0.62) 72%, rgba(10,12,28,0.9) 88%, var(--dl-night) 100%); }
     .dl-hero .dl-hero-desc, .dl-hero .dl-aud, .dl-hero .hero-dateline { text-shadow: 0 1px 2px rgba(0,0,0,0.55), 0 0 18px rgba(10,12,28,0.7); }
-    .dl-hero #heroGlobe.hx-globe { position: absolute; z-index: 1; inset: 0 0 auto 0; width: 100%; height: calc(var(--hx-top) + 250px); pointer-events: none; opacity: 0.5; }
+    .dl-hero #heroGlobe.hx-globe { position: absolute; z-index: 1; inset: 0 0 auto 0; width: 100%; height: calc(var(--hx-top) + 380px); pointer-events: none; opacity: 0.5; }
     /* a phone (10 Dec 2026, the organiser): the title and the Hindi line sit ON the photo, the date and venue under
        them, and the long paragraph is not shown. The label and the date are plain lines, not pills. */
     @media (max-width: 768px) {

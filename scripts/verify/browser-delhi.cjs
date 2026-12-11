@@ -24,6 +24,8 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(BASE)) missing.push(r.url()); });
     await page.goto(BASE + '/', { waitUntil: 'load' });
     await settled(page);
+    // the Bharat Mandapam photo rises in over 1.5s from when it is drawn; on a cold first load that can end after settled()
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.dl-photo img')).opacity === '1', null, { timeout: 5000 }).catch(() => {});
 
     const hero = await page.evaluate(() => {
       const i = document.querySelector('.dl-photo img');
