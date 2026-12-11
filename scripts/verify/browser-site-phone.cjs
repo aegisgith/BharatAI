@@ -26,6 +26,7 @@ const PAGES = [
   { path: '/insights', screens: 9, rows: ['.ir-grid', '.ir-videos'], m: '.cp-m', d: '.cp-d' },
   { path: '/about', screens: 8, rows: ['.advantage-grid'], m: '.ab-m', d: '.ab-d' },
   { path: '/hosted-buyers', screens: 9, rows: ['.hb-gifts'], m: '.hb-m', d: '.hb-d' },
+  { path: '/share', screens: 8, rows: ['.sh-bgs'], m: '.sh-m', d: '.sh-d' },
 ];
 
 // Everything the page shows that runs past the screen's edge, outside a row that scrolls or clips.

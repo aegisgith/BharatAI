@@ -172,6 +172,19 @@
         .sh-preview img { max-height: 62vh; }
       }
       @media (prefers-reduced-motion: reduce) { .sh-kind, .sh-toast { transition: none; } }
+      /* Phones (12 Dec 2026). style.css strips the side padding of every <section> up to
+         768 px, and step 1 is a <section>: it gets its 16 px back here. A shorter opening line
+         (.sh-m; the long one waits for a laptop, .sh-d); no text under 12 px. */
+      .sh-bgs { scroll-padding-inline: 2px; } /* snap to the first photo, its border whole */
+      @media (min-width: 641px) { .sh-m { display: none !important; } }
+      @media (max-width: 768px) { section.sh-step1 { padding-left: 16px !important; padding-right: 16px !important; } }
+      @media (max-width: 640px) {
+        .sh-d { display: none !important; }
+        .sh-top { padding-bottom: 24px; }
+        .sh-tab small { font-size: 12px; }
+        .pstrip .pstrip-role { font-size: 12px; letter-spacing: 0.04em; }
+      }
+      @media (max-width: 380px) { .sh-plats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     </style>
 </head>
 <body>
@@ -212,7 +225,8 @@
           <p class="sh-kicker">Mumbai 2026 &middot; 20&ndash;21 Nov &middot; WTC Mumbai</p>
           <h1>Share your Bharat AI moment
             <span class="sh-hi" lang="hi"><b>भारत</b> <b>एआई</b> <b>इनोवेशन</b></span></h1>
-          <p class="sh-lede">Make your picture in one minute: that you were there, who you met, a talk or a panel. The words are written for LinkedIn, Instagram, Facebook and X. Tag the people in it: they see your post, and they share it too.</p>
+          <p class="sh-lede sh-m">Make your picture in a minute: you were there, who you met, a talk or a panel. Tag the people in it, and they share it too.</p>
+          <p class="sh-lede sh-d">Make your picture in one minute: that you were there, who you met, a talk or a panel. The words are written for LinkedIn, Instagram, Facebook and X. Tag the people in it: they see your post, and they share it too.</p>
           <div class="sh-who" id="shWho" hidden></div>
         </div>
       </section>
