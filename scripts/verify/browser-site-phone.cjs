@@ -18,6 +18,7 @@ const PAGES = [
   { path: '/past-speakers', screens: 11, rows: ['.ps-grid', '.ps-chips'], m: '.ps-m', d: '.ps-d' },
   { path: '/ai-readiness', screens: 19, rows: ['.air-row', '.air-chips'], m: '.air-m', d: '.air-d', fine: '.air-cert' },
   { path: '/mumbai', screens: 16, rows: ['#confirmed-speakers .speakers-grid', '.b2b-aud'], m: '.mb-hint', d: '.mb-faq, .mb-seo' },
+  { path: '/gallery', screens: 8, rows: ['.gx-bar-in'], m: '.gx-m', d: '.gx-d' },
 ];
 
 // Everything the page shows that runs past the screen's edge, outside a row that scrolls or clips.
@@ -73,6 +74,19 @@ const measure = (fine) => {
           check(`${tag}: a search finds the one person, on screen`, found.n === 1 && /Vint Cerf/.test(found.name) && found.onScreen && found.count === '1 speaker', JSON.stringify(found));
           const photo = await p.evaluate(() => { const c = document.querySelector('.ps-card'); return Math.round(c.querySelector('.speaker-photo').getBoundingClientRect().width) >= Math.round(c.getBoundingClientRect().width) - 20; });
           check(`${tag}: each photo fills its small card`, photo);
+        }
+        if (pg.path === '/gallery' && w === 390) {
+          // each event shows whole rows and a button for the rest; the button, then a filter, show every photo
+          const seen = () => p.evaluate(() => [...document.querySelectorAll('.gx-sec')].map((s) => { const t = [...s.querySelectorAll('.gx-t')], b = s.querySelector('.gx-more'); return { id: s.id, shown: t.filter((x) => x.getBoundingClientRect().width > 0).length, all: t.length, btn: b && getComputedStyle(b).display !== 'none' ? b.textContent.trim() : '' }; }));
+          const g = await seen();
+          check(`${tag}: each event shows its first photos and a See all button`, g.length === 2 && g.every((x) => x.shown < x.all && x.btn === 'See all ' + x.all + ' photos'), JSON.stringify(g));
+          await p.evaluate(() => document.querySelector('#mumbai-2026 .gx-more').click());
+          const m1 = (await seen())[0];
+          check(`${tag}: See all shows every Mumbai photo`, m1.shown === m1.all && m1.btn === '', JSON.stringify(m1));
+          await p.evaluate(() => document.querySelector('.gx-chip[data-kind="panel"]').click());
+          await p.waitForTimeout(900);
+          const pan = await p.evaluate(() => ({ want: +document.querySelector('.gx-chip[data-kind="panel"] span').textContent, shown: [...document.querySelectorAll('.gx-t')].filter((x) => x.getBoundingClientRect().width > 0 && x.dataset.kind === 'panel').length }));
+          check(`${tag}: the Panels filter shows every panel photo`, pan.shown === pan.want && pan.want > 0, JSON.stringify(pan));
         }
         if (pg.path === '/ai-readiness') {
           // the sample result's level sits inside its ring; the specimen's score reads 72.4 on one line

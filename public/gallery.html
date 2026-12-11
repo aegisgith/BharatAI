@@ -224,6 +224,32 @@
         .gx-lb { padding-bottom: 76px; }
         .gx-lb img { max-height: calc(100vh - 200px); max-height: calc(100dvh - 200px); }
     }
+    /* --- Phones (12 Dec 2026): a gallery to glance through, not to wade through. Three photos
+       to a row, square, the big ones two by two; each event shows its first rows and a button
+       (added by the page script) opens the rest. The photo viewer still steps through every
+       photo. No text under 12 px; the long lines wait for a laptop. --- */
+    .gx-more { display: none; }
+    @media (min-width: 768px) { .gx-m { display: none !important; } }
+    @media (max-width: 767px) {
+        .gx-d { display: none !important; }
+        .gx-eyebrow, .gx-next-k { font-size: 0.78rem; }
+        .gx-now-t small { font-size: 0.76rem; }
+        .gx-segs .gx-seg { height: 28px; min-height: 28px; }
+        .gx-sec { padding: 1.6rem 0 1rem; }
+        .gx-sec + .gx-sec { padding-top: 2rem; }
+        .gx-sec-head { margin-bottom: 0.9rem; padding-bottom: 0.8rem; }
+        .gx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+        .gx-a { border-radius: 6px; }
+        .gx-a img { aspect-ratio: 1 / 1; }
+        .gx-sec.is-short .gx-late { display: none; }
+        .gx-sec.is-short .gx-more { display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; min-height: 48px; margin-top: 10px; padding: 0 1rem; border-radius: 999px; border: 1px solid #D5D9EA; background: #fff; color: #1E2140; font: 700 0.95rem/1.2 var(--font-body); cursor: pointer; }
+        .gx-more i { font-size: 0.75rem; }
+        .gx-more:focus-visible { outline: 3px solid #FF8C38; outline-offset: 2px; }
+        .gx-next { padding: 3.25rem 16px; }
+        .gx-next p { font-size: 1rem; margin-bottom: 1.25rem; }
+        .gx-next-btns .btn { flex: 1 1 100%; justify-content: center; text-align: center; }
+        .pstrip .pstrip-role { font-size: 12px; letter-spacing: 0.04em; }
+    }
     </style>
 </head>
 <body>
@@ -279,7 +305,7 @@
             <div class="gx-hero-copy">
                 <span class="gx-eyebrow gx-rise">The gallery</span>
                 <h1 class="gx-rise">Bharat AI Innovation, <span class="gx-acc">in pictures</span></h1>
-                <p class="gx-rise">Full halls, the main stage and a busy exhibition floor. Mumbai 2026, and the Data Science Congress that came before it.</p>
+                <p class="gx-rise gx-d">Full halls, the main stage and a busy exhibition floor. Mumbai 2026, and the Data Science Congress that came before it.</p>
                 <div class="gx-jump gx-rise">
                     <a href="#mumbai-2026">Mumbai 2026 <i class="fas fa-chevron-down" aria-hidden="true"></i></a>
                     <a href="#dsc-2017">Data Science Congress 2017 <i class="fas fa-chevron-down" aria-hidden="true"></i></a>
@@ -447,7 +473,8 @@
         <img class="gx-next-bg" src="/img/gallery/mumbai-2026/hall-from-back.webp" width="1600" height="1067" alt="" loading="lazy" decoding="async">
         <span class="gx-next-k">Next: New Delhi, July 2027</span>
         <h2 id="gx-next-title">Be in the pictures in Delhi</h2>
-        <p>Bharat AI Innovation comes to Bharat Mandapam, New Delhi, on 28 and 29 July 2027. Passes, booths and partnerships are open now.</p>
+        <p class="gx-d">Bharat AI Innovation comes to Bharat Mandapam, New Delhi, on 28 and 29 July 2027. Passes, booths and partnerships are open now.</p>
+        <p class="gx-m">28 and 29 July 2027, Bharat Mandapam. Passes and booths are open now.</p>
         <div class="gx-next-btns">
             <a href="/" class="btn btn-primary btn-xl">See Delhi 2027 <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             <a href="/delhi-register?source=gallery" class="btn btn-ghost btn-xl">Get a Delhi pass</a>
@@ -565,6 +592,30 @@
         var chips = Array.prototype.slice.call(document.querySelectorAll('.gx-chip'));
         var secs = Array.prototype.slice.call(document.querySelectorAll('.gx-sec'));
         var bar = document.querySelector('.gx-bar');
+
+        /* ---- Phones: each event shows its first rows, a button opens the rest ----
+           The counts fill whole rows of three (a big photo takes two by two). The CSS hides the
+           later photos only on a phone; a laptop shows them all as before. */
+        var FIRST = { 'mumbai-2026': 18, 'dsc-2017': 15 };
+        function unfold(s) {
+            if (!s.classList.contains('is-short')) return false;
+            s.classList.remove('is-short');
+            return true;
+        }
+        secs.forEach(function (s) {
+            var n = FIRST[s.id], all = s.querySelectorAll('.gx-t');
+            if (!n || all.length <= n) return;
+            for (var i = n; i < all.length; i++) all[i].classList.add('gx-late');
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'gx-more';
+            b.innerHTML = 'See all ' + all.length + ' photos <i class="fas fa-chevron-down" aria-hidden="true"></i>';
+            b.addEventListener('click', function () {
+                if (unfold(s)) all[n].querySelector('.gx-a').focus({ preventScroll: true });
+            });
+            s.querySelector('.gx-grid').insertAdjacentElement('afterend', b);
+            s.classList.add('is-short');
+        });
 
         /* ---- The header: a new photo every 7 seconds ----
            The white bar under the photo fills in 7 seconds (CSS); when it is full the next photo
@@ -708,6 +759,7 @@
         /* ---- Filter buttons ----
            Where the browser can, the photos glide to their new places (a view transition). */
         function filter(k) {
+            if (k !== 'all') secs.forEach(unfold);
             chips.forEach(function (o) { o.setAttribute('aria-pressed', o.getAttribute('data-kind') === k ? 'true' : 'false'); });
             tiles.forEach(function (t) { t.hidden = k !== 'all' && t.getAttribute('data-kind') !== k; });
             secs.forEach(function (s) {
