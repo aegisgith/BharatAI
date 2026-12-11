@@ -221,6 +221,48 @@
         .ps-count { margin-left: 0; }
         .ps-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1.25rem 0.9rem; }
     }
+
+    /* --- Phones (11 Dec 2026): each group is a row of small cards that swipes, as on the home
+       page, so the whole list is a few screens and not forty. Search and the chips still pick
+       out anyone. A .ps-m line shows on a phone only, its longer .ps-d twin on a laptop only. --- */
+    @media (min-width: 641px) { .ps-m { display: none !important; } }
+    @media (max-width: 640px) {
+        .ps-d { display: none !important; }
+        .ps-hero { padding: calc(var(--nav-h) + 2rem) 0 2.25rem; }
+        .ps-eyebrow { margin-bottom: 1rem; }
+        .ps-hero-title { margin-bottom: 0.8rem; }
+        .ps-hero-desc { font-size: 1rem; line-height: 1.6; margin-bottom: 1.25rem; color: rgba(255,255,255,0.8); }
+        .ps-hero-stats { gap: 1.25rem; }
+        .ps-stat-num { font-size: 1.6rem; }
+        .ps-stat-lbl { font-size: 0.75rem; }
+        .ps-grid, .ps-chips { --ps-gut: 2rem; }
+        /* the list is a few screens now, so the search bar no longer rides along over it */
+        .ps-filters { position: static; }
+        .ps-filters-inner { gap: 0.55rem; padding: 0.65rem 0; }
+        .ps-chips { flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--ps-gut)); padding-inline: var(--ps-gut); }
+        .ps-chips::-webkit-scrollbar { display: none; }
+        .ps-chip { flex: none; white-space: nowrap; min-height: 40px; }
+        .ps-count { font-size: 0.8rem; }
+        .ps-section { padding: 2rem 0 3rem; }
+        .ps-category { margin-top: 2rem; }
+        .ps-cat-head h3 { font-size: 1.15rem; }
+        .ps-cat-blurb { font-size: 0.88rem; line-height: 1.5; }
+        .ps-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.6rem; margin-inline: calc(-1 * var(--ps-gut)); padding: 0.75rem var(--ps-gut) 0.5rem; scroll-padding-inline: var(--ps-gut); scrollbar-width: none; text-align: left; }
+        .ps-grid::-webkit-scrollbar { display: none; }
+        .ps-grid > .ps-card { flex: 0 0 min(40vw, 160px); min-width: 0; scroll-snap-align: start; padding: 0.5rem 0.5rem 0.7rem; gap: 0.3rem; }
+        .ps-section .ps-grid .ps-card .speaker-photo { width: 100% !important; height: auto !important; aspect-ratio: 4 / 5; }
+        .ps-card h4 { margin-top: 0.2rem; font-size: 0.88rem; line-height: 1.3; }
+        .ps-card .ps-role, .ps-card .ps-org { font-size: 0.78rem; line-height: 1.4; }
+        .ps-card .ps-topic { font-size: 0.76rem; }
+        .ps-card .ps-watch { justify-content: flex-start; margin: 0.1rem 0 -0.45rem; padding: 0; font-size: 0.78rem; }
+        .ps-divider { margin-top: 2.5rem; padding-top: 1.5rem; }
+        .ps-note, .ps-credits { margin-top: 2rem; padding: 1.1rem 1.15rem; }
+        .ps-credits li { padding: 0.2rem 0; }
+        .ps-credits li a { padding: 0.75rem 0; }
+        .ps-cat-count, .ps-credits h4 { font-size: 0.75rem; }
+        .pstrip .pstrip-role { font-size: 12px; letter-spacing: 0.04em; }
+    }
+    @media (max-width: 480px) { .ps-grid, .ps-chips { --ps-gut: 1rem; } }
     </style>
 </head>
 <body>
@@ -260,7 +302,8 @@
         <div class="container">
             <div class="ps-eyebrow"><i class="fas fa-microphone-lines"></i> Past Speakers</div>
             <h1 class="ps-hero-title">Who has spoken on <span class="accent">our stages</span></h1>
-            <p class="ps-hero-desc">
+            <p class="ps-hero-desc ps-m">Officers, CXOs, founders and researchers at Mumbai 2026. Before it, Data Science Congress since 2017, with Vint Cerf and Juergen Schmidhuber on its stage.</p>
+            <p class="ps-hero-desc ps-d">
                 In November 2026, officers, CXOs, founders and researchers spoke at Bharat AI Innovation at
                 World Trade Center Mumbai. Before it came Data Science Congress, the conference Aegis School of
                 Data Science started in 2017: Union Ministers opened it, and Vint Cerf, Juergen Schmidhuber,
@@ -2414,6 +2457,8 @@
                     if (match) { visibleInCat++; people[card.querySelector('h4').textContent] = 1; }
                 });
                 cat.hidden = visibleInCat === 0;
+                var row = cat.querySelector('.ps-grid');
+                if (row) row.scrollLeft = 0;
                 if (visibleInCat && cat.dataset.category !== 'mumbai') congress = true;
                 shown += visibleInCat;
             });

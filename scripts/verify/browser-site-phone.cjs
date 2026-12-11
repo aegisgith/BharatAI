@@ -1,0 +1,89 @@
+// The site's pages on a phone (from 11 Dec 2026, the organiser: "world class" on a phone, less
+// text, small speaker photos, rows that swipe, nothing cut off). For each page in PAGES, at 390,
+// 360 and 320 px: the page stays inside its budget of screens, nothing runs past the screen's
+// edge, every swipe row starts at its first card, no text is under 12 px, the phone's short lines
+// show and their laptop twins wait. On a laptop the short lines hide and the long ones show.
+// Pages with their own browser suite (government, training-workshop, partner) are checked there.
+// Served by delhi-harness.mjs: public/ with clean URLs, as Cloudflare Pages serves it.
+const { chromium } = require('./playwright.cjs');
+const BASE = 'http://localhost:' + (process.env.HARNESS_PORT || 8911);
+let fails = 0;
+const check = (n, ok, d = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '  <- ' + d)); if (!ok) fails++; };
+const PHONE = (w) => ({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+
+// screens: the most phone screens (844 px tall at 390 px wide) the page may take.
+// rows: selectors of the rows that swipe on a phone. m / d: the phone-only and laptop-only lines.
+const PAGES = [
+  { path: '/past-speakers', screens: 11, rows: ['.ps-grid', '.ps-chips'], m: '.ps-m', d: '.ps-d' },
+];
+
+// Everything the page shows that runs past the screen's edge, outside a row that scrolls or clips.
+const measure = () => {
+  const out = { screens: +(document.documentElement.scrollHeight / innerHeight).toFixed(1), over: document.documentElement.scrollWidth - innerWidth, past: [], tiny: [] };
+  for (const e of document.querySelectorAll('body *')) {
+    const r = e.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const cs = getComputedStyle(e);
+    if (cs.visibility === 'hidden' || cs.position === 'fixed' || e.closest('.sr-only,[aria-hidden="true"],[class$="-hp"],.pr-hp')) continue;
+    let held = false;
+    for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') { held = true; break; }
+    if (!held && (r.right > innerWidth + 1 || r.left < -1)) out.past.push(e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]);
+    const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (own && parseFloat(cs.fontSize) < 11.95) out.tiny.push(cs.fontSize + ' ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]);
+  }
+  out.past = [...new Set(out.past)].slice(0, 6);
+  out.tiny = [...new Set(out.tiny)].slice(0, 6);
+  return out;
+};
+
+(async () => {
+  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  try {
+    for (const pg of PAGES) {
+      for (const w of [390, 360, 320]) {
+        const ctx = await browser.newContext(PHONE(w));
+        const p = await ctx.newPage();
+        const errors = [];
+        p.on('pageerror', (e) => errors.push(e.message));
+        await p.goto(BASE + pg.path, { waitUntil: 'load' });
+        await p.evaluate(() => document.fonts.ready);
+        // walk down the page, so every lazy picture and reveal has its turn
+        await p.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } scrollTo(0, 0); });
+        await p.waitForTimeout(300);
+        const m = await p.evaluate(measure);
+        const tag = `${pg.path} at ${w}px`;
+        if (w === 390) check(`${tag}: at most ${pg.screens} screens`, m.screens <= pg.screens, m.screens);
+        check(`${tag}: no sideways scroll, nothing past the edge`, m.over <= 0 && m.past.length === 0, JSON.stringify(m.past) + ' over ' + m.over);
+        if (w === 390) check(`${tag}: no text under 12 px`, m.tiny.length === 0, JSON.stringify(m.tiny));
+        const rows = await p.evaluate((sels) => sels.map((s) => [...document.querySelectorAll(s)].map((r) => {
+          const first = [...r.children].find((c) => c.getBoundingClientRect().width > 0);
+          return { s, auto: getComputedStyle(r).overflowX === 'auto', more: r.scrollWidth > r.clientWidth, start: r.scrollLeft === 0 && !!first && first.getBoundingClientRect().left >= r.getBoundingClientRect().left - 1 };
+        })).flat(), pg.rows);
+        check(`${tag}: every row swipes and starts at its first card`, rows.length > 0 && rows.every((r) => r.auto && r.start), JSON.stringify(rows.filter((r) => !(r.auto && r.start))));
+        if (pg.m) check(`${tag}: the short lines show, the long ones wait for a laptop`, await p.evaluate(([m, d]) => [...document.querySelectorAll(m)].every((e) => getComputedStyle(e).display !== 'none') && [...document.querySelectorAll(d)].every((e) => getComputedStyle(e).display === 'none'), [pg.m, pg.d]));
+        check(`${tag}: no script errors`, errors.length === 0, errors.join('; '));
+        if (pg.path === '/past-speakers' && w === 390) {
+          // a search still finds one person, in a row that starts at them
+          await p.fill('#ps-search-input', 'vint cerf');
+          await p.waitForTimeout(150);
+          const found = await p.evaluate(() => { const c = [...document.querySelectorAll('.ps-card')].filter((x) => !x.hidden); const r = c[0] && c[0].getBoundingClientRect(); return { n: c.length, name: c[0] && c[0].querySelector('h4').textContent, onScreen: !!r && r.left >= 0 && r.right <= innerWidth, count: document.getElementById('ps-count').textContent }; });
+          check(`${tag}: a search finds the one person, on screen`, found.n === 1 && /Vint Cerf/.test(found.name) && found.onScreen && found.count === '1 speaker', JSON.stringify(found));
+          const photo = await p.evaluate(() => { const c = document.querySelector('.ps-card'); return Math.round(c.querySelector('.speaker-photo').getBoundingClientRect().width) >= Math.round(c.getBoundingClientRect().width) - 20; });
+          check(`${tag}: each photo fills its small card`, photo);
+        }
+        await ctx.close();
+      }
+      // a laptop: the long lines, no phone lines
+      const lap = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const lp = await lap.newPage();
+      await lp.goto(BASE + pg.path, { waitUntil: 'load' });
+      if (pg.m) check(`${pg.path} on a laptop: the long lines show, the phone lines do not`, await lp.evaluate(([m, d]) => [...document.querySelectorAll(m)].every((e) => getComputedStyle(e).display === 'none') && [...document.querySelectorAll(d)].every((e) => getComputedStyle(e).display !== 'none'), [pg.m, pg.d]));
+      check(`${pg.path} on a laptop: nothing past the edge`, await lp.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await lap.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  console.log(fails ? fails + ' FAILED' : 'ALL PASS');
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
