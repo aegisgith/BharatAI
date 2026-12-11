@@ -141,6 +141,17 @@ export const CARDS = {
     sub: 'Two free reports from the DJ Sanghvi and JNU panels: the findings, the panellists’ examples and an agenda for action. Both recordings included.',
     chips: ['DJ Sanghvi · 21 Sep', 'JNU · 30 Sep', 'Free PDFs'],
   },
+  // 11 Dec 2026: the Mumbai 2026 panels as white papers, given out behind a form.
+  'white-papers': {
+    path: '/white-papers',
+    when: '20–21 Nov 2026',
+    where: 'WTC Mumbai',
+    label: 'Bharat AI Innovation 2026 · White Papers',
+    headline: 'Eight panels, eight white papers',
+    accent: 'eight white papers',
+    sub: 'What the Mumbai panels found on AI in governance, enterprise, finance, healthcare, telecom, work and education. Free PDFs, every recording.',
+    chips: ['40 speakers', '8 papers', 'Free PDFs'],
+  },
   register: {
     path: '/register',
     label: 'Register',

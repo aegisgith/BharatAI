@@ -428,6 +428,8 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
 
 ## 14. Change log
 
+**11 Dec 2026 (white papers):** the eight Mumbai 2026 panel white papers at **/white-papers**, one form for every paper that is switched on, PDFs in R2 (never in the repo), opens and recording taps counted, Admin → Delhi 2027 → White papers, the footer link on every page and a band on /mumbai. Migration 0076. Everything in §20.
+
 **10 Dec 2026 (design review of the home, conference and exhibition pages; the organiser: "make it live"):** a SWOT of the three pages, measured on a laptop and a phone, then these fixes, shown as a preview first.
 - **Phone hero (ea52209).** The loop opens on the full auditorium, a photo with no printed words; "Heartiest Welcome" is third. On a phone the photos fill the top of the hero behind the menu, the label and date are plain lines, and `--hx-top` keeps "Get your pass" on the first screen. Never put a photo with printed words first.
 - **Home: Delhi first.** Our vision and What is on in New Delhi come straight after the PM's words, above Before Delhi, Mumbai (the programme starts on laptop screen 2.5, was about 7). The hero paragraph no longer ends "Two days at Bharat Mandapam, New Delhi." The quote is signed **Shri Narendra Modi** (home, /mumbai, Hindi).
@@ -445,7 +447,7 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
   - Section titles are `clamp(1.55rem, 7vw, 1.8rem)` (the site's phone rule had made every h2 22px).
   - The hero link dots are `.dl-dot` spans, hidden on phones.
   - The India Gate credit sits under the photo.
-  - The footer link lists sit two side by side. That rule is in index.html only; other pages keep the one-column footer.
+  - The footer link lists sit two side by side. Since 6a71d3a (same day, the organiser: "yes same rule for other pages") the rule is in style.css for every page with the site footer (style.css?v=20261211, sw bhai-v52); index.html no longer carries a copy.
   - browser-delhi checks the swipe row, the wipes and the footer.
 - **Phone: fewer words, 11 Dec (f71c52f).** The organiser: the speaker photos "looking big", "this text is too much ... be taciturn", "remove fnq on mobile phone". The phone page is now 15.5 screens. Laptops keep every word.
   - Past-speaker cards are about two across below 640px (168px wide at 390; were 250).
@@ -1711,3 +1713,45 @@ Until it runs, `/api/events/2/booths` has no Delhi booths, the 3D floor shows ev
 ### Verify
 
 `node scripts/verify/smoke-delhi-booths.mjs` after a build: the whole sale on real SQLite, from the SQL file to the artwork review. `smoke-booth-apply.mjs` and `unit-booking-pages.mjs` check /delhi-exhibit and /exhibition.
+
+---
+
+## 20. Mumbai 2026 white papers (built 11 Dec 2026)
+
+The organiser: "white papers ... related to panel discussion ... where we should put these so users can download it, we can track who has downloaded it. Objective: thought leadership, brand, seriousness, user engagement, new user data", then "lets put it on bharat ai innovation website".
+
+Eight Mumbai 2026 panels became eight PDF white papers (22 to 26 pages each). Slugs, in page order: `beyond-pilots`, `human-x-ai`, `financial-inclusion`, `learning-outcomes`, `enterprise-ai-workforce`, `ai-for-viksit-bharat`, `intelligent-connectivity`, `democratizing-healthcare`. The registry (title, pages, MB, YouTube id, minutes) is `WHITE_PAPERS` in `src/routes/white-papers.ts`; the page's cards are written out in `public/white-papers.html`. Change both together.
+
+### Where the files are
+- **The PDFs are NOT in the repository.** The repository is public on GitHub. They are in the uploads bucket (R2 `bharatai-uploads`) under `white-papers/<slug>.pdf`. `/api/uploads/*` refuses that folder, as it does `booth-art/`.
+- The organiser's copies: Google Drive folder "Bharat AI Innovation 2026: White Papers (website package)". Local copies named by slug: `C:\Users\Bhupesh\Downloads\white-papers-2026\`.
+- Covers: `public/images/white-papers/<slug>-cover.webp` (720 px, the page) and `-cover.jpg` (200 px, the email). Page 1 of each PDF, rendered with PyMuPDF. Re-render them if a cover changes.
+- Each PDF's last page has a QR code to `/white-papers?from=pdf-<slug>`. That is how Admin knows someone came from a paper someone passed on.
+
+### How it works
+- **A paper is off until the team switches it on** (Admin → Delhi 2027 → White papers, `app_settings.white_papers_live`, a comma list). A paper can go on only when its PDF is in the bucket. Off: the card says "Coming soon" and **every link to it stops at once**, emailed links included. Use this if an official asks for a change.
+- **One form opens every paper that is on**: name, email, mobile, "I am" (professional, government, faculty, student), organisation, optional job title and city, an industry for professionals, an unticked "keep me posted". A hidden `website` box catches robots. 30 forms an hour per connection.
+- `POST /api/white-papers/request` keeps one row per email in `paper_requests`. A later form never wipes an answer, never un-ticks the yes, and keeps the first `ref` (where they came from) and the first paper asked for. It answers with a signed link to every paper that is on, and emails the same links **once per address** (from register@, its own footer line: "because you asked for the white papers").
+- A link is `/wp/<slug>?t=<p<id>.<expiry>.<24 hex>>`, good for 90 days, HMAC with `passTokenSecret()`. Opening it shows a page that posts itself; only the post records an open (`paper_events`, kind `open`), so a mail scanner cannot fake one. Then `/wp/<slug>/pdf` streams the file from R2: private, no-store, noindex. A bad, stale or swapped link goes to `/white-papers?link=expired#get`.
+- The email's "Watch the panel" links go through `/wp/<slug>/watch` the same way (kind `watch`). A broken one still plays the video, uncounted.
+- **Asking for a paper is not a registration.** No pass, nothing in the directory, nothing on the Inquiries desk. `attendee_id` is filled when the email matches an attendee, for joining only.
+- An unsubscribe link from any of our emails sets `marketing_consent = 0` here (`leavePaperRequests`).
+
+### Admin → Delhi 2027 → White papers
+Per paper: on or off, the PDF's size, how many asked for it from its card, people who opened it, times opened, watched from the email, and the **Switch on / Switch off** button. Then where people came from (`pdf-<slug>` shows as "QR code in <paper>") and everyone who asked (newest ten, **Show all**, **Download everyone (CSV)**). `DELHI_DESK_VERSION` was bumped to `20261211a`. The desk's cards may now shrink (`.dld > * { min-width: 0 }` in admin-delhi.css): before that, any wide table (min-width 960px) made the whole Delhi 2027 screen 1,012px wide on a phone. A wide table now scrolls inside its own box.
+
+### Where it is linked
+`/white-papers` itself, the "White Papers" footer link on every page (under Past Speakers), a band on `/mumbai` after the speakers (`#white-papers`, `?from=mumbai`), `sitemap.xml`, `llms.txt`, the og card `images/og/white-papers.jpg` (`gen-og-cards.mjs white-papers`), and the QR code in each PDF.
+
+### Pages rule
+`_routes.json` now has **92 of Cloudflare's 100 exclude rules**. Each new `public/*.html` page adds two. Look at this before adding pages.
+
+### Verify
+`scripts/verify/smoke-white-papers.mjs` (in `npm run verify`): nothing on until switched on with its PDF, before 0076, the form in words, the robot box, the person kept once, the links and the single email, the hop page records nothing, the PDF private, forged, swapped, stale and switched-off links refused, `/api/uploads` refusing the folder, the recording links, the Admin numbers, unsubscribe, 30 an hour.
+
+### To go live (in this order)
+1. Push. Then `npm run verify:prod`.
+2. Organiser, after a backup: `npx wrangler d1 export bharatai-production --remote --output=backup-pre-0076.sql`, then `npx wrangler d1 execute bharatai-production --remote --file=./migrations/0076_white_papers.sql` (IF NOT EXISTS, safe twice), then record 0076 in `d1_migrations` (§3). **Not `migrations apply`.**
+3. Upload each PDF, only after step 1 is live (so `/api/uploads` already refuses the folder):
+   `npx wrangler r2 object put bharatai-uploads/white-papers/<slug>.pdf --file="C:\Users\Bhupesh\Downloads\white-papers-2026\<slug>.pdf" --content-type=application/pdf --remote`
+4. Admin → Delhi 2027 → White papers → **Switch on**, one paper at a time, once its content is cleared. Advice of 11 Dec: Beyond Pilots and Human × AI are ready. Financial Inclusion and Learning Outcomes each have one line to fix. The Workforce paper needs company sign-offs. AI for Viksit Bharat, Intelligent Connectivity and Democratizing Healthcare quote officials and wait for their OK.

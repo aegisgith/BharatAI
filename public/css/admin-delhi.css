@@ -1,5 +1,7 @@
 /* Admin, Delhi 2027. Everything is under .dld so nothing here reaches another admin section. */
 .dld { --dl-ink: #1e2140; --dl-muted: #5b6178; --dl-line: #e3e6ef; --dl-soft: #f6f7fb; --dl-accent: #c84f00; color: var(--dl-ink); font-size: 14px; line-height: 1.45; display: grid; gap: 14px; }
+/* A card may shrink: a wide table then scrolls inside its .dld-wrap instead of widening the page (11 Dec 2026). */
+.dld > * { min-width: 0; }
 .dld *, .dld *::before, .dld *::after { box-sizing: border-box; }
 .dld button, .dld input { font: inherit; }
 .dld-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

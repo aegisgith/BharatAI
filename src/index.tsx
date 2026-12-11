@@ -33,6 +33,7 @@ import adminAssist from './routes/admin-assist'
 import networkingPlus, { configureNetworkingPlus, netBlocked, netBlockClause, netBlockedSet, NET_BLOCKED_SENTENCE, pendingCapProblem, assignZoneTable, hereTodayClause, hostedClause, autoNetFollowups, hostedBuyerIds, setHostedBuyer } from './routes/networking-plus'
 import appPlus from './routes/app-plus'
 import subscribersRoutes, { configureSubscribers, leaveSubscribers } from './routes/subscribers'
+import whitePapersRoutes, { configureWhitePapers, leavePaperRequests } from './routes/white-papers'
 import agentSummit, { SUMMIT_MAIL_MARK, summitMasterclassSeats, summitJoinOffer, summitJoinLink, summitExhibitorFor, summitOnOwnTeam, summitBoothLeadRows, summitLeadsGuideTo, summitLeadsGuideMail, summitSubmissionWorld, summitSubmissionLogo, summitSubmissionLogoUndo, summitSubmissionTeam, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
@@ -627,6 +628,21 @@ app.route('/', segmentsRoutes)
 // only, no enquiry, nobody emailed on joining; Admin -> Delhi 2027. routes/subscribers.ts, 0075.
 configureSubscribers({ emailTypo: (e: string) => emailTypo(e) })
 app.route('/', subscribersRoutes)
+// The Mumbai 2026 white papers (11 Dec 2026): /white-papers, one form opens every paper the
+// team has switched on; PDFs in the uploads bucket, never in the repository; Admin -> Delhi
+// 2027 -> White papers. routes/white-papers.ts, 0076.
+configureWhitePapers({
+  secret: (c: any) => passTokenSecret(c),
+  emailTypo: (e: string) => emailTypo(e),
+  // Its own footer line ("because you asked for the white papers"), not the shared "registered" one.
+  sendEmail: (c: any, to: string, subject: string, html: string) => sendAdminEmail(c, to, subject, html, { unsubscribe: false }),
+  unsubscribeUrl: (c: any, to: string) => unsubscribeUrl(c, to),
+  brandHeader: (title: string, subtitle: string) => emailBrandHeader(title, subtitle),
+  firstName: (name: string) => titledName(name),
+  audit: (c: any, action: string, entity?: string, id?: any, detail?: any) => audit(c, action, entity, id, detail),
+  industries: () => INDUSTRIES, // a function: INDUSTRIES is declared further down
+})
+app.route('/', whitePapersRoutes)
 // Delhi 2027 booths end to end (9 Dec 2026): approve an application, hold its booth, pay online,
 // then the booth page (size, logo, artwork per wall); Admin -> Delhi booths. routes/delhi-booths.ts.
 configureDelhiBooths({
@@ -2227,6 +2243,7 @@ app.get('/unsubscribe', async (c) => {
       await c.env.DB.prepare("UPDATE attendees SET unsubscribed_at = COALESCE(unsubscribed_at, datetime('now')) WHERE email = ?").bind(email).run()
     } catch { /* pre-0042: nothing to record yet */ }
     await leaveSubscribers(c, email) // and off the home page's updates list (0075)
+    await leavePaperRequests(c, email) // and no more "keep me posted" from the white papers (0076)
   }
   const esc = (v: string) => v.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch] as string))
   return c.html(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribed</title></head>
@@ -16673,7 +16690,7 @@ app.get('/api/uploads/*', async (c) => {
   if (!c.env.UPLOADS) return c.json({ error: 'Uploads not configured' }, 404)
   const key = c.req.path.replace('/api/uploads/', '')
   // Booth artwork (routes/delhi-booths.ts) is for the team: Admin -> Delhi booths opens it.
-  if (!key || key.includes('..') || key.startsWith('booth-art/')) return c.json({ error: 'Not found' }, 404)
+  if (!key || key.includes('..') || key.startsWith('booth-art/') || key.startsWith('white-papers/')) return c.json({ error: 'Not found' }, 404)
   const obj = await c.env.UPLOADS.get(key)
   if (!obj) return c.json({ error: 'Not found' }, 404)
   const h = new Headers()
@@ -46949,7 +46966,7 @@ function adminPageScript(): string {
     // Delhi 2027: partner and discount codes, in /js/admin-delhi.js (one global, DelhiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump
     // DELHI_DESK_VERSION on any change to either.
-    var DELHI_DESK_VERSION = '20261210a';
+    var DELHI_DESK_VERSION = '20261211a';
     var delhiDeskAssets = null;
     function delhiDeskLoadAssets() {
       if (window.DelhiDesk) return Promise.resolve();
