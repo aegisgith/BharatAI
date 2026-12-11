@@ -385,6 +385,8 @@ const versions = new Set(withMenu.filter((f) => f !== 'delhi-floor.html').map((f
 check('one stylesheet version on every page', versions.size === 1, [...versions].join(', '));
 const v = [...versions][0];
 check('the service worker stores that same version', read('public/sw.js').includes(`'/css/style.css?v=${v}'`), v);
+// 11 Dec 2026, the organiser: "yes same rule for other pages": the phone footer's two link lists sit side by side on every page.
+check('the two-column phone footer is in style.css for every page', read('public/css/style.css').includes('.footer .footer-content { grid-template-columns: 1fr 1fr !important;') && !read('public/index.html').includes('.footer .footer-content {'));
 
 // ---- found by search engines and AI crawlers ----
 check('in the sitemap: the home page, and /mumbai; /delhi (a redirect) is not', read('public/sitemap.xml').includes('<loc>https://bharataiinnovation.com/</loc>') && read('public/sitemap.xml').includes('<loc>https://bharataiinnovation.com/mumbai</loc>') && !read('public/sitemap.xml').includes('<loc>https://bharataiinnovation.com/delhi</loc>'));

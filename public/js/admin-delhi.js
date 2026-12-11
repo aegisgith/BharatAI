@@ -1,6 +1,8 @@
 /* Admin, Delhi 2027 (12 Nov 2026): partner and discount codes for Delhi passes, and
  * (13 Nov) the visa letter requests from /delhi-visa, which open on the Inquiries desk,
- * and (10 Dec) the updates list from the home page's subscribe band (GET /api/admin/subscribers).
+ * and (10 Dec) the updates list from the home page's subscribe band (GET /api/admin/subscribers),
+ * and (11 Dec) the Mumbai 2026 white papers: each paper on or off, who asked, who opened
+ * (GET /api/admin/white-papers, PUT /api/admin/white-papers/live).
  *
  * Make a code (whose it is, the percentage off, 0 to only count sales, which passes,
  * the last day, how many paid uses), pause it, copy the partner's link (the form opens
@@ -24,6 +26,8 @@
   var appMail = null; // the preview of "the Delhi app is open", while it is shown
   var subs = null;    // the updates list (10 Dec 2026)
   var subsAll = false; // every address shown, not only the newest ten
+  var wp = null;      // the white papers (11 Dec 2026)
+  var wpAll = false;  // everyone who asked, not only the newest ten
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -113,7 +117,7 @@
             + '<iframe sandbox="" title="' + esc(k[0]) + '" srcdoc="' + esc(k[1].html) + '" style="width:100%;height:620px;border:1px solid #ddd;border-radius:8px;background:#f5f5f5"></iframe></div>';
         }).join('') + '</div>' : '')
       + '</div>';
-    host.innerHTML = '<div class="dld">' + appCard + head + table + passCard + visaCard + subsCard() + '</div>';
+    host.innerHTML = '<div class="dld">' + appCard + head + table + passCard + visaCard + wpCard() + subsCard() + '</div>';
     if (open) loadBuyers(open);
   }
 
@@ -152,6 +156,63 @@
       + '<p class="dld-lead">People who typed their email into &ldquo;Subscribe for the latest updates&rdquo; at the foot of the home page, for news of Delhi 2027. Only an email address: no name, no pass, nothing on the Inquiries desk, and nobody is emailed when they join. An unsubscribe link in any of our emails takes them off the list. The download and the copy leave out anyone who unsubscribed.</p>'
       + body + '</div>';
   }
+  // The white papers (11 Dec 2026): /white-papers, routes/white-papers.ts, migration 0076.
+  var WP_WHO = { professional: 'Professional', government: 'Government', faculty: 'Faculty', student: 'Student' };
+  function wpTitle(slug) {
+    var p = ((wp && wp.papers) || []).filter(function (x) { return x.slug === slug; })[0];
+    return p ? p.title : slug;
+  }
+  // Where someone came from: the QR code at the back of a PDF says pdf-<paper>.
+  function wpFrom(ref) {
+    ref = String(ref || '');
+    if (!ref) return 'The page itself';
+    if (ref.indexOf('pdf-') === 0) return 'QR code in ' + wpTitle(ref.slice(4));
+    return ref;
+  }
+  function wpList(v) { return String(v || '').split(',').filter(Boolean).map(wpTitle).join(', '); }
+  function wpCard() {
+    var d = wp;
+    var people = function (x) { return Number(x || 0).toLocaleString('en-IN') + (Number(x) === 1 ? ' person' : ' people'); };
+    var body;
+    if (!d) body = '<p class="dld-warn">The white papers did not load.</p>';
+    else {
+      var papers = d.papers || [];
+      var head = d.ready === false
+        ? '<p class="dld-warn">The tables for the white papers are not in the database yet. Run migration 0076 first:<br><code>' + esc(d.command) + '</code></p>'
+        : '<p class="dld-note">' + people(d.total) + ' asked for the papers, ' + Number(d.week || 0).toLocaleString('en-IN') + ' in the last 7 days; '
+          + people(d.opened) + ' opened at least one; ' + people(d.consent) + ' said &ldquo;keep me posted&rdquo;.</p>';
+      var table = '<div class="dld-wrap"><table class="dld-table"><thead><tr><th>Paper</th><th>On the website</th><th>PDF</th><th class="dld-n">Asked for it</th><th class="dld-n">People who opened it</th><th class="dld-n">Times opened</th><th class="dld-n">Watched the panel</th><th></th></tr></thead><tbody>'
+        + papers.map(function (p) {
+          var file = p.file ? (Math.round(Number(p.file.size || 0) / 104857.6) / 10) + ' MB' : '<span class="dld-off">Not uploaded</span>';
+          return '<tr><td><a href="/white-papers#paper-' + esc(p.slug) + '" target="_blank" rel="noopener">' + esc(p.title) + '</a></td>'
+            + '<td>' + (p.live ? '<span class="dld-ok">On</span>' : '<span class="dld-off">Off (Coming soon)</span>') + '</td>'
+            + '<td>' + file + '</td>'
+            + '<td class="dld-n">' + Number(p.asked || 0) + '</td><td class="dld-n">' + Number(p.openers || 0) + '</td><td class="dld-n">' + Number(p.opened || 0) + '</td><td class="dld-n">' + Number(p.watched || 0) + '</td>'
+            + '<td class="dld-acts"><button type="button" class="dld-btn" data-act="wp-live" data-slug="' + esc(p.slug) + '" data-live="' + (p.live ? '1' : '0') + '"'
+            + (!p.live && !p.file ? ' disabled title="Upload the PDF first"' : '') + '>' + (p.live ? 'Switch off' : 'Switch on') + '</button></td></tr>';
+        }).join('') + '</tbody></table></div>';
+      var sources = (d.sources || []).length
+        ? '<p class="dld-note" style="margin-top:10px"><strong>Where they came from:</strong> ' + d.sources.map(function (s) { return esc(wpFrom(s.ref)) + ' ' + Number(s.n || 0); }).join(' &middot; ') + '</p>'
+        : '';
+      var rows = d.rows || [];
+      var shown = wpAll ? rows : rows.slice(0, 10);
+      var list = rows.length
+        ? '<div class="dld-wrap" style="margin-top:10px"><table class="dld-table"><thead><tr><th>Name</th><th>Organisation</th><th>Job title</th><th>Who</th><th>Email</th><th>Mobile</th><th>From</th><th>Opened</th><th>Asked</th></tr></thead><tbody>'
+          + shown.map(function (r) {
+            return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.company) + '</td><td>' + esc(r.job_title) + '</td><td>' + esc(WP_WHO[r.who] || r.who) + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.mobile) + '</td>'
+              + '<td>' + esc(wpFrom(r.ref)) + '</td><td>' + (r.opened ? esc(wpList(r.opened)) : '<span class="dld-off">Not yet</span>') + '</td><td>' + esc(subsWhen(r.created_at)) + '</td></tr>';
+          }).join('') + '</tbody></table></div>'
+          + '<p style="margin:10px 0 0">'
+          + (rows.length > 10 ? '<button type="button" class="dld-btn" data-act="wp-all">' + (wpAll ? 'Show the newest ten' : 'Show all ' + rows.length.toLocaleString('en-IN')) + '</button> ' : '')
+          + '<button type="button" class="dld-btn" data-act="wp-csv">Download everyone (CSV)</button></p>'
+        : (d.ready === false ? '' : '<p class="dld-note" style="margin-top:10px">Nobody has asked yet.</p>');
+      body = head + table + sources + list;
+    }
+    return '<div class="dld-card"><h2><i class="fas fa-file-lines" aria-hidden="true"></i> White papers</h2>'
+      + '<p class="dld-lead">The eight Mumbai 2026 panel papers at <a href="/white-papers" target="_blank" rel="noopener">/white-papers</a>. A paper switched on gets a &ldquo;Get this paper&rdquo; button there; the others say &ldquo;Coming soon&rdquo;. One form (name, email, mobile, who they are, organisation) opens every paper that is on, and emails the links once. Switch a paper off and every link to it stops at once. A paper can go on only after its PDF is in the uploads bucket. Asking for a paper is not a registration: nobody here gets a pass.</p>'
+      + body + '</div>';
+  }
+
   function subsActive() { return ((subs && subs.rows) || []).filter(function (r) { return !r.unsubscribed_at; }); }
 
   async function loadBuyers(code) {
@@ -175,6 +236,7 @@
     try { passes = await opts.api.get('/api/admin/delhi/entry-passes'); } catch (e) { passes = null; }
     try { appInfo = await opts.api.get('/api/admin/delhi/app'); } catch (e) { appInfo = null; }
     try { subs = await opts.api.get('/api/admin/subscribers'); } catch (e) { subs = null; }
+    try { wp = await opts.api.get('/api/admin/white-papers'); } catch (e) { wp = null; }
     draw();
   }
 
@@ -277,6 +339,37 @@
         try { await navigator.clipboard.writeText(one.link); toast('Copied the pass link for ' + one.name + '.'); }
         catch (err2) { w.prompt('Copy the pass link for ' + one.name + ':', one.link); }
       } catch (err) { toast((err && err.message) || 'No pass link for that address.', 'error'); }
+    } else if (act === 'wp-live') {
+      var slug = b.getAttribute('data-slug');
+      var wasOn = b.getAttribute('data-live') === '1';
+      if (!w.confirm(wasOn
+        ? 'Switch off ' + wpTitle(slug) + '? It goes back to "Coming soon" and every link to it, emailed or not, stops working.'
+        : 'Switch on ' + wpTitle(slug) + '? It appears on /white-papers at once and everyone who fills in the form gets it.')) return;
+      busy = true;
+      try {
+        await opts.api.put('/api/admin/white-papers/live', { slug: slug, live: !wasOn });
+        toast(wpTitle(slug) + (wasOn ? ' is off the website.' : ' is on the website.'));
+        await refresh();
+      } catch (err) { toast((err && err.message) || 'That did not save.', 'error'); }
+      busy = false;
+    } else if (act === 'wp-all') {
+      wpAll = !wpAll;
+      draw();
+    } else if (act === 'wp-csv') {
+      var wrows = (wp && wp.rows) || [];
+      var wcell = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      var wcsv = 'Name,Email,Mobile,Organisation,Job title,City,Industry,Who,From,First paper asked for,Opened,Watched,Times opened,Keep me posted,Registered for an event,Asked (India time)\r\n'
+        + wrows.map(function (r) {
+          return [r.name, r.email, r.mobile, r.company, r.job_title, r.city, r.industry, WP_WHO[r.who] || r.who, wpFrom(r.ref), r.first_paper ? wpTitle(r.first_paper) : '',
+            wpList(r.opened), wpList(r.watched), Number(r.opens || 0), Number(r.marketing_consent) ? 'Yes' : 'No', r.attendee_id ? 'Yes' : 'No', subsWhen(r.created_at)].map(wcell).join(',');
+        }).join('\r\n') + '\r\n';
+      var wblob = new Blob(['\ufeff' + wcsv], { type: 'text/csv;charset=utf-8' });
+      var wa = document.createElement('a');
+      wa.href = URL.createObjectURL(wblob);
+      wa.download = 'white-papers-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(wa); wa.click(); wa.remove();
+      setTimeout(function () { URL.revokeObjectURL(wa.href); }, 1000);
+      toast('Downloaded ' + wrows.length.toLocaleString('en-IN') + (wrows.length === 1 ? ' person.' : ' people.'));
     } else if (act === 'subs-all') {
       subsAll = !subsAll;
       draw();

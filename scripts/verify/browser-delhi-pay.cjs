@@ -152,9 +152,10 @@ const fill = async (p, v) => {
       for (const u of ['/delhi-register', '/delhi-exhibit', '/']) {
         await p.goto(BASE + u, { waitUntil: 'load' });
         await p.waitForTimeout(400);
+        // the past speakers and, since 11 Dec 2026, Take part are swipe rows on a phone: their cards sit off to the side by design
         const r = await p.evaluate(() => ({
           over: document.documentElement.scrollWidth - innerWidth,
-          bad: [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,label,.dl-sale-row *')].filter((e) => !e.closest('.dl-hp, .dr-hp, .da-hp, .sp-row')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30)),
+          bad: [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,label,.dl-sale-row *')].filter((e) => !e.closest('.dl-hp, .dr-hp, .da-hp, .sp-row') && !(e.closest('.tp-grid') && getComputedStyle(e.closest('.tp-grid')).overflowX === 'auto')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30)),
           short: [...document.querySelectorAll('.dl-sale-row .btn, .tp-tile .btn')].filter((e) => e.getBoundingClientRect().height < 44).length,
         }));
         check(`${w}px ${u}: nothing runs off the screen, every button big enough`, r.over <= 0 && r.bad.length === 0 && r.short === 0, JSON.stringify(r));

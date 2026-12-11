@@ -172,6 +172,48 @@
         </image:image>
     </url>
 
+    <!-- Bharat AI Innovation 2026 white papers (11 Dec 2026) -->
+    <url>
+        <loc>https://bharataiinnovation.com/white-papers</loc>
+        <lastmod>2026-12-11</lastmod>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/og/white-papers.jpg</image:loc>
+            <image:title>Eight panels, eight white papers from Bharat AI Innovation 2026</image:title>
+        </image:image>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/white-papers/beyond-pilots-cover.jpg</image:loc>
+            <image:title>Beyond Pilots, white paper from a Bharat AI Innovation 2026 panel</image:title>
+        </image:image>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/white-papers/human-x-ai-cover.jpg</image:loc>
+            <image:title>Human x AI, white paper from a Bharat AI Innovation 2026 panel</image:title>
+        </image:image>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/white-papers/financial-inclusion-cover.jpg</image:loc>
+            <image:title>AI for Financial Inclusion, white paper from a Bharat AI Innovation 2026 panel</image:title>
+        </image:image>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/white-papers/learning-outcomes-cover.jpg</image:loc>
+            <image:title>Learning Outcomes, white paper from a Bharat AI Innovation 2026 panel</image:title>
+        </image:image>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/white-papers/enterprise-ai-workforce-cover.jpg</image:loc>
+            <image:title>Building the Enterprise AI Workforce, white paper from a Bharat AI Innovation 2026 panel</image:title>
+        </image:image>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/white-papers/ai-for-viksit-bharat-cover.jpg</image:loc>
+            <image:title>AI for Viksit Bharat, white paper from a Bharat AI Innovation 2026 panel</image:title>
+        </image:image>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/white-papers/intelligent-connectivity-cover.jpg</image:loc>
+            <image:title>Intelligent Connectivity, white paper from a Bharat AI Innovation 2026 panel</image:title>
+        </image:image>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/white-papers/democratizing-healthcare-cover.jpg</image:loc>
+            <image:title>Democratizing Healthcare, white paper from a Bharat AI Innovation 2026 panel</image:title>
+        </image:image>
+    </url>
+
     <!-- Campus Series insights reports -->
     <url>
         <loc>https://bharataiinnovation.com/insights</loc>
