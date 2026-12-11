@@ -184,7 +184,7 @@ check('the old 30-second Short stays off the home page, and no video is in the s
 {
   const mumbaiSec = html.slice(html.indexOf('id="mumbai"'), html.indexOf('</section>', html.indexOf('id="mumbai"')));
   const visionSec = html.slice(html.indexOf('id="vision"'), html.indexOf('</section>', html.indexOf('id="vision"')));
-  check('the Delhi 2027 film sits in Our vision, under the paragraph; no video under "Before Delhi, Mumbai"', /dreams of 1\.5 billion Indians\.<\/p>\s*<div class="dl-video">\s*<a class="dl-video-play" href="https:\/\/www\.youtube\.com\/watch\?v=aJWuZ1jv3t4" data-yt="aJWuZ1jv3t4" target="_blank" rel="noopener noreferrer" aria-label="Play the video: Bharat AI Innovation, New Delhi 2027">/.test(visionSec) && !mumbaiSec.includes('dl-video') && !html.includes('6KT88evBU28') && (html.match(/class="dl-video"/g) || []).length === 1);
+  check('the Delhi 2027 film sits in Our vision, under the paragraph; no video under "Before Delhi, Mumbai"', /dreams of 1\.4 billion Indians\.<\/p>\s*<div class="dl-video">\s*<a class="dl-video-play" href="https:\/\/www\.youtube\.com\/watch\?v=aJWuZ1jv3t4" data-yt="aJWuZ1jv3t4" target="_blank" rel="noopener noreferrer" aria-label="Play the video: Bharat AI Innovation, New Delhi 2027">/.test(visionSec) && !mumbaiSec.includes('dl-video') && !html.includes('6KT88evBU28') && (html.match(/class="dl-video"/g) || []).length === 1);
   check('nothing from YouTube loads with the page: our own cover picture, and the player is made only on a press', !html.includes('<iframe') && !/(src|href)="https:\/\/[^"]*(youtube-nocookie|ytimg)/.test(html) && visionSec.includes('src="images/video/delhi-2027-film-720.webp"') && html.includes("f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1';") && html.includes("f.title = 'Bharat AI Innovation, New Delhi 2027';") && html.includes("a.addEventListener('click'"));
   check('the cover pictures exist', ['images/video/delhi-2027-film-720.webp', 'images/video/delhi-2027-film.webp'].every((f) => existsSync(new URL('../../public/' + f, import.meta.url))));
 }
@@ -193,7 +193,7 @@ check('the hero paragraph is the organiser\'s own wording', html.includes('<p cl
 // 10 Dec 2026, later, the organiser: the date and venue under the Hindi title; on a phone the title on the photo and no paragraph
 check('the date and venue come under the Hindi title, in plain case', hero.indexOf('class="hero-dateline"') > hero.indexOf('class="hero-title-hi"') && hero.indexOf('class="hero-dateline"') < hero.indexOf('class="dl-hero-desc"') && /\.dl-hero \.hero-dateline \{[^}]*text-transform: none;/.test(html));
 check('on a phone the long paragraph is not shown, and the photos reach below the Hindi title', /@media \(max-width: 768px\) \{[^@]*\.dl-hero \.dl-hero-desc \{ display: none; \}/.test(html));
-check('the vision ends with the organiser\'s sentence', html.includes('so that good ideas become real projects across India. Let us build AI that not only ignites but empowers the dreams of 1.5 billion Indians.</p>'));
+check('the vision ends with the organiser\'s sentence', html.includes('so that good ideas become real projects across India. Let us build AI that not only ignites but empowers the dreams of 1.4 billion Indians.</p>'));
 check('the PM is named with his title, as the organiser asked on 10 Dec 2026', html.includes('<div class="pm-vision-name">Shri Narendra Modi</div>'));
 // 10 Dec 2026, the organiser's own idea: stage photos behind the hero words, a globe over them, no buttons
 {
