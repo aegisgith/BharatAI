@@ -407,6 +407,83 @@
     .gv-ph-kind { display: block; margin-bottom: 0.3rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--saffron); }
     @media (min-width: 640px) { .gv-ph-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gv-ph--wide { grid-column: 1 / -1; } }
     @media (min-width: 1000px) { .gv-ph-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } .gv-ph--wide { grid-column: span 2; } }
+
+    /* --- Phones (11 Dec 2026): short lines, rows that swipe, small faces. A .gv-m line shows
+       on a phone only and its longer .gv-d twin on a laptop only. Nothing is cut: every card
+       is still there, one swipe away. --- */
+    @media (min-width: 641px) { .gv-m { display: none !important; } }
+    @media (max-width: 640px) {
+        .gv-d { display: none !important; }
+        .gv-sec { padding: 2.6rem 0; }
+        .gv-sec .section-header { margin-bottom: 1.25rem; }
+        .gv-figure figcaption, .gv-ph-kind { font-size: 0.75rem; }
+        .gv-desc { margin: 0.7rem 0 1.1rem; }
+        /* a row that swipes, edge to edge, each card snapping to the gutter */
+        .gv-talks, .gv-ph-grid, .gv-secs { --gv-gut: 2rem; display: flex; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.75rem; margin-inline: calc(-1 * var(--gv-gut)); padding: 0.15rem var(--gv-gut) 0.6rem; scroll-padding-inline: var(--gv-gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .gv-talks::-webkit-scrollbar, .gv-ph-grid::-webkit-scrollbar, .gv-secs::-webkit-scrollbar { display: none; }
+        .gv-talks > *, .gv-ph-grid > *, .gv-secs > li { flex: 0 0 min(80vw, 330px); min-width: 0; scroll-snap-align: start; }
+        @media (max-width: 480px) { .gv-talks, .gv-ph-grid, .gv-secs { --gv-gut: 1rem; } }
+        .gv-swipe-hint { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0 0; font-size: 0.8rem; font-weight: 700; color: var(--mid-grey); }
+        /* what AI does for citizens: seven names, two to a row */
+        .gv-why-grid { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+        .gv-focus { display: none; }
+        .gv-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+        .gv-rows li, .gv-rows li:last-child { padding: 0.7rem 0.8rem; border: 1px solid #E3E6F6; border-radius: 12px; background: #fff; }
+        .gv-rows li:last-child { grid-column: 1 / -1; }
+        .gv-rows b { font-size: 1rem; }
+        .gv-rows span { display: none; }
+        /* the officers' talks: a small face, the name, the office, the logo */
+        .gv-sub { margin: 1.6rem 0 0.8rem; font-size: 1.1rem; }
+        .gv-talk { flex-direction: column; gap: 0.7rem; padding: 1rem; border-left-width: 1px; border-top: 4px solid #FF9933; }
+        .gv-talk .gv-pic, .gv-initials { width: 56px; height: 56px; font-size: 1.05rem; }
+        .gv-pair { flex-direction: row; }
+        .gv-talk h4 { font-size: 1.02rem; }
+        .gv-talk h4 small { white-space: normal; }
+        .gv-talk .role { font-size: 0.82rem; }
+        .gv-talk .talk { font-size: 0.86rem; line-height: 1.45; }
+        .gv-talk .gv-logo { height: 38px; margin-top: 0.55rem; }
+        .gv-see-all { margin-top: 1rem; }
+        /* Mumbai in pictures: one photograph at a time, with its caption and logos */
+        .gv-ph-grid { margin-top: 0; }
+        .gv-ph figcaption { padding: 0.75rem 0.85rem 0.85rem; font-size: 0.86rem; line-height: 1.5; }
+        .gv-ph-logos { padding-top: 0.6rem; }
+        .gv-ph-logos img { height: 44px; padding: 4px 8px; }
+        .gv-sub.gv-sub--keynotes { margin-top: 1.6rem; }
+        .gv-keynotes-say { font-size: 0.9rem; margin-bottom: 0.8rem; }
+        /* the ways to take part: shorter photographs, the two extras side by side */
+        .gv-tile { aspect-ratio: 4 / 3.4; }
+        .gv-stacked .gv-tile { height: min(48vh, 360px); }
+        .gv-tile div { padding: 3rem 0.95rem 0.9rem; }
+        .gv-tag { font-size: 0.78rem; }
+        .gv-tile b { font-size: 1.15rem; }
+        .gv-tile p { font-size: 0.86rem; }
+        .gv-more { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+        .gv-more li { flex-direction: column; gap: 0.55rem; padding: 0.85rem; }
+        .gv-more b { font-size: 0.96rem; }
+        .gv-more span { display: none; }
+        .gv-photo-note { font-size: 0.75rem; }
+        /* the exhibition floor: tighter cards, both booth photographs side by side */
+        .gv-shows { gap: 0.75rem; }
+        .gv-show { padding: 1.1rem 1rem; }
+        .gv-show .ic { display: none; }
+        .gv-show .for { margin-top: 0; }
+        .gv-show h3 { font-size: 1.3rem; }
+        .gv-show p.say { margin: 0.4rem 0 0.4rem; font-size: 0.92rem; line-height: 1.5; }
+        .gv-booth { margin-top: 0.9rem; }
+        .gv-booth-pics { grid-template-columns: 1fr 1fr; }
+        .gv-booth-pics img { aspect-ratio: 1 / 1; }
+        .gv-booth figcaption { padding: 0.8rem 0.9rem 0.9rem; }
+        .gv-booth-say { flex-basis: 100%; font-size: 0.9rem; }
+        /* every Ministry: one card at a time */
+        .gv-secs { justify-content: flex-start; }
+        .gv-secs li { padding: 1rem; background: #fff; }
+        .gv-secs h3 { font-size: 1.05rem; }
+        .gv-secs p { font-size: 0.9rem; line-height: 1.5; }
+        .gv-welcome { display: none; }
+        .gv-meet p { font-size: 0.92rem; }
+        .gv-chips li { font-size: 0.85rem; padding: 0.38rem 0.75rem; }
+        .pstrip .pstrip-role { font-size: 12px; letter-spacing: 0.04em; }
+    }
     </style>
 </head>
 <body>
@@ -452,7 +529,8 @@
                 <p class="gv-date"><span>28–29 July 2027</span><span>Bharat Mandapam, New Delhi</span></p>
                 <h1 class="gv-title">AI for <span class="num">1.4 billion</span> Indians</h1>
                 <span class="hero-title-hi" lang="hi"><span class="hi-saffron">1.4 अरब</span> <span class="hi-white">भारतवासियों के लिए</span> <span class="hi-green">एआई</span></span>
-                <p class="gv-desc">Bring your Ministry’s AI initiative to the national stage at Bharat AI Innovation Delhi 2027. Two days, one platform: show what it does for citizens, and meet the people who can help it grow.</p>
+                <p class="gv-desc gv-m">Show your Ministry’s AI work on the national stage in New Delhi, and meet the people who can help it grow.</p>
+                <p class="gv-desc gv-d">Bring your Ministry’s AI initiative to the national stage at Bharat AI Innovation Delhi 2027. Two days, one platform: show what it does for citizens, and meet the people who can help it grow.</p>
                 <div class="gv-actions">
                     <a href="#nominate" class="btn btn-primary btn-lg">Nominate your initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                     <a href="#ways" class="btn btn-ghost btn-lg">How to take part</a>
@@ -467,7 +545,8 @@
         <div class="container gv-why-grid">
             <div class="gv-left reveal">
                 <h2 class="section-title">AI that reaches <span class="accent">every citizen</span></h2>
-                <p class="gv-lead">Ministries, Departments, State Governments and PSUs are using AI to deliver public services better and to serve citizens in Indian languages. We bring that work into the spotlight.</p>
+                <p class="gv-lead gv-m">Ministries, States and PSUs use AI to serve citizens better. We put that work in the spotlight.</p>
+                <p class="gv-lead gv-d">Ministries, Departments, State Governments and PSUs are using AI to deliver public services better and to serve citizens in Indian languages. We bring that work into the spotlight.</p>
                 <p class="gv-focus">Real deployments. Measurable outcomes. Solutions that can be repeated and scaled for India’s development priorities.</p>
             </div>
             <ul class="gv-rows reveal reveal-delay-1">
@@ -487,7 +566,8 @@
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title">Government on the stage <span class="accent">at Mumbai 2026</span></h2>
-                <p class="section-subtitle">Bharat AI Innovation Mumbai was held on 20–21 November 2026 at World Trade Center Mumbai. These talks by government officers were on its programme. Delhi 2027 is the next stage.</p>
+                <p class="section-subtitle gv-m">Talks by government officers at Mumbai, 20–21 November 2026. Delhi 2027 is next.</p>
+                <p class="section-subtitle gv-d">Bharat AI Innovation Mumbai was held on 20–21 November 2026 at World Trade Center Mumbai. These talks by government officers were on its programme. Delhi 2027 is the next stage.</p>
             </div>
 
             <h3 class="gv-sub reveal">Innovation Talk &amp; Showcase by</h3>
@@ -537,6 +617,7 @@
                     </div>
                 </article>
             </div>
+            <p class="gv-swipe-hint gv-m" aria-hidden="true">Swipe for more <i class="fas fa-arrow-right"></i></p>
             <p class="gv-see-all"><a href="/mumbai">See what happened at Mumbai 2026 <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
         </div>
     </section>
@@ -548,7 +629,8 @@
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title">Government at Mumbai 2026, <span class="accent">in pictures</span></h2>
-                <p class="section-subtitle">Officials from central ministries, Government of India institutions and Maharashtra showed their AI work on stage at World Trade Center Mumbai, 20 and 21 November 2026.</p>
+                <p class="section-subtitle gv-m">Officials on stage at World Trade Center Mumbai, 20–21 November 2026.</p>
+                <p class="section-subtitle gv-d">Officials from central ministries, Government of India institutions and Maharashtra showed their AI work on stage at World Trade Center Mumbai, 20 and 21 November 2026.</p>
             </div>
             <div class="gv-ph-grid">
                 <figure class="gv-ph gv-ph--wide">
@@ -588,6 +670,7 @@
                     <figcaption><span class="gv-ph-kind">Special guest</span>Shri Kapil Moreshwar Patil, former Union Minister of State for Panchayati Raj, arrives as a special guest.</figcaption>
                 </figure>
             </div>
+            <p class="gv-swipe-hint gv-m" aria-hidden="true">Swipe for all nine <i class="fas fa-arrow-right"></i></p>
             <h3 class="gv-sub gv-sub--keynotes reveal">Keynotes by Union Ministers</h3>
             <p class="gv-keynotes-say">At Data Science Congress, the predecessor to Bharat AI Innovation. Both were Ministers when they spoke.</p>
             <div class="gv-ph-grid gv-ph-grid--two">
@@ -687,6 +770,7 @@
                 <li class="reveal reveal-delay-2"><i class="fas fa-train" aria-hidden="true"></i><h3>Infrastructure and Environment</h3><p>Highways, railways, aviation, ports, smart cities, power, renewable energy, environmental protection and tourism.</p></li>
                 <li class="reveal"><i class="fas fa-diagram-project" aria-hidden="true"></i><h3>Digital Public Infrastructure and AI</h3><p>IndiaAI, telecommunications, postal services, digital public infrastructure, datasets, compute infrastructure, cybersecurity and responsible AI.</p></li>
             </ul>
+            <p class="gv-swipe-hint gv-m" aria-hidden="true">Swipe for all seven <i class="fas fa-arrow-right"></i></p>
             <p class="gv-welcome reveal">Whether your Ministry has an AI solution already deployed, a successful pilot, an innovative use case or a new initiative under development, we welcome the opportunity to bring it to the national stage.</p>
         </div>
     </section>

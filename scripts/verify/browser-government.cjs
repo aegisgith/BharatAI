@@ -41,6 +41,19 @@ const fill = async (page, v) => { for (const [id, val] of Object.entries(v)) awa
     check('the first button is on the first screen', hero.btn <= hero.vh, hero.btn);
     check('the heading is in the brand font, loaded', hero.font.includes('Bricolage') && await page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Bricolage') && f.status === 'loaded')));
 
+    // Phones (11 Dec 2026): short lines, rows that swipe, small faces, under 16 screens.
+    const ph = await page.evaluate(() => ({
+      screens: +(document.documentElement.scrollHeight / innerHeight).toFixed(1),
+      m: [...document.querySelectorAll('.gv-m')].every((e) => getComputedStyle(e).display !== 'none'),
+      d: [...document.querySelectorAll('.gv-d')].every((e) => getComputedStyle(e).display === 'none'),
+      rows: ['.gv-talks', '.gv-ph-grid', '.gv-secs'].map((s) => { const r = document.querySelector(s); return getComputedStyle(r).overflowX === 'auto' && r.scrollWidth > r.clientWidth && r.scrollLeft === 0 && r.firstElementChild.getBoundingClientRect().left >= 0; }),
+      face: Math.round(document.querySelector('.gv-talk .gv-pic').getBoundingClientRect().width),
+    }));
+    check('phone: the page is short (under 16 screens)', ph.screens < 16, ph.screens);
+    check('phone: the short lines show, the long ones wait for a laptop', ph.m && ph.d, JSON.stringify(ph));
+    check('phone: talks, photos and sectors are rows that swipe, each from its first card', ph.rows.every(Boolean), JSON.stringify(ph.rows));
+    check('phone: the officers’ faces are small', ph.face <= 60, ph.face);
+
     await page.click('#nav-toggle');
     await page.waitForTimeout(400);
     check('Govt shows as the current tab in the phone menu', await page.locator('#nav-menu a[href="/government"].active').isVisible());
@@ -126,11 +139,16 @@ const fill = async (page, v) => { for (const [id, val] of Object.entries(v)) awa
       await p.goto(BASE + '/government', { waitUntil: 'load' });
       await settled(p);
       const r = await p.evaluate(() => {
-        const bad = [...document.querySelectorAll('h1,h2,h3,p,a.btn,button,.gv-rows li,.gv-tile,.gv-more li,.gv-show,.gv-talk,.gv-secs li')].filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
+        // On a phone the talks, photos and sectors are rows that swipe (11 Dec 2026): a card waiting
+        // to the right inside its row is fine, so long as the row itself fits and starts at its first card.
+        const inRow = (e) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; };
+        const bad = [...document.querySelectorAll('h1,h2,h3,p,a.btn,button,.gv-rows li,.gv-tile,.gv-more li,.gv-show,.gv-talk,.gv-secs li,.gv-talks,.gv-ph-grid,.gv-secs')].filter((e) => { const x = e.getBoundingClientRect(); return x.width && !inRow(e) && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
+        for (const s of ['.gv-talks', '.gv-ph-grid', '.gv-secs']) { const r = document.querySelector(s); if (r.scrollLeft !== 0 || r.firstElementChild.getBoundingClientRect().left < r.getBoundingClientRect().left - 1) bad.push(s + ' does not start at its first card'); }
         return { over: document.documentElement.scrollWidth - innerWidth, bad, btn: document.querySelector('.gv-actions .btn').getBoundingClientRect().bottom, vh: innerHeight };
       });
       check(`${w}px: nothing runs off the screen`, r.over <= 0 && r.bad.length === 0, JSON.stringify(r));
       check(`${w}px: the first button is on the first screen`, r.btn <= r.vh, r.btn);
+      if (w > 640) check(`${w}px: the long lines show, the phone lines and swipe rows do not`, await p.evaluate(() => [...document.querySelectorAll('.gv-m')].every((e) => getComputedStyle(e).display === 'none') && [...document.querySelectorAll('.gv-d')].every((e) => getComputedStyle(e).display !== 'none') && getComputedStyle(document.querySelector('.gv-talks')).display === 'grid'));
       await c.close();
     }
 
