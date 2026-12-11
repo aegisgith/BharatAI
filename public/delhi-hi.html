@@ -804,6 +804,37 @@
         .tp-grid .tp-tile.reveal { opacity: 1; transform: none; animation: none; }
     }
     @media (max-width: 480px) { .tp-grid { --tp-pad: 1rem; } }
+    /* Past speakers on a phone (11 Dec 2026, the organiser: "these photos on mobile are looking big"): two cards and
+       the edge of a third across the screen, not one and a half. The whole card is the link, so the round arrow goes. */
+    @media (max-width: 640px) {
+        .sp-row { gap: 0.65rem; }
+        .sp-row li { flex-basis: min(43vw, 180px); }
+        .sp-card { aspect-ratio: 3 / 4.2; border-radius: 14px; }
+        .sp-logo { top: 0.5rem; left: 0.5rem; height: 28px; max-width: calc(100% - 1rem); padding: 0 0.45rem; border-radius: 8px; }
+        .sp-logo img { height: 15px; max-width: 84px; }
+        .sp-logo-tall { height: 32px; padding: 0 0.35rem; }
+        .sp-logo-tall img { height: 24px; max-width: 100px; }
+        .sp-logo em, .sp-logo-text { font-size: 0.75rem; }
+        .sp-text { padding: 0 0.7rem 0.75rem; gap: 0.2rem; }
+        .sp-text b { font-size: clamp(0.85rem, 3.9vw, 0.98rem); line-height: 1.05; }
+        .sp-text span { font-size: 0.75rem; line-height: 1.3; }
+        .sp-text small { font-size: 0.75rem; }
+        .sp-arrow { display: none; }
+    }
+    /* Fewer words on a phone (11 Dec 2026, the organiser: "on mobile this text is too much. use only which is
+       important for mobile ... be taciturn"). A laptop keeps every word. A phone keeps each heading, one short line
+       where one is needed, the short lists and the buttons. .m-only lines are the phone's short versions. */
+    .m-only, .dl-who-short { display: none; }
+    @media (max-width: 640px) {
+        .m-only { display: block; }
+        .dl-who-short { display: block; margin: 0; max-width: 30ch; font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; line-height: 1.4; color: #fff; text-wrap: pretty; }
+        .pm-vision-inspired, .dl-who-lead, .dl-rows span, .dl-tile > div > span, .dl-past-lead,
+        .dl-gov .dl-split-lead:not(.m-only), .dl-intl .dl-split-lead:not(.m-only), .dl-gov .dl-checks, .dl-intl .dl-checks,
+        #take-part .section-subtitle, .tp-for, #partner .section-subtitle, #partner .dl-chips li:nth-child(n+7),
+        .dl-apply-words, .dl-venue-lead, .footer-description, .dl-what .dl-photo-note:not(.m-only) { display: none !important; }
+        /* and no Questions section on a phone (the organiser, 11 Dec 2026: "remove fnq on mobile phone") */
+        .dl-qs { display: none !important; }
+    }
 </style>
 </head>
 <body>
@@ -910,6 +941,7 @@
             <div class="reveal">
                 <h2 class="section-title">हमारा विज़न: <span class="accent">विकसित भारत</span> के लिए एआई</h2>
                 <p class="dl-who-lead">भारत के मंत्रालय, सार्वजनिक क्षेत्र की कंपनियाँ और प्रमुख उद्यम अपने एआई फ़ैसले दिल्ली में लेते हैं। भारत एआई इनोवेशन एआई ख़रीदने वालों, उसे बनाने वालों और उसके नियम लिखने वालों को एक साथ लाता है, ताकि अच्छे विचार पूरे भारत में असली परियोजनाएँ बनें। आइए ऐसा एआई बनाएँ जो 1.4 अरब भारतीयों के सपनों को न केवल जगाए, बल्कि उन्हें साकार करने की शक्ति भी दे।</p>
+                <p class="dl-who-short">आइए ऐसा एआई बनाएँ जो 1.4 अरब भारतीयों के सपनों को न केवल जगाए, बल्कि उन्हें साकार करने की शक्ति भी दे।</p>
                 <div class="dl-video">
                     <a class="dl-video-play" href="https://www.youtube.com/watch?v=aJWuZ1jv3t4" data-yt="aJWuZ1jv3t4" target="_blank" rel="noopener noreferrer" aria-label="वीडियो चलाएँ: भारत एआई इनोवेशन, नई दिल्ली 2027">
                         <img width="1280" height="720" loading="lazy" decoding="async" src="images/video/delhi-2027-film-720.webp" srcset="images/video/delhi-2027-film-720.webp 720w, images/video/delhi-2027-film.webp 1280w" sizes="(min-width: 900px) 520px, 100vw" alt="">
@@ -1002,6 +1034,7 @@
                 <li>भारत एआई कनेक्ट ऐप</li>
             </ul>
             <p class="dl-photo-note">तस्वीरें भारत एआई इनोवेशन मुंबई, नवंबर 2026 की हैं। वर्कशॉप, हैकथॉन और अंतरराष्ट्रीय संवाद की तस्वीरें डेटा साइंस कांग्रेस (भारत एआई इनोवेशन का पहले का रूप) की हैं। गोलमेज़ बैठक की तस्वीर वर्ल्ड ट्रेड सेंटर मुंबई के एक बोर्डरूम की है।</p>
+            <p class="dl-photo-note m-only">तस्वीरें हमारे पिछले आयोजनों की हैं।</p>
         </div>
     </section>
 
@@ -1114,6 +1147,7 @@
             <div class="reveal reveal-delay-1">
                 <h2 class="section-title">सरकारी <span class="accent">एआई शोकेस</span></h2>
                 <p class="dl-split-lead">केंद्रीय मंत्रालय, राज्य सरकारें और उनके विभाग वह एआई काम दिखाते हैं जो वे कर चुके हैं: शासन बेहतर बनाने, नागरिकों का जीवन आसान बनाने और सार्वजनिक सेवाएँ तेज़ और सरल बनाने के लिए।</p>
+                <p class="dl-split-lead m-only">मंत्रालय और राज्य सरकारें वह एआई काम दिखाती हैं जो वे कर चुकी हैं।</p>
                 <ul class="dl-checks">
                     <li><b>मंच पर।</b> मंत्रालयों, विभागों और राज्य सरकारों के इनोवेशन टॉक्स और शोकेस।</li>
                     <li><b>प्रदर्शनी में।</b> केंद्र और राज्य सरकारों के पवेलियन, लाइव प्रदर्शन के साथ।</li>
@@ -1138,6 +1172,7 @@
             <div class="reveal reveal-delay-1">
                 <h2 class="section-title">भारत और <span class="accent">दुनिया</span></h2>
                 <p class="dl-split-lead">दूतावासों, उच्चायोगों, व्यापार कार्यालयों और दूसरे देशों के प्रतिनिधिमंडलों को भाग लेने का निमंत्रण है: भारत के एआई ख़रीदारों और निर्माताओं से मिलने, और सरकार से बात करने के लिए।</p>
+                <p class="dl-split-lead m-only">दूतावास और प्रतिनिधिमंडल: भारत के एआई ख़रीदारों, निर्माताओं और सरकार से मिलें।</p>
                 <ul class="dl-checks">
                     <li><b>देश के पवेलियन।</b> प्रदर्शनी में अपने देश की एआई कंपनियाँ दिखाएँ।</li>
                     <li><b>प्रतिनिधिमंडल।</b> व्यापार या सरकारी प्रतिनिधिमंडल लाएँ, आने से पहले तय मीटिंग के साथ।</li>

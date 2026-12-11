@@ -60,7 +60,7 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     check('and it steps aside at the form', await page.locator('#stickyCta.is-on').count() === 0 && await page.locator('#updates').isVisible());
 
     // Everything appears, every picture loads
-    for (const sel of ['.dl-collage', '.dl-past', '.dl-tiles', '.dl-rows', '#international .dl-split-media', '.dl-faq']) {
+    for (const sel of ['.dl-collage', '.dl-past', '.dl-tiles', '.dl-rows', '#international .dl-split-media']) { // no '.dl-faq': hidden on a phone since 11 Dec 2026
       await page.locator(sel).scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
     }
@@ -150,10 +150,14 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     await page.goto(BASE + '/', { waitUntil: 'load' });
     await settled(page);
 
-    // Questions
-    const qs = page.locator('.dl-faq details');
-    for (let i = 0; i < await qs.count(); i++) await qs.nth(i).locator('summary').click();
-    check('all thirteen questions open', await page.evaluate(() => { const d = [...document.querySelectorAll('.dl-faq details')]; return d.length === 13 && d.every((x) => x.open); }));
+    // Questions: not on a phone (the organiser, 11 Dec 2026: "remove fnq on mobile phone"); they open on a laptop, below.
+    // A phone shows each section's short line, not the long text (11 Dec 2026: "be taciturn").
+    check('phone: no Questions section', await page.evaluate(() => getComputedStyle(document.querySelector('.dl-qs')).display === 'none'));
+    check('phone: the short lines show and the long texts they stand for do not', await page.evaluate(() => {
+      const shown = (s) => [...document.querySelectorAll(s)].every((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0);
+      const gone = (s) => [...document.querySelectorAll(s)].every((e) => getComputedStyle(e).display === 'none');
+      return document.querySelectorAll('.m-only').length === 3 && shown('.m-only, .dl-who-short') && gone('.dl-who-lead, .pm-vision-inspired, .dl-rows span, .tp-for, .dl-gov .dl-checks, .dl-intl .dl-checks, .dl-apply-words') && document.querySelectorAll('#partner .dl-chips li:not([style*="none"])').length >= 6;
+    }));
 
     // The links out and the calendar file
     const ics = await ctx.request.get(BASE + '/delhi-2027.ics');
@@ -208,6 +212,10 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       check('laptop: the hero fits the first screen and shows the building', await p.evaluate(() => { const i = document.querySelector('.dl-photo img').getBoundingClientRect(); return i.top + i.height * 0.5 < innerHeight; }));
       const clear = await p.evaluate(() => [...document.querySelectorAll('.dl-rows li')].every((li) => { const r = document.createRange(); r.selectNodeContents(li.querySelector('b')); return r.getBoundingClientRect().right <= li.querySelector('span').getBoundingClientRect().left; }));
       check('laptop: the big words never run into their descriptions', clear);
+      const qs = p.locator('.dl-faq details');
+      for (let i = 0; i < await qs.count(); i++) await qs.nth(i).locator('summary').click();
+      check('laptop: all thirteen questions open', await p.evaluate(() => { const d = [...document.querySelectorAll('.dl-faq details')]; return d.length === 13 && d.every((x) => x.open); }));
+      check('laptop: every long text shows and no phone short line does', await p.evaluate(() => [...document.querySelectorAll('.dl-who-lead, .pm-vision-inspired, .tp-for, .dl-gov .dl-checks, .dl-apply-words')].every((e) => getComputedStyle(e).display !== 'none') && [...document.querySelectorAll('.m-only, .dl-who-short')].every((e) => getComputedStyle(e).display === 'none')));
       const strip = await p.evaluate(() => { const u = document.getElementById('updates').getBoundingClientRect(); const f = [...document.querySelectorAll('.dl-field input:not(#dl-website):not(#dl-whatsapp)')].map((i) => Math.round(i.getBoundingClientRect().top)); return { h: u.height, rows: new Set(f).size }; });
       check('laptop: the form stays slim (under 380px with the WhatsApp tick, the boxes on two rows)', strip.h < 380 && strip.rows === 2, JSON.stringify(strip));
       await c.close();
@@ -240,9 +248,15 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await middle('.dl-feature .dl-tile');
       await p.waitForTimeout(500);
       check(`motion ${label}: a large tile mid-screen has fully opened`, await p.evaluate(() => { const s = getComputedStyle(document.querySelector('.dl-feature .dl-tile')); return s.opacity === '1' && /inset\(0(%|px)? /.test(s.clipPath); }), await p.evaluate(() => getComputedStyle(document.querySelector('.dl-feature .dl-tile')).clipPath));
-      await middle('.dl-who-lead');
-      await p.waitForTimeout(500);
-      check(`motion ${label}: the sentence mid-screen is fully lit`, await p.evaluate(() => [...document.querySelectorAll('.dl-who-lead span')].every((w) => getComputedStyle(w).opacity === '1')));
+      if (label === 'laptop') { // a phone shows the one short line instead (11 Dec 2026)
+        await middle('.dl-who-lead');
+        await p.waitForTimeout(500);
+        check(`motion ${label}: the sentence mid-screen is fully lit`, await p.evaluate(() => [...document.querySelectorAll('.dl-who-lead span')].every((w) => getComputedStyle(w).opacity === '1')));
+      } else {
+        await middle('.dl-who-short');
+        await p.waitForTimeout(500);
+        check(`motion ${label}: the short vision line shows in full`, await p.evaluate(() => { const e = document.querySelector('.dl-who-short'); const r = e.getBoundingClientRect(); return getComputedStyle(e).opacity === '1' && r.height > 20 && r.top >= 0 && r.bottom <= innerHeight; }));
+      }
       await middle('#updates');
       await p.waitForTimeout(500);
       check(`motion ${label}: the light runs round the form only while it shows, and adds no height`, await p.evaluate(() => { const b = document.querySelector('#updates .dl-beam'); return b.classList.contains('is-on') && getComputedStyle(b).position === 'absolute' && getComputedStyle(b).pointerEvents === 'none'; }));

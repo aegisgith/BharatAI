@@ -921,6 +921,37 @@
         .tp-grid .tp-tile.reveal { opacity: 1; transform: none; animation: none; }
     }
     @media (max-width: 480px) { .tp-grid { --tp-pad: 1rem; } }
+    /* Past speakers on a phone (11 Dec 2026, the organiser: "these photos on mobile are looking big"): two cards and
+       the edge of a third across the screen, not one and a half. The whole card is the link, so the round arrow goes. */
+    @media (max-width: 640px) {
+        .sp-row { gap: 0.65rem; }
+        .sp-row li { flex-basis: min(43vw, 180px); }
+        .sp-card { aspect-ratio: 3 / 4.2; border-radius: 14px; }
+        .sp-logo { top: 0.5rem; left: 0.5rem; height: 28px; max-width: calc(100% - 1rem); padding: 0 0.45rem; border-radius: 8px; }
+        .sp-logo img { height: 15px; max-width: 84px; }
+        .sp-logo-tall { height: 32px; padding: 0 0.35rem; }
+        .sp-logo-tall img { height: 24px; max-width: 100px; }
+        .sp-logo em, .sp-logo-text { font-size: 0.75rem; }
+        .sp-text { padding: 0 0.7rem 0.75rem; gap: 0.2rem; }
+        .sp-text b { font-size: clamp(0.85rem, 3.9vw, 0.98rem); line-height: 1.05; }
+        .sp-text span { font-size: 0.75rem; line-height: 1.3; }
+        .sp-text small { font-size: 0.75rem; }
+        .sp-arrow { display: none; }
+    }
+    /* Fewer words on a phone (11 Dec 2026, the organiser: "on mobile this text is too much. use only which is
+       important for mobile ... be taciturn"). A laptop keeps every word. A phone keeps each heading, one short line
+       where one is needed, the short lists and the buttons. .m-only lines are the phone's short versions. */
+    .m-only, .dl-who-short { display: none; }
+    @media (max-width: 640px) {
+        .m-only { display: block; }
+        .dl-who-short { display: block; margin: 0; max-width: 30ch; font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; line-height: 1.4; color: #fff; text-wrap: pretty; }
+        .pm-vision-inspired, .dl-who-lead, .dl-rows span, .dl-tile > div > span, .dl-past-lead,
+        .dl-gov .dl-split-lead:not(.m-only), .dl-intl .dl-split-lead:not(.m-only), .dl-gov .dl-checks, .dl-intl .dl-checks,
+        #take-part .section-subtitle, .tp-for, #partner .section-subtitle, #partner .dl-chips li:nth-child(n+7),
+        .dl-apply-words, .dl-venue-lead, .footer-description, .dl-what .dl-photo-note:not(.m-only) { display: none !important; }
+        /* and no Questions section on a phone (the organiser, 11 Dec 2026: "remove fnq on mobile phone") */
+        .dl-qs { display: none !important; }
+    }
 </style>
 </head>
 <body>
@@ -1027,6 +1058,7 @@
             <div class="reveal">
                 <h2 class="section-title">Our vision: AI for a <span class="accent">Viksit Bharat</span></h2>
                 <p class="dl-who-lead">India’s ministries, public sector companies and leading enterprises make their AI decisions in Delhi. Bharat AI Innovation brings together the people who buy AI, the people who build it and the people who write its rules, so that good ideas become real projects across India. Let us build AI that not only ignites but empowers the dreams of 1.4 billion Indians.</p>
+                <p class="dl-who-short">Let us build AI that not only ignites but empowers the dreams of 1.4 billion Indians.</p>
                 <div class="dl-video">
                     <a class="dl-video-play" href="https://www.youtube.com/watch?v=aJWuZ1jv3t4" data-yt="aJWuZ1jv3t4" target="_blank" rel="noopener noreferrer" aria-label="Play the video: Bharat AI Innovation, New Delhi 2027">
                         <img width="1280" height="720" loading="lazy" decoding="async" src="images/video/delhi-2027-film-720.webp" srcset="images/video/delhi-2027-film-720.webp 720w, images/video/delhi-2027-film.webp 1280w" sizes="(min-width: 900px) 520px, 100vw" alt="">
@@ -1119,6 +1151,7 @@
                 <li>Bharat AI Connect app</li>
             </ul>
             <p class="dl-photo-note">Photos from Bharat AI Innovation in Mumbai, November 2026. The workshop, hackathon and cross-border photos are from Data Science Congress, the predecessor to Bharat AI Innovation. The roundtable photo is a World Trade Center Mumbai boardroom.</p>
+            <p class="dl-photo-note m-only">Photos from our past events.</p>
         </div>
     </section>
 
@@ -1231,6 +1264,7 @@
             <div class="reveal reveal-delay-1">
                 <h2 class="section-title">Government <span class="accent">AI Showcase</span></h2>
                 <p class="dl-split-lead">Central ministries, state governments and their departments show the AI work they have already done: to improve governance, to make citizens’ lives better and to deliver public services faster and more simply.</p>
+                <p class="dl-split-lead m-only">Ministries and state governments show the AI work they have already done.</p>
                 <ul class="dl-checks">
                     <li><b>On stage.</b> Innovation Talks &amp; Showcase by ministries, departments and state governments.</li>
                     <li><b>On the floor.</b> Pavilions for central and state governments, with live demonstrations.</li>
@@ -1255,6 +1289,7 @@
             <div class="reveal reveal-delay-1">
                 <h2 class="section-title">India and <span class="accent">the world</span></h2>
                 <p class="dl-split-lead">Embassies, high commissions, trade offices and delegations from other countries are invited to take part: to meet India’s AI buyers and builders, and to talk to government.</p>
+                <p class="dl-split-lead m-only">Embassies and delegations: meet India’s AI buyers, builders and government.</p>
                 <ul class="dl-checks">
                     <li><b>Country pavilions.</b> Show your country’s AI companies on the exhibition floor.</li>
                     <li><b>Delegations.</b> Bring a business or government delegation, with meetings booked before you arrive.</li>

@@ -122,6 +122,15 @@ for (const [a, b] of [
 swap('Our vision: AI for a <span class="accent">Viksit Bharat</span>', 'हमारा विज़न: <span class="accent">विकसित भारत</span> के लिए एआई');
 swap('India’s ministries, public sector companies and leading enterprises make their AI decisions in Delhi. Bharat AI Innovation brings together the people who buy AI, the people who build it and the people who write its rules, so that good ideas become real projects across India. Let us build AI that not only ignites but empowers the dreams of 1.4 billion Indians.',
   'भारत के मंत्रालय, सार्वजनिक क्षेत्र की कंपनियाँ और प्रमुख उद्यम अपने एआई फ़ैसले दिल्ली में लेते हैं। भारत एआई इनोवेशन एआई ख़रीदने वालों, उसे बनाने वालों और उसके नियम लिखने वालों को एक साथ लाता है, ताकि अच्छे विचार पूरे भारत में असली परियोजनाएँ बनें। आइए ऐसा एआई बनाएँ जो 1.4 अरब भारतीयों के सपनों को न केवल जगाए, बल्कि उन्हें साकार करने की शक्ति भी दे।');
+// a phone's short lines (11 Dec 2026, the organiser: "on mobile this text is too much ... be taciturn"): the long
+// texts above are hidden on a phone and these show instead
+swap('<p class="dl-who-short">Let us build AI that not only ignites but empowers the dreams of 1.4 billion Indians.</p>',
+  '<p class="dl-who-short">आइए ऐसा एआई बनाएँ जो 1.4 अरब भारतीयों के सपनों को न केवल जगाए, बल्कि उन्हें साकार करने की शक्ति भी दे।</p>');
+swap('<p class="dl-photo-note m-only">Photos from our past events.</p>', '<p class="dl-photo-note m-only">तस्वीरें हमारे पिछले आयोजनों की हैं।</p>');
+swap('<p class="dl-split-lead m-only">Ministries and state governments show the AI work they have already done.</p>',
+  '<p class="dl-split-lead m-only">मंत्रालय और राज्य सरकारें वह एआई काम दिखाती हैं जो वे कर चुकी हैं।</p>');
+swap('<p class="dl-split-lead m-only">Embassies and delegations: meet India’s AI buyers, builders and government.</p>',
+  '<p class="dl-split-lead m-only">दूतावास और प्रतिनिधिमंडल: भारत के एआई ख़रीदारों, निर्माताओं और सरकार से मिलें।</p>');
 swap('<p class="dl-plan-head">Our plan for the two days</p>', '<p class="dl-plan-head">दो दिनों की हमारी योजना</p>');
 for (const [a, b] of [
   ['<b>Show what works</b><span>Startups, companies and government teams show AI already in use, on stage and on the exhibition floor.</span>', '<b>जो काम करता है, वह दिखाएँ</b><span>स्टार्टअप्स, कंपनियाँ और सरकारी टीमें मंच पर और प्रदर्शनी में वह एआई दिखाती हैं जो पहले से उपयोग में है।</span>'],
