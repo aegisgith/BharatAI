@@ -80,6 +80,51 @@
         @media (max-width: 480px) { .btn.btn-lg { white-space: normal; max-width: 100%; text-align: center; justify-content: center; } }
     </style>
     <link rel="stylesheet" href="/css/nw-glimpse.css?v=20261114">
+    <style>
+        /* Phones (12 Dec 2026): short lines (.nw-m) while the long ones wait for a laptop
+           (.nw-d); the app's features, its three steps and the Mumbai boardrooms in rows that
+           swipe; in the app walk-through only the step on show keeps its line; no text under
+           12 px. After nw-glimpse.css, so these win on a phone. */
+        .nw-hint { display: none; }
+        @media (min-width: 641px) { .nw-m { display: none !important; } }
+        @media (max-width: 640px) {
+            .nw-d { display: none !important; }
+            .page-header h1.nw-title { font-size: 1.9rem; }
+            .nw-glimpse { padding: 2.75rem 0 2.5rem; }
+            .nw-where, .nw-pass-tag { font-size: 0.75rem; }
+            .nw-steps button { padding: 0.65rem 0.8rem; }
+            .nw-steps button:not(.on) .nw-st small { display: none; }
+            .nw-night { padding: 2.75rem 0; }
+            .nw-night-chip { font-size: 0.78rem; }
+            .nw-night-copy > p { font-size: 1rem; line-height: 1.55; margin-bottom: 1.25rem; }
+            .nw-night-facts { gap: 0.7rem; margin-bottom: 1.4rem; }
+            .nw-night-facts li { align-items: center; }
+            .nw-night-facts small { display: none; }
+            .nw-night-note { margin-top: 0.75rem; }
+            .nw-invite { aspect-ratio: auto; max-width: 270px; padding: 1.5rem 1.25rem; gap: 0.6rem; }
+            .nw-inv-k { font-size: 0.75rem; }
+            .nw-sec { padding: 2.75rem 0 !important; }
+            .nw-sec .section-header { margin-bottom: 1.4rem !important; }
+            /* rows that swipe, from the page's own edge */
+            #connect .benefits-grid, .nw-3, .nw-rooms { --gut: 2rem; display: flex !important; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: 0.75rem !important; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--gut)); padding: 0.15rem var(--gut) 0.6rem; scroll-padding-inline: var(--gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+            #connect .benefits-grid::-webkit-scrollbar, .nw-3::-webkit-scrollbar, .nw-rooms::-webkit-scrollbar { display: none; }
+            #connect .benefits-grid > .feature-card, .nw-3 > div { flex: 0 0 min(66vw, 250px); min-width: 0; scroll-snap-align: start; }
+            #connect .benefits-grid > .feature-card { padding: 1.25rem 1.1rem; }
+            #connect .benefits-grid .feature-card-icon { width: 44px; height: 44px; margin-bottom: 0.8rem; }
+            #connect .benefits-grid h3 { font-size: 1.05rem; }
+            #connect .benefits-grid p { font-size: 0.9rem; line-height: 1.55; }
+            .nw-3 > div { padding: 1.1rem !important; }
+            .nw-rooms > .feature-card { flex: 0 0 min(76vw, 290px); min-width: 0; scroll-snap-align: start; }
+            .nw-get { margin-top: 2rem !important; }
+            .nw-cta { margin-top: 1.5rem !important; }
+            .nw-hint { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0 0; font-size: 0.82rem; font-weight: 700; color: var(--dark-grey); }
+            .nw-hint i { font-size: 0.72rem; color: var(--saffron); }
+            .pstrip .pstrip-role { font-size: 12px; letter-spacing: 0.04em; }
+        }
+        @media (max-width: 480px) {
+            #connect .benefits-grid, .nw-3, .nw-rooms { --gut: 1rem; }
+        }
+    </style>
 </head>
 <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -119,7 +164,8 @@
         <div class="page-header-content container">
             <span class="page-header-eyebrow"><i class="fas fa-user-group"></i> Networking &middot; Delhi 2027</span>
             <h1 class="nw-title">Business meetings before you arrive at Bharat AI Innovation, <span class="nw-accent">not chance encounters</span></h1>
-            <p>28&ndash;29 July 2027 &nbsp;·&nbsp; Bharat Mandapam, New Delhi &nbsp;·&nbsp; The Bharat AI Connect app &nbsp;·&nbsp; 1:1 meetings &nbsp;·&nbsp; Private boardrooms</p>
+            <p class="nw-m">28&ndash;29 July 2027 &nbsp;·&nbsp; Bharat Mandapam, New Delhi</p>
+            <p class="nw-d">28&ndash;29 July 2027 &nbsp;·&nbsp; Bharat Mandapam, New Delhi &nbsp;·&nbsp; The Bharat AI Connect app &nbsp;·&nbsp; 1:1 meetings &nbsp;·&nbsp; Private boardrooms</p>
         </div>
     </section>
 
@@ -134,7 +180,8 @@
             <div class="nw-copy-top">
                 <span class="nw-live"><span class="nw-live-dot"></span> The Bharat AI Connect app at Mumbai 2026</span>
                 <h2 class="section-title">Network online first. <span class="accent">Meet at the venue.</span></h2>
-                <p>Here is how the Bharat AI Connect app works, step by step. The phone shows it as it was at Mumbai 2026, with real attendees who shared their &ldquo;I&rsquo;m attending&rdquo; card. Delhi 2027 will use the same app.</p>
+                <p class="nw-m">How the app works, step by step, as it was at Mumbai 2026. Delhi 2027 uses the same app.</p>
+                <p class="nw-d">Here is how the Bharat AI Connect app works, step by step. The phone shows it as it was at Mumbai 2026, with real attendees who shared their &ldquo;I&rsquo;m attending&rdquo; card. Delhi 2027 will use the same app.</p>
             </div>
             <ol class="nw-steps" id="nw-steps">
                 <li><button type="button" data-step="1" class="on"><span class="nw-sn">1</span><span class="nw-st"><b>Find the right people <span class="nw-where online">Online</span></b><small>Search by name, company or title. Filter by industry, city and why they are coming.</small></span></button></li>
@@ -212,10 +259,10 @@
             <div class="nw-cards-head">
                 <span class="nw-where online">Share on LinkedIn</span>
                 <h3>Your &ldquo;I&rsquo;m attending&rdquo; card, ready to post</h3>
-                <p>The app makes it from your photo, name and job title, square for LinkedIn and tall for WhatsApp Status. These are cards that people made for Mumbai 2026.</p>
+                <p class="nw-d">The app makes it from your photo, name and job title, square for LinkedIn and tall for WhatsApp Status. These are cards that people made for Mumbai 2026.</p>
             </div>
             <div class="nw-cards-row" id="nw-cards-row"></div>
-            <p class="nw-cards-note"><i class="fas fa-star" aria-hidden="true"></i>At Mumbai 2026, Delegate, Premium and VIP passes got the gold edition of the card, with the pass named on a ribbon. <a href="/delhi-register?source=networking">Register for Delhi 2027 &rarr;</a></p>
+            <p class="nw-cards-note nw-d"><i class="fas fa-star" aria-hidden="true"></i>At Mumbai 2026, Delegate, Premium and VIP passes got the gold edition of the card, with the pass named on a ribbon. <a href="/delhi-register?source=networking">Register for Delhi 2027 &rarr;</a></p>
         </div>
     </section>
 
@@ -248,14 +295,16 @@
             <div class="nw-night-copy">
                 <span class="nw-night-chip"><i class="fas fa-crown" aria-hidden="true"></i> In person at Mumbai 2026</span>
                 <h2>At Mumbai 2026: networking lunch, tea, the VIP lounge <span>and the Leaders’ Evening</span></h2>
-                <p>The app got people the meetings. These were the places they had them at World Trade Center Mumbai, through both days and into the evening of 20 November 2026.</p>
+                <p class="nw-m">Where the meetings happened at WTC Mumbai, both days and into the evening.</p>
+                <p class="nw-d">The app got people the meetings. These were the places they had them at World Trade Center Mumbai, through both days and into the evening of 20 November 2026.</p>
                 <ul class="nw-night-facts">
                     <li><i class="fas fa-utensils" aria-hidden="true"></i><span><b>Networking lunch and tea breaks <span class="nw-pass-tag">Delegate &middot; Premium &middot; VIP</span></b><small>On both days, with the exhibition floor open. Networking lunch came with the Delegate, Premium Delegate and VIP passes.</small></span></li>
                     <li><i class="fas fa-gem" aria-hidden="true"></i><span><b>The VIP lounge <span class="nw-pass-tag gold">VIP</span></b><small>A quieter place to sit down with the people they met.</small></span></li>
-                    <li><i class="fas fa-cocktail" aria-hidden="true"></i><span><b>Bharat AI Leaders’ Evening <span class="nw-pass-tag gold">VIP</span></b><small>Friday 20 November 2026, 6:30 pm to 8:00 pm. A networking cocktail evening for CXOs and senior industry leaders, the room where Day 2&rsquo;s meetings got set up. No other pass included it.</small></span></li>
+                    <li><i class="fas fa-cocktail" aria-hidden="true"></i><span><b>Bharat AI Leaders’ Evening <span class="nw-pass-tag gold">VIP</span></b><small>Friday 20 November 2026, 6:30 pm to 8:00 pm. A networking cocktail evening for CXOs and senior industry leaders, where Day 2&rsquo;s meetings got set up. No other pass included it.</small></span></li>
                 </ul>
                 <a href="/delhi-register?source=networking#vip" class="btn btn-primary btn-lg">Get a VIP Pass for Delhi 2027 <i class="fas fa-arrow-right"></i></a>
-                <p class="nw-night-note">Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi, will have the Bharat AI Leaders’ Evening too. <a href="/delhi-register?source=networking">See the Delhi 2027 passes &rarr;</a></p>
+                <p class="nw-night-note nw-m">Delhi 2027 will have the Leaders’ Evening too. <a href="/delhi-register?source=networking">See the passes &rarr;</a></p>
+                <p class="nw-night-note nw-d">Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi, will have the Bharat AI Leaders’ Evening too. <a href="/delhi-register?source=networking">See the Delhi 2027 passes &rarr;</a></p>
             </div>
             <div class="nw-invite" aria-hidden="true">
                 <img src="/images/logo-nav.webp?v=20261208" width="120" height="50" alt="" loading="lazy" decoding="async">
@@ -270,12 +319,13 @@
     </section>
 
     <!-- ===== BHARAT AI CONNECT, THE NETWORKING APP ===== -->
-    <section style="padding:5rem 0;background:var(--paper);" id="connect">
+    <section class="nw-sec" style="padding:5rem 0;background:var(--paper);" id="connect">
         <div class="container">
             <div class="section-header reveal">
                 <span class="section-eyebrow"><i class="fas fa-mobile-alt"></i> Bharat AI Connect &middot; the networking app</span>
                 <h2 class="section-title">Meet the right people, <span class="accent">not just the crowd</span></h2>
-                <p class="section-subtitle">A full hall is only useful if you find your ten. <strong>Bharat AI Connect</strong> is the event&rsquo;s networking app: it matches you to the people worth your two days, and lets you lock in the meeting before you arrive.</p>
+                <p class="section-subtitle nw-m"><strong>Bharat AI Connect</strong> finds the people worth your two days and books the meeting before you arrive.</p>
+                <p class="section-subtitle nw-d">A full hall is only useful if you find your ten. <strong>Bharat AI Connect</strong> is the event&rsquo;s networking app: it matches you to the people worth your two days, and lets you lock in the meeting before you arrive.</p>
             </div>
 
             <div class="benefits-grid">
@@ -310,12 +360,13 @@
                     <p>Your event pass lives in the app. Save it to your phone before you leave for the venue.</p>
                 </div>
             </div>
+            <p class="nw-hint nw-m" aria-hidden="true">Swipe for all six <i class="fas fa-arrow-right"></i></p>
 
             <!-- How to get it: the app is a web app at /app, signed in with a one-time code -->
-            <div class="reveal" style="margin-top:4rem;">
+            <div class="reveal nw-get" style="margin-top:4rem;">
                 <h3 style="text-align:center;font-size:1.5rem;margin:0 0 0.5rem;">Get the app in three steps</h3>
                 <p style="text-align:center;color:var(--dark-grey);margin:0 auto 2rem;max-width:560px;">Nothing to download from an app store. It opens in your phone&rsquo;s browser.</p>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem;">
+                <div class="nw-3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem;">
                     <div style="background:var(--off-white);border-radius:16px;padding:1.5rem;">
                         <div style="width:36px;height:36px;border-radius:50%;background:var(--saffron);color:white;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:0.85rem;">1</div>
                         <h4 style="margin:0 0 0.35rem;font-size:1.05rem;">Register</h4>
@@ -332,11 +383,12 @@
                         <p style="margin:0;font-size:0.92rem;color:var(--dark-grey);line-height:1.6;">Use the email you registered with. We send a one-time code, so there is no password to remember.</p>
                     </div>
                 </div>
+                <p class="nw-hint nw-m" aria-hidden="true">Swipe for steps 2 and 3 <i class="fas fa-arrow-right"></i></p>
             </div>
 
-            <div class="reveal" style="text-align:center;margin-top:2.75rem;">
+            <div class="reveal nw-cta" style="text-align:center;margin-top:2.75rem;">
                 <a href="/delhi-register?source=networking#delegate" class="btn btn-primary btn-lg">Get a Delegate Pass for Delhi 2027 <i class="fas fa-arrow-right"></i></a>
-                <p style="margin-top:0.75rem;font-size:0.85rem;color:var(--dark-grey);">28 and 29 July 2027, Bharat Mandapam, New Delhi. Passes are on sale now.</p>
+                <p class="nw-d" style="margin-top:0.75rem;font-size:0.85rem;color:var(--dark-grey);">28 and 29 July 2027, Bharat Mandapam, New Delhi. Passes are on sale now.</p>
                 <p style="margin-top:1rem;font-size:0.85rem;color:var(--dark-grey);">
                     Messaging, connecting and booking meetings come with every paid pass.
                     <a href="/app" style="color:var(--saffron);font-weight:600;">Came to Mumbai 2026? You can still sign in to Bharat AI Connect &rarr;</a>
@@ -346,7 +398,7 @@
     </section>
 
     <!-- ===== PRIVATE BOARDROOMS ===== -->
-    <section style="padding:5rem 0;background:var(--off-white);">
+    <section class="nw-sec" style="padding:5rem 0;background:var(--off-white);">
         <div class="container">
             <!-- Private boardrooms. Delhi 2027 will have them; the rooms and rates are not
                  known yet, so the CTA routes to the contact form. The four rooms below are
@@ -355,13 +407,14 @@
                 <div class="section-header" style="margin-bottom:2.5rem;">
                     <span class="section-eyebrow"><i class="fas fa-handshake"></i> Private meeting space</span>
                     <h2 class="section-title">Need a room of <span class="accent">your own?</span></h2>
-                    <p class="section-subtitle">Delhi 2027 will have private boardrooms for closed-door meetings, client demos, partner sessions or investor conversations. The rooms at Bharat Mandapam will be announced. Enquire now and tell us what you need.</p>
+                    <p class="section-subtitle nw-m">Delhi 2027 will have private boardrooms. Tell us what you need.</p>
+                    <p class="section-subtitle nw-d">Delhi 2027 will have private boardrooms for closed-door meetings, client demos, partner sessions or investor conversations. The rooms at Bharat Mandapam will be announced. Enquire now and tell us what you need.</p>
                 </div>
 
                 <h3 style="text-align:center;font-size:1.25rem;margin:0 0 0.5rem;">At Mumbai 2026: four boardrooms at World Trade Center Mumbai</h3>
-                <p style="text-align:center;color:var(--dark-grey);margin:0 auto 2rem;max-width:560px;">These rooms were for hire by the hour on 20 and 21 November 2026, steps from the exhibition floor.</p>
+                <p class="nw-d" style="text-align:center;color:var(--dark-grey);margin:0 auto 2rem;max-width:560px;">These rooms were for hire by the hour on 20 and 21 November 2026, steps from the exhibition floor.</p>
 
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.75rem;">
+                <div class="nw-rooms" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.75rem;">
 
                     <div class="feature-card" style="padding:0;overflow:hidden;text-align:left;">
                         <picture><source type="image/webp" srcset="images/venue-boardroom-1.webp"><img width="900" height="502" loading="lazy" decoding="async" src="images/venue-boardroom-1.jpg" alt="Board Room 1 at World Trade Center Mumbai, U-shape seating for 25" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;"></picture>
@@ -396,8 +449,9 @@
                     </div>
 
                 </div>
+                <p class="nw-hint nw-m" aria-hidden="true">Swipe for all four rooms <i class="fas fa-arrow-right"></i></p>
 
-                <div style="text-align:center;margin-top:2.5rem;">
+                <div class="nw-cta" style="text-align:center;margin-top:2.5rem;">
                     <a href="/contact#general" class="btn btn-primary btn-lg">Enquire about a boardroom for Delhi 2027 <i class="fas fa-arrow-right"></i></a>
                     <p style="margin-top:1rem;font-size:0.82rem;color:var(--dark-grey);">The boardrooms and rates for Delhi 2027, on 28 and 29 July 2027, will be announced.</p>
                 </div>
