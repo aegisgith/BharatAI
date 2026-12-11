@@ -74,8 +74,9 @@ const fill = async (page, v) => { for (const [id, val] of Object.entries(v)) awa
       await page.locator(sel).scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
     }
-    // The Mumbai 2026 photos are a long grid on a phone: bring each one near, or it never starts loading.
-    for (const fig of await page.locator('.gv-ph, .gv-booth').all()) { await fig.scrollIntoViewIfNeeded(); await page.waitForTimeout(150); }
+    // The Mumbai 2026 photos and the talks are rows that swipe on a phone (11 Dec 2026): bring each card near,
+    // or a lazy photo waiting to the right never starts loading. A visitor's swipe loads it.
+    for (const fig of await page.locator('.gv-ph, .gv-booth, .gv-talk').all()) { await fig.scrollIntoViewIfNeeded(); await page.waitForTimeout(150); }
     await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 20000 }).catch(() => {});
     check('sections show with animations off', await page.evaluate(() => ['.gv-rows', '.gv-talks', '.gv-tiles', '.gv-secs', '.gv-nom-intro'].every((s) => getComputedStyle(document.querySelector(s)).opacity === '1')));
     check('every picture loads', await page.evaluate(() => [...document.images].every((i) => i.naturalWidth > 0)), await page.evaluate(() => [...document.images].filter((i) => !i.naturalWidth).map((i) => i.src).join(', ')));
