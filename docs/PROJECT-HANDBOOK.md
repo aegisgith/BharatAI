@@ -447,6 +447,11 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
   - The India Gate credit sits under the photo.
   - The footer link lists sit two side by side. That rule is in index.html only; other pages keep the one-column footer.
   - browser-delhi checks the swipe row, the wipes and the footer.
+- **Phone: fewer words, 11 Dec (f71c52f).** The organiser: the speaker photos "looking big", "this text is too much ... be taciturn", "remove fnq on mobile phone". The phone page is now 15.5 screens. Laptops keep every word.
+  - Past-speaker cards are about two across below 640px (168px wide at 390; were 250).
+  - Below 640px each section shows one short line. `.m-only` and `.dl-who-short` are phone-only lines; the long paragraphs, the plan-row descriptions, the check lists and partner chips after the sixth are hidden. The list is one rule in index.html's inline style.
+  - The Questions section (`.dl-qs`) is hidden below 640px.
+  - A new phone line needs its Hindi pair in gen-delhi-hi.mjs. browser-delhi checks the phone hides and the laptop shows.
 
 **10 Dec 2026 (networking app walked on a phone as five kinds of user; eight gaps closed):** the organiser: "make networking app best app for all users find gaps and improvement areas". The Delhi app was run on the real worker with about 50 made-up people (paid Delegate with requests waiting, free Visitor, new paid Delegate with an empty profile, exhibitor, student) at 390px, and every tap was followed. What was found and changed:
 - **Inbox → Connections was squeezed on a phone.** The status and the answer buttons sat beside the words, so a name broke over two lines and a designation over four. The buttons now sit under the words on a phone (`flex-wrap`, `w-full sm:w-auto`).
