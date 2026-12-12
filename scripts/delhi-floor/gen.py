@@ -5,7 +5,9 @@ Reads layout.json, made by layout_h2.py from ITPO's "Standard stall layout, Exhi
 (first floor)" (Downloads/delhi-2027-floor-plan-hall2). The plan is in metres on ITPO's 1 m grid: x from
 the movable partition to Hall 3, y from the top wall down to the foyer wall at y 71.
 
-Delhi 2027 is in Hall 2 (the organiser, 12 Dec 2026; the first plan, in Hall 1, was the wrong hall).
+Delhi 2027 is in Hall 2 (the organiser, 12 Dec 2026; the first plan, in Hall 1, was the wrong hall). Later the
+same day the organiser asked for the halls apart, so no session hears another: the three theatres moved out of
+the block beside the main hall, each into a block of its own.
 
 The 3D page keeps the foyer on the left, at x < 0, so the plan is turned a quarter-turn (a rotation,
 never a mirror): x3 = 71 - y, z3 = x. A side turns with it: the plan's top wall side (N) faces +x3 (E),
@@ -88,8 +90,7 @@ for b in L['booths']:
 # ------------------------------------------------------------------ rooms
 # doors on the plan: [x0, y0, x1, y1], a line on one side of a room (as on the plan page)
 DOORS = [[32.5, 25.3, 32.5, 27.1], [45, 25.3, 45, 27.1], [33, 10, 34.4, 10],
-         [28, 10.4, 28, 11.8], [28, 15.2, 28, 16.6], [28, 17.4, 28, 18.8], [28, 22.2, 28, 23.6], [28, 24.4, 28, 25.8],
-         [28, 29.2, 28, 30.6], [25.6, 31, 27.2, 31],
+         [6.4, 10, 7.8, 10], [6.4, 16, 7.8, 16], [6, 45.6, 6, 47], [6, 50, 6, 51.4], [60, 45.6, 60, 47], [60, 50, 60, 51.4],
          [51, 10, 52.8, 10], [60, 11.4, 60, 12.8], [53.2, 20, 54.8, 20],
          [19.8, 6, 21.2, 6], [28.4, 6, 29.8, 6], [33, 6, 34.4, 6], [39.2, 6, 40.8, 6], [49.2, 6, 50.6, 6], [53.8, 6, 55.2, 6],
          [16, 0.8, 16, 2.2]]
@@ -111,9 +112,10 @@ def zone_doors(z):
 PUBLIC = {
     'HJB': ("Main conference hall", "Conference hall 1, the main hall, for the opening, the keynotes and the big panels. "
             "The stage is 8.5 × 3 m with an LED wall, with a backstage strip behind it. Doors on both sides open onto the side aisles, a few steps from the café."),
-    'KAL': ("Conference theatre", "Conference hall 2: a walled theatre for track sessions and workshops, with two doors onto the aisle that runs past the main hall."),
-    'RAM': ("Conference theatre", "Conference hall 3: a walled theatre for track sessions and workshops, the middle of the three, on the same aisle as the main hall."),
-    'ARY': ("Conference theatre", "Conference hall 4: a walled theatre on the upper cross avenue, so visitors pass it all day. It can also host the Innovation Talks."),
+    'KAL': ("Conference theatre", "Conference hall 2: a walled theatre for track sessions and workshops, at the top of the hall, with doors onto the top aisle. "
+            "Each conference hall has a block of its own, so no session hears another."),
+    'RAM': ("Conference theatre", "Conference hall 3: a walled theatre for track sessions and workshops, among the Generative AI booths, with its doors on the far aisle."),
+    'ARY': ("Conference theatre", "Conference hall 4: a walled theatre among the Global Pavilion's booths, between the two cross avenues. It can also host the Innovation Talks."),
     'VIP': ("Sofas, tea, coffee & snacks; meetings", "For VIP Pass holders, hosted buyers and speakers, and where they hold their own meetings. "
             "White sofa sets round low tables, a tea, coffee and snacks counter with attendants, and a host desk at the door, across the top aisle from the lift lobby."),
     'MZ': ("Tables of four", "The meeting room opens off the VIP Lounge: numbered tables of four for the meetings booked in the app. "
@@ -168,12 +170,15 @@ st = one('HJB', 'stage')
 bk = one('HJB', 'back')
 led = one('HJB', 'led')
 dk = one('HJB', 'desk')
-# face: the side the stage is on. The main hall's stage is on the top-wall side (+x3); the theatres' on the partition side (-z3).
+# face: the side the stage is on; sign: the side whose doors carry the hall's name. The main hall's stage is on the
+# top-wall side (+x3). Each theatre's stage is on its inner wall, so its speakers point at the hall's outer walls:
+# Kalam's and Aryabhata's face the partition, Raman's the far wall.
 halls['HJB'] = dict(stage=R(st['x'], st['y'], st['w'], st['h']), seats=seats('HJB'), face='E', sign='N', lw=led['w'],
                     led=[led['x'], led['w']], back=R(bk['x'], bk['y'], bk['w'], bk['h']), desk=R(dk['x'], dk['y'], dk['w'], dk['h']))
-for zid in ('KAL', 'RAM', 'ARY'):
+THEATRE = {'KAL': ('E', 'N', 3.6), 'ARY': ('E', 'W', 4.6), 'RAM': ('W', 'E', 4.6)}   # on the plan: stage side, sign side, LED width
+for zid, (stg, sgn, lw) in THEATRE.items():
     st = one(zid, 'stage')
-    halls[zid] = dict(stage=R(st['x'], st['y'], st['w'], st['h']), seats=seats(zid), face='N', sign='S', lw=4.6)
+    halls[zid] = dict(stage=R(st['x'], st['y'], st['w'], st['h']), seats=seats(zid), face=TURN[stg], sign=TURN[sgn], lw=lw)
 
 # VIP Lounge. Its counter and host desk stand a little off the wall in 3D, so the attendants have room behind them.
 bar = R(**{k: one('VIP', 'desk', 'Tea counter')[k] for k in ('x', 'y', 'w', 'h')})

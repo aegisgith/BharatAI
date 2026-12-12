@@ -1,6 +1,8 @@
-// Delhi 2027 (event 2): the 157 booths of Hall 2 (first floor, Bharat Mandapam), from the floor
+// Delhi 2027 (event 2): the 158 booths of Hall 2 (first floor, Bharat Mandapam), from the floor
 // plan's own data. Until 12 Dec 2026 the event was drawn in Hall 1 (205 booths); the organiser
-// then sent ITPO's Hall 2 stall plan as the right hall, and approved this plan the same day.
+// then sent ITPO's Hall 2 stall plan as the right hall, and approved a plan of 157 booths the same
+// day. Later that day the organiser had the four conference halls moved apart so no session hears
+// another ("go"): the theatres' old block became booths, 158 in all.
 //
 //   node scripts/delhi-floor/gen-booths.mjs
 //
@@ -12,9 +14,9 @@
 //   the organiser gave to the Aegis group (8 Dec 2026). INSERT OR IGNORE, so running it twice
 //   changes nothing, and a booth already sold is never touched. For a database with no Delhi
 //   booths yet (the local test database).
-// - scripts/sql/delhi-booths-hall2-switch.sql: production already holds Hall 1's 205 booths. This
-//   removes every Delhi booth nobody holds, moves the Aegis group's three booths to their Hall 2
-//   codes (MOVED below), and adds Hall 2's booths. Run once, after a backup:
+// - scripts/sql/delhi-booths-hall2-switch.sql: brings production's Delhi booths to this plan. It
+//   removes every Delhi booth nobody holds, moves held booths to their new codes (MOVED below), and
+//   adds this plan's booths. Run once, after a backup:
 //     npx wrangler d1 time-travel info bharatai-production
 //     npx wrangler d1 execute bharatai-production --remote --file=scripts/sql/delhi-booths-hall2-switch.sql
 //
@@ -49,8 +51,10 @@ export const HOUSE = [
   { code: 'D3-03', company: 'Assessfy', logo: '/images/exhibitors/assessfy.webp', website: 'https://assessfy.com' },
   { code: 'D3-04', company: 'Aegis Super Intelligence Lab', logo: '/images/exhibitors/aegis-super-intelligence-lab.webp', website: '' },
 ]
-// Their Hall 1 codes, for the switch on production: the same sizes, so the same list prices.
-export const MOVED = { 'A4-06': 'D3-01', 'A4-10': 'D3-03', 'A4-11': 'D3-04' }
+// Held booths whose code changes, for the switch on production: { old code: new code }, the same
+// size. Hall 1 to Hall 2 moved the house booths (A4-06 -> D3-01, A4-10 -> D3-03, A4-11 -> D3-04);
+// the halls-apart plan kept every held booth's code, so nothing moves this time.
+export const MOVED = {}
 
 const m = (v) => Math.round(v * 100) / 100
 // the size as a buyer reads it: frontage on the aisle first, then depth ('4m x 2m'). w runs across
@@ -64,7 +68,7 @@ const booths = data.booths.map((b, i) => {
   return { code: b.c, kind: b.p, type_key: k.type, name: k.name, price: k.price, w: m(b.w), d: m(b.h), sqm: m(b.w * b.h),
     open: String(b.op || ''), front: String(b.fr || ''), pavilion: b.pv || '', phase: b.ph || 1, x: b.x, y: b.y, sort: i + 1 }
 })
-if (booths.length !== 157) throw new Error('expected 157 booths, found ' + booths.length)
+if (booths.length !== 158) throw new Error('expected 158 booths, found ' + booths.length)
 const codes = new Set(booths.map((b) => b.code))
 if (codes.size !== booths.length) throw new Error('two booths share a code')
 for (const h of HOUSE) if (!codes.has(h.code)) throw new Error('house booth ' + h.code + ' is not on the plan')
@@ -109,22 +113,23 @@ for (const h of HOUSE) {
 fs.mkdirSync(path.join(ROOT, 'scripts', 'sql'), { recursive: true })
 fs.writeFileSync(path.join(ROOT, 'scripts', 'sql', 'delhi-booths-2027.sql'), lines.join('\n') + '\n')
 
-// ---- production: from Hall 1 to Hall 2 (12 Dec 2026) ----
-// Only the three house booths were held when the organiser approved Hall 2 (checked on production
-// that day). A booth with any allocation row at all is kept, so nothing anyone holds can vanish.
-// If a Hall 1 booth other than the house three is ever held, stop: give it a Hall 2 code in MOVED.
+// ---- production: to this plan (12 Dec 2026: Hall 1 to Hall 2, then the halls apart) ----
+// Only the three house booths were held both times (checked on production). A booth with any
+// allocation row at all is kept, so nothing anyone holds can vanish. Before running, check which
+// booths are held: if one is not on this plan, stop and give it a new code in MOVED.
 const sw = [
-  '-- Delhi 2027 (event 2): from Hall 1 (205 booths) to Hall 2 (157 booths), approved by the organiser',
-  '-- on 12 Dec 2026. Made by scripts/delhi-floor/gen-booths.mjs. Run ONCE on production, after a',
-  '-- bookmark (npx wrangler d1 time-travel info bharatai-production):',
+  '-- Delhi 2027 (event 2): production\'s Delhi booths to the Hall 2 plan with the four halls apart',
+  '-- (158 booths), approved by the organiser on 12 Dec 2026. Made by scripts/delhi-floor/gen-booths.mjs.',
+  '-- Run ONCE on production, after a bookmark (npx wrangler d1 time-travel info bharatai-production):',
   '--   npx wrangler d1 execute bharatai-production --remote --file=scripts/sql/delhi-booths-hall2-switch.sql',
   '',
   '-- 1. Every Delhi booth nobody has ever held goes (a booth with any allocation row stays).',
   'DELETE FROM booths WHERE event_id = 2 AND id NOT IN (SELECT booth_id FROM booth_allocations WHERE event_id = 2);',
   '',
-  '-- 2. The Aegis group\'s three booths take their Hall 2 codes: the booth, the exhibitor row, its',
+  '-- 2. Held booths whose code changes take the new code: the booth, the exhibitor row, its',
   '--    [BOOTH-...] mark, any marketplace listing that carries the number, and its artwork record.',
-  '--    (An approved, unpaid offer keeps its code in inquiries.metadata: there were none on 12 Dec.)',
+  '--    (An approved, unpaid offer keeps its code in inquiries.metadata: check there are none.)',
+  ...(Object.keys(MOVED).length ? [] : ['--    None this time: the three house booths keep D3-01, D3-03 and D3-04.']),
 ]
 for (const [was, now] of Object.entries(MOVED)) {
   sw.push(
@@ -135,8 +140,8 @@ for (const [was, now] of Object.entries(MOVED)) {
     'UPDATE app_settings SET key = ' + q('delhi_booth_art:' + now) + ' WHERE key = ' + q('delhi_booth_art:' + was) + ' AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = ' + q('delhi_booth_art:' + now) + ');',
   )
 }
-sw.push('', '-- 3. Hall 2\'s booths. The three above already exist: they take Hall 2\'s size, area and order (their',
-  '--    type and price are the same as in Hall 1, so their sale is unchanged).')
+sw.push('', '-- 3. This plan\'s booths. The held ones already exist: they take this plan\'s size, area and order (their',
+  '--    type and price do not change, so their sale is unchanged).')
 for (const b of booths) {
   sw.push('INSERT INTO booths (event_id, code, type_key, name, dim, sqm, list_price_inr, zone, fx, fy, fw, fh, sort_order) VALUES ' + row(b) +
     ' ON CONFLICT(event_id, code) DO UPDATE SET dim = excluded.dim, sqm = excluded.sqm, zone = excluded.zone, sort_order = excluded.sort_order;')

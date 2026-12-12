@@ -8,7 +8,7 @@
 //        -qmin 10 -qmax 63 -deadline good -cpu-used 0 -auto-alt-ref 1 -lag-in-frames 16 -g 240 -an flyover-960.webm
 //      the same with -vf scale=800:450 -b:v 600k -maxrate 700k -bufsize 1400k for flyover-800.webm (phones),
 //      and the first frame as flyover.webp (the still). All three go in public/images/delhi-floor-3d/
-//      (Hall 2, 12 Dec 2026: flyover-h2-960.webm, flyover-h2-800.webm, flyover-h2.webp).
+//      (Hall 2 with the halls apart, 12 Dec 2026: flyover-h2c-960.webm, flyover-h2c-800.webm, flyover-h2c.webp).
 // Film again after the floor changes, and give the files new names or a ?v= (the edge keeps old copies).
 // The page's clock is replaced, so each frame moves time on by exactly 1/24 s and the people
 // walk at their real speed in the clip, however long a frame takes to draw here.
