@@ -1292,6 +1292,48 @@
 
 
 
+    <!-- ===== WHITE PAPERS (12 Dec 2026, the organiser: "yes on home"): the eight Mumbai 2026 panel
+         papers behind one form on /white-papers (?from=home shows as "home" in Admin). Its styles sit
+         here with it. A laptop keeps the paragraph; a phone gets the short line. ===== -->
+    <section class="dl-wp dl-sec" id="white-papers" aria-labelledby="dl-wp-h">
+<style>
+    .dl-wp { background: var(--paper); }
+    .dl-wp-eyebrow { display: inline-block; margin-bottom: 0.7rem; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #B54800; }
+    .dl-wp-covers { display: flex; justify-content: center; align-items: flex-end; padding: 1.25rem 0 0.75rem; }
+    .dl-wp-covers img { width: min(31%, 190px); height: auto; border-radius: 6px; border: 1px solid rgba(10,12,28,0.08); box-shadow: 0 18px 40px rgba(10,12,28,0.26); transition: transform 0.35s ease; }
+    .dl-wp-covers img:nth-child(1) { transform: rotate(-7deg) translate(28px, 14px); }
+    .dl-wp-covers img:nth-child(2) { position: relative; z-index: 1; transform: translateY(-6px); }
+    .dl-wp-covers img:nth-child(3) { transform: rotate(6deg) translate(-28px, 14px); }
+    @media (hover: hover) {
+        .dl-wp-covers:hover img:nth-child(1) { transform: rotate(-10deg) translate(12px, 14px); }
+        .dl-wp-covers:hover img:nth-child(2) { transform: translateY(-14px); }
+        .dl-wp-covers:hover img:nth-child(3) { transform: rotate(9deg) translate(-12px, 14px); }
+    }
+    @media (prefers-reduced-motion: reduce) { .dl-wp-covers img { transition: none; } }
+    @media (max-width: 640px) {
+        .dl-wp .dl-split-lead:not(.m-only) { display: none; }
+        .dl-wp-covers { order: -1; padding: 0.25rem 0 0.5rem; }
+        .dl-wp-covers img { width: 27%; }
+    }
+</style>
+        <div class="container dl-split">
+            <div class="reveal">
+                <span class="dl-wp-eyebrow">New &middot; White papers</span>
+                <h2 class="section-title" id="dl-wp-h">Eight panels, now <span class="accent">eight white papers</span></h2>
+                <p class="dl-split-lead">What the Mumbai 2026 panels found on governance, enterprise AI, finance, healthcare, telecom, work and education: the speakers&rsquo; own examples, where they disagreed, and an agenda for action. Free: fill in one short form and get all eight.</p>
+                <p class="dl-split-lead m-only">What the Mumbai 2026 panels found. Free to read.</p>
+                <div class="dl-cta-row dl-cta-left">
+                    <a href="/white-papers?from=home" class="btn btn-primary btn-lg">Get the white papers <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </div>
+            </div>
+            <a class="dl-wp-covers reveal reveal-delay-1" href="/white-papers?from=home" tabindex="-1" aria-hidden="true">
+                <img width="720" height="1019" loading="lazy" decoding="async" src="images/white-papers/financial-inclusion-cover.webp" alt="">
+                <img width="720" height="1019" loading="lazy" decoding="async" src="images/white-papers/beyond-pilots-cover.webp" alt="">
+                <img width="720" height="1019" loading="lazy" decoding="async" src="images/white-papers/human-x-ai-cover.webp" alt="">
+            </a>
+        </div>
+    </section>
+
     <!-- ===== GOVERNMENT AI SHOWCASE (the organiser, 24 Nov 2026: "showcase by state, central govt
          and departments for demonstrating the work they have done in AI for improving governance and
          enhancing life of citizens, streamlining their services"). An invitation: no government is
