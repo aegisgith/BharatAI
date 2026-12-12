@@ -208,6 +208,8 @@ export const SECTORS = [
           title: 'Reinventing Insurance for Bharat with AI: Expanding Access, Trust and Inclusion',
           when: 'Panel · 21 November 2026',
           people: [['Sandeep Kumar', 'CIO, Go Digit Insurance'], ['Anu Chaudhuri Ghosh', 'Head - Marketing & Business Development, Star Union Dai-ichi Life Insurance'], ['Ajay Patel', 'CEO, Share India Insurance Brokers'], ['Ankita Sejpal', 'Vice President and Head - Learning and Development and Content, Turtlemint'], ['Falguni Vasu', 'CEO, Sejal Insurance']],
+          findings: ['Distribution: the cost of selling in small towns.', 'Claims: where AI took hold first.', 'Accountability: who has the final say.'],
+          paper: 'reinventing-insurance',
         },
         {
           title: 'AI Democratizing and Driving Financial Inclusion',
@@ -232,7 +234,7 @@ export const SECTORS = [
     faq: [
       ['Is there an AI in insurance conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 covers insurance in its Banking, Finance & Insurance track, with panel discussions, roundtables and a zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
       ['Who should attend for insurance?', 'Insurer CEOs, CTOs, CDOs, heads of claims, underwriting and distribution, brokers, TPAs, and the insurtechs and AI companies that serve them.'],
-      ['What happened on insurance at Mumbai 2026?', 'A panel on reinventing insurance for Bharat with AI, with Go Digit, Star Union Dai-ichi Life, Share India Insurance Brokers, Turtlemint and Sejal Insurance; and insurers on the financial inclusion panel, which is written up as a free white paper.'],
+      ['What happened on insurance at Mumbai 2026?', 'A panel on reinventing insurance for Bharat with AI, with Go Digit, Star Union Dai-ichi Life, Share India Insurance Brokers, Turtlemint and Sejal Insurance; and insurers on the financial inclusion panel. Both panels are written up as free white papers.'],
     ],
   },
 
@@ -674,6 +676,9 @@ export const SECTORS = [
           title: 'Beyond Traditional Entertainment: How AI Is Reshaping the Future of Media and Digital Content',
           when: 'Panel · 21 November 2026',
           people: [['Namit Sharma', 'Chief Executive Officer, Arre Studios'], ['Rohini Ramnathan', 'Chief Content Officer, Fever Network'], ['Amita Madhvani', 'Founder, Ram Madhvani Films'], ['Sankalp Rawal', 'Screenwriter, director and performance poet'], ['Abhishek Talwar', 'Co-Founder, Biplo World'], ['Kinnari Dave', 'Business Head, ShemarooMe'], ['Gaurav P. Desai', 'Talent and Strategic Partnership Lead, Rose Audio Visuals'], ['Janhvi Kumar', 'Chief Business Officer, Medicircle'], ['Simon Hunter', 'President, Asian Screen Institute, Singapore']],
+          findings: ['Production: making what the budget ruled out.', 'Radio: can AI host the show?', 'Ownership and trust: who owns the story.'],
+          paper: 'future-of-media',
+          video: '_C9BB4FuvSU',
         },
       ],
       talks: [
@@ -691,7 +696,7 @@ export const SECTORS = [
     faq: [
       ['Is there an AI in media and entertainment conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Media, Tourism & Culture track, with panel discussions, roundtables and its own zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
       ['Who should attend the media track?', 'Studio and OTT leaders, producers, writers and directors, broadcasters and newsrooms, gaming and travel companies, and the AI content companies that serve them.'],
-      ['What happened on media at Mumbai 2026?', 'A nine-person panel on how AI is reshaping media and digital content, with Arre Studios, Fever Network, Ram Madhvani Films, ShemarooMe and the Asian Screen Institute, and an Innovation Talk on AI dubbing for Indian audiences.'],
+      ['What happened on media at Mumbai 2026?', 'A nine-person panel on how AI is reshaping media and digital content, with Arre Studios, Fever Network, Ram Madhvani Films, ShemarooMe and the Asian Screen Institute, and an Innovation Talk on AI dubbing for Indian audiences. The panel is written up as a free white paper.'],
     ],
   },
 
