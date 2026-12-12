@@ -386,7 +386,9 @@ for (const n of [1, 2, 3]) {
   }
   check('search engines and AI crawlers can read the site (Cloudflare lets them in)', refused.length === 0, refused.join(', '));
   const robots = await hit('/robots.txt');
-  check('robots.txt is ours alone, and welcomes GPTBot and ClaudeBot', robots.status === 200 && !/Cloudflare Managed/i.test(robots.text) && /User-agent: GPTBot[\s\S]*?User-agent: ClaudeBot[\s\S]*?User-agent: \*\s*\nDisallow: \/admin/.test(robots.text), robots.text.slice(0, 120));
+  const www = await fetch('https://www.bharataiinnovation.com/conference?from=check', { redirect: 'manual' });
+  check('www sends people to bharataiinnovation.com, keeping the page and the ?', www.status === 301 && www.headers.get('location') === 'https://bharataiinnovation.com/conference?from=check', www.status + ' ' + www.headers.get('location'));
+  check('robots.txt is ours alone, and welcomes GPTBot and ClaudeBot',robots.status === 200 && !/Cloudflare Managed/i.test(robots.text) && /User-agent: GPTBot[\s\S]*?User-agent: ClaudeBot[\s\S]*?User-agent: \*\s*\nDisallow: \/admin/.test(robots.text), robots.text.slice(0, 120));
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall production checks passed');

@@ -1795,11 +1795,19 @@ The organiser, 11 Dec 2026, overnight: the site should come up on Google, Bing, 
 - Now `public/robots.txt` alone decides: every named search and AI crawler may read the public pages; admin, finance, invoices, sign-in links and the rest stay out. Don't switch Bot Preference Sync back on, and don't set Training back to Disallow or Block.
 - Check: `curl -A "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot" -o /dev/null -w "%{http_code}" https://bharataiinnovation.com/` must say 200, and `robots.txt` must not contain "Cloudflare Managed". The wrangler token reads the zone only, so this setting is changed in the dashboard.
 
+### www goes to the one site (Cloudflare, 12 Dec 2026)
+- Until 12 Dec `www.bharataiinnovation.com` answered with a second copy of every page. Now a Cloudflare Single Redirect, "Redirect from WWW to root [Template]" (Rules → Redirect Rules, next to the older "networking to apex"), sends `https://www.*` to `https://${1}` with 301 and **Preserve query string** on, so `?from=` links keep their mark. `http://www` takes two hops (https first), then lands.
+- Cloudflare warned "your DNS may not be proxying www". It is proxied (www and the apex answer from the same Cloudflare addresses), so the warning was ignored. prod-sweep checks the 301.
+
+### Google Search Console (owned by bd@aegis.edu.in)
+- The property is the **Domain** property `sc-domain:bharataiinnovation.com`, in the Google account **bd@aegis.edu.in** (dev@aegis.edu.in has no access; an unverified attempt from 12 Dec sits in dev@'s list and can be removed). 4,988 clicks in the 3 months to 12 Dec.
+- 12 Dec: `sitemap.xml` sent again (54 pages, read the same day; it was 32 on 8 Dec). "Request indexing" for `/`, `/sectors`, `/ai-in-governance`, `/ai-for-social-good`, `/ai-in-agriculture`, `/ai-in-healthcare`, `/ai-in-education`, `/ai-in-banking`, `/ai-in-insurance`, `/ai-in-manufacturing`. Google allows **10 a day** per property; the other sector pages were already "Discovered" from the sitemap.
+- What the Page indexing report leaves out is mostly right: `.html` and query twins (canonical), redirects, 401 app addresses, noindex pages, admin blocked by robots.txt, `/api/mp/uploads/*` files, and POST-only `/api/*` addresses as 404. Three demo marketplace listings (`/marketplace/listing/helios-labs/...`, `novasigma-ai/...`, `nimbus-ai-systems/...`) are "Soft 404": a missing listing answers 200 with an empty page.
+
 ### Still the organiser's (each needs their login; Claude cannot type a password, but can work in a dashboard the organiser has signed in to in the Playwright window)
-1. **www.** `www.bharataiinnovation.com` answers with a copy of the site. A Cloudflare redirect rule (www → bharataiinnovation.com, 301, keep the path) makes one site of two.
-2. **Google Search Console:** add the domain (a DNS TXT record in Cloudflare), submit `sitemap.xml`, and "Request indexing" for `/`, `/sectors` and the sector pages.
-3. **Bing Webmaster Tools:** import the site from Search Console and submit the sitemap (Bing also feeds Yahoo, DuckDuckGo and ChatGPT search).
-4. **Lists and links:** "top AI conferences in India" results are mostly lists on other sites. List Delhi 2027 on event directories (10times, AllEvents, Eventbrite, conference directories), make a LinkedIn event, and ask partners, speakers and exhibitors to link to their sector page.
+1. **Search Console, the next day:** "Request indexing" for `/generative-ai`, `/ai-in-defence`, `/ai-in-energy`, `/ai-in-telecom`, `/ai-in-retail`, `/ai-in-media`, `/ai-in-transport-and-logistics`, `/ai-in-smart-cities`, `/ai-in-science-and-space` (10 a day).
+2. **Bing Webmaster Tools:** import the site from Search Console and submit the sitemap (Bing also feeds Yahoo, DuckDuckGo and ChatGPT search).
+3. **Lists and links:** "top AI conferences in India" results are mostly lists on other sites. List Delhi 2027 on event directories (10times, AllEvents, Eventbrite, conference directories), make a LinkedIn event, and ask partners, speakers and exhibitors to link to their sector page.
 
 ### Verify
 - `node scripts/gen-sector-pages.mjs --check` and `node scripts/verify/unit-sector-pages.mjs` (both in `run-all.mjs`).
