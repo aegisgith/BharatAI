@@ -433,7 +433,7 @@ swap('>More photos from Mumbai</a>', '>मुंबई की और तस्�
 
 // ---- AI by sector (11 Dec 2026): the strip after the programme; the links stay the English pages ----
 swap('<h2 class="section-title" id="dl-sectors-h">AI in <span class="accent">your sector</span></h2>', '<h2 class="section-title" id="dl-sectors-h"><span class="accent">आपके क्षेत्र</span> में एआई</h2>');
-swap('<p>Delhi 2027 is organised in 15 sector tracks. Each has its own panels, roundtables and zone on the exhibition floor.</p>', '<p>दिल्ली 2027 का आयोजन 15 सेक्टर ट्रैक में है। हर ट्रैक के अपने पैनल, राउंडटेबल और प्रदर्शनी में अपना ज़ोन है।</p>');
+swap('<p>Delhi 2027 is organised in 17 sector tracks. Each has its own panels, roundtables and zone on the exhibition floor.</p>', '<p>दिल्ली 2027 का आयोजन 17 सेक्टर ट्रैक में है। हर ट्रैक के अपने पैनल, राउंडटेबल और प्रदर्शनी में अपना ज़ोन है।</p>');
 for (const [a, b] of [
   ['<li><a href="/ai-in-healthcare">Healthcare</a></li>', '<li><a href="/ai-in-healthcare">स्वास्थ्य सेवा</a></li>'],
   ['<li><a href="/ai-in-banking">Banking &amp; Finance</a></li>', '<li><a href="/ai-in-banking">बैंकिंग और वित्त</a></li>'],
@@ -451,9 +451,11 @@ for (const [a, b] of [
   ['<li><a href="/ai-in-science-and-space">Science &amp; Space</a></li>', '<li><a href="/ai-in-science-and-space">विज्ञान और अंतरिक्ष</a></li>'],
   ['<li><a href="/ai-for-social-good">Social Good</a></li>', '<li><a href="/ai-for-social-good">सामाजिक भलाई</a></li>'],
   ['<li><a href="/ai-in-governance">Governance</a></li>', '<li><a href="/ai-in-governance">शासन</a></li>'],
+  ['<li><a href="/ai-infrastructure-and-cloud">Infrastructure &amp; Cloud</a></li>', '<li><a href="/ai-infrastructure-and-cloud">इंफ्रास्ट्रक्चर और क्लाउड</a></li>'],
+  ['<li><a href="/ai-in-gccs">GCCs</a></li>', '<li><a href="/ai-in-gccs">जीसीसी</a></li>'],
   ['<li><a href="/generative-ai">Generative AI</a></li>', '<li><a href="/generative-ai">जनरेटिव एआई</a></li>'],
 ]) swap(a, b);
-swap('<p class="dl-sectors-all"><a href="/sectors">All 15 sectors <i', '<p class="dl-sectors-all"><a href="/sectors">सभी 15 सेक्टर <i');
+swap('<p class="dl-sectors-all"><a href="/sectors">All 17 sectors <i', '<p class="dl-sectors-all"><a href="/sectors">सभी 17 सेक्टर <i');
 
 // ---- footer and the bar at the bottom ----
 swap("Advancing India's Future Through AI Innovation. Join us in creating a Viksit Bharat by 2047.", 'एआई इनोवेशन के ज़रिए भारत के भविष्य को आगे बढ़ाना। 2047 तक विकसित भारत बनाने में हमारे साथ जुड़ें।');

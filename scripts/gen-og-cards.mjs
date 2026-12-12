@@ -272,8 +272,8 @@ export const CARDS = {
     label: 'Delhi 2027 · AI by sector',
     headline: 'AI in every sector',
     accent: 'every sector',
-    sub: 'Fifteen tracks, from healthcare, banking and agriculture to education, manufacturing and governance.',
-    chips: ['15 sectors', '4 pavilions', 'Panels and roundtables'],
+    sub: 'Seventeen tracks, from healthcare, banking and agriculture to cloud infrastructure, GCCs and governance.',
+    chips: ['17 sectors', '4 pavilions', 'Panels and roundtables'],
   },
   ...Object.fromEntries(SECTORS.map((s) => [s.slug, {
     path: '/' + s.slug,

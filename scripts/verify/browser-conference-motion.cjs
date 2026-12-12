@@ -29,7 +29,7 @@ const goTo = async (p, sel) => {
     await plain.goto(BASE + '/conference', { waitUntil: 'load' });
     await settled(plain);
     const plainText = await text(plain);
-    check('without the motion files the headings are all there', /Where India puts AI to work/.test(plainText) && /15 tracks, one sector each/.test(plainText) && /Speak at Bharat AI Innovation Delhi 2027/.test(plainText) && /Be There\./.test(plainText), plainText);
+    check('without the motion files the headings are all there', /Where India puts AI to work/.test(plainText) && /17 tracks, one sector each/.test(plainText) && /Speak at Bharat AI Innovation Delhi 2027/.test(plainText) && /Be There\./.test(plainText), plainText);
     check('without the motion files the title is on screen', await plain.evaluate(() => { const r = document.querySelector('h1').getBoundingClientRect(); return r.height > 20 && r.top < innerHeight; }));
     await plainCtx.close();
 

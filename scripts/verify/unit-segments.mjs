@@ -1,5 +1,5 @@
 // Unit: Delhi 2027's segments (8 Dec 2026), each rule alone (scripts/lib/segments.mjs).
-// The ready-made list (15 sectors, 4 pavilions) covers every industry and every major
+// The ready-made list (17 sectors, 4 pavilions; 15 until 12 Dec 2026) covers every industry and every major
 // ministry and department of the Coverage tab; a public line never names a ministry as
 // taking part; what the team types is cleaned; the public list carries no email, mobile,
 // note or anyone unconfirmed; the website block is escaped and fills only between its
@@ -18,7 +18,7 @@ const C = globalThis.ConfCoverage._lists;
 
 // ---- the ready-made list ----
 const R = S.READY_MADE;
-check('15 sectors and 4 pavilions', R.filter((s) => s.group === 'sector').length === 15 && R.filter((s) => s.group === 'pavilion').length === 4, R.length);
+check('17 sectors and 4 pavilions', R.filter((s) => s.group === 'sector').length === 17 && R.filter((s) => s.group === 'pavilion').length === 4, R.length);
 check('ids are unique and safe for a link', new Set(R.map((s) => s.id)).size === R.length && R.every((s) => /^[a-z0-9-]+$/.test(s.id)));
 const ind = new Set(R.flatMap((s) => s.industries)), min = new Set(R.flatMap((s) => s.ministries));
 check('every industry of the Coverage tab has a segment (' + C.industries.length + ')', C.industries.every((x) => ind.has(x[0])), C.industries.filter((x) => !ind.has(x[0])).map((x) => x[1]));

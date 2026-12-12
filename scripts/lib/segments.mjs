@@ -49,6 +49,10 @@ const RAW = [
   ['science-space', 'sector', 'Science, Space & Deep Tech', 'Space tech, research labs, deep-tech startups', 'Science and technology, space and atomic energy, weather, statistics', [], ['science', 'space', 'earth', 'statistics']],
   ['inclusion-justice', 'sector', 'Inclusion, Justice & Social Impact', 'NGOs, legal and professional services, accessibility', 'Women and children, social justice, tribal welfare, law and justice', ['social', 'professional'], ['wcd', 'social', 'tribal', 'law']],
   ['governance-states', 'sector', 'Governance, States & Policy', 'GovTech, public sector companies, consultancies', 'State governments, the North East, policy and planning, foreign affairs', ['public'], ['states', 'doner', 'niti', 'external']],
+  // 12 Dec 2026, the organiser: "Intelligence Infra & Cloud" (cloud providers and data centre
+  // companies as sponsors; its booths stay the Cloud, Compute & Chips pavilion) and "GCC".
+  ['infra-cloud', 'sector', 'Intelligence Infrastructure & Cloud', 'Cloud providers, data centres, GPUs and chips, AI platforms', 'Electronics and IT, power, semiconductors, state data centre policies', ['itservices', 'energy'], ['meity', 'power']],
+  ['gcc', 'sector', 'Global Capability Centres (GCCs)', 'Global companies’ India centres for technology, engineering and operations', 'Commerce and industry, state IT and industry policies, skills and jobs', ['itservices', 'banking', 'professional'], ['commerce', 'states', 'skills', 'labour']],
 
   ['generative-ai', 'pavilion', 'Generative AI & Agents', 'LLMs, AI agents, image and code generation', '', ['itservices'], []],
   ['cloud-compute', 'pavilion', 'Cloud, Compute & Chips', 'AI cloud platforms, GPUs, semiconductors, MLOps', '', ['itservices', 'manufacturing'], []],
@@ -77,6 +81,10 @@ export const SECTOR_PAGES = {
   'inclusion-justice': { href: '/ai-for-social-good', label: 'AI for Social Good' },
   'governance-states': { href: '/ai-in-governance', label: 'AI in Governance' },
   'generative-ai': { href: '/generative-ai', label: 'Generative AI & AI Agents' },
+  'infra-cloud': { href: '/ai-infrastructure-and-cloud', label: 'AI Infrastructure & Cloud' },
+  'gcc': { href: '/ai-in-gccs', label: 'AI in GCCs' },
+  // The pavilion where the infrastructure track's booths are (12 Dec 2026).
+  'cloud-compute': { href: '/ai-infrastructure-and-cloud', label: 'AI Infrastructure & Cloud' },
 }
 
 // Partners (9 Dec 2026, the organiser: "we need to add skill partner as well as university

@@ -37,9 +37,9 @@ const adminInit = () => { if (window.top !== window) return; sessionStorage.setI
     check('in the sidebar, under Programme, right after Conference', nav[0] === 'sessions' && nav[1] === 'segments', nav);
     const head = await page.locator('.sgd-card').first().innerText();
     check('the ready-made list, said to be already on the website', /This is the ready-made list, already on the website/.test(head));
-    check('15 sectors and 4 pavilions; no chair confirmed yet', /15\s*sectors, and 4 pavilions/.test(head) && /0 of 15\s*sectors with a confirmed chair/.test(head), head.slice(0, 400));
+    check('17 sectors and 4 pavilions; no chair confirmed yet', /17\s*sectors, and 4 pavilions/.test(head) && /0 of 17\s*sectors with a confirmed chair/.test(head), head.slice(0, 400));
     check('every industry and every major ministry and department has a segment', /Every industry has a segment \(23\)/.test(head) && /Every major ministry and department has a segment \(50\)/.test(head), head.slice(0, 600));
-    check('a row per segment, each sector saying nobody is chair yet', (await page.locator('.sgd-seg').count()) === 19 && (await page.locator('.sgd-pill--none').count()) === 30);
+    check('a row per segment, each sector saying nobody is chair yet', (await page.locator('.sgd-seg').count()) === 21 && (await page.locator('.sgd-pill--none').count()) === 34);
 
     // ---- a sector: chair, co-chair, a roundtable ----
     const row = page.locator('.sgd-seg[data-id="health"]');

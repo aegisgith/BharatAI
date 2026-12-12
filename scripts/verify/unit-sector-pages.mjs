@@ -55,7 +55,7 @@ for (const slug of slugs) {
 // ---- The way in: home, /sectors, /conference, /exhibition, footers --------------------------
 const home = read('public/index.html')
 check('home: the title says AI conference and exhibition in India', /<title>[^<]*AI Conference &amp; Exhibition in India[^<]*<\/title>/.test(home))
-check('home: the sector strip links every sector page', SECTORS.every((s) => home.includes(`<li><a href="/${s.slug}">`)) && home.includes('<a href="/sectors">All 15 sectors'))
+check('home: the sector strip links every sector page', SECTORS.every((s) => home.includes(`<li><a href="/${s.slug}">`)) && home.includes('<a href="/sectors">All 17 sectors'))
 check('home: the footer links /sectors', /<h4>Quick Links<\/h4>[\s\S]*?href="\/sectors">AI by sector<\/a>/.test(home))
 const footed = readdirSync(join(ROOT, 'public')).filter((f) => f.endsWith('.html') && read('public/' + f).includes('<li><a href="/exhibition">Exhibition</a></li>'))
 const unlinked = footed.filter((f) => !/<li><a href="\/exhibition">Exhibition<\/a><\/li>\r?\n[ \t]*<li><a href="\/sectors">AI by sector<\/a><\/li>/.test(read('public/' + f)))
@@ -70,7 +70,7 @@ const exh = read('public/exhibition.html')
 check('/exhibition: every sector card links its page (the static copy)', Object.values(SECTOR_PAGES).every((p) => exh.includes(`<a class="seg-more" href="${p.href}">`)))
 const live = renderSegments(publicSegments(segmentsFrom(null).segments))
 check('/exhibition: the live drawing links them too', Object.values(SECTOR_PAGES).every((p) => live.includes(`href="${p.href}"`)))
-check('every sector segment has a page, and every page a segment', READY_MADE.filter((r) => r.id !== 'cloud-compute' && r.id !== 'startup-pavilion' && r.id !== 'global-pavilion').every((r) => SECTOR_PAGES[r.id]) && Object.keys(SECTOR_PAGES).every((id) => READY_MADE.some((r) => r.id === id)))
+check('every sector segment has a page, and every page a segment', READY_MADE.filter((r) => r.id !== 'startup-pavilion' && r.id !== 'global-pavilion').every((r) => SECTOR_PAGES[r.id]) && Object.keys(SECTOR_PAGES).every((id) => READY_MADE.some((r) => r.id === id)))
 
 // ---- What search engines and AI assistants read -------------------------------------------
 const llms = read('public/llms.txt')

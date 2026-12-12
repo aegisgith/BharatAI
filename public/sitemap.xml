@@ -47,7 +47,7 @@
         <lastmod>2026-12-12</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/sectors.jpg</image:loc>
-            <image:title>AI by sector: the 15 tracks of Bharat AI Innovation Delhi 2027</image:title>
+            <image:title>AI by sector: the 17 tracks of Bharat AI Innovation Delhi 2027</image:title>
         </image:image>
     </url>
     <url>
@@ -176,6 +176,22 @@
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-governance.jpg</image:loc>
             <image:title>AI in Governance &amp; Public Services at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
+        </image:image>
+    </url>
+    <url>
+        <loc>https://bharataiinnovation.com/ai-infrastructure-and-cloud</loc>
+        <lastmod>2026-12-12</lastmod>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/og/ai-infrastructure-and-cloud.jpg</image:loc>
+            <image:title>AI Infrastructure &amp; Cloud at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
+        </image:image>
+    </url>
+    <url>
+        <loc>https://bharataiinnovation.com/ai-in-gccs</loc>
+        <lastmod>2026-12-12</lastmod>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/og/ai-in-gccs.jpg</image:loc>
+            <image:title>AI in Global Capability Centres at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
         </image:image>
     </url>
     <url>

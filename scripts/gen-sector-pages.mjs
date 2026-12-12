@@ -55,6 +55,10 @@ const ordered = [...SECTORS].sort((a, b) => {
   const ia = segOrder.indexOf(a.segment), ib = segOrder.indexOf(b.segment)
   return ia - ib || (a.slug === 'ai-in-insurance' ? 1 : b.slug === 'ai-in-insurance' ? -1 : 0)
 })
+// How many sector tracks and pavilions: Admin -> Segments' ready-made list (12 Dec 2026: 17 and 4).
+const NS = READY_MADE.filter((r) => r.group === 'sector').length, NP = READY_MADE.filter((r) => r.group === 'pavilion').length
+const WORD = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty']
+const SECTOR_NAMES = (() => { const n = READY_MADE.filter((r) => r.group === 'sector').map((r) => r.name); return n.slice(0, -1).join('; ') + '; and ' + n[n.length - 1] })()
 const lineOf = (s) => s.slug === 'ai-in-insurance' ? 'Life, health, motor and crop insurance, brokers and insurtechs'
   : (READY_MADE.find((r) => r.id === s.segment) || {}).line || ''
 
@@ -249,7 +253,7 @@ function commonFaq(s) {
     ['When and where is Bharat AI Innovation Delhi 2027?', `On ${EVENT.datesLong}, at ${EVENT.venue}.`],
     ['How do I get a pass?', 'Buy one on the passes page, bharataiinnovation.com/delhi-register, which lists every pass and what it includes.'],
   ]
-  if (s && !s.pavilion) out.push([`How do I exhibit in the ${s.track} zone?`, 'Pick a booth on the 3D floor plan at bharataiinnovation.com/delhi-floor, from a Startup Pod to a Mega Pavilion, and apply. The team reviews every application and replies within 2 working days.'])
+  if (s && !s.pavilion) out.push([`How do I exhibit in the ${s.floor || s.track + ' zone'}?`, 'Pick a booth on the 3D floor plan at bharataiinnovation.com/delhi-floor, from a Startup Pod to a Mega Pavilion, and apply. The team reviews every application and replies within 2 working days.'])
   if (s && s.partner) out.push([`Can my company sponsor this track?`, `Yes. The Associate Partner package has one slot for ${s.partner}, with category exclusivity, a keynote, a leadership panel, an Innovation Talk and exhibition space. See bharataiinnovation.com/partner.`])
   out.push(['Is Bharat AI Innovation a government event?', 'No. It is organised by Aegis Knowledge Trust. Government departments are invited to show their AI work, like any other organisation.'])
   return out
@@ -364,7 +368,7 @@ ${s.mumbai.talks.map(([n, org, topic]) => `                    <li><b>${esc(n)}<
     ['fa-ticket', 'Attend', 'Passes for both days: the conference, the exhibition and the networking app.', `/delhi-register?from=${s.slug}`, 'See the passes'],
     s.pavilion
       ? ['fa-store', 'Exhibit', 'Show your product in the Generative AI & Agents pavilion. Booths run from a Startup Pod to a Mega Pavilion.', `/delhi-floor?from=${s.slug}`, 'Pick a booth on the 3D floor']
-      : ['fa-store', 'Exhibit', `Show your product in the ${s.track} zone. Booths run from a Startup Pod to a Mega Pavilion.`, `/delhi-floor?from=${s.slug}`, 'Pick a booth on the 3D floor'],
+      : ['fa-store', 'Exhibit', `Show your product in the ${s.floor || s.track + ' zone'}. Booths run from a Startup Pod to a Mega Pavilion.`, `/delhi-floor?from=${s.slug}`, 'Pick a booth on the 3D floor'],
     ['fa-microphone', 'Speak', `Propose a talk, a panel or a case study for the ${s.pavilion ? 'programme' : s.track + ' track'}. The team reads every proposal.`, `/conference?track=${trackQ}#speak-form`, 'Propose a session'],
     s.govt
       ? ['fa-building-columns', 'Showcase government AI', 'Ministries, states and PSUs: an Innovation Talk, a demonstration, a launch or a place in the Government Pavilion.', '/government', 'For government']
@@ -492,11 +496,11 @@ async function hubPage() {
   const u = url(slug)
   const photo = { src: 'img/mumbai-2026/full-hall.webp', small: 'img/mumbai-2026/full-hall-720.webp', alt: 'A full conference hall, seen from the back, listening to a session on the stage', caption: 'Bharat AI Innovation Mumbai, 20 November 2026.' }
   const d = await dims(photo.src)
-  const title = 'AI Conference by Sector: 15 Industry Tracks · Bharat AI Innovation Delhi 2027'
-  const description = 'AI in healthcare, banking, insurance, agriculture, education, manufacturing, governance, social good and more: the 15 sector tracks of Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam.'
+  const title = `AI Conference by Sector: ${NS} Industry Tracks · Bharat AI Innovation Delhi 2027`
+  const description = `AI in healthcare, banking, agriculture, education, manufacturing, governance, cloud infrastructure, GCCs and more: the ${NS} sector tracks of Bharat AI Innovation Delhi 2027, 28–29 July, New Delhi.`
   const sectorsOnly = ordered.filter((s) => !s.pavilion)
   const faq = [
-    ['Which sectors does Bharat AI Innovation Delhi 2027 cover?', 'Fifteen sector tracks: Health & Life Sciences; Banking, Finance & Insurance; Agriculture, Food & Rural India; Manufacturing & Industry 4.0; Energy, Mines & Climate; Transport, Mobility & Logistics; Defence, Aerospace & Security; Education, Skills & Jobs; Digital India, Telecom & Cybersecurity; Retail, Consumer & E-commerce; Media, Tourism & Culture; Cities, Infrastructure & Water; Science, Space & Deep Tech; Inclusion, Justice & Social Impact; and Governance, States & Policy. The exhibition also has pavilions for Generative AI & Agents, Cloud, Compute & Chips, startups and companies from abroad.'],
+    ['Which sectors does Bharat AI Innovation Delhi 2027 cover?', `${WORD[NS]} sector tracks: ${SECTOR_NAMES}. The exhibition also has pavilions for Generative AI & Agents, Cloud, Compute & Chips, startups and companies from abroad.`],
     ['What does a sector track include?', 'Its own panel discussions and roundtables, Innovation Talks by companies working in the sector, and its own zone on the exhibition floor.'],
     ['Is there an AI conference in India for my industry in 2027?', 'Very likely: Bharat AI Innovation Delhi 2027 has a track for every major part of India’s economy, on 28–29 July 2027 at Bharat Mandapam, New Delhi. Each track has its own page, listed here.'],
     ...commonFaq(null),
@@ -546,12 +550,12 @@ async function hubPage() {
         <div class="container sx-short-grid">
             <div>
                 <h2 class="sx-label" id="sx-short-h">In short</h2>
-                <p class="sx-answer">Bharat AI Innovation Delhi 2027 is an international AI conference and exhibition at Bharat Mandapam, New Delhi, on 28–29 July 2027, organised by Aegis Knowledge Trust. It has 15 sector tracks, from healthcare, banking and agriculture to education, manufacturing and governance, and pavilions for generative AI, compute, startups and companies from abroad. 4,461 people registered for Mumbai 2026 and its two campus panels.</p>
+                <p class="sx-answer">Bharat AI Innovation Delhi 2027 is an international AI conference and exhibition at Bharat Mandapam, New Delhi, on 28–29 July 2027, organised by Aegis Knowledge Trust. It has ${NS} sector tracks, from healthcare, banking and agriculture to education, manufacturing, governance, cloud infrastructure and GCCs, and pavilions for generative AI, compute, startups and companies from abroad. 4,461 people registered for Mumbai 2026 and its two campus panels.</p>
             </div>
             <dl class="sx-facts">
                 <div><dt>When</dt><dd>${EVENT.datesLong}</dd></div>
                 <div><dt>Where</dt><dd>${EVENT.venue}</dd></div>
-                <div><dt>Tracks</dt><dd>15 sectors and 4 pavilions</dd></div>
+                <div><dt>Tracks</dt><dd>${NS} sectors and ${NP} pavilions</dd></div>
                 <div><dt>Organised by</dt><dd>Aegis Knowledge Trust</dd></div>
             </dl>
         </div>
@@ -611,7 +615,7 @@ function llmsBlock() {
   const lines = ordered.map((s) => `- [${s.name}](${url(s.slug)}): ${s.answer}`)
   return `## AI by sector at Delhi 2027
 
-Bharat AI Innovation Delhi 2027 (${EVENT.dates}, ${EVENT.venue}) is organised in 15 sector tracks and 4 pavilions. Each track has its own panel discussions, roundtables, Innovation Talks and zone on the exhibition floor. All of them: ${SITE}/sectors
+Bharat AI Innovation Delhi 2027 (${EVENT.dates}, ${EVENT.venue}) is organised in ${NS} sector tracks and ${NP} pavilions. Each track has its own panel discussions, roundtables, Innovation Talks and zone on the exhibition floor. All of them: ${SITE}/sectors
 
 ${lines.join('\n')}
 `
@@ -626,7 +630,7 @@ function sitemapBlock() {
             <image:title>${esc(title)}</image:title>
         </image:image>
     </url>`
-  return [entry('sectors', `AI by sector: the 15 tracks of ${EVENT.name}`), ...ordered.map((s) => entry(s.slug, `${s.name} at ${EVENT.name}, ${EVENT.dates}, ${EVENT.venueShort}`))].join('\n')
+  return [entry('sectors', `AI by sector: the ${NS} tracks of ${EVENT.name}`), ...ordered.map((s) => entry(s.slug, `${s.name} at ${EVENT.name}, ${EVENT.dates}, ${EVENT.venueShort}`))].join('\n')
 }
 
 function fill(text, block, file) {

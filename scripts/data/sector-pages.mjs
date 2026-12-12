@@ -1,5 +1,5 @@
-// The sector pages of the website (11 Dec 2026): one page for each of Delhi 2027's 15 sector
-// tracks, one for the Generative AI pavilion, and the hub at /sectors. Written by
+// The sector pages of the website (11 Dec 2026): one page for each of Delhi 2027's sector
+// tracks (15, and 17 since 12 Dec 2026: infrastructure and cloud, and GCCs), one for the Generative AI pavilion, and the hub at /sectors. Written by
 // scripts/gen-sector-pages.mjs; the link-preview cards come from scripts/gen-og-cards.mjs.
 //
 // Why: the organiser asked for the site to come up when people search Google, or ask
@@ -1026,6 +1026,142 @@ export const SECTORS = [
       ['Is there an AI in space or deep tech conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Science, Space & Deep Tech track, with panel discussions, roundtables and its own zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
       ['Who should attend the science and deep tech track?', 'Space and deep-tech founders, research leaders and scientists, weather and climate teams, investors in deep tech, and the AI and compute companies that serve them.'],
       ['Is there a place for startups?', 'Yes. The Startup Pavilion is on the same floor, with booths from a Startup Pod.'],
+    ],
+  },
+
+  // ------------------------------------------------------------------ Intelligence infrastructure and cloud
+  // 12 Dec 2026, the organiser: "add Intelligence Infra & Cloud as there will be 100s of sponsors,
+  // cloud providers ... all will be interested". Its booths are the Cloud, Compute & Chips
+  // pavilion on the floor plan (scripts/delhi-floor), so the page sends exhibitors there.
+  // No company is named as taking part: the cloud and data centre companies are prospects.
+  {
+    slug: 'ai-infrastructure-and-cloud',
+    segment: 'infra-cloud',
+    track: 'Intelligence Infrastructure & Cloud',
+    short: 'Infrastructure & Cloud',
+    name: 'AI Infrastructure & Cloud',
+    floor: 'Cloud, Compute & Chips pavilion',
+    title: 'AI Infrastructure & Cloud Conference 2027, New Delhi · Bharat AI Innovation',
+    description: 'AI infrastructure at Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam: cloud, data centres, GPUs and chips, power and sovereign AI, with panels and an exhibition pavilion.',
+    og: { headline: 'AI Infrastructure & Cloud', accent: 'Cloud', sub: 'Cloud, data centres, GPUs, chips and power: the intelligence infrastructure track at Bharat Mandapam.', chips: ['Panels', 'Roundtables', 'Pavilion'] },
+    lead: 'Cloud providers, data centre operators, chip, server and network makers, and the companies that buy compute to run AI. Two days at Bharat Mandapam on what India’s AI will run on: where it is built, what it costs, and where the data stays.',
+    answer: 'Bharat AI Innovation Delhi 2027 has an Intelligence Infrastructure & Cloud track: panel discussions and roundtables on AI cloud, data centres, GPUs and chips, power and cooling, and sovereign AI, and the Cloud, Compute & Chips pavilion on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. It is a new track for the Delhi edition. At Mumbai 2026, leaders from Google and AWS spoke on the enterprise AI workforce panel.',
+    keywords: ['AI infrastructure India', 'AI infrastructure conference India 2027', 'AI cloud conference India', 'data centre conference India', 'GPU cloud India', 'sovereign AI India'],
+    photo: { src: 'img/gallery/mumbai-2026/panel-ai-workforce.webp', small: 'img/gallery/mumbai-2026/panel-ai-workforce-720.webp', alt: 'A panel on building the enterprise AI workforce: talent, delivery and forward-deployed engineering', caption: 'The enterprise AI workforce panel at Bharat AI Innovation Mumbai, 21 November 2026.' },
+    work: [
+      ['Compute for everyone', 'The IndiaAI Mission funds shared GPU capacity that startups, researchers and students can rent at low rates. Building AI in India no longer waits for a cluster of one’s own.'],
+      ['Data centres for AI', 'Global cloud providers and Indian groups are building AI-ready data centres across India, from Mumbai and Chennai to new campuses near cheaper power.'],
+      ['Power and cooling', 'An AI data centre draws far more power than an ordinary one, and more of it now comes from solar and wind. Liquid cooling is moving from trial to standard.'],
+      ['Chips made in India', 'The India Semiconductor Mission funds chip fabrication, assembly and testing plants in India. Indian engineers already design chips for the world.'],
+      ['Data that stays in India', 'Banks, insurers, hospitals and government must keep certain data in India. Sovereign cloud, and AI on their own servers, let them use models without sending data out.'],
+      ['The cost of an answer', 'Running models, not training them, is where most AI money now goes. Smaller models, better chips and smarter routing bring the cost of each answer down.'],
+    ],
+    themes: [
+      'Compute for India: shared GPUs, your own cluster or the public cloud?',
+      'AI data centres: power, cooling, land and water.',
+      'Sovereign AI: keeping data and models in India.',
+      'The cost of inference, and how to bring it down.',
+      'Chips for AI: design, packaging and fabs in India.',
+      'Hybrid and edge: running AI close to the data.',
+    ],
+    mumbai: {
+      intro: 'Infrastructure and cloud is a new track for Delhi. At Mumbai 2026, Google and AWS spoke on the enterprise AI workforce panel, and Innovation Talks took up private, efficient and edge AI.',
+      sessions: [
+        {
+          title: 'Building the Enterprise AI Workforce: Talent, Delivery and the Rise of Forward-Deployed Engineering',
+          when: 'Panel · 21 November 2026',
+          people: [['Dr. Ashish Tendulkar', 'Lead AI, Google'], ['Sudhir Kumar Rai', 'Director, Data Science, Trellix'], ['Mahalakshmi AV', 'Head of Sales, West and South India, AWS'], ['Surbhi Gupta', 'Chief Digital Officer, Birla Opus Paints'], ['Dr. Alexey Gvintovkin', 'Founder, EXENI'], ['Shreenivas Chetlapalli', 'VP, Jade Global (moderator)']],
+          findings: ['From pilot to production: the bottleneck is people.', 'Forward-deployed engineering: engineers where the problems are.', 'Trust and risk: who owns a failure.'],
+          paper: 'enterprise-ai-workforce',
+          video: 'bwfxRoJ0ILQ',
+        },
+      ],
+      talks: [
+        ['Dr. Raja N. Moorthy', 'Kirusa', 'Corpusio: a resource-efficient RAG platform for private AI'],
+        ['Mayank Sen Sharma', 'Dysosphere', 'Edge AI'],
+        ['Manoj Agarwal', 'Rightangle Technologies', 'Sustainable AI: intelligence without excess'],
+      ],
+    },
+    who: [
+      ['Buyers', 'CIOs, CTOs and heads of infrastructure at banks, telecoms, manufacturers, hospitals and government, and AI startups that rent compute.'],
+      ['Builders', 'Cloud providers, data centre operators, chip, server, storage and network makers, and AI platform companies.'],
+      ['Public work', 'Electronics and IT, power, semiconductors, and the states drawing new data centres.'],
+      ['Investors', 'Infrastructure funds, and the real estate and power companies financing the next data centres.'],
+    ],
+    partner: null,
+    faq: [
+      ['Is there an AI infrastructure or cloud conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has an Intelligence Infrastructure & Cloud track, with panel discussions, roundtables and the Cloud, Compute & Chips pavilion on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
+      ['Who should attend the infrastructure and cloud track?', 'CIOs, CTOs and heads of infrastructure who buy compute and cloud; cloud, data centre, chip, server, network and power companies; AI startups that need GPUs; and investors in data centres.'],
+      ['Can a cloud or data centre company sponsor the track?', 'Yes. Lead a panel, host a roundtable for CIOs, or take a large booth in the pavilion. Every package is on bharataiinnovation.com/partner.'],
+    ],
+  },
+
+  // ------------------------------------------------------------------ Global capability centres
+  // 12 Dec 2026, the organiser: "also GCC should be added".
+  {
+    slug: 'ai-in-gccs',
+    segment: 'gcc',
+    track: 'Global Capability Centres (GCCs)',
+    short: 'GCCs',
+    name: 'AI in Global Capability Centres',
+    title: 'AI in GCCs Conference 2027: Global Capability Centres · Bharat AI Innovation',
+    description: 'AI in global capability centres (GCCs) at Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam: AI centres of excellence, agents in operations, talent and startups.',
+    og: { headline: 'AI in GCCs', accent: 'GCCs', sub: 'Global capability centres: AI centres of excellence, agents in operations, talent and startup partnerships.', chips: ['Panels', 'Roundtables', 'Exhibition zone'] },
+    lead: 'The India centres of global banks, tech companies, manufacturers, pharma and retail groups, with the companies building AI for them. Two days at Bharat Mandapam on building AI in India for the whole world, and the people it takes.',
+    answer: 'Bharat AI Innovation Delhi 2027 has a Global Capability Centres (GCCs) track: panel discussions and roundtables on AI centres of excellence, AI agents in finance, HR and IT operations, hiring and reskilling, and work with Indian AI startups, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. It is a new track for the Delhi edition. At Mumbai 2026, the enterprise AI workforce panel took up who takes AI from pilot to production.',
+    keywords: ['GCC conference India 2027', 'AI in GCCs', 'global capability centres India', 'GCC summit India', 'GCC AI centre of excellence', 'GCC leaders conference'],
+    photo: { src: 'img/gallery/mumbai-2026/panel-ai-workforce-lounge.webp', small: 'img/gallery/mumbai-2026/panel-ai-workforce-lounge-720.webp', alt: 'Six panellists discuss building the enterprise AI workforce', caption: 'A panel on the enterprise AI workforce at Bharat AI Innovation Mumbai, 21 November 2026.' },
+    work: [
+      ['From back office to AI hub', 'Global companies’ India centres began with support work. Many now own products, platforms and AI for the whole group.'],
+      ['Centres of excellence', 'GCCs set up AI and data teams that build once and roll out to every country the parent works in.'],
+      ['Agents in operations', 'Finance, HR, procurement and IT operations run at scale in GCCs, which makes them an early home for AI agents.'],
+      ['Talent at scale', 'GCCs hire and retrain engineers, data scientists and domain experts in large numbers, and work with universities to build the pipeline.'],
+      ['Beyond the metros', 'The Union Budget 2025–26 announced a national framework to help states draw GCCs to tier-2 cities, and several states now have GCC policies of their own.'],
+      ['Buying from Indian startups', 'GCCs run pilots with Indian AI startups and take the ones that work to their parent companies worldwide.'],
+    ],
+    themes: [
+      'From cost centre to AI centre: owning products and platforms for the group.',
+      'AI agents in finance, HR, IT and customer operations.',
+      'Hiring and reskilling for AI, at scale.',
+      'Pilots with Indian AI startups that reach production.',
+      'Data, privacy and model risk across borders.',
+      'GCCs beyond the metros: tier-2 cities and state policies.',
+    ],
+    mumbai: {
+      intro: 'GCCs are a new track for Delhi. At Mumbai 2026, two panels took up who takes AI from pilot to production, and how to measure what it returns.',
+      sessions: [
+        {
+          title: 'Building the Enterprise AI Workforce: Talent, Delivery and the Rise of Forward-Deployed Engineering',
+          when: 'Panel · 21 November 2026',
+          people: [['Dr. Ashish Tendulkar', 'Lead AI, Google'], ['Sudhir Kumar Rai', 'Director, Data Science, Trellix'], ['Mahalakshmi AV', 'Head of Sales, West and South India, AWS'], ['Surbhi Gupta', 'Chief Digital Officer, Birla Opus Paints'], ['Dr. Alexey Gvintovkin', 'Founder, EXENI'], ['Shreenivas Chetlapalli', 'VP, Jade Global (moderator)']],
+          findings: ['From pilot to production: the bottleneck is people.', 'Forward-deployed engineering: engineers where the problems are.', 'Trust and risk: who owns a failure.'],
+          paper: 'enterprise-ai-workforce',
+          video: 'bwfxRoJ0ILQ',
+        },
+        {
+          title: 'Beyond Pilots: Turning Enterprise Investments into Measurable Business Value',
+          when: 'Panel · 20 November 2026',
+          people: [['Sushil Vishwakarma', 'Director, Integrated Technology & Innovation Leader, Whirlpool'], ['Amod Deshpande', 'Head of India, Engineering & Operations, Allvue Systems'], ['Ganesh Joshi', 'AVP - IT & Chief Information Officer, Nilon’s'], ['Rajat Nigam', 'Head of Technology and Media Operations, JioStar'], ['Arun Menon', 'COO and Chief Technology & Strategy Officer, Jade Global (moderator)']],
+          findings: ['Start from the business: decide where AI belongs.', 'Scaling through data: pilots die on real data.', 'Measuring the return: productivity, honestly.'],
+          paper: 'beyond-pilots',
+          video: 'x6M25_48PDo',
+        },
+      ],
+      talks: [
+        ['Dr. Rahul Ghodke', 'CGI', 'Your next colleague is an AI'],
+      ],
+    },
+    who: [
+      ['Buyers', 'GCC heads and site leaders, and the heads of AI, data, engineering and operations at global companies’ India centres.'],
+      ['Builders', 'AI startups, platform companies, IT service firms and consultancies that work with GCCs.'],
+      ['Public work', 'State IT and industry teams drawing GCCs, and skill and employment programmes.'],
+      ['Talent', 'Universities, training companies, and the engineers and data scientists who staff the centres.'],
+    ],
+    partner: null,
+    faq: [
+      ['Is there a GCC conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Global Capability Centres (GCCs) track, with panel discussions, roundtables and its own zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
+      ['Who should attend the GCC track?', 'GCC heads and site leaders; heads of AI, data, engineering, operations and talent at global companies’ India centres; state investment teams; and the AI companies that serve them.'],
+      ['Can a GCC host a roundtable?', 'Yes. Roundtables are held behind closed doors, by invitation, and a GCC can host one for its peers. See bharataiinnovation.com/partner.'],
     ],
   },
 
