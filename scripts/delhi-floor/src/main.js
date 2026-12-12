@@ -1993,19 +1993,110 @@ function sampleShot(q, W, H, quality) {
   try { return c.toDataURL('image/jpeg', quality || .84); } catch (e) { return ''; }
 }
 
-// ------------------------------------------------------------------ soft music, only when the visitor turns it on
-const SND = { ctx: null, on: false, out: null, bus: null, timer: 0, i: 0 };
-const CHORDS = [[130.81, 196, 329.63, 392, 587.33], [110, 164.81, 261.63, 392, 493.88], [87.31, 174.61, 261.63, 329.63, 440], [98, 146.83, 293.66, 392, 493.88]];
-function sndChord() {
-  if (!SND.on) return;
-  const ctx = SND.ctx, t = ctx.currentTime;
-  CHORDS[SND.i++ % CHORDS.length].forEach((f, k) => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = k < 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = k % 2 ? 4 : -4;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k < 2 ? .16 : .06, t + 3); g.gain.linearRampToValueAtTime(0, t + 9.5);
-    o.connect(g); g.connect(SND.bus); o.start(t); o.stop(t + 10);
-  });
-  SND.timer = setTimeout(sndChord, 7000);
+// ------------------------------------------------------------------ music, only when the visitor turns it on
+const SND = { ctx: null, on: false, out: null, bus: null, timer: 0 };
+// the day's music: a light jazz trio, swung at 96 beats a minute and made in the browser like the DJ set (no
+// recording to load). Walking bass, ride cymbal and brushes, and an electric piano that comps the chords and
+// plays a few phrases of its own, over Dm9, G13, Cmaj9, Am9, Dm9, G13, Em9 and A7 in an 8-bar loop.
+const JZ = { timer: 0, step: 0, t0: 0, bpm: 96, mel: 74, line: null, comp: null, phrase: false };
+const MAJ = [0, 2, 4, 5, 7, 9, 11];
+const JZ_BARS = [
+  { r: 38, ct: [38, 41, 45, 48], v: [53, 57, 60, 64], sc: MAJ, mt: [2, 5, 9, 0, 4] },
+  { r: 43, ct: [43, 47, 50, 41], v: [53, 57, 59, 64], sc: MAJ, mt: [7, 11, 2, 5, 4] },
+  { r: 36, ct: [36, 40, 43, 47], v: [52, 55, 59, 62], sc: MAJ, mt: [0, 4, 7, 11, 2] },
+  { r: 45, ct: [45, 48, 40, 43], v: [55, 59, 60, 64], sc: MAJ, mt: [9, 0, 4, 7, 11] },
+  { r: 38, ct: [38, 41, 45, 48], v: [53, 57, 60, 64], sc: MAJ, mt: [2, 5, 9, 0, 4] },
+  { r: 43, ct: [43, 47, 50, 41], v: [53, 57, 59, 64], sc: MAJ, mt: [7, 11, 2, 5, 4] },
+  { r: 40, ct: [40, 43, 47, 50], v: [55, 59, 62, 66], sc: [4, 6, 7, 9, 11, 0, 2], mt: [4, 7, 11, 2, 6] },
+  { r: 45, ct: [45, 49, 52, 43], v: [55, 58, 61, 65], sc: [9, 10, 1, 2, 4, 5, 7], mt: [9, 1, 7, 10, 5] }
+];
+const JZ_COMP = [[0, 3], [1, 4], [2, 5], [0, 4], [3, 6], [1, 5], [0, 3, 6]];   // eighth-note steps in the bar
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+const any = a => a[Math.floor(Math.random() * a.length)];
+function jzNodes() {
+  const c = SND.ctx;
+  if (SND.jz) return;
+  const comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.attack.value = .01; comp.release.value = .25;
+  const jz = SND.jz = c.createGain(); jz.gain.value = .9; jz.connect(comp); comp.connect(SND.out);
+  const room = SND.room = c.createGain(), dl = c.createDelay(1), fb = c.createGain();   // a little room on the piano
+  dl.delayTime.value = .17; fb.gain.value = .2; room.gain.value = .22; room.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(jz);
+  const n = c.createBuffer(1, c.sampleRate, c.sampleRate), a = n.getChannelData(0);
+  for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+  JZ.noise = n;
+}
+function jzNoise(t, dur, gain, type, freq, q, att) {
+  const c = SND.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = JZ.noise; f.type = type; f.frequency.value = freq; f.Q.value = q || .7;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + (att || .003)); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  s.connect(f); f.connect(g); g.connect(SND.jz); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+}
+function jzBass(t, m, dur) {   // an upright bass: a round note that fades like a plucked string
+  const c = SND.ctx, o = c.createOscillator(), o2 = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
+  o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = o2.frequency.value = hz(m); o2.detune.value = 3;
+  lp.type = 'lowpass'; lp.frequency.value = 900;
+  const g2 = c.createGain(); g2.gain.value = .55;   // the triangle's overtones let a phone or laptop speaker carry the bass
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + .008); g.gain.exponentialRampToValueAtTime(.09, t + .18); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(SND.jz);
+  o.start(t); o2.start(t); o.stop(t + dur + .05); o2.stop(t + dur + .05);
+}
+function jzKeys(t, m, dur, gain) {   // an electric piano: a sine with a bell-like attack that softens
+  const c = SND.ctx, f = hz(m), o = c.createOscillator(), md = c.createOscillator(), mg = c.createGain(), g = c.createGain();
+  o.type = 'sine'; o.frequency.value = f; md.type = 'sine'; md.frequency.value = f;
+  mg.gain.setValueAtTime(f * 1.6, t); mg.gain.exponentialRampToValueAtTime(f * .08, t + .35);
+  md.connect(mg); mg.connect(o.frequency);
+  const d1 = Math.min(.5, dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .006); g.gain.exponentialRampToValueAtTime(gain * .35, t + d1);
+  if (dur > d1) g.gain.setValueAtTime(gain * .35, t + dur);
+  g.gain.exponentialRampToValueAtTime(.001, t + dur + .3);
+  o.connect(g); g.connect(SND.jz); g.connect(SND.room);
+  o.start(t); md.start(t); o.stop(t + dur + .35); md.stop(t + dur + .35);
+}
+function jzWalk(bar) {   // four notes a bar: the root, two chord tones, and a half step into the next root
+  const b = JZ_BARS[bar % 8], nx = JZ_BARS[(bar + 1) % 8].r;
+  const two = any(b.ct.slice(1)), three = any(b.ct.filter(m => m !== two));
+  let appr = nx + (Math.random() < .5 ? 1 : -1);
+  if (appr === three) appr = nx + 7 > 50 ? nx - 5 : nx + 7;
+  return [b.r, two, three, appr].map(m => (m < 33 ? m + 12 : m > 52 ? m - 12 : m));
+}
+function jzNote(b, strong) {   // the tune moves by step through the scale, and lands on a chord tone on the beat
+  const pcs = strong ? b.mt : b.sc, cands = [];
+  for (let m = 67; m <= 81; m++) if (pcs.includes(((m % 12) + 12) % 12)) cands.push(m);
+  const near = cands.filter(m => m !== JZ.mel && Math.abs(m - JZ.mel) <= (strong ? 4 : 3));
+  const pull = JZ.mel > 77 ? -1 : JZ.mel < 70 ? 1 : 0;
+  const pool = near.filter(m => !pull || Math.sign(m - JZ.mel) === pull);
+  JZ.mel = any(pool.length ? pool : near.length ? near : cands);
+  return JZ.mel;
+}
+function jzStep(i, t) {
+  const s = i % 8, bar = Math.floor(i / 8), b = JZ_BARS[bar % 8], beat = 60 / JZ.bpm, on = s % 2 === 0;
+  if (s === 0) {
+    JZ.line = jzWalk(bar); JZ.comp = any(JZ_COMP);
+    const pass = Math.floor(bar / 8);   // the piano answers itself: two bars of tune, two bars of rest
+    JZ.phrase = pass > 0 && ((bar % 4 < 2) === (pass % 2 === 1));
+  }
+  if (on) jzBass(t, JZ.line[s / 2], beat * .95);
+  // ride: ding, ding-a, ding, ding-a; the hi-hat closes on 2 and 4 with a brush on the snare
+  if (on) jzNoise(t, .55, s === 2 || s === 6 ? .075 : .058, 'bandpass', 7600, 1.6);
+  if (s === 3 || s === 7) jzNoise(t, .3, .045, 'bandpass', 7600, 1.6);
+  if (s === 2 || s === 6) { jzNoise(t, .06, .045, 'highpass', 7000); jzNoise(t, .22, .03, 'bandpass', 2200, .6, .03); }
+  if (!on && Math.random() < .12) jzNoise(t, .12, .014, 'bandpass', 1900, .7);
+  if (JZ.comp.includes(s)) b.v.forEach((m, k) => jzKeys(t + k * .008, m, on ? beat * .8 : beat * .3, .05));
+  if (JZ.phrase && Math.random() < (on ? .72 : .6)) {
+    const last = bar % 2 === 1 && s >= 4;
+    if (!(last && s > 4)) jzKeys(t, jzNote(b, on), last ? beat * 1.4 : on ? beat * .5 : beat * .28, .09);
+  }
+}
+function jzAt(i) { return JZ.t0 + Math.floor(i / 2) * 60 / JZ.bpm + (i % 2 ? .64 * 60 / JZ.bpm : 0); }   // swung eighths
+function jzTick() {
+  const c = SND.ctx;
+  if (!c || c.state !== 'running') return;
+  while (jzAt(JZ.step) < c.currentTime) JZ.step++;   // back from a hidden tab: skip, keep the count
+  while (jzAt(JZ.step) < c.currentTime + .3) { jzStep(JZ.step, jzAt(JZ.step)); JZ.step++; }
+}
+function jzStart() {
+  jzNodes();
+  JZ.step = 0; JZ.t0 = SND.ctx.currentTime + .1; JZ.mel = 74;
+  clearInterval(JZ.timer); JZ.timer = setInterval(jzTick, 25); jzTick();
 }
 // the DJ's set for the evening: a soft house groove at 122 beats a minute, made in the browser (no recording to
 // load). Kick, claps, hats, an off-beat bass and pumping chords over A minor, F, C and G, in a 32-bar loop.
@@ -2079,12 +2170,12 @@ function sndSet(on) {
     out.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 1300; lp.Q.value = .3; dl.delayTime.value = .42; fb.gain.value = .3;
     lp.connect(out); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(out); out.connect(ctx.destination);
   }
-  SND.on = on; clearTimeout(SND.timer); clearInterval(DJ.timer);
+  SND.on = on; clearInterval(JZ.timer); clearInterval(DJ.timer);
   bt.setAttribute('aria-pressed', on ? 'true' : 'false'); bt.textContent = (EVE ? 'DJ music ' : 'Music ') + (on ? 'on' : 'off');
   if (!SND.ctx) return;
   const g = SND.out.gain, t = SND.ctx.currentTime;
   g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
-  if (on) { count('music'); SND.ctx.resume(); g.linearRampToValueAtTime(EVE ? .55 : .5, t + (EVE ? .4 : 1.5)); if (EVE) djStart(); else sndChord(); }
+  if (on) { count('music'); SND.ctx.resume(); g.linearRampToValueAtTime(EVE ? .55 : .7, t + (EVE ? .4 : 1.2)); if (EVE) djStart(); else jzStart(); }
   else { g.linearRampToValueAtTime(0, t + .6); setTimeout(() => { if (!SND.on) SND.ctx.suspend(); }, 900); }
 }
 el('snd').onclick = () => sndSet(!SND.on);
