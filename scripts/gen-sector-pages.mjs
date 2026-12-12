@@ -586,6 +586,9 @@ ${cards}
             <div class="sx-left">
                 <h2 class="section-title" id="sx-how-h">How a track <span class="accent">works</span></h2>
                 <p class="sx-lead">Each sector brings its companies and the public bodies that govern it together.</p>
+                <p><a class="sx-go" href="/conference#delhi-tracks">The conference tracks${ARROW}</a></p>
+                <p><a class="sx-go" href="/exhibition#zones">Booths by sector${ARROW}</a></p>
+                <p><a class="sx-go" href="/partner#sectors">Sponsorship${ARROW}</a></p>
             </div>
             <ul class="sx-rows">
                     <li><b>Panels</b><span>Leaders from business, government and research on the questions the sector is working on.</span></li>

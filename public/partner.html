@@ -76,6 +76,22 @@
             unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
         }
         .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+        /* Delhi by sector (12 Dec 2026): the home page's sector chips, in a white card under "New for Delhi 2027". */
+        .bz-sx { margin-top: clamp(1rem, 2vw, 1.5rem); padding: clamp(1.5rem, 3vw, 2.4rem); border-radius: var(--pv-r); background: #fff; border: 1px solid var(--pv-line); }
+        .bz-sx .pv-eyebrow { margin-bottom: 0.6rem; }
+        .bz-sx h3 { margin: 0 0 0.6rem; font-family: var(--font-display); font-size: clamp(1.5rem, 2.6vw, 2rem) !important; font-weight: 800; line-height: 1.15 !important; color: var(--pv-text); }
+        .bz-sx-lead { margin: 0; max-width: 62ch; font-size: 1.02rem; line-height: 1.6; color: var(--pv-muted); }
+        .bz-sx-chips { list-style: none; margin: 1.25rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .bz-sx-chips a { display: inline-flex; align-items: center; min-height: 44px; padding: 0.5rem 1rem; border-radius: 999px; background: var(--paper); border: 1px solid var(--pv-line); color: var(--pv-text); font-weight: 700; font-size: 0.95rem; text-decoration: none; }
+        .bz-sx-chips a:hover { border-color: #FF9933; color: #B54800; }
+        .bz-sx-all { margin-top: 1rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-weight: 800; color: #B54800; }
+        @media (max-width: 640px) {
+            .bz-sx { padding: 1.25rem 1.1rem; }
+            .bz-sx-chips { flex-wrap: nowrap; overflow-x: auto; margin: 1rem -1.1rem 0; padding: 0 1.1rem 0.25rem; scrollbar-width: none; }
+            .bz-sx-chips::-webkit-scrollbar { display: none; }
+            .bz-sx-chips li { flex: none; }
+            .bz-sx-chips a { padding: 0.45rem 0.85rem; font-size: 0.9rem; white-space: nowrap; }
+        }
     </style>
 </head>
 <body class="pv-page">
@@ -207,6 +223,7 @@
     <nav class="pv-subnav" aria-label="Sections of this page">
         <div class="container pv-subnav-in">
             <a href="#audience">Who comes</a>
+            <a href="#sectors">Sectors</a>
             <a href="#business">How you get business</a>
             <a href="#proof">Mumbai in photos</a>
             <a href="#delhi">Packages</a>
@@ -303,6 +320,38 @@
                     <p class="pv-m">The Campus Series is a separate audience, on campus.</p>
                     <a class="bz-link" href="/campus-series">See the Campus Series <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </div>
+            </div>
+            <!-- DELHI BY SECTOR (12 Dec 2026): the home page's words and chips (#sectors in index.html), so a sponsor
+                 reads the same thing on both. A new sector page goes in both lists. -->
+            <div class="bz-sx" id="sectors">
+                <p class="pv-eyebrow">Delhi 2027, sector by sector</p>
+                <h3>AI in your sector</h3>
+                <p class="bz-sx-lead">Delhi 2027 is organised in 17 sector tracks. Each has its own panels, roundtables and zone on the exhibition floor.</p>
+                <ul class="bz-sx-chips">
+                    <li><a href="/ai-in-healthcare">Healthcare</a></li>
+                    <li><a href="/ai-in-banking">Banking &amp; Finance</a></li>
+                    <li><a href="/ai-in-insurance">Insurance</a></li>
+                    <li><a href="/ai-in-agriculture">Agriculture</a></li>
+                    <li><a href="/ai-in-manufacturing">Manufacturing</a></li>
+                    <li><a href="/ai-in-robotics">Robotics</a></li>
+                    <li><a href="/ai-in-energy">Energy &amp; Climate</a></li>
+                    <li><a href="/ai-in-transport-and-logistics">Transport &amp; Logistics</a></li>
+                    <li><a href="/ai-in-defence">Defence &amp; Security</a></li>
+                    <li><a href="/ai-in-education">Education</a></li>
+                    <li><a href="/ai-in-telecom">Telecom</a></li>
+                    <li><a href="/ai-in-cybersecurity">Cybersecurity</a></li>
+                    <li><a href="/ai-in-retail">Retail</a></li>
+                    <li><a href="/ai-in-media">Media &amp; Tourism</a></li>
+                    <li><a href="/ai-in-smart-cities">Smart Cities</a></li>
+                    <li><a href="/ai-in-science-and-space">Science &amp; Space</a></li>
+                    <li><a href="/ai-for-social-good">Social Good</a></li>
+                    <li><a href="/ai-in-governance">Governance</a></li>
+                    <li><a href="/ai-infrastructure-and-cloud">Infrastructure &amp; Cloud</a></li>
+                    <li><a href="/sovereign-ai">Sovereign AI</a></li>
+                    <li><a href="/ai-in-gccs">GCCs</a></li>
+                    <li><a href="/generative-ai">Generative AI</a></li>
+                </ul>
+                <a class="bz-sx-all" href="/sectors">Find your sector <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
         </div>
     </section>
