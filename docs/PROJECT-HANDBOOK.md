@@ -1789,12 +1789,17 @@ The organiser, 11 Dec 2026, overnight: the site should come up on Google, Bing, 
 ### IndexNow (Bing, and through it Yahoo, DuckDuckGo and ChatGPT search; Yandex, Seznam, Naver)
 - The key is the file `public/55541167ac130068278ee9d25a7dbcdd.txt` (it holds its own name). After a deploy, `node scripts/indexnow.mjs` sends every sitemap address; `node scripts/indexnow.mjs /sectors /ai-in-healthcare` sends just those. It refuses until the key file is live. Google does not use IndexNow; it reads the sitemap.
 
-### Still the organiser's (each needs their login; Claude cannot sign in to these)
-1. **Let the AI crawlers in.** Cloudflare → bharataiinnovation.com → Security → Bots (AI Crawl Control): allow GPTBot, ClaudeBot, PerplexityBot, CCBot (Common Crawl), Amazonbot. On 11 Dec they all got 403, so ChatGPT's, Claude's and Perplexity's own crawlers never read the site (their search fetchers do). Check: `curl -A "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot" -o /dev/null -w "%{http_code}" https://bharataiinnovation.com/` must say 200. The wrangler token reads the zone only.
-2. **www.** `www.bharataiinnovation.com` answers with a copy of the site. A Cloudflare redirect rule (www → bharataiinnovation.com, 301, keep the path) makes one site of two.
-3. **Google Search Console:** add the domain (a DNS TXT record in Cloudflare), submit `sitemap.xml`, and "Request indexing" for `/`, `/sectors` and the sector pages.
-4. **Bing Webmaster Tools:** import the site from Search Console and submit the sitemap (Bing also feeds Yahoo, DuckDuckGo and ChatGPT search).
-5. **Lists and links:** "top AI conferences in India" results are mostly lists on other sites. List Delhi 2027 on event directories (10times, AllEvents, Eventbrite, conference directories), make a LinkedIn event, and ask partners, speakers and exhibitors to link to their sector page.
+### AI crawlers let in (Cloudflare, 12 Dec 2026)
+- Until 12 Dec, Cloudflare answered GPTBot, ClaudeBot, PerplexityBot, CCBot and Amazonbot with 403 "Your request was blocked.", and put its own section at the top of robots.txt telling them, Google-Extended (Gemini) and Applebot-Extended to stay out. So the crawlers that teach ChatGPT, Claude and Gemini never read the site.
+- The setting: Cloudflare → bharataiinnovation.com → Security → Settings → Bot traffic → **AI Crawler and Agent access policies**. On 12 Dec (the organiser signed in, Claude changed it): **Training = Allow (do not block)** (it was Disallow), **Bot Preference Sync off** (it prepended the "stay out" section to robots.txt). Search stays Allow; Agents stays "Block on pages with ads" (the site has no ads).
+- Now `public/robots.txt` alone decides: every named search and AI crawler may read the public pages; admin, finance, invoices, sign-in links and the rest stay out. Don't switch Bot Preference Sync back on, and don't set Training back to Disallow or Block.
+- Check: `curl -A "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot" -o /dev/null -w "%{http_code}" https://bharataiinnovation.com/` must say 200, and `robots.txt` must not contain "Cloudflare Managed". The wrangler token reads the zone only, so this setting is changed in the dashboard.
+
+### Still the organiser's (each needs their login; Claude cannot type a password, but can work in a dashboard the organiser has signed in to in the Playwright window)
+1. **www.** `www.bharataiinnovation.com` answers with a copy of the site. A Cloudflare redirect rule (www → bharataiinnovation.com, 301, keep the path) makes one site of two.
+2. **Google Search Console:** add the domain (a DNS TXT record in Cloudflare), submit `sitemap.xml`, and "Request indexing" for `/`, `/sectors` and the sector pages.
+3. **Bing Webmaster Tools:** import the site from Search Console and submit the sitemap (Bing also feeds Yahoo, DuckDuckGo and ChatGPT search).
+4. **Lists and links:** "top AI conferences in India" results are mostly lists on other sites. List Delhi 2027 on event directories (10times, AllEvents, Eventbrite, conference directories), make a LinkedIn event, and ask partners, speakers and exhibitors to link to their sector page.
 
 ### Verify
 - `node scripts/gen-sector-pages.mjs --check` and `node scripts/verify/unit-sector-pages.mjs` (both in `run-all.mjs`).

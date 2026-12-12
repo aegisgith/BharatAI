@@ -367,5 +367,27 @@ for (const n of [1, 2, 3]) {
   check('the automatic email preview needs admin', r.status === 401, r.status);
 }
 
+// AI crawlers (12 Dec 2026): Cloudflare's "Training" policy used to answer them 403 and its
+// Bot Preference Sync wrote "stay out" above robots.txt. Both off; public/robots.txt decides.
+// If this fails: Cloudflare → Security → Settings → Bot traffic → AI Crawler and Agent access policies.
+{
+  const bots = {
+    GPTBot: 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot',
+    ClaudeBot: 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)',
+    PerplexityBot: 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)',
+    CCBot: 'CCBot/2.0 (https://commoncrawl.org/faq/)',
+    Googlebot: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    bingbot: 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)',
+  };
+  const refused = [];
+  for (const [name, ua] of Object.entries(bots)) {
+    const res = await hit('/ai-in-healthcare', { headers: { 'user-agent': ua } });
+    if (res.status !== 200 || !res.text.includes('AI in Healthcare')) refused.push(`${name} ${res.status}`);
+  }
+  check('search engines and AI crawlers can read the site (Cloudflare lets them in)', refused.length === 0, refused.join(', '));
+  const robots = await hit('/robots.txt');
+  check('robots.txt is ours alone, and welcomes GPTBot and ClaudeBot', robots.status === 200 && !/Cloudflare Managed/i.test(robots.text) && /User-agent: GPTBot[\s\S]*?User-agent: ClaudeBot[\s\S]*?User-agent: \*\s*\nDisallow: \/admin/.test(robots.text), robots.text.slice(0, 120));
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall production checks passed');
 process.exit(fails ? 1 : 0);
