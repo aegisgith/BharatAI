@@ -1760,6 +1760,8 @@ Per paper: on or off, the PDF's size, how many asked for it from its card, peopl
 
 **Done 11 Dec 2026 (the organiser: "yes back up and swith on", then "make all on"):** time-travel bookmark `00004b4a-000001b0-0000513e-daa7dce22d0437fb2b3a105a40e367db`, export `Downloads/backup-pre-0076-2026-12-11.sql`; 0076 run and recorded; the eight PDFs uploaded; **all eight switched on** through the Admin API (actor "Claude (for the organiser)"), against the advice above, so the open points in step 4 are now live text. One test request (row 1, ref `claude-test`, the organiser's own address) checked the form, the email, the hop page and every PDF byte for byte.
 
+**Where people find it (the organiser, 12 Dec 2026: "yes on home. add on footer not top menu"):** the home page band `#white-papers` (`.dl-wp`, its own `<style>` inside it) between `#mumbai` and `#government`, linking to `/white-papers?from=home` (2fa6edf); the /mumbai band (`?from=mumbai`); the footer link on every page; the QR code in each PDF. **Never in the top menu.**
+
 ## 21. Being found: search engines and AI assistants (built 11–12 Dec 2026)
 
 The organiser, 11 Dec 2026, overnight: the site should come up on Google, Bing, Yahoo, ChatGPT and Claude when people look for an AI conference and exhibition in India, and for each sector ("AI in agriculture", "AI in health", "AI in banking", "AI in insurance", "AI for governance and social good", "AI in manufacturing", "AI in education"…). Nobody can promise a ranking, and tricks (stuffed keywords, fake reviews, hidden text) get a site pushed down. This section is everything the site itself can do; what needs the organiser's logins is at the end.
