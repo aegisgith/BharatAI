@@ -49,23 +49,23 @@ function mayName(name, where) {
   else if (!confirmed.has(n)) problems.push(`${where}: ${name} is not a confirmed Mumbai 2026 speaker (scripts/data/mumbai-2026-speakers.json)`)
 }
 
-// ---- The order of the tracks: the app's segment order, insurance after banking -------------
+// ---- The order of the tracks: the app's segment order; a page within a track (sub: insurance,
+// cybersecurity, sovereign AI, robotics) after its track's own page -------------------------
 const segOrder = READY_MADE.map((s) => s.id)
 const ordered = [...SECTORS].sort((a, b) => {
   const ia = segOrder.indexOf(a.segment), ib = segOrder.indexOf(b.segment)
-  return ia - ib || (a.slug === 'ai-in-insurance' ? 1 : b.slug === 'ai-in-insurance' ? -1 : 0)
+  return ia - ib || (a.sub ? 1 : 0) - (b.sub ? 1 : 0)
 })
 // How many sector tracks and pavilions: Admin -> Segments' ready-made list (12 Dec 2026: 17 and 4).
 const NS = READY_MADE.filter((r) => r.group === 'sector').length, NP = READY_MADE.filter((r) => r.group === 'pavilion').length
 const WORD = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty']
 const SECTOR_NAMES = (() => { const n = READY_MADE.filter((r) => r.group === 'sector').map((r) => r.name); return n.slice(0, -1).join('; ') + '; and ' + n[n.length - 1] })()
-const lineOf = (s) => s.slug === 'ai-in-insurance' ? 'Life, health, motor and crop insurance, brokers and insurtechs'
-  : (READY_MADE.find((r) => r.id === s.segment) || {}).line || ''
+const lineOf = (s) => s.line || (READY_MADE.find((r) => r.id === s.segment) || {}).line || ''
 
 // Every sector page is the link from its segment card on /exhibition (scripts/lib/segments.mjs).
 for (const s of SECTORS) {
   if (!READY_MADE.some((r) => r.id === s.segment)) problems.push(`${s.slug}: segment ${s.segment} is not in scripts/lib/segments.mjs`)
-  if (s.slug !== 'ai-in-insurance' && (SECTOR_PAGES[s.segment] || {}).href !== '/' + s.slug) problems.push(`scripts/lib/segments.mjs SECTOR_PAGES['${s.segment}'].href should be '/${s.slug}'`)
+  if (!s.sub && (SECTOR_PAGES[s.segment] || {}).href !== '/' + s.slug) problems.push(`scripts/lib/segments.mjs SECTOR_PAGES['${s.segment}'].href should be '/${s.slug}'`)
   if (s.partner && !PARTNER_SLOTS.includes(s.partner)) problems.push(`${s.slug}: unknown partner slot ${s.partner}`)
 }
 
@@ -536,7 +536,7 @@ async function hubPage() {
                 <p class="sx-date"><span>${EVENT.dates}</span><span>${EVENT.venueShort}</span></p>
                 <p class="sx-kicker">Delhi 2027 · AI by sector</p>
                 <h1 class="sx-title">AI in every sector of <span class="num">India’s economy</span></h1>
-                <p class="sx-desc">Bharat AI Innovation Delhi 2027 is organised by sector. Each of its ${sectorsOnly.length - 1} tracks follows one part of the economy: the companies building AI for it, the teams using it in business and in government, its own panels and roundtables, and its own zone on the exhibition floor.</p>
+                <p class="sx-desc">Bharat AI Innovation Delhi 2027 is organised by sector. Each of its ${NS} tracks follows one part of the economy: the companies building AI for it, the teams using it in business and in government, its own panels and roundtables, and its own zone on the exhibition floor.</p>
                 <div class="sx-actions">
                     <a href="#sectors" class="btn btn-primary btn-lg">Find your sector${ARROW}</a>
                     <a href="/delhi-register?from=sectors" class="btn btn-ghost btn-lg">Get your pass</a>

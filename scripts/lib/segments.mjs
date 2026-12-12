@@ -73,7 +73,7 @@ export const SECTOR_PAGES = {
   'mobility-logistics': { href: '/ai-in-transport-and-logistics', label: 'AI in Transport & Logistics' },
   'defence-security': { href: '/ai-in-defence', label: 'AI in Defence & Security' },
   'education-skills': { href: '/ai-in-education', label: 'AI in Education' },
-  'digital-india': { href: '/ai-in-telecom', label: 'AI in Telecom & Cybersecurity' },
+  'digital-india': { href: '/ai-in-telecom', label: 'AI in Telecom & Digital India' },
   'retail-consumer': { href: '/ai-in-retail', label: 'AI in Retail & E-commerce' },
   'media-tourism': { href: '/ai-in-media', label: 'AI in Media & Entertainment' },
   'cities-infrastructure': { href: '/ai-in-smart-cities', label: 'AI in Smart Cities' },
