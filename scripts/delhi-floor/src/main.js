@@ -1,5 +1,6 @@
-// Delhi 2027 exhibition floor in 3D. Built from the same layout as the 2D floor plan:
-// metres on ITPO's grid, x across from the foyer wall, the plan's y drawn as z.
+// Delhi 2027 exhibition floor in 3D: Hall 2 of Bharat Mandapam (first floor). Built from the same layout as the
+// 2D floor plan, in metres on ITPO's grid, turned a quarter-turn by gen.py so the foyer is on the left (x < 0):
+// x runs from the foyer wall to the top wall, z from the movable partition to the far wall.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -51,10 +52,29 @@ const zones = D.zones;
 const zById = {};
 zones.forEach(z => { zById[z.id] = z; });
 if (EVE) {
-  Object.assign(zById.CAFE, { n: 'Cocktail evening', cap: 'Bar, DJ and dance floor', d: 'In the evening the café becomes a cocktail bar round the column, with a DJ, a lit dance floor and tall tables under string lights.' });
+  Object.assign(zById.CAFE, { n: 'Cocktail evening', cap: 'Bar, DJ and dance floor', d: 'In the evening the café becomes a cocktail bar, with a DJ, a lit dance floor and tall tables under string lights.' });
   D.banners.forEach(b => { if (b[0] === 'Café') b[0] = 'Cocktail evening'; });
 }
 const SIDES = { N: [0, 0, -1], S: [0, 0, 1], W: [-1, 0, 0], E: [1, 0, 0] };
+// the hall's extent and the foyer (gen.py: Hall 2 turned so its foyer is at x < 0)
+const HX = [Math.min(...D.outline.map(p => p[0])), Math.max(...D.outline.map(p => p[0]))];
+const HZ = [Math.min(...D.outline.map(p => p[1])), Math.max(...D.outline.map(p => p[1]))];
+const FOY = D.foy, FW = FOY.wall;
+// a point inside a polygon of [x, z] points
+function inPoly(P, x, z) {
+  let ins = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const xi = P[i][0], zi = P[i][1], xj = P[j][0], zj = P[j][1];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) ins = !ins;
+  }
+  return ins;
+}
+// a flat shape from [x, z] points, laid on the floor by rotateX(-PI / 2)
+function polyShape(P, flipZ) {
+  const s = new THREE.Shape();
+  P.forEach((p, i) => { const z = flipZ ? -p[1] : p[1]; if (i) s.lineTo(p[0], z); else s.moveTo(p[0], z); });
+  return s;
+}
 const OPP = { N: 'S', S: 'N', W: 'E', E: 'W' };
 
 // ------------------------------------------------------------------ geometry builder
@@ -137,7 +157,7 @@ let LOGO = null, LOGOL = null;
 // The Aegis group's booths (the organiser, 8 Dec 2026), in the Bharat AI Innovation booth design. The
 // same three are sold in the database (scripts/delhi-floor/gen-booths.mjs, HOUSE): this keeps them on
 // the floor in the private preview too, where there is no live list.
-const HOUSE = { 'A4-06': ['Aegis School of Data Science and AI', 'house-a4-06.webp'], 'A4-10': ['Assessfy', 'house-a4-10.webp'], 'A4-11': ['Aegis Super Intelligence Lab', 'house-a4-11.webp'] };
+const HOUSE = { 'D3-01': ['Aegis School of Data Science and AI', 'house-d3-01.webp'], 'D3-03': ['Assessfy', 'house-d3-03.webp'], 'D3-04': ['Aegis Super Intelligence Lab', 'house-d3-04.webp'] };
 function applyHouse() {
   Object.keys(HOUSE).forEach(code => { const b = byCode[code]; if (!b) return; b.status = 'confirmed'; b.company = HOUSE[code][0]; b.logo = ASSET + HOUSE[code][1]; b.house = true; });
 }
@@ -278,24 +298,13 @@ function podTex() {
 
 // ------------------------------------------------------------------ scene
 let scene, camera, controls;
-const camTarget = new THREE.Vector3(44, 0, 40);
+const camTarget = new THREE.Vector3(...D.views.centre);
 const pickBoothMesh = [], pickZoneMesh = [], floorMeshes = [];
 const banners = [];
 let stoneGroup, backdrop = null;
 
-function hallShape(flipZ) {
-  const s = new THREE.Shape();
-  D.outline.forEach((p, i) => { const z = flipZ ? -p[1] : p[1]; if (i) s.lineTo(p[0], z); else s.moveTo(p[0], z); });
-  return s;
-}
-function inHall(x, z) {
-  const P = D.outline; let ins = false;
-  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
-    const xi = P[i][0], zi = P[i][1], xj = P[j][0], zj = P[j][1];
-    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) ins = !ins;
-  }
-  return ins;
-}
+function hallShape(flipZ) { return polyShape(D.outline, flipZ); }
+function inHall(x, z) { return inPoly(D.outline, x, z); }
 
 function carpetTex(base, speck, size) {
   const [c, g] = cv(256, 256);
@@ -331,8 +340,8 @@ function buildShell() {
   const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(hallShape(true), { depth: 1.2, bevelEnabled: false }),
     new THREE.MeshStandardMaterial({ color: '#a65a40', roughness: .9 }));
   slab.geometry.rotateX(-Math.PI / 2); slab.geometry.translate(0, -1.21, 0); scene.add(slab);
-  const fslab = new THREE.Mesh(new THREE.BoxGeometry(16.7, 1.2, 66), slab.material);
-  fslab.position.set(-8.35 - 0.02, -0.61, 41); scene.add(fslab);
+  const fslab = new THREE.Mesh(new THREE.ExtrudeGeometry(polyShape([[0, FOY.span[0]], [0, FOY.span[1]]].concat(FOY.floor.slice(2)), true), { depth: 1.2, bevelEnabled: false }), slab.material);
+  fslab.geometry.rotateX(-Math.PI / 2); fslab.geometry.translate(0, -1.21, 0); scene.add(fslab);
 
   // hall floor: blue event carpet
   const floorG = new THREE.ShapeGeometry(hallShape(true)); floorG.rotateX(-Math.PI / 2);
@@ -340,10 +349,10 @@ function buildShell() {
   floor.receiveShadow = true; scene.add(floor); floorMeshes.push(floor);
 
   const gb = new GB();
-  // saffron runners on the two main avenues, charcoal on the cross aisles
+  // saffron runners on the entrance avenue and the two cross avenues, charcoal on the long aisles
   const run = C('#de5a24'), dark = C('#3a3f4b');
-  gb.box(0.05, 0, 33.25, 89.4, .014, 35.75, run); gb.box(0.05, 0, 47.25, 88.5, .014, 49.75, run);
-  [[21.3, 23.7], [45.4, 48.6], [59.3, 61.7], [71.3, 73.7]].forEach(a => { gb.box(a[0], 0, 12.3, a[1], .01, 33.25, dark); gb.box(a[0], 0, 35.75, a[1], .01, 47.25, dark); gb.box(a[0], 0, 49.75, a[1], .01, 70.7, dark); });
+  D.runs.forEach(r => gb.box(r[0], 0, r[1], r[2], .014, r[3], run));
+  D.aisles.forEach(r => gb.box(r[0], 0, r[1], r[2], .01, r[3], dark));
   const m = gb.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), { recv: true });
   scene.add(m);
 
@@ -361,24 +370,29 @@ function buildShell() {
   }
   scene.add(wg.mesh(new THREE.MeshStandardMaterial({ map: wallTex(), roughness: .9 })));
 
-  // the foyer wall: hall face with doorways, stone face on the foyer side
-  const doors = D.foyerDoors;
-  const segs = []; let z = 4;
-  doors.forEach(d => { segs.push([z, d[0]]); z = d[1]; }); segs.push([z, 76]);
+  // the foyer wall: hall face with doorways, stone face on the foyer side; beyond the foyer the wall is solid
+  const doors = D.foyerDoors, [fz0, fz1] = FOY.span;
+  const segs = []; let z = HZ[0];
+  doors.forEach(d => { segs.push([z, d[0]]); z = d[1]; }); segs.push([z, HZ[1]]);
   const hf = new GB(), sf = new GB(), top = new GB();
   segs.forEach(s => {
     const l0 = s[0] / 1.6, l1 = s[1] / 1.6;
     hf.quad([0, 0, s[0]], [0, 0, s[1]], [0, HWALL, s[1]], [0, HWALL, s[0]], [1, 0, 0], WHITE, [[l0, 0], [l1, 0], [l1, 1], [l0, 1]]);
-    sf.quad([-3, 0, s[1]], [-3, 0, s[0]], [-3, 6, s[0]], [-3, 6, s[1]], [-1, 0, 0], WHITE, [[s[1] / 2.4, 0], [s[0] / 2.4, 0], [s[0] / 2.4, 6 / 2.4], [s[1] / 2.4, 6 / 2.4]]);
-    top.box(-3, 6, s[0], 0, HWALL, s[1], C('#4a4c50'));
+    const a = Math.max(s[0], fz0), b = Math.min(s[1], fz1);
+    if (b > a) sf.quad([FW, 0, b], [FW, 0, a], [FW, 6, a], [FW, 6, b], [-1, 0, 0], WHITE, [[b / 2.4, 0], [a / 2.4, 0], [a / 2.4, 6 / 2.4], [b / 2.4, 6 / 2.4]]);
+    if (s[0] < fz0) top.box(FW, 0, s[0], 0, HWALL, Math.min(s[1], fz0), C('#4a4c50'));
+    if (s[1] > fz1) top.box(FW, 0, Math.max(s[0], fz1), 0, HWALL, s[1], C('#4a4c50'));
   });
+  top.box(FW, 6, fz0, 0, HWALL, fz1, C('#4a4c50'));
   doors.forEach(d => {
     const l0 = d[0] / 1.6, l1 = d[1] / 1.6, v0 = 3 / HWALL;
     hf.quad([0, 3, d[0]], [0, 3, d[1]], [0, HWALL, d[1]], [0, HWALL, d[0]], [1, 0, 0], WHITE, [[l0, v0], [l1, v0], [l1, 1], [l0, 1]]);
-    sf.quad([-3, 3, d[1]], [-3, 3, d[0]], [-3, 6, d[0]], [-3, 6, d[1]], [-1, 0, 0], WHITE, [[d[1] / 2.4, 1.25], [d[0] / 2.4, 1.25], [d[0] / 2.4, 2.5], [d[1] / 2.4, 2.5]]);
-    top.box(-3, 2.95, d[0], 0, 3.05, d[1], C('#3a3c40'), true);
-    top.box(-3, 0, d[0] - .02, 0, 3, d[0], C('#8d7354')); top.box(-3, 0, d[1], 0, 3, d[1] + .02, C('#8d7354'));
+    sf.quad([FW, 3, d[1]], [FW, 3, d[0]], [FW, 6, d[0]], [FW, 6, d[1]], [-1, 0, 0], WHITE, [[d[1] / 2.4, 1.25], [d[0] / 2.4, 1.25], [d[0] / 2.4, 2.5], [d[1] / 2.4, 2.5]]);
+    top.box(FW, 2.95, d[0], 0, 3.05, d[1], C('#3a3c40'), true);
+    top.box(FW, 0, d[0] - .02, 0, 3, d[0], C('#8d7354')); top.box(FW, 0, d[1], 0, 3, d[1] + .02, C('#8d7354'));
   });
+  // doors on the other walls: stairs, exits, the lift lobby, the bridge to Hall 1, the corridors
+  D.wallDoors.forEach(r => top.box(r[0], 0, r[1], r[2], 2.6, r[3], C('#5a4632')));
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex(), roughness: .9 });
   scene.add(hf.mesh(wallMat));
   stoneGroup = new THREE.Group();
@@ -386,8 +400,8 @@ function buildShell() {
   const frames = new GB();
   doors.forEach(d => {
     const wood = C('#a7825a');
-    frames.box(-3.12, 0, d[0] - .14, -2.98, 3.12, d[0], wood); frames.box(-3.12, 0, d[1], -2.98, 3.12, d[1] + .14, wood);
-    frames.box(-3.12, 3, d[0] - .14, -2.98, 3.14, d[1] + .14, wood);
+    frames.box(FW - .12, 0, d[0] - .14, FW + .02, 3.12, d[0], wood); frames.box(FW - .12, 0, d[1], FW + .02, 3.12, d[1] + .14, wood);
+    frames.box(FW - .12, 3, d[0] - .14, FW + .02, 3.14, d[1] + .14, wood);
   });
   stoneGroup.add(frames.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 })));
   scene.add(top.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 })));
@@ -430,15 +444,15 @@ function buildCeiling() {
   const cgeo = new THREE.ShapeGeometry(hallShape(false)); cgeo.rotateX(Math.PI / 2); cgeo.translate(0, HWALL, 0);
   scene.add(new THREE.Mesh(cgeo, new THREE.MeshBasicMaterial({ color: '#2a2c30' })));
   const down = new THREE.PlaneGeometry(1, 1); down.rotateX(Math.PI / 2);
-  const beams = [];
-  for (let x = 8; x < 92; x += 12) beams.push([x, 40, .5, 80]);
-  for (let z = 8; z < 80; z += 12) beams.push([46, z, 92, .5]);
+  const beams = [], cx = (HX[0] + HX[1]) / 2, cz = (HZ[0] + HZ[1]) / 2;
+  for (let x = HX[0] + 6; x < HX[1]; x += 12) beams.push([x, cz, .5, HZ[1] - HZ[0]]);
+  for (let z = HZ[0] + 6; z < HZ[1]; z += 12) beams.push([cx, z, HX[1] - HX[0], .5]);
   const bm = new THREE.InstancedMesh(down, new THREE.MeshBasicMaterial({ color: '#17181b' }), beams.length);
   const M = new THREE.Matrix4();
   beams.forEach((b, i) => { M.makeScale(b[2], 1, b[3]); M.setPosition(b[0], HWALL - .35, b[1]); bm.setMatrixAt(i, M); });
   scene.add(bm);
   const sq = [], disc = [], lights = [];
-  for (let x = 6; x < 92; x += 9) for (let z = 7; z < 80; z += 9) {
+  for (let x = HX[0] + 4; x < HX[1]; x += 9) for (let z = HZ[0] + 4; z < HZ[1]; z += 9) {
     if (!inHall(x, z) || !inHall(x + 3, z + 3)) continue;
     const n = 5 + Math.floor(rnd() * 6);
     for (let k = 0; k < n; k++) sq.push([x + rnd() * 4 - 2, HWALL - .55 - rnd() * .3, z + rnd() * 4 - 2, .6 + rnd() * .7, rnd() * .3]);
@@ -540,60 +554,60 @@ function updateLed(now) {
 }
 
 function buildFoyer() {
-  // event carpet over the foyer's stone floor, with runners to the hall doors
-  const gb = new GB();
-  gb.box(-16.6, 0, 8, -3, .01, 72, WHITE);
-  const fm1 = gb.mesh(new THREE.MeshStandardMaterial({ map: carpetTex('#24428f', ['#2f53ad', '#1b3576', '#3a61c0'], 2), roughness: .95 }), { recv: true });
-  // uv for a box top comes from the builder; set a world-scale map instead
-  const pos = fm1.geometry.attributes.position, uv = fm1.geometry.attributes.uv;
-  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i), pos.getZ(i));
-  scene.add(fm1); floorMeshes.push(fm1);
+  // event carpet over the foyer's stone floor, with runners from the registration counters to the hall doors
+  const fgeo = new THREE.ShapeGeometry(polyShape(FOY.floor, true)); fgeo.rotateX(-Math.PI / 2); fgeo.translate(0, .01, 0);
+  { const pos = fgeo.attributes.position, uv = fgeo.attributes.uv; for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i), pos.getZ(i)); }
+  const fm1 = new THREE.Mesh(fgeo, new THREE.MeshStandardMaterial({ map: carpetTex('#24428f', ['#2f53ad', '#1b3576', '#3a61c0'], 2), roughness: .95 }));
+  fm1.receiveShadow = true; scene.add(fm1); floorMeshes.push(fm1);
   const rg = new GB(), run = C('#de5a24');
-  rg.box(-9.4, 0, 22.4, -3, .016, 25.6, run); rg.box(-9.4, 0, 54.4, -3, .016, 57.6, run);
-  rg.box(-5.8, 0, 17.2, -3, .016, 30.8, run); rg.box(-5.8, 0, 49.2, -3, .016, 62.8, run);
+  FOY.run.forEach(r => rg.box(r[0], 0, r[1], r[2], .016, r[3], run));
   scene.add(rg.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), { recv: true }));
 
-  // LED along the whole door wall, the way this venue's biggest events dress it: one band above the doors that runs the
+  // LED along the door wall, the way this venue's biggest events dress it: a band above the doors that runs the
   // brand as a ticker, and tall LED panels between the doors where the logo turns
   LED.band = ledVivid(4096, 322, ['#logo', 'Bharat AI Innovation', 'Delhi 2027', '28–29 July 2027', '#logo', 'Bharat Mandapam, New Delhi', 'Exhibition and conference']);
   LED.band.wrapS = THREE.RepeatWrapping;
   const lg = new GB();
-  [[12, 40], [40, 68]].forEach(r => lg.face(-3, (r[0] + r[1]) / 2, [-1, 0, 0], r[1] - r[0], 3.45, 5.65, [0, 0, 1, 1], WHITE, .03));
+  FOY.led.forEach(r => lg.face(FW, (r[0] + r[1]) / 2, [-1, 0, 0], r[1] - r[0], 3.45, 5.65, [0, 0, (r[1] - r[0]) / 28, 1], WHITE, .03));
   stoneGroup.add(lg.mesh(new THREE.MeshBasicMaterial({ map: LED.band, toneMapped: false })));
   ledPillarInit();
   const pg = new GB();
-  [16.4, 21.5, 26.5, 31.6, 48.4, 53.5, 58.5, 63.6].forEach(z => pg.face(-3, z, [-1, 0, 0], 1.9, .05, 3.38, [0, 0, 1, 1], WHITE, .03));
+  FOY.pil.forEach(p => pg.face(FW, p[0], [-1, 0, 0], p[1], .05, 3.38, [0, 0, 1, 1], WHITE, .03));
   stoneGroup.add(pg.mesh(new THREE.MeshBasicMaterial({ map: LED.pil, toneMapped: false })));
   scene.add(stoneGroup);
 
-  // white coffered foyer ceiling (faces down) and tube pendants, as in the foyer today
+  // white coffered foyer ceiling (faces down) and tube pendants, as in the foyers today
   const [cc, cgx] = cv(512, 512);
   cgx.fillStyle = '#f1eee8'; cgx.fillRect(0, 0, 512, 512); cgx.strokeStyle = '#d3cdc2'; cgx.lineWidth = 18; cgx.strokeRect(0, 0, 512, 512);
-  const ct = tex(cc, true); ct.repeat.set(16.6 / 2.4, 64 / 2.4);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(16.6, 64), new THREE.MeshBasicMaterial({ map: ct }));
-  ceil.rotation.x = Math.PI / 2; ceil.position.set(-11.3, 6, 40); scene.add(ceil);
+  const cgeo = new THREE.ShapeGeometry(polyShape(FOY.floor, false)); cgeo.rotateX(Math.PI / 2); cgeo.translate(0, 6, 0);
+  { const pos = cgeo.attributes.position, uv = cgeo.attributes.uv; for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 2.4, pos.getZ(i) / 2.4); }
+  scene.add(new THREE.Mesh(cgeo, new THREE.MeshBasicMaterial({ map: tex(cc, true) })));
   const tube = new THREE.CylinderGeometry(.06, .06, 2.8, 8); tube.rotateZ(Math.PI / 2);
   const tubes = [];
-  [[-8, 14], [-8, 40], [-8, 66], [-13, 27], [-13, 53]].forEach(p => { for (let k = 0; k < 4; k++) tubes.push([p[0] + rnd() * .6, 4.9 + k * .12, p[1] + rnd() * .6, k * .8 + rnd() * .3]); });
+  FOY.tubes.forEach(p => { for (let k = 0; k < 4; k++) tubes.push([p[0] + rnd() * .6, 4.9 + k * .12, p[1] + rnd() * .6, k * .8 + rnd() * .3]); });
   const tm = new THREE.InstancedMesh(tube, new THREE.MeshBasicMaterial({ color: '#fffdf4' }), tubes.length);
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), S = new THREE.Vector3(1, 1, 1), Pp = new THREE.Vector3();
   tubes.forEach((t, i) => { e.set(0, t[3], .08); q.setFromEuler(e); M.compose(Pp.set(t[0], t[1], t[2]), q, S); tm.setMatrixAt(i, M); });
   scene.add(tm);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(.75, .035, 8, 40), tm.material);
-  [[-11, 33], [-11, 47]].forEach(p => { const r = ring.clone(); r.rotation.x = Math.PI / 2; r.position.set(p[0], 5, p[1]); scene.add(r); });
+  FOY.rings.forEach(p => { const r = ring.clone(); r.rotation.x = Math.PI / 2; r.position.set(p[0], 5, p[1]); scene.add(r); });
 
-  // glass front with blue-grey columns, the campus beyond it
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(64, 6), new THREE.MeshStandardMaterial({ color: '#bcd3e6', transparent: true, opacity: .16, roughness: .05, metalness: .1, side: THREE.DoubleSide, depthWrite: false }));
-  glass.rotation.y = Math.PI / 2; glass.position.set(-16.7, 3, 40); scene.add(glass);
-  const mg = new GB();
-  for (let z = 8; z <= 72; z += 3) mg.box(-16.78, 0, z - .05, -16.62, 6, z + .05, C('#42586a'));
-  for (let z = 14; z <= 66; z += 13) mg.box(-16.5, 0, z - .45, -15.6, 6, z + .45, C('#3f5a6e'));
+  // the foyer's side walls (the toilet blocks), facing in
+  const into = (a, b) => { const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); let n = [dz / L, 0, -dx / L]; if (!inPoly(FOY.floor, mx + n[0] * .3, mz + n[2] * .3)) n = [-n[0], 0, -n[2]]; return n; };
+  const sw = new GB();
+  FOY.walls.forEach(([a, b]) => { const n = into(a, b), L = Math.hypot(b[0] - a[0], b[1] - a[1]); sw.quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 6, b[1]], [a[0], 6, a[1]], n, WHITE, [[0, 0], [L / 2.4, 0], [L / 2.4, 2.5], [0, 2.5]]); });
+  scene.add(sw.mesh(new THREE.MeshStandardMaterial({ map: stoneTex(), roughness: .8 })));
+
+  // the glass front with blue-grey mullions, the campus beyond it
+  const gl = new GB(), mg = new GB(), G = FOY.glass;
+  for (let i = 0; i + 1 < G.length; i++) {
+    const a = G[i], b = G[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = into(a, b);
+    gl.quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 6, b[1]], [a[0], 6, a[1]], n, WHITE);
+    for (let k = 0, m = Math.max(1, Math.round(L / 3)); k <= m; k++) { const x = a[0] + (b[0] - a[0]) * k / m, z = a[1] + (b[1] - a[1]) * k / m; mg.box(x - .06, 0, z - .06, x + .06, 6, z + .06, C('#42586a')); }
+  }
+  FOY.glassCols.forEach(p => mg.box(p[0] - .45, 0, p[1] - .45, p[0] + .45, 6, p[1] + .45, C('#3f5a6e')));
+  scene.add(gl.mesh(new THREE.MeshStandardMaterial({ color: '#bcd3e6', transparent: true, opacity: .16, roughness: .05, metalness: .1, side: THREE.DoubleSide, depthWrite: false })));
   scene.add(mg.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .2 }), { cast: true }));
-
-  // the foyer rooms (1F-F1 to F4)
-  const rg2 = new GB();
-  ['F1', 'F2', 'F3', 'F4'].forEach(id => { const z = zById[id]; rg2.box(z.x, 0, z.y, z.x + z.w, 3, z.y + z.h, C('#cbbda5')); });
-  scene.add(rg2.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), { cast: true, recv: true }));
 }
 
 async function buildBackdrop() {
@@ -602,7 +616,7 @@ async function buildBackdrop() {
     const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
     t.repeat.set(1, .5); t.offset.set(0, .25);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(150, 56), new THREE.MeshBasicMaterial({ map: t, fog: false }));
-    m.rotation.y = Math.PI / 2; m.position.set(-62, -.5, 40); m.visible = false; scene.add(m); backdrop = m;
+    m.rotation.y = Math.PI / 2; m.position.set(FOY.back[0], -.5, FOY.back[1]); m.visible = false; scene.add(m); backdrop = m;
   } catch (e) { /* the view out of the glass is decoration */ }
 }
 
@@ -932,47 +946,61 @@ function buildHalls() {
   const wallG = new GB(), inG = new GB(), signG = [];
   const indigo = C('#1A237E'), drape = C('#1b1c21');
   Object.entries(D.halls).forEach(([id, H]) => {
-    const z = zById[id];
+    const z = zById[id], big = id === 'HJB';
     zoneWalls(wallG, z, 4, .15, drape, 2.7);
     wallRects(z, .16, (r, door) => { if (!door) wallG.box(r[0], 3.84, r[1], r[2], 4, r[3], indigo); });
     floorOf(inG, z, C('#1f3f9e'));
-    const [sx, sy, sw, sh] = H.stage, faceN = H.face === 'N';
-    inG.box(sx, 0, sy, sx + sw, .6, sy + sh, C('#2a2c33'));
-    const fz = faceN ? sy + sh : sy, dir = faceN ? 1 : -1;
-    inG.box(sx + sw * .3, 0, Math.min(fz, fz + dir * .35), sx + sw * .7, .4, Math.max(fz, fz + dir * .35), C('#33363e'));
-    inG.box(sx + sw * .3, 0, Math.min(fz + dir * .35, fz + dir * .7), sx + sw * .7, .2, Math.max(fz + dir * .35, fz + dir * .7), C('#3b3e47'));
+    // the hall in its own terms: u along the stage, v from the stage's back towards the seats (dir: +1 or -1 in the world)
+    const zd = H.face === 'N' || H.face === 'S', dir = H.face === 'N' || H.face === 'W' ? 1 : -1;
+    const [sx, sy, sw, sh] = H.stage;
+    const a0 = zd ? sx : sy, a1 = zd ? sx + sw : sy + sh, b0 = zd ? sy : sx, b1 = zd ? sy + sh : sx + sw;
+    const Wp = (u, v) => zd ? [u, v] : [v, u];
+    const LB = (g, u0, v0, u1, v1, y0, y1, col) => { const [x0, z0] = Wp(Math.min(u0, u1), Math.min(v0, v1)), [x1, z1] = Wp(Math.max(u0, u1), Math.max(v0, v1)); g.box(x0, y0, z0, x1, y1, z1, col); };
+    const rotL = (du, dv) => zd ? faceTo(du, dv) : faceTo(dv, du);
+    const nD = zd ? [0, 0, dir] : [dir, 0, 0];
+    const L = a1 - a0, mid = (b0 + b1) / 2, fz = dir > 0 ? b1 : b0;
+    LB(inG, a0, b0, a1, b1, 0, .6, C('#2a2c33'));
+    LB(inG, a0 + L * .3, fz, a0 + L * .7, fz + dir * .35, 0, .4, C('#33363e'));
+    LB(inG, a0 + L * .3, fz + dir * .35, a0 + L * .7, fz + dir * .7, 0, .2, C('#3b3e47'));
     // LED wall flanked by angled wings, like the stages built in this venue
-    const lw = id === 'HJB' ? 12 : 4.6, lcx = id === 'HJB' ? H.led[0] + H.led[1] / 2 : sx + sw / 2;
-    const lz = faceN ? sy + .12 : sy + sh - .12, n = [0, 0, dir];
+    const lw = H.lw || 4.6, lcx = H.led ? H.led[0] + H.led[1] / 2 : (a0 + a1) / 2;
+    const lz = dir > 0 ? b0 + .12 : b1 - .12, [lx, lzz] = Wp(lcx, lz);
     const ledT = stageArt(1024, Math.round(1024 * 2.7 / lw), true);
-    const lg = new GB(); lg.face(lcx, lz, n, lw, .75, id === 'HJB' ? 3.75 : 3.1, [0, 0, 1, 1], WHITE, .01);
+    const lg = new GB(); lg.face(lx, lzz, nD, lw, .75, big ? 3.75 : 3.1, [0, 0, 1, 1], WHITE, .01);
     scene.add(lg.mesh(new THREE.MeshBasicMaterial({ map: ledT, toneMapped: false })));
-    const wingT = stageArt(256, 512, false), wg = new GB(), ww = id === 'HJB' ? 2.2 : 1.3, wh = id === 'HJB' ? 4.0 : 3.4;
-    [-1, 1].forEach(s => {
-      const ax = lcx + s * lw / 2, bx = ax + s * ww * Math.cos(.45), bz = lz + dir * ww * Math.sin(.45);
-      wg.quad([ax, .6, lz], [bx, .6, bz], [bx, wh, bz], [ax, wh, lz], [0, 0, dir], WHITE);
+    const wingT = stageArt(256, 512, false), wg = new GB(), ww = big ? 2.2 : 1.3, wh = big ? 4.0 : 3.4;
+    [-1, 1].forEach(sd => {
+      const au = lcx + sd * lw / 2, bu = au + sd * ww * Math.cos(.45), bv = lz + dir * ww * Math.sin(.45);
+      const A = Wp(au, lz), B = Wp(bu, bv);
+      wg.quad([A[0], .6, A[1]], [B[0], .6, B[1]], [B[0], wh, B[1]], [A[0], wh, A[1]], nD, WHITE);
     });
     scene.add(wg.mesh(new THREE.MeshBasicMaterial({ map: wingT, side: THREE.DoubleSide, toneMapped: false })));
     // lighting towers either side of the stage
-    [sx - .55, sx + sw + .2].forEach(tx => {
-      const tz = faceN ? sy + sh + .15 : sy - .5;
-      inG.box(tx, 0, tz, tx + .35, 4.6, tz + .35, C('#202228'));
-      inG.box(tx - .15, 4.6, tz - .15, tx + .5, 4.75, tz + .5, C('#202228'));
+    [a0 - .55, a1 + .2].forEach(tu => {
+      const tv = dir > 0 ? b1 + .15 : b0 - .5;
+      LB(inG, tu, tv, tu + .35, tv + .35, 0, 4.6, C('#202228'));
+      LB(inG, tu - .15, tv - .15, tu + .5, tv + .5, 4.6, 4.75, C('#202228'));
     });
     // lectern and stage chairs
-    inG.box(sx + sw - 1.4, .6, sy + sh / 2 - .3, sx + sw - .8, 1.75, sy + sh / 2 + .3, WHITE);
-    const nch = id === 'HJB' ? 5 : 3;
-    for (let k = 0; k < nch; k++) { const px = sx + sw / 2 + (k - (nch - 1) / 2) * 1.2; chair(px, sy + sh / 2 + dir * .3, faceN ? Math.PI : 0, 2); person(px, sy + sh / 2 + dir * .3, faceN ? Math.PI : 0, true, { y0: .6 }); }
-    person(sx + sw - 1.1, sy + sh / 2 - dir * .62, faceTo(-.2, dir), false, { y0: .6, arms: ARMS[4] });
+    LB(inG, a1 - 1.4, mid - .3, a1 - .8, mid + .3, .6, 1.75, WHITE);
+    const nch = big ? 5 : 3;
+    for (let k = 0; k < nch; k++) { const [px, pz] = Wp((a0 + a1) / 2 + (k - (nch - 1) / 2) * 1.2, mid + dir * .3); chair(px, pz, rotL(0, dir), 2); person(px, pz, rotL(0, dir), true, { y0: .6 }); }
+    { const [px, pz] = Wp(a1 - 1.1, mid - dir * .62); person(px, pz, rotL(-.2, dir), false, { y0: .6, arms: ARMS[4] }); }
     // seats: white-covered chairs, most of them taken
-    H.seats.forEach(p => { chair(p[0], p[1], faceN ? 0 : Math.PI, 0); if (rnd() < .68) person(p[0], p[1] - dir * .02, faceN ? 0 : Math.PI, true); });
+    const back = rotL(0, -dir), off = Wp(0, -dir * .02);
+    H.seats.forEach(p => { chair(p[0], p[1], back, 0); if (rnd() < .68) person(p[0] + off[0], p[1] + off[1], back, true); });
     if (H.back) inG.box(H.back[0], 0, H.back[1], H.back[0] + H.back[2], 3.9, H.back[1] + H.back[3], C('#131418'));
-    if (H.desk) { inG.box(H.desk[0], 0, H.desk[1], H.desk[0] + H.desk[2], 1.0, H.desk[1] + H.desk[3], C('#2a2c33')); person(H.desk[0] + 1, H.desk[1] + 1.3, 0); person(H.desk[0] + 3, H.desk[1] + 1.3, 0); }
-    // the sign over the doors on the avenue side
-    const sgnSide = { HJB: 'S', KAL: 'S', RAM: 'N', ARY: 'S' }[id];
-    const sw2 = id === 'HJB' ? 9 : 6.2, sx2 = z.x + z.w / 2 + (id === 'HJB' ? 0 : 0), sz2 = sgnSide === 'S' ? z.y + z.h : z.y;
-    const t = hallSign(z.no, z.n, id === 'HJB' ? 'Main conference hall' : 'Conference theatre', sw2, .95);
-    const sg = new GB(); sg.face(sx2, sz2, SIDES[sgnSide], sw2, 2.95, 3.9, [0, 0, 1, 1], WHITE, .02);
+    if (H.desk) {
+      const [dx, dz, dw, dh] = H.desk;
+      inG.box(dx, 0, dz, dx + dw, 1.0, dz + dh, C('#2a2c33'));
+      const du0 = zd ? dx : dz, dv0 = zd ? dz : dx, dv1 = zd ? dz + dh : dx + dw, pv = dir > 0 ? dv1 + .2 : dv0 - .2;
+      [1, 3].forEach(k => { const [px, pz] = Wp(du0 + k, pv); person(px, pz, back); });
+    }
+    // the sign over the doors on the aisle side
+    const sd = H.sign || 'S', along = sd === 'N' || sd === 'S', wl = along ? z.w : z.h, sw2 = Math.min(big ? 9 : 6.2, wl - .6);
+    const sx2 = sd === 'W' ? z.x : sd === 'E' ? z.x + z.w : z.x + z.w / 2, sz2 = sd === 'N' ? z.y : sd === 'S' ? z.y + z.h : z.y + z.h / 2;
+    const t = hallSign(z.no, z.n, big ? 'Main conference hall' : 'Conference theatre', sw2, .95);
+    const sg = new GB(); sg.face(sx2, sz2, SIDES[sd], sw2, 2.95, 3.9, [0, 0, 1, 1], WHITE, .02);
     signG.push(sg.mesh(new THREE.MeshBasicMaterial({ map: t, toneMapped: false })));
   });
   scene.add(wallG.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), { cast: true, recv: true }));
@@ -999,32 +1027,43 @@ function buildRooms() {
   const [bx, by, bw, bh] = V.bar, kx = bx + bw / 2;
   g.box(bx, 0, by, bx + bw, .9, by + bh, C('#fbfaf7'));
   g.box(bx - .012, .62, by - .012, bx + bw + .012, .68, by + bh + .012, C('#b8902f'));
-  [0, .62, 1.24].forEach(d => {                                    // tea and coffee urns
-    prop(new THREE.CylinderGeometry(.13, .13, .42, 18), '#c9ccd1', kx + .05, 1.11, by + .5 + d);
-    prop(new THREE.CylinderGeometry(.05, .13, .07, 18), '#9aa0a6', kx + .05, 1.355, by + .5 + d);
-    prop(new THREE.BoxGeometry(.1, .03, .03), '#2b2e35', kx - .12, .99, by + .5 + d);
+  // tea and coffee urns, cups, platters of snacks and a lamp, spread along the counter's length (bh)
+  const urns = bh >= 6 ? [0, .62, 1.24] : [0, .45, .9];
+  urns.forEach(d => {
+    prop(new THREE.CylinderGeometry(.13, .13, .42, 18), '#c9ccd1', kx + .05, 1.11, by + .4 + d);
+    prop(new THREE.CylinderGeometry(.05, .13, .07, 18), '#9aa0a6', kx + .05, 1.355, by + .4 + d);
+    prop(new THREE.BoxGeometry(.1, .03, .03), '#2b2e35', kx - .12, .99, by + .4 + d);
   });
-  for (let i = 0; i < 10; i++) prop(new THREE.CylinderGeometry(.04, .032, .085, 10), '#ffffff', kx - .14 + (i % 2) * .22, .943, by + 2.15 + Math.floor(i / 2) * .13);
-  [['#c98a3d', 2.3], ['#e3b96a', 3.05], ['#efe2c0', 3.8], ['#b5651d', 4.55]].forEach((pl, pi) => {      // platters of snacks
-    prop(new THREE.CylinderGeometry(.22, .22, .02, 22), '#ffffff', kx, .91, by + 1.0 + pl[1]);
-    for (let i = 0; i < 7; i++) { const a = i * .9 + pi; prop(new THREE.SphereGeometry(.048, 8, 6).scale(1, .62, 1), pl[0], kx + Math.cos(a) * (i ? .12 : 0), .95, by + 1.0 + pl[1] + Math.sin(a) * (i ? .12 : 0)); }
+  const c0 = by + .4 + urns[2] + .4, nc = bh >= 6 ? 10 : 6;
+  for (let i = 0; i < nc; i++) prop(new THREE.CylinderGeometry(.04, .032, .085, 10), '#ffffff', kx - .14 + (i % 2) * .22, .943, c0 + Math.floor(i / 2) * .13);
+  const p0 = c0 + Math.ceil(nc / 2) * .13 + .35, PL = [['#c98a3d'], ['#e3b96a'], ['#efe2c0'], ['#b5651d']].slice(0, Math.max(1, Math.floor((by + bh - .7 - p0) / .75) + 1));
+  PL.forEach((pl, pi) => {      // platters of snacks
+    const pz = p0 + pi * .75;
+    prop(new THREE.CylinderGeometry(.22, .22, .02, 22), '#ffffff', kx, .91, pz);
+    for (let i = 0; i < 7; i++) { const a = i * .9 + pi; prop(new THREE.SphereGeometry(.048, 8, 6).scale(1, .62, 1), pl[0], kx + Math.cos(a) * (i ? .12 : 0), .95, pz + Math.sin(a) * (i ? .12 : 0)); }
   });
-  prop(new THREE.CylinderGeometry(.17, .17, .015, 20), '#ffffff', kx, .93, by + 6.2); prop(new THREE.CylinderGeometry(.12, .12, .015, 20), '#ffffff', kx, 1.12, by + 6.2);
-  prop(new THREE.CylinderGeometry(.012, .012, .34, 8), '#b8902f', kx, 1.07, by + 6.2);
-  for (let i = 0; i < 6; i++) prop(new THREE.SphereGeometry(.035, 8, 6), i % 2 ? '#e8a0a8' : '#f2c14e', kx + Math.cos(i) * .11, .97, by + 6.2 + Math.sin(i) * .11);
-  for (let i = 0; i < 4; i++) prop(new THREE.SphereGeometry(.03, 8, 6), '#7b3f1d', kx + Math.cos(i * 1.6) * .07, 1.155, by + 6.2 + Math.sin(i * 1.6) * .07);
+  if (bh >= 6) {
+    prop(new THREE.CylinderGeometry(.17, .17, .015, 20), '#ffffff', kx, .93, by + 6.2); prop(new THREE.CylinderGeometry(.12, .12, .015, 20), '#ffffff', kx, 1.12, by + 6.2);
+    prop(new THREE.CylinderGeometry(.012, .012, .34, 8), '#b8902f', kx, 1.07, by + 6.2);
+    for (let i = 0; i < 6; i++) prop(new THREE.SphereGeometry(.035, 8, 6), i % 2 ? '#e8a0a8' : '#f2c14e', kx + Math.cos(i) * .11, .97, by + 6.2 + Math.sin(i) * .11);
+    for (let i = 0; i < 4; i++) prop(new THREE.SphereGeometry(.03, 8, 6), '#7b3f1d', kx + Math.cos(i * 1.6) * .07, 1.155, by + 6.2 + Math.sin(i * 1.6) * .07);
+  }
   prop(new THREE.CylinderGeometry(.06, .045, .24, 12), '#efebe4', kx, 1.02, by + bh - .3); prop(new THREE.IcosahedronGeometry(.15, 1), '#e8891c', kx, 1.24, by + bh - .3);
-  person(bx + bw + .36, by + 1.3, faceTo(-1, 0), false, { o: staffOutfit(), arms: [.28, 1.15, .28, 1.15], yaw: 0 });
-  person(bx + bw + .36, by + 4.6, faceTo(-1, 0), false, { o: staffOutfit(true), arms: [.06, .2, .3, 1.3], yaw: .2 });
-  person(bx - .75, by + 1.1, faceTo(1, .1), false, { arms: [.06, .2, .32, 1.45] }); person(bx - .8, by + 3.6, faceTo(1, -.2), false, { arms: [.3, 1.3, .06, .2] });
+  person(bx + bw + .36, by + bh * .2, faceTo(-1, 0), false, { o: staffOutfit(), arms: [.28, 1.15, .28, 1.15], yaw: 0 });
+  person(bx + bw + .36, by + bh * .72, faceTo(-1, 0), false, { o: staffOutfit(true), arms: [.06, .2, .3, 1.3], yaw: .2 });
+  person(bx - .75, by + bh * .18, faceTo(1, .1), false, { arms: [.06, .2, .32, 1.45] }); person(bx - .8, by + bh * .6, faceTo(1, -.2), false, { arms: [.3, 1.3, .06, .2] });
+  const bwl = Math.min(4.2, bh + .4);
   g.box(vip.x + vip.w - .2, 0, by - .3, vip.x + vip.w, 2.75, by + bh + .3, C('#f3ede1')); g.box(vip.x + vip.w - .22, 2.75, by - .32, vip.x + vip.w + .02, 2.81, by + bh + .32, C('#b8902f'));
-  const tb = new GB(); tb.face(vip.x + vip.w - .2, by + bh / 2, [-1, 0, 0], 4.2, 1.8, 2.42, [0, 0, 1, 1], WHITE, .012);
-  scene.add(tb.mesh(new THREE.MeshBasicMaterial({ map: boardTex('Tea · Coffee · Snacks', 4.2, .62, '#2b2416', '#e5c46a'), toneMapped: false })));
-  // host desk beside the door, a host in uniform
+  const tb = new GB(); tb.face(vip.x + vip.w - .2, by + bh / 2, [-1, 0, 0], bwl, 1.8, 2.42, [0, 0, 1, 1], WHITE, .012);
+  scene.add(tb.mesh(new THREE.MeshBasicMaterial({ map: boardTex('Tea · Coffee · Snacks', bwl, .62, '#2b2416', '#e5c46a'), toneMapped: false })));
+  // host desk beside the door, a host in uniform facing the door
   const [hx, hy, hw, hh] = V.host; g.box(hx, 0, hy, hx + hw, 1.05, hy + hh, C('#b8902f')); g.box(hx - .03, 1.05, hy - .03, hx + hw + .03, 1.09, hy + hh + .03, C('#fbfaf7'));
-  person(hx + hw / 2, hy - .42, faceTo(-.3, 1), false, { o: staffOutfit(true), arms: [.28, 1.15, .28, 1.15], yaw: 0 });
-  const R = { x: V.room[0], y: V.room[1], w: V.room[2], h: V.room[3], doors: [['S', V.room[0] + 1.4, V.room[0] + 2.4]] };
-  zoneWalls(g, R, 3, .1, C('#f6f0e2'), 2.5);
+  if (V.hostAt) { const f = SIDES[V.hostAt[2]]; person(V.hostAt[0], V.hostAt[1], faceTo(f[0] + .3 * f[2], f[2] + .3 * f[0]), false, { o: staffOutfit(true), arms: [.28, 1.15, .28, 1.15], yaw: 0 }); }
+  else person(hx + hw / 2, hy - .42, faceTo(-.3, 1), false, { o: staffOutfit(true), arms: [.28, 1.15, .28, 1.15], yaw: 0 });
+  if (V.room) {   // a quiet room inside the lounge, where the plan has one
+    const R = { x: V.room[0], y: V.room[1], w: V.room[2], h: V.room[3], doors: [['S', V.room[0] + 1.4, V.room[0] + 2.4]] };
+    zoneWalls(g, R, 3, .1, C('#f6f0e2'), 2.5);
+  }
   // sofa sets: a three-seat sofa, a low table and two armchairs on a rug
   const SOFA = C('#f8f7f3'), SEAM = C('#dedbd2'), RUG = C('#333a5c'), PLINTH = C('#2b2e35'), ACC = [C('#C84F00'), C('#1A237E'), C('#b8902f')];
   const sofa = (cx, cz, w, dir, acc) => {
@@ -1062,73 +1101,101 @@ function buildRooms() {
   wg.fillStyle = '#b8902f'; wg.fillRect(1010, 150, 4, 240);
   wg.fillStyle = '#1A237E'; wg.textAlign = 'left'; wg.textBaseline = 'middle'; wg.font = `700 132px ${FONTB}`; wg.fillText('VIP Lounge', 1080, 232);
   wg.fillStyle = '#8a6a1c'; wg.font = `600 60px ${FONT}`; wg.fillText('Delhi 2027', 1084, 352);
-  g.box(vip.x, 0, vip.y + 7.7, vip.x + .16, 2.9, vip.y + 16.3, C('#f3ede1')); g.box(vip.x - .02, 2.9, vip.y + 7.68, vip.x + .18, 2.96, vip.y + 16.32, C('#b8902f'));
-  const wl = new GB(); wl.face(vip.x + .16, vip.y + 12, [1, 0, 0], 8.4, .45, 2.75, [0, 0, 1, 1], WHITE, .012); wl.face(vip.x, vip.y + 12, [-1, 0, 0], 8.4, .45, 2.75, [0, 0, 1, 1], WHITE, .012);
-  scene.add(wl.mesh(new THREE.MeshStandardMaterial({ map: tex(wc), roughness: .7 })));
-  // a gate at the avenue door, with the lounge's name on both sides
-  const gd = (vip.doors || []).find(d => d[0] === 'S') || ['S', vip.x + 4, vip.x + 6], gz = vip.y + vip.h - .06, gc = (gd[1] + gd[2]) / 2, gw = gd[2] - gd[1];
-  g.box(gd[1] - .14, 0, gz - .08, gd[1], 2.95, gz + .08, C('#b8902f')); g.box(gd[2], 0, gz - .08, gd[2] + .14, 2.95, gz + .08, C('#b8902f'));
-  g.box(gd[1] - .14, 2.3, gz - .09, gd[2] + .14, 2.95, gz + .09, C('#2b2416'));
-  const vs = new GB(); vs.face(gc, gz + .09, [0, 0, 1], gw, 2.34, 2.91, [0, 0, 1, 1], WHITE, .006); vs.face(gc, gz - .09, [0, 0, -1], gw, 2.34, 2.91, [0, 0, 1, 1], WHITE, .006);
-  scene.add(vs.mesh(new THREE.MeshBasicMaterial({ map: boardTex('VIP Lounge', gw, .57, '#2b2416', '#e5c46a'), toneMapped: false })));
+  // the name wall, tall, on the side the long aisle passes (V.name), lettered on both faces
+  {
+    const sd = V.name || 'W', n = SIDES[sd], along = sd === 'N' || sd === 'S', len = Math.min(8.4, (along ? vip.w : vip.h) - 2.4);
+    const cx = sd === 'W' ? vip.x + .08 : sd === 'E' ? vip.x + vip.w - .08 : vip.x + vip.w / 2, cz = sd === 'N' ? vip.y + .08 : sd === 'S' ? vip.y + vip.h - .08 : vip.y + vip.h / 2;
+    const hx = along ? len / 2 : .08, hz = along ? .08 : len / 2;
+    g.box(cx - hx, 0, cz - hz, cx + hx, 2.9, cz + hz, C('#f3ede1')); g.box(cx - hx - .02, 2.9, cz - hz - .02, cx + hx + .02, 2.96, cz + hz + .02, C('#b8902f'));
+    const wl = new GB(); wl.face(cx + n[0] * .08, cz + n[2] * .08, n, len, .45, 2.75, [0, 0, 1, 1], WHITE, .012); wl.face(cx - n[0] * .08, cz - n[2] * .08, [-n[0], 0, -n[2]], len, .45, 2.75, [0, 0, 1, 1], WHITE, .012);
+    scene.add(wl.mesh(new THREE.MeshStandardMaterial({ map: tex(wc), roughness: .7 })));
+  }
+  // a gate at the main door (V.gate), with the lounge's name on both sides
+  {
+    const sd = V.gate || 'S', gd = (vip.doors || []).find(d => d[0] === sd) || [sd, vip.x + 4, vip.x + 6], along = sd === 'N' || sd === 'S';
+    const at = sd === 'S' ? vip.y + vip.h - .06 : sd === 'N' ? vip.y + .06 : sd === 'E' ? vip.x + vip.w - .06 : vip.x + .06, gc = (gd[1] + gd[2]) / 2, gw = gd[2] - gd[1];
+    const BX = (u0, u1, y0, y1, t, col) => along ? g.box(u0, y0, at - t, u1, y1, at + t, col) : g.box(at - t, y0, u0, at + t, y1, u1, col);
+    BX(gd[1] - .14, gd[1], 0, 2.95, .08, C('#b8902f')); BX(gd[2], gd[2] + .14, 0, 2.95, .08, C('#b8902f'));
+    BX(gd[1] - .14, gd[2] + .14, 2.3, 2.95, .09, C('#2b2416'));
+    const vs = new GB(), n = along ? [0, 0, 1] : [1, 0, 0], [fx, fz] = along ? [gc, at] : [at, gc];
+    vs.face(fx + n[0] * .09, fz + n[2] * .09, n, gw, 2.34, 2.91, [0, 0, 1, 1], WHITE, .006); vs.face(fx - n[0] * .09, fz - n[2] * .09, [-n[0], 0, -n[2]], gw, 2.34, 2.91, [0, 0, 1, 1], WHITE, .006);
+    scene.add(vs.mesh(new THREE.MeshBasicMaterial({ map: boardTex('VIP Lounge', gw, .57, '#2b2416', '#e5c46a'), toneMapped: false })));
+  }
 
-  // Meeting Zone: 10 tables of 4
+  // the meeting room: numbered tables of four, opening off the VIP Lounge
   const mz = zById.MZ, MZ = D.mz;
   zoneWalls(g, mz, 1.1, .08, C('#0E6F68'));
   floorOf(g, mz, C('#c9d6d3'));
   MZ.tables.forEach(t => {
-    const [, x, z] = t;
-    furnG.box(x - .6, .72, z - .4, x + .6, .76, z + .4, WHITE); furnG.box(x - .05, 0, z - .05, x + .05, .72, z + .05, C('#888'));
-    [-.3, .3].forEach(dx => {
-      chair(x + dx, z - .84, Math.PI, 3); chair(x + dx, z + .84, 0, 3);
-      if (rnd() < .6) person(x + dx, z - .84, Math.PI, true);
-      if (rnd() < .6) person(x + dx, z + .84, 0, true);
-    });
+    const [, x, z] = t, az = !!MZ.alongZ, tx = az ? .4 : .6, tz = az ? .6 : .4;
+    furnG.box(x - tx, .72, z - tz, x + tx, .76, z + tz, WHITE); furnG.box(x - .05, 0, z - .05, x + .05, .72, z + .05, C('#888'));
+    [-.3, .3].forEach(d => [-1, 1].forEach(sd => {
+      const cx = az ? x + sd * .84 : x + d, cz = az ? z + d : z + sd * .84, rot = az ? faceTo(-sd, 0) : faceTo(0, -sd);
+      chair(cx, cz, rot, 3); if (rnd() < .6) person(cx, cz, rot, true);
+    }));
   });
-  const [dx, dy, dw, dh] = MZ.desk; g.box(dx, 0, dy, dx + dw, 1.0, dy + dh, WHITE); person(dx - .45, dy + 1.5, faceTo(-1, 0));
+  if (MZ.desk) { const [dx, dy, dw, dh] = MZ.desk; g.box(dx, 0, dy, dx + dw, 1.0, dy + dh, WHITE); person(dx - .45, dy + 1.5, faceTo(-1, 0)); }
 
-  // service rooms
-  ['SPK', 'MEDIA', 'BOH'].forEach(id => { const z = zById[id]; zoneWalls(g, z, 3, .1, C('#d6d8dc'), 2.5); floorOf(g, z, C('#b9bcc2')); });
-  const md = zById.MEDIA; for (let k = 0; k < 4; k++) { furnG.box(md.x + .6 + k * 1.3, 0, md.y + 1, md.x + 1.6 + k * 1.3, .76, md.y + 1.7, WHITE); person(md.x + 1.1 + k * 1.3, md.y + 2.15, 0, true); }
-  const sp = zById.SPK; furnG.box(sp.x + .6, 0, sp.y + 2, sp.x + 3.4, .45, sp.y + 2.8, C('#2b2e35')); furnG.box(sp.x + .6, 0, sp.y + 5, sp.x + 3.4, .45, sp.y + 5.8, C('#2b2e35'));
-  const bo = zById.BOH; for (let k = 0; k < 6; k++) furnG.box(bo.x + .5 + k * 1.4, 0, bo.y + .5, bo.x + 1.5 + k * 1.4, .9 + (k % 3) * .4, bo.y + 1.5, C('#b08a5a'));
+  // service rooms along the top wall
+  zones.filter(z => z.k === 'service').forEach(z => { zoneWalls(g, z, 3, .1, C('#d6d8dc'), 2.5); floorOf(g, z, C('#b9bcc2')); });
+  const md = zById.MEDIA; if (md) for (let k = 0; k < Math.floor((md.w - .6) / 1.3); k++) { furnG.box(md.x + .6 + k * 1.3, 0, md.y + 1, md.x + 1.6 + k * 1.3, .76, md.y + 1.7, WHITE); person(md.x + 1.1 + k * 1.3, md.y + 2.15, 0, true); }
+  ['SPK', 'DIG'].forEach(id => { const sp = zById[id]; if (!sp) return; const w = Math.min(2.8, sp.w - 1.2); furnG.box(sp.x + .6, 0, sp.y + .6, sp.x + .6 + w, .45, sp.y + 1.4, C('#2b2e35')); furnG.box(sp.x + .6, 0, sp.y + sp.h - 1.4, sp.x + .6 + w, .45, sp.y + sp.h - .6, C('#2b2e35')); });
+  ['BOH', 'STORE'].forEach(id => { const bo = zById[id]; if (!bo) return; for (let k = 0; k < Math.floor((bo.w - .5) / 1.4); k++) furnG.box(bo.x + .5 + k * 1.4, 0, bo.y + .5, bo.x + 1.5 + k * 1.4, .9 + (k % 3) * .4, bo.y + 1.5, C('#b08a5a')); });
+  { const of = zById.OFF; if (of) { furnG.box(of.x + 1, 0, of.y + 1, of.x + 2.6, .76, of.y + of.h - 1, WHITE); person(of.x + 3.1, of.y + of.h / 2, faceTo(-1, 0), true); } }
+  { const ai = zById.AID; if (ai) furnG.box(ai.x + .8, 0, ai.y + .5, ai.x + 2.7, .6, ai.y + 1.3, C('#e9eef2')); }
 
   // Café round the column; in the evening, the bar, the DJ and the dance floor (buildEvening)
   if (EVE) buildEvening(g); else {
   const cf = zById.CAFE, CF = D.cafe;
   g.box(cf.x + .02, 0, cf.y + .02, cf.x + cf.w - .02, .03, cf.y + cf.h - .02, C('#b48a5f'));
-  const [qx, qy, qw, qh] = CF.counter; g.box(qx, 0, qy, qx + qw, 1.1, qy + qh, C('#6b4423')); g.box(qx - .06, 1.1, qy - .06, qx + qw + .06, 1.16, qy + qh + .06, WHITE);
-  person(qx - .5, qy + 1, faceTo(1, 0)); person(qx + qw + .5, qy + 2.5, faceTo(-1, 0));
+  CF.counters.forEach(([qx, qy, qw, qh, side]) => {
+    // a buffet counter under a white cloth; the staff stand behind it (side), guests come to its other face
+    g.box(qx, 0, qy, qx + qw, 1.0, qy + qh, C('#6b4423')); g.box(qx - .06, 1.0, qy - .06, qx + qw + .06, 1.06, qy + qh + .06, WHITE);
+    const n = SIDES[side], along = n[0] !== 0 ? qh : qw, k = Math.max(2, Math.floor(along / 2.2));
+    for (let i = 0; i < k; i++) {
+      const u = (i + .5) / k, x = n[0] ? qx + qw / 2 : qx + u * qw, z = n[0] ? qy + u * qh : qy + qh / 2, hw = n[0] ? qw / 2 : qh / 2;
+      person(x + n[0] * (hw + .45), z + n[2] * (hw + .45), faceTo(-n[0], -n[2]), false, { o: staffOutfit(i % 2 === 1), arms: [.28, 1.15, .28, 1.15] });
+      if (rnd() < .7) person(x - n[0] * (hw + .55) + (rnd() - .5) * .4 * n[2], z - n[2] * (hw + .55) + (rnd() - .5) * .4 * n[0], faceTo(n[0], n[2]), false, { arms: ARMS[2 + Math.floor(rnd() * 3)] });
+    }
+  });
   CF.tables.forEach(t => {
     furnG.box(t[0] - .36, 1.02, t[1] - .36, t[0] + .36, 1.06, t[1] + .36, WHITE); furnG.box(t[0] - .04, 0, t[1] - .04, t[0] + .04, 1.02, t[1] + .04, C('#9aa0a6'));
     const k = rnd(); if (k < .7) { person(t[0] - .65, t[1] + (rnd() - .5) * .3, faceTo(1, 0), false, { arms: ARMS[2] }); if (k < .45) person(t[0] + .65, t[1], faceTo(-1, 0), false, { arms: ARMS[3] }); }
   });
   }
 
-  // Government AI Showcase: a printed spine wall and six plots
-  const gv = zById.GOV;
+  // Government AI Showcase: a printed spine wall between the plots (D.gov), a desk and a screen on each plot
+  const gv = zById.GOV, GV = D.gov, zs = GV.axis === 'z';
   g.box(gv.x + .02, 0, gv.y + .02, gv.x + gv.w - .02, .06, gv.y + gv.h - .02, C('#efe9e1'));
-  g.box(gv.x + .3, 0, 41.38, gv.x + gv.w - .3, 3.4, 41.62, WHITE);
-  const spine = (plots, nz) => {
-    const [c, gx] = cv(2048, 404);
-    const gr = gx.createLinearGradient(0, 0, 2048, 0); gr.addColorStop(0, '#fff4e8'); gr.addColorStop(1, '#ffffff');
-    gx.fillStyle = gr; gx.fillRect(0, 0, 2048, 404);
+  const s0 = zs ? gv.y + .3 : gv.x + .3, s1 = zs ? gv.y + gv.h - .3 : gv.x + gv.w - .3, sl = s1 - s0;
+  if (zs) g.box(GV.at - .12, 0, s0, GV.at + .12, 3.4, s1, WHITE); else g.box(s0, 0, GV.at - .12, s1, 3.4, GV.at + .12, WHITE);
+  const spine = (plots, n) => {
+    const [c, gx] = cv(2048, Math.round(2048 * 3.4 / sl));
+    const H2 = c.height, gr = gx.createLinearGradient(0, 0, 2048, 0); gr.addColorStop(0, '#fff4e8'); gr.addColorStop(1, '#ffffff');
+    gx.fillStyle = gr; gx.fillRect(0, 0, 2048, H2);
     gx.fillStyle = '#C84F00'; gx.fillRect(0, 0, 2048, 16);
     gx.fillStyle = '#1A237E'; gx.textAlign = 'center'; gx.textBaseline = 'middle';
-    fitText(gx, 'Government AI Showcase', 1500, 92, 700, FONTB); gx.fillText('Government AI Showcase', 1024, 130);
-    plots.forEach(p => { const z = zById[p]; const u = (z.x + z.w / 2 - gv.x - .3) / (gv.w - .6); gx.font = `800 64px ${FONT}`; gx.fillStyle = '#C84F00'; gx.fillText(z.n, nz > 0 ? u * 2048 : (1 - u) * 2048, 300); });
+    fitText(gx, 'Government AI Showcase', 1600, 110, 700, FONTB); gx.fillText('Government AI Showcase', 1024, H2 * .3);
+    // the face's left-to-right runs along r = [n.z, 0, -n.x]
+    const r = [n[2], 0, -n[0]], left = zs ? [GV.at, (s0 + s1) / 2] : [(s0 + s1) / 2, GV.at];
+    plots.forEach(p => { const z = zById[p], px = z.x + z.w / 2, pz = z.y + z.h / 2, u = .5 + ((px - left[0]) * r[0] + (pz - left[1]) * r[2]) / sl; gx.font = `800 84px ${FONT}`; gx.fillStyle = '#C84F00'; gx.fillText(z.n, u * 2048, H2 * .72); });
     return tex(c);
   };
-  const s1 = new GB(); s1.face(gv.x + gv.w / 2, 41.38, [0, 0, -1], gv.w - .6, 0, 3.4, [0, 0, 1, 1], WHITE, .004);
-  scene.add(s1.mesh(new THREE.MeshStandardMaterial({ map: spine(['G1', 'G2', 'G3'], -1), roughness: .7 })));
-  const s2 = new GB(); s2.face(gv.x + gv.w / 2, 41.62, [0, 0, 1], gv.w - .6, 0, 3.4, [0, 0, 1, 1], WHITE, .004);
-  scene.add(s2.mesh(new THREE.MeshStandardMaterial({ map: spine(['G4', 'G5', 'G6'], 1), roughness: .7 })));
-  ['G1', 'G2', 'G3', 'G4', 'G5', 'G6'].forEach((id, i) => {
-    const z = zById[id], top = i < 3, cx = z.x + z.w / 2, cz = top ? z.y + 1.6 : z.y + z.h - 1.6;
-    furnG.box(cx - .9, 0, cz - .3, cx + .9, 1.0, cz + .3, WHITE);
-    furnG.box(cx + 1.4, 0, cz - .25, cx + 1.9, 2.2, cz + .25, C('#16181d'));
-    artG.face(cx + 1.65, cz + (top ? -.25 : .25), [0, 0, top ? -1 : 1], .44, 1.0, 2.15, ART.screen, WHITE, .006);
-    person(cx, cz + (top ? .6 : -.6), top ? 0 : Math.PI); person(cx - .5, cz + (top ? -.8 : .8), top ? Math.PI : 0);
+  [[GV.neg, -1], [GV.pos, 1]].forEach(([plots, sg]) => {
+    const n = zs ? [sg, 0, 0] : [0, 0, sg], f = new GB();
+    f.face(zs ? GV.at + sg * .12 : (s0 + s1) / 2, zs ? (s0 + s1) / 2 : GV.at + sg * .12, n, sl, 0, 3.4, [0, 0, 1, 1], WHITE, .004);
+    scene.add(f.mesh(new THREE.MeshStandardMaterial({ map: spine(plots, n), roughness: .7 })));
+    plots.forEach(id => {
+      // a desk near the plot's open edge, the screen beside it, the host behind it, a visitor in front
+      const z = zById[id], o = n, t = [o[2], 0, o[0]], ext = zs ? z.w / 2 : z.h / 2;
+      const cx = z.x + z.w / 2 + o[0] * (ext - 1.6), cz = z.y + z.h / 2 + o[2] * (ext - 1.6);
+      const hx = Math.abs(o[0]) * .3 + Math.abs(o[2]) * .9, hz = Math.abs(o[2]) * .3 + Math.abs(o[0]) * .9;
+      furnG.box(cx - hx, 0, cz - hz, cx + hx, 1.0, cz + hz, WHITE);
+      const sx = cx + t[0] * 1.65, sz = cz + t[2] * 1.65;
+      furnG.box(sx - .25, 0, sz - .25, sx + .25, 2.2, sz + .25, C('#16181d'));
+      artG.face(sx + o[0] * .25, sz + o[2] * .25, o, .44, 1.0, 2.15, ART.screen, WHITE, .006);
+      person(cx - o[0] * .6, cz - o[2] * .6, faceTo(o[0], o[2])); person(cx + o[0] * .8 - t[0] * .5, cz + o[2] * .8 - t[2] * .5, faceTo(-o[0], -o[2]));
+    });
   });
 
   // Registration in the foyer: counters under labelled hoods, queue rails, a backdrop
@@ -1139,28 +1206,28 @@ function buildRooms() {
     person(RG.x - .5, (z0 + z1) / 2, faceTo(1, 0));
     const q = 1 + Math.floor(rnd() * 4); for (let k = 0; k < q; k++) person(RG.x + RG.w + .8 + k * .9, (z0 + z1) / 2 + (rnd() - .5) * .3, faceTo(-1, 0));
   }
-  g.box(-11.45, 2.95, RG.y - .3, -11.35, 3.05, RG.y + RG.h + .3, C('#3a3c40')); g.box(-10.05, 2.95, RG.y - .3, -9.95, 3.05, RG.y + RG.h + .3, C('#3a3c40'));
-  for (let z = RG.y - .3; z <= RG.y + RG.h + .31; z += step * 2) { g.box(-11.45, 0, z - .05, -11.35, 3.05, z + .05, C('#3a3c40')); g.box(-10.05, 0, z - .05, -9.95, 3.05, z + .05, C('#3a3c40')); }
-  [[1, 4, 'Visitors · 1–4'], [5, 6, 'Delegates · 5–6'], [7, 8, 'VIP & speakers · 7–8'], [9, 9, 'Exhibitors · 9'], [10, 10, 'Media · 10']].forEach(h => {
+  const p0x = RG.x - .25, p1x = RG.x + RG.w + .15;
+  g.box(p0x, 2.95, RG.y - .3, p0x + .1, 3.05, RG.y + RG.h + .3, C('#3a3c40')); g.box(p1x - .1, 2.95, RG.y - .3, p1x, 3.05, RG.y + RG.h + .3, C('#3a3c40'));
+  for (let z = RG.y - .3; z <= RG.y + RG.h + .31; z += step * 2) { g.box(p0x, 0, z - .05, p0x + .1, 3.05, z + .05, C('#3a3c40')); g.box(p1x - .1, 0, z - .05, p1x, 3.05, z + .05, C('#3a3c40')); }
+  RG.hoods.forEach(h => {
     const z0 = RG.y + (h[0] - 1) * step + .05, z1 = RG.y + h[1] * step - .05;
-    g.box(-11.4, 2.45, z0, -10.0, 2.95, z1, C('#10165a'));
+    g.box(RG.x - .2, 2.45, z0, RG.x + RG.w + .2, 2.95, z1, C('#10165a'));
     const t = boardTex(h[2], z1 - z0, .5, '#10165a', '#ffffff'), sg = new GB();
-    sg.face(-10.0, (z0 + z1) / 2, [1, 0, 0], z1 - z0 - .1, 2.47, 2.93, [0, 0, 1, 1], WHITE, .01);
+    sg.face(RG.x + RG.w + .2, (z0 + z1) / 2, [1, 0, 0], z1 - z0 - .1, 2.47, 2.93, [0, 0, 1, 1], WHITE, .01);
     scene.add(sg.mesh(new THREE.MeshBasicMaterial({ map: t, toneMapped: false })));
   });
-  for (let i = 0; i <= RG.n; i += 2) g.box(-9.0, .9, RG.y + i * step - .03, -5.8, .96, RG.y + i * step + .03, C('#c9ccd1'));
-  g.box(-14.45, 0, 30.5, -14.25, 3.6, 50.5, C('#10165a'));
-  const bd = ledBand(2048, 368, ['#logo', 'Registration & badges', 'Delhi 2027']);
-  const bg = new GB(); bg.face(-14.25, 40.5, [1, 0, 0], 20, 0, 3.6, [0, 0, 1, 1], WHITE, .01);
+  for (let i = 0; i <= RG.n; i += 2) g.box(RG.x + RG.w + 1.2, .9, RG.y + i * step - .03, RG.x + RG.w + 4.4, .96, RG.y + i * step + .03, C('#c9ccd1'));
+  const bdx = RG.x - 3.25, bl = RG.h + 4;
+  g.box(bdx, 0, RG.y + RG.h / 2 - bl / 2, bdx + .2, 3.6, RG.y + RG.h / 2 + bl / 2, C('#10165a'));
+  const bd = ledBand(2048, Math.round(2048 * 3.6 / bl), ['#logo', 'Registration & badges', 'Delhi 2027']);
+  const bg = new GB(); bg.face(bdx + .2, RG.y + RG.h / 2, [1, 0, 0], bl, 0, 3.6, [0, 0, 1, 1], WHITE, .01);
   scene.add(bg.mesh(new THREE.MeshBasicMaterial({ map: bd, toneMapped: false })));
   // volunteers at the hall doors scan each pass with a phone
   D.foyerDoors.forEach((d, i) => {
     const m = (d[0] + d[1]) / 2;
-    person(-4.25, m + .78, faceTo(-.7, -.9), false, { o: volunteerOutfit(i % 2 === 1), arms: [.06, .2, .3, 1.3], phone: true, yaw: 0 });
-    if (i !== 2 && i !== 3) person(-4.95, m - .12, faceTo(.7, .9), false, { arms: ARMS[2], yaw: 0 });
+    person(FW - 1.25, m + .78, faceTo(-.7, -.9), false, { o: volunteerOutfit(i % 2 === 1), arms: [.06, .2, .3, 1.3], phone: true, yaw: 0 });
+    if (i % 3 !== 2) person(FW - 1.95, m - .12, faceTo(.7, .9), false, { arms: ARMS[2], yaw: 0 });
   });
-  // the VIP & press door on the top wall
-  g.box(43.6, 0, 2.02, 45.4, 2.6, 2.08, C('#5a4632'));
   if (PROPS.length) { const pm = new THREE.Mesh(mergeProps(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, metalness: .15 })); pm.castShadow = !SMALL; scene.add(pm); }
 
   scene.add(g.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), { cast: true, recv: true }));
@@ -1169,9 +1236,9 @@ function buildRooms() {
 const PLANTS = [];
 function buildDecor() {
   booths.filter(b => b.p === 'mega').forEach(b => [[.5, .5], [b.w - .5, .5], [.5, b.h - .5], [b.w - .5, b.h - .5]].forEach(o => PLANTS.push([b.x + o[0], b.y + o[1], 1])));
-  [[24.6, 36.6], [42.4, 36.6], [24.6, 46.4], [42.4, 46.4]].forEach(p => PLANTS.push([p[0], p[1], 1.2]));
-  const v = zById.VIP; PLANTS.push([v.x + .6, v.y + v.h - .6, 1.1], [v.x + v.w - .6, v.y + v.h - .6, 1.1]);
-  [[-4, 13.6], [-4, 34.4], [-4, 45.6], [-4, 66.4]].forEach(p => PLANTS.push([p[0], p[1], 1.2]));
+  D.plants.forEach(p => PLANTS.push(p));
+  (D.vip.plants || []).forEach(p => PLANTS.push([p[0], p[1], 1.1]));
+  FOY.plants.forEach(p => PLANTS.push([p[0], p[1], 1.2]));
   const pot = new THREE.CylinderGeometry(.26, .2, .5, 14); pot.translate(0, .25, 0);
   const leaf = new THREE.IcosahedronGeometry(.48, 1); leaf.translate(0, 1.0, 0);
   const pm = new THREE.InstancedMesh(pot, new THREE.MeshStandardMaterial({ color: '#f2f2f2', roughness: .5 }), PLANTS.length);
@@ -1181,7 +1248,7 @@ function buildDecor() {
   pm.castShadow = lm.castShadow = !SMALL; scene.add(pm, lm);
   // standees in the foyer, in the event's colours
   const st = new GB(), base = new GB();
-  [[-6, 14.5], [-6, 66], [-15.4, 21], [-15.4, 59]].forEach(p => {
+  FOY.stand.forEach(p => {
     base.box(p[0] - .25, 0, p[1] - .55, p[0] + .25, .06, p[1] + .55, C('#2b2e35'));
     st.face(p[0], p[1], [1, 0, 0], 1.0, .06, 2.56, [0, 0, 1, 1], WHITE, .02);
     st.face(p[0], p[1], [-1, 0, 0], 1.0, .06, 2.56, [0, 0, 1, 1], WHITE, .02);
@@ -1315,7 +1382,7 @@ function buildPeople() {
   let tries = 0, placed = 0;
   const want = EVE ? (SMALL ? 24 : 56) : SMALL ? 110 : 230;
   while (placed < want && tries++ < 9000) {
-    const x = 1 + rnd() * 88, z = 4 + rnd() * 74;
+    const x = HX[0] + 1 + rnd() * (HX[1] - HX[0] - 2), z = HZ[0] + 1 + rnd() * (HZ[1] - HZ[0] - 2);
     if (!inHall(x, z) || blocked(x, z)) continue;
     const k = rnd(), a = rnd() * 6.28, bx = x + Math.cos(a) * .7, bz = z + Math.sin(a) * .7;
     if (k < .45 && inHall(bx, bz) && !blocked(bx, bz)) {
@@ -1325,10 +1392,10 @@ function buildPeople() {
     } else { person(x, z, rnd() * 6.28); placed++; }
   }
   for (let k = 0; k < (EVE ? 6 : 13); k++) {
-    const x = -9 + rnd() * 5, z = 12 + rnd() * 56, a = rnd() * 6.28;
+    const x = FOY.crowd[0] + rnd() * (FOY.crowd[2] - FOY.crowd[0]), z = FOY.crowd[1] + rnd() * (FOY.crowd[3] - FOY.crowd[1]), a = rnd() * 6.28;
     person(x, z, faceTo(Math.cos(a), Math.sin(a))); person(x + Math.cos(a) * .7, z + Math.sin(a) * .7, faceTo(-Math.cos(a), -Math.sin(a)));
   }
-  const lanes = [[0, 34.5, 1.5, 86], [0, 48.5, 1.5, 85], [1, 22.5, 13, 70], [1, 47, 13, 70], [1, 60.5, 13, 70], [1, 72.5, 13, 70]];
+  const lanes = D.lanes;
   const nW = EVE ? (SMALL ? 10 : 24) : SMALL ? 30 : 72;
   for (let i = 0; i < nW; i++) { const L = lanes[i % lanes.length]; addWalker(L[0], L[1] + (rnd() - .5) * 1.7, L[2], L[3], (rnd() < .5 ? -1 : 1) * (.85 + rnd() * .45)); }
 
@@ -1383,11 +1450,11 @@ function updateWalkers(dt) {
 // follows the same rules as by day: international, at least half women, mostly Western evening dress.
 const EV = {
   bpm: 122,
-  riser: [40.3, 38.9, 2.5, 5.2],     // x, z, width, depth
-  floor: [34.7, 38.4, 5.0, 6.2],     // the dance floor
-  truss: 39.9,
-  tables: [[25.6, 37.6], [27.8, 37.6], [25.6, 40], [27.8, 40], [25.6, 42.4], [27.8, 42.4], [25.6, 44.8], [27.8, 44.8], [30.3, 45.2], [32.9, 45.2], [36.9, 46.0], [36.9, 37.0]],
-  lanes: [36.55, 46.45],             // where the waiters walk
+  riser: D.eve.riser,                // x, z, width, depth (gen.py)
+  floor: D.eve.floor,                // the dance floor
+  truss: D.eve.truss,
+  tables: D.eve.tables,
+  lanes: D.eve.lanes,                // where the waiters walk
   solid: [], beat: 0,
 };
 const DRINKS = ['#f0a030', '#e85a8a', '#c8e07a', '#f6e7b0', '#8a1f2b', '#dfe8f0', '#ff7a45', '#f4d35e'];
@@ -1401,8 +1468,11 @@ const GLASS = [[0, 0], [.03, 0], [.03, .006], [.006, .014], [.005, .085], [.022,
 const glassGeo = () => new THREE.LatheGeometry(GLASS.map(p => new THREE.Vector2(p[0], p[1])), 8);
 
 function buildEvening(g) {
-  const cf = zById.CAFE, [qx, qy, qw, qh] = D.cafe.counter;
-  const col = D.columns.find(c => c[0] > qx && c[2] < qx + qw && c[1] > qy && c[3] < qy + qh) || [30.66, 39.89, 31.84, 41.09];
+  const cf = zById.CAFE, [qx, qy, qw, qh] = D.eve.bar;
+  // the bar wraps a column where there is one in it; otherwise a back-bar tower stands in its middle
+  const real = D.columns.find(c => c[0] > qx && c[2] < qx + qw && c[1] > qy && c[3] < qy + qh);
+  const col = real || [qx + qw / 2 - .55, qy + qh / 2 - .55, qx + qw / 2 + .55, qy + qh / 2 + .55];
+  if (!real) furnG.box(col[0], 0, col[1], col[2], 2.95, col[3], C('#1b1c20'));
   g.box(cf.x + .02, 0, cf.y + .02, cf.x + cf.w - .02, .03, cf.y + cf.h - .02, C('#3b2a1f'));
 
   // the bar: four counters round the column, lit amber from inside, a black top; bottles lit on the column
@@ -1494,12 +1564,12 @@ function buildEvening(g) {
   // warm light over the bar and the tables
   const warm = (x, y, z, i, d) => { const l = new THREE.PointLight('#ffc27a', i, d, 1.5); l.position.set(x, y, z); scene.add(l); };
   warm((qx + qw / 2), 3.0, qy + qh / 2, 34, 12);
-  warm(26.7, 3.4, 41.2, 26, 11);
-  if (!SMALL) { warm(31.6, 3.4, 45.6, 14, 8); const p = new THREE.PointLight('#7b5cff', 18, 9, 1.5); p.position.set(lx - 1.2, 2.2, lz); scene.add(p); }
+  warm(D.eve.warm[0][0], D.eve.warm[0][1], D.eve.warm[0][2], 26, 11);
+  if (!SMALL) { warm(D.eve.warm[1][0], D.eve.warm[1][1], D.eve.warm[1][2], 14, 8); const p = new THREE.PointLight('#7b5cff', 18, 9, 1.5); p.position.set(lx - 1.2, 2.2, lz); scene.add(p); }
 
   // string lights from poles along both long sides
   const bulbs = [], wires = [], za = cf.y + .08, zb = cf.y + cf.h - .08, zm = (za + zb) / 2, hl = (zb - za) / 2;
-  [25.0, 27.5, 30.0, 32.5, 35.0, 37.5].forEach(x => {
+  D.eve.poles.forEach(x => {
     [za, zb].forEach(z => { furnG.box(x - .03, 0, z - .03, x + .03, 4.62, z + .03, C('#1b1c20')); EV.solid.push([x - .1, z - .1, x + .1, z + .1]); });
     const pts = [];
     for (let z = za; z <= zb + .001; z += .42) { const u = (z - zm) / hl, y = 4.58 - .8 * (1 - u * u); pts.push(new THREE.Vector3(x, y, z)); bulbs.push([x, y - .07, z]); }
@@ -1634,7 +1704,7 @@ function updateEvening(now) {
   if (!EVE || !EVS.led) return;
   const b = EV.beat = beatNow(now);
   if (RM) { if (!EVS.still) { EVS.still = true; drawLedWall(0); drawDanceFloor(0); aimHeads(0, 0); } return; }
-  if (camera.position.distanceTo(_ev.set(34, 2, 41.5)) > 80) return;
+  if (camera.position.distanceTo(_ev.set(...D.eve.centre)) > 80) return;
   aimHeads(now / 1000, b);
   if (now - EVS.last > 50) { EVS.last = now; drawLedWall(b); }
   const q = Math.floor(b * 2); if (q !== EVS.q) { EVS.q = q; drawDanceFloor(b); }
@@ -1652,29 +1722,29 @@ function aimHeads(ts, b) {
 }
 
 const EVE_STOPS = [
-  { t: 'The cocktail evening', p: 'In the evening the café in the middle of the hall becomes a cocktail bar, with a DJ, a dance floor and tall tables under string lights.', c: [17, 15, 57], g: [33, 0, 41.5] },
-  { t: 'The bar', p: 'A lit bar wraps round the column, with a bartender on each of its four sides.', c: [26.2, 2.3, 45.6], g: [31.2, 1.3, 40.5] },
-  { t: 'The DJ', p: 'The DJ plays from a riser at the end of the café, under moving lights, with an LED wall behind. Turn the music on at the top left.', c: [33.6, 2.6, 47.2], g: [41.4, 1.7, 41.5] },
-  { t: 'The dance floor', p: 'A lit floor in front of the DJ. Its tiles change colour with the beat.', c: [37.2, 6.4, 50.5], g: [37.2, .3, 41.5] },
-  { t: 'Tall tables to meet at', p: 'Exhibitors, speakers, delegates and buyers meet over a drink under the string lights.', c: [22.6, 2.2, 47.8], g: [27.2, 1.1, 41] },
-  { t: 'From the main avenue', p: 'The café sits between the two main avenues, so guests walk in from either side of the hall.', c: [19.5, 3.1, 34.4], g: [31, 1.1, 41] },
-  { t: 'The floor at night', p: 'The rest of the hall stays dim while the evening goes on. Tap Day, above the view, to see the floor during the show.', c: [44, 60, 96], g: [40, 0, 46] },
+  { t: 'The cocktail evening', p: 'In the evening the café in the middle of the hall becomes a cocktail bar, with a DJ, a dance floor and tall tables under string lights.', c: [12, 15, 52], g: [29.5, 0, 38] },
+  { t: 'The bar', p: 'A lit bar with a back bar in its middle, and a bartender on each of its four sides.', c: [21.2, 2.3, 44.2], g: [24.8, 1.3, 38.6] },
+  { t: 'The DJ', p: 'The DJ plays from a riser at the end of the café, under moving lights, with an LED wall behind. Turn the music on at the top left.', c: [28.2, 2.6, 44.6], g: [35.5, 1.7, 39.1] },
+  { t: 'The dance floor', p: 'A lit floor in front of the DJ. Its tiles change colour with the beat.', c: [31.3, 6.4, 48.5], g: [31.3, .3, 39.1] },
+  { t: 'Tall tables to meet at', p: 'Exhibitors, speakers, delegates and buyers meet over a drink under the string lights.', c: [23.4, 2.2, 32.2], g: [28, 1.1, 37] },
+  { t: 'From the cross avenue', p: 'The café opens onto the cross avenue, so guests walk in from across the hall.', c: [31.5, 3.3, 29.4], g: [30.5, 1.1, 39] },
+  { t: 'The floor at night', p: 'The rest of the hall stays dim while the evening goes on. Tap Day, above the view, to see the floor during the show.', c: [10, 62, 98], g: [30, 0, 35] },
 ];
 
 // ------------------------------------------------------------------ obstacles (walking) and picking
 const OB = [], ROOMS = [];
 function buildObstacles() {
-  // booths, plots and the foyer rooms are solid; the halls, the lounge and the Meeting Zone can be walked into by their doors
+  // booths and plots are solid; the halls, the lounge and the meeting room can be walked into by their doors
   booths.forEach(b => OB.push([b.x, b.y, b.x + b.w, b.y + b.h]));
   zones.forEach(z => {
     if (['room', 'plot'].includes(z.k)) OB.push([z.x, z.y, z.x + z.w, z.y + z.h]);
     if (['hall', 'vip', 'meet', 'service'].includes(z.k)) { ROOMS.push([z.x, z.y, z.x + z.w, z.y + z.h]); wallRects(z, .15, (r, door) => { if (!door) OB.push(r); }); }
   });
   const V = D.vip;
-  wallRects({ x: V.room[0], y: V.room[1], w: V.room[2], h: V.room[3], doors: [['S', V.room[0] + 1.4, V.room[0] + 2.4]] }, .12, (r, door) => { if (!door) OB.push(r); });
-  [V.bar, V.host, D.mz.desk, D.cafe.counter].forEach(r => OB.push([r[0], r[1], r[0] + r[2], r[1] + r[3]]));
+  if (V.room) wallRects({ x: V.room[0], y: V.room[1], w: V.room[2], h: V.room[3], doors: [['S', V.room[0] + 1.4, V.room[0] + 2.4]] }, .12, (r, door) => { if (!door) OB.push(r); });
+  [V.bar, V.host, D.mz.desk].concat(EVE ? [D.eve.bar] : D.cafe.counters).filter(Boolean).forEach(r => OB.push([r[0], r[1], r[0] + r[2], r[1] + r[3]]));
   VIPSETS.forEach(r => OB.push(r));
-  D.mz.tables.forEach(t => OB.push([t[1] - .6, t[2] - .4, t[1] + .6, t[2] + .4]));
+  D.mz.tables.forEach(t => OB.push(D.mz.alongZ ? [t[1] - .4, t[2] - .6, t[1] + .4, t[2] + .6] : [t[1] - .6, t[2] - .4, t[1] + .6, t[2] + .4]));
   (EVE ? EV.tables : D.cafe.tables).forEach(t => OB.push([t[0] - .36, t[1] - .36, t[0] + .36, t[1] + .36]));
   if (EVE) EV.solid.forEach(r => OB.push(r));
   Object.values(D.halls).forEach(H => {
@@ -1683,19 +1753,19 @@ function buildObstacles() {
     if (H.desk) OB.push([H.desk[0], H.desk[1], H.desk[0] + H.desk[2], H.desk[1] + H.desk[3]]);
     H.seats.forEach(p => OB.push([p[0] - .22, p[1] - .2, p[0] + .22, p[1] + .2]));
   });
-  ['SPK', 'MEDIA', 'BOH'].forEach(id => { const z = zById[id]; OB.push([z.x + .3, z.y + .3, z.x + z.w - .3, z.y + 3]); });
+  zones.filter(z => z.k === 'service').forEach(z => OB.push([z.x + .3, z.y + .3, z.x + z.w - .3, z.y + z.h - .3]));
   D.columns.forEach(c => OB.push(c));
   OB.push([D.reg.x, D.reg.y, D.reg.x + D.reg.w, D.reg.y + D.reg.h]);
-  OB.push([-14.5, 30.5, -14.2, 50.5]);
-  OB.push([zById.GOV.x, 41.3, zById.GOV.x + zById.GOV.w, 41.7]);
+  { const R = D.reg, bl = R.h + 4; OB.push([R.x - 3.3, R.y + R.h / 2 - bl / 2, R.x - 3.0, R.y + R.h / 2 + bl / 2]); }
+  { const gv = zById.GOV, at = D.gov.at; OB.push(D.gov.axis === 'z' ? [at - .2, gv.y, at + .2, gv.y + gv.h] : [gv.x, at - .2, gv.x + gv.w, at + .2]); }
 }
 const inRoom = (x, z) => ROOMS.some(r => x > r[0] - .5 && x < r[2] + .5 && z > r[1] - .5 && z < r[3] + .5);
 function blockedAt(x, z, r) { for (const o of OB) if (x > o[0] - r && x < o[2] + r && z > o[1] - r && z < o[3] + r) return true; return false; }
 function walkable(x, z) {
   if (blockedAt(x, z, .28)) return false;
   if (x >= .3 && inHall(x, z) && inHall(x + .3, z) && inHall(x, z + .3) && inHall(x, z - .3) && inHall(x - .3, z)) return true;
-  if (x > -16.3 && x < -3.3 && z > 8.3 && z < 71.7) return true;
-  if (x >= -3.3 && x < .3) return D.foyerDoors.some(d => z > d[0] + .3 && z < d[1] - .3);
+  if (x < FW - .3 && [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3]].every(o => inPoly(FOY.floor, x + o[0], z + o[1]))) return true;
+  if (x >= FW - .3 && x < .3) return D.foyerDoors.some(d => z > d[0] + .3 && z < d[1] - .3);
   return false;
 }
 function buildPicks() {
@@ -1727,7 +1797,7 @@ function bannerSprite(text, no, x, z, y, hM) {
 function buildBanners() {
   D.banners.forEach(b => bannerSprite(b[0], 0, b[1], b[2], 6.4, .85));
   zones.filter(z => z.no).forEach(z => bannerSprite(z.n, z.no, z.x + z.w / 2, z.y + z.h / 2, 7.2, 1.15));
-  bannerSprite('Registration', 0, -12.3, 40.5, 4.8, .8);
+  bannerSprite('Registration', 0, D.reg.x - 1.1, D.reg.y + D.reg.h / 2, 4.8, .8);
 }
 function updateBanners() {
   const d = camera.position.distanceTo(camTarget), k = clamp(d / 45, .9, 2.4), low = camera.position.y < 3;
@@ -1766,7 +1836,7 @@ function setFilter(key) {
     const xs = list.map(b => b.x + b.w / 2), zs = list.map(b => b.y + b.h / 2);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), span = Math.max(x1 - x0, z1 - z0);
     flyTo([(x0 + x1) / 2 - 4, 14 + span * .75, z1 + 10 + span * .45], [(x0 + x1) / 2, 0, (z0 + z1) / 2]);
-  } else flyTo([44, 78, 96], [44, 0, 40]);
+  } else flyTo(D.views.over[0], D.views.over[1]);
   el('cap-t').textContent = area || 'Every ' + PK[filterKey].name;
   el('cap-p').textContent = (area ? 'Every booth in this area is highlighted. ' : 'Highlighted on the floor. ') + 'Tap one to see where it is and how to apply.';
 }
@@ -1776,21 +1846,29 @@ const AREAS = [...new Set(booths.map(b => b.pv))];
 
 // ------------------------------------------------------------------ the whole expo as a flat plan (2D)
 const PLAN = { built: false, zoom: 1, svg: null, moved: false };
+const VB = D.plan.vb;   // the plan's viewBox: x, z, width, height
 const ZP = { hall: ['#1A237E', '#fff'], vip: ['#b8902f', '#fff'], meet: ['#0E6F68', '#fff'], govt: ['#f6e7d3', '#5a3200'], cafe: ['#c9a77e', '#3a2411'], service: ['#c9ccd3', '#2b2e35'], foyer: ['#2f6b47', '#fff'], room: ['#d9cdb8', '#3a2f1c'], plot: ['#fbf3e8', '#8a4a00'] };
 function buildPlan() {
   if (PLAN.built) return; PLAN.built = true;
   const R = (x, y, w, h, f, ex) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '"' + (ex || '') + '/>';
   const T = (x, y, str, size, fill, ex) => '<text x="' + x + '" y="' + y + '" font-size="' + size.toFixed(2) + '" fill="' + fill + '" font-weight="700" text-anchor="middle" dominant-baseline="central"' + (ex || '') + '>' + esc(str) + '</text>';
-  let s = '<svg id="plansvg" xmlns="http://www.w3.org/2000/svg" viewBox="-18 0 112 82" role="group" aria-label="Floor plan of the exhibition. Tap a booth or a room for its details.">';
-  s += '<rect x="-16.6" y="8" width="13.6" height="64" rx=".4" style="fill:var(--pl-foyer)"/>';
+  let s = '<svg id="plansvg" xmlns="http://www.w3.org/2000/svg" viewBox="' + VB.join(' ') + '" role="group" aria-label="Floor plan of the exhibition. Tap a booth or a room for its details.">';
+  s += '<polygon points="' + FOY.floor.map(p => p[0] + ',' + p[1]).join(' ') + '" style="fill:var(--pl-foyer)"/>';
   s += '<polygon points="' + D.outline.map(p => p[0] + ',' + p[1]).join(' ') + '" style="fill:var(--pl-floor);stroke:var(--pl-wall)" stroke-width=".4" stroke-linejoin="round"/>';
-  s += '<text x="-9.8" y="10.2" font-size="1.1" font-weight="700" text-anchor="middle" dominant-baseline="central" style="fill:var(--pl-ink)">Foyer</text>';
+  s += '<text x="' + FOY.label[0] + '" y="' + FOY.label[1] + '" font-size="1.1" font-weight="700" text-anchor="middle" dominant-baseline="central" style="fill:var(--pl-ink)">Foyer</text>';
   zones.forEach(z => {
     const k = ZP[z.k] || ['#d5d8e0', '#14161b'], plot = z.k === 'plot', H = D.halls[z.id];
     s += '<g class="pz" data-z="' + z.id + '" tabindex="0" role="button" aria-label="' + esc(z.n) + '">' + R(z.x, z.y, z.w, z.h, k[0], ' rx=".25" stroke="' + (plot ? '#c9a06a' : 'rgba(0,0,0,.25)') + '" stroke-width=".08"' + (plot ? ' stroke-dasharray=".4 .25"' : ''));
     if (H) s += R(H.stage[0], H.stage[1], H.stage[2], H.stage[3], 'rgba(255,255,255,.92)', ' rx=".15"') + T(H.stage[0] + H.stage[2] / 2, H.stage[1] + H.stage[3] / 2, 'Stage', .7, '#1A237E');
-    const vert = z.h > z.w * 1.6, len = vert ? z.h : z.w, thick = vert ? z.w : z.h;
-    const size = plot ? .8 : Math.min(1.2, len * .9 / (z.n.length * .56), thick * .4), cx = z.x + z.w / 2, cy = z.y + z.h / 2 + (z.k === 'govt' ? -5.0 : 0);
+    // a hall's name goes in the part the stage leaves free, so the two never overlap
+    let zx = z.x, zy = z.y, zw = z.w, zh = z.h;
+    if (H) {
+      const [sx, sy, sw, sh] = H.stage;
+      if (sh >= zh * .5 && sw < zw * .5) { const l = sx - zx, r = zx + zw - sx - sw; if (l >= r) zw = l; else { zx = sx + sw; zw = r; } }
+      else if (sw >= zw * .5 && sh < zh * .5) { const t = sy - zy, b = zy + zh - sy - sh; if (t >= b) zh = t; else { zy = sy + sh; zh = b; } }
+    }
+    const vert = zh > zw * 1.6, len = vert ? zh : zw, thick = vert ? zw : zh;
+    const size = plot ? .8 : Math.min(1.2, len * .9 / (z.n.length * .56), thick * .4), cx = zx + zw / 2, cy = zy + zh / 2 + (z.k === 'govt' ? -5.0 : 0);
     if (size >= .34 && z.k !== 'govt') {
       if (z.no) s += '<circle cx="' + cx + '" cy="' + (cy - 1.45) + '" r=".85" fill="#C84F00"/>' + T(cx, cy - 1.45, z.no, 1.05, '#fff');
       s += T(cx, cy + (z.no ? .15 : 0), z.n, size, k[1], vert ? ' transform="rotate(-90 ' + cx + ' ' + cy + ')"' : '');
@@ -1805,8 +1883,8 @@ function buildPlan() {
       R(b.x + .05, b.y + .05, b.w - .1, b.h - .1, booked ? '#a3a8b3' : pk.color, ' rx=".12"' + (held ? ' stroke="#14161b" stroke-width=".1" stroke-dasharray=".3 .2"' : '')) +
       T(b.x + b.w / 2, b.y + b.h / 2, b.c, b.p === 'mega' ? 1.1 : (Math.min(b.w, b.h) < 2 ? .36 : .52), pk.light || booked ? '#14161b' : '#fff') + '</g>';
   });
-  D.foyerDoors.forEach(d => { const m = (d[0] + d[1]) / 2; s += '<path d="M-4.9 ' + (m - .55) + 'L-3.5 ' + m + 'L-4.9 ' + (m + .55) + 'z" fill="#C84F00"/>'; });
-  [24, 56].forEach(y => { s += '<text x="-7.4" y="' + y + '" font-size=".95" font-weight="700" text-anchor="middle" dominant-baseline="central" style="fill:var(--pl-ink)">Entry</text>'; });
+  D.foyerDoors.forEach(d => { const m = (d[0] + d[1]) / 2; s += '<path d="M' + (FW - 1.9) + ' ' + (m - .5) + 'L' + (FW - .5) + ' ' + m + 'L' + (FW - 1.9) + ' ' + (m + .5) + 'z" fill="#C84F00"/>'; });
+  FOY.entry.forEach(p => { s += '<text x="' + p[0] + '" y="' + p[1] + '" font-size=".95" font-weight="700" text-anchor="middle" dominant-baseline="central" style="fill:var(--pl-ink)">Entry</text>'; });
   s += '</svg>';
   const host = el('planin'), pl = el('plan'); host.innerHTML = s; PLAN.svg = host.firstChild;
   const act = t => {
@@ -1823,17 +1901,17 @@ function buildPlan() {
   el('pz-in').onclick = () => planZoom(PLAN.zoom * 1.5); el('pz-out').onclick = () => planZoom(PLAN.zoom / 1.5); el('pz-fit').onclick = () => planZoom(1);
   el('plegend').innerHTML = ['pod', 'sbo', 'exp', 'inn', 'ent', 'acc', 'flag', 'mega'].map(k => '<button type="button" data-k="' + k + '" aria-pressed="' + (k === filterKey) + '"><i style="background:' + PK[k].color + '"></i>' + esc(PK[k].name) + '</button>').join('');
   el('plegend').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt) setFilter(bt.dataset.k); });
-  const fw = Math.min(pl.clientWidth - 20, (pl.clientHeight - 20) * 112 / 82);
-  planZoom(SMALL ? clamp((pl.clientHeight - 20) / (fw * 82 / 112), 1, 2.4) : 1);
+  const fw = Math.min(pl.clientWidth - 20, (pl.clientHeight - 20) * VB[2] / VB[3]);
+  planZoom(SMALL ? clamp((pl.clientHeight - 20) / (fw * VB[3] / VB[2]), 1, 2.4) : 1);
   pl.scrollLeft = 0;
 }
 function planZoom(z, e) {
   const pl = el('plan'), svg = PLAN.svg; if (!svg) return;
   z = clamp(z, 1, 7);
-  const fw = Math.max(200, Math.min(pl.clientWidth - 20, (pl.clientHeight - 20) * 112 / 82));
+  const fw = Math.max(200, Math.min(pl.clientWidth - 20, (pl.clientHeight - 20) * VB[2] / VB[3]));
   const r = pl.getBoundingClientRect(), px = e ? e.clientX - r.left : pl.clientWidth / 2, py = e ? e.clientY - r.top : pl.clientHeight / 2;
   const a = svg.getBoundingClientRect(), ux = a.width ? (px - (a.left - r.left)) / a.width : .5, uy = a.height ? (py - (a.top - r.top)) / a.height : .5;
-  PLAN.zoom = z; svg.style.width = Math.round(fw * z) + 'px'; svg.style.height = Math.round(fw * z * 82 / 112) + 'px';
+  PLAN.zoom = z; svg.style.width = Math.round(fw * z) + 'px'; svg.style.height = Math.round(fw * z * VB[3] / VB[2]) + 'px';
   const n = svg.getBoundingClientRect();
   pl.scrollLeft += (n.left - r.left) + ux * n.width - px; pl.scrollTop += (n.top - r.top) + uy * n.height - py;
   el('pz-out').disabled = z <= 1; el('pz-in').disabled = z >= 7;
@@ -1842,7 +1920,7 @@ function planFocus(x, z) {
   if (!PLAN.svg) return;
   planZoom(Math.max(PLAN.zoom, 2.6));
   const pl = el('plan'), a = PLAN.svg.getBoundingClientRect(), r = pl.getBoundingClientRect();
-  pl.scrollLeft += (a.left - r.left) + (x + 18) / 112 * a.width - pl.clientWidth / 2; pl.scrollTop += (a.top - r.top) + z / 82 * a.height - pl.clientHeight / 2;
+  pl.scrollLeft += (a.left - r.left) + (x - VB[0]) / VB[2] * a.width - pl.clientWidth / 2; pl.scrollTop += (a.top - r.top) + (z - VB[1]) / VB[3] * a.height - pl.clientHeight / 2;
 }
 function planSel() {
   if (!PLAN.svg) return;
@@ -2087,21 +2165,23 @@ function updateFlight(now) {
 }
 function syncLook() { const d = camTarget.clone().sub(camera.position); look.yaw = Math.atan2(d.z, d.x); look.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); }
 
+// Hall 2 (gen.py turns it so the foyer is at x < 0). No seat counts and no booth count here: the page is public.
 const STOPS = [
-  { t: 'Delhi 2027 at Bharat Mandapam', p: 'One first-floor hall: booths of every size, four conference halls, a VIP Lounge and a Meeting Zone. 28 and 29 July 2027.', c: [16, 58, 103], g: [44, 0, 47] },
-  { t: 'Registration in the foyer', p: 'Ten counters face the doors into the hall. Visitors collect their badges here, and volunteers scan each pass at the doors.', c: [-4.5, 3.6, 49], g: [-13, 1.6, 38] },
-  { t: 'Mega Pavilions face the doors', p: 'The first thing every visitor sees: a Mega Pavilion, 7.7 × 7 m, open on all four sides, at each entrance.', c: [1.2, EYE, 21.5], g: [9, 1.9, 27.5] },
-  { t: 'Government AI Showcase', p: 'Six government plots sit between the two entrances, on the path of everyone who walks in.', c: [1, 9, 52], g: [12.5, 0, 41.5] },
-  { t: 'The main avenue', p: 'Two main avenues run the length of the hall. Every conference hall opens onto one, so each session’s crowd walks past the booths.', c: [1, EYE, 34.5], g: [40, 1.7, 34.5] },
-  { t: 'Homi J. Bhabha Hall', p: 'Conference hall 1, the main hall: keynotes and panels on a 14 m stage with an LED wall.', c: [34.5, 14, 41], g: [34.5, 0, 22] },
-  { t: 'VIP Lounge', p: 'For VIP Pass holders, hosted buyers and speakers, one aisle from the main hall’s backstage.', c: [65, 11, 33], g: [54, 0, 23] },
-  { t: 'Meeting Zone', p: 'Ten tables of four for one-to-one meetings booked ahead, beside the main hall.', c: [36, 10, 20], g: [36, 0, 8] },
-  { t: 'Aryabhata Theatre and the café', p: 'Conference hall 4 stands in the middle of the floor, next to the café, so visitors pass it all day.', c: [44, 10, 53], g: [47, 0, 41] },
-  { t: 'Startup Pavilion', p: 'Two ways in for a startup: a walled Startup Booth, 1.5 × 1.5 m, or an open Startup Pod with a branded panel, a screen, a desk and two stools.', c: [55, 6.5, 70.5], g: [60, 0, 60] },
-  { t: 'Global Pavilion', p: 'Rows of booths for companies and delegations from outside India, off the second avenue.', c: [34.5, 11, 48], g: [34.5, 0, 60] },
-  { t: 'Kalam and Raman theatres', p: 'Conference halls 2 and 3, at the curved end. Cloud, Compute & Chips sits between them.', c: [64, 14, 41.5], g: [79, 0, 41.5] },
-  { t: 'Generative AI & Agents', p: 'Innovator, Enterprise and Explorer booths between the VIP Lounge and Kalam Theatre.', c: [66.5, 8, 37], g: [66.5, 0, 23] },
-  { t: 'Choose your booth', p: 'Tap any booth to see its size, what it includes and how to apply. Or walk the floor yourself.', c: [44, 72, 100], g: [44, 0, 47] },
+  { t: 'Delhi 2027 at Bharat Mandapam', p: 'Hall 2, on the first floor: booths of every size, four conference halls, a VIP Lounge with its own meeting room, and a café in the middle. 28 and 29 July 2027.', c: [6, 60, 100], g: [30, 0, 35] },
+  { t: 'Registration in the foyer', p: 'The registration counters face the doors into the hall. Visitors collect their badges here, and volunteers scan each pass at the doors.', c: [-3.4, 3.4, 42], g: [-14, 1.4, 30] },
+  { t: 'Mega Pavilions on the entrance avenue', p: 'The first thing visitors see through the doors: Mega Pavilions, 7.7 × 7 m, open on all four sides.', c: [1.2, EYE, 21.2], g: [9.5, 1.9, 24.2] },
+  { t: 'Government AI Showcase', p: 'Government pavilions face the foyer doors, on the path of everyone who walks in.', c: [0.6, 9, 40], g: [10, 0, 38] },
+  { t: 'The cross avenues', p: 'Two cross avenues run the width of the hall. The café and Aryabhata Theatre open onto the upper one, and the main hall’s doors are a few steps away.', c: [38.5, EYE, 2.5], g: [38.5, 1.7, 40] },
+  { t: 'Homi J. Bhabha Hall', p: 'Conference hall 1, the main hall: keynotes and panels on an 8.5 m stage with an LED wall.', c: [36, 15, 38.75], g: [53, 0, 38.75] },
+  { t: 'Kalam, Raman and Aryabhata', p: 'Conference halls 2, 3 and 4, side by side on the aisle that runs past the main hall.', c: [50.5, 14, 37], g: [50.5, 0, 23.5] },
+  { t: 'VIP Lounge', p: 'For VIP Pass holders, hosted buyers and speakers, and where they hold their meetings. Across the top aisle from the lift lobby.', c: [44, 12, 66], g: [56, 0, 54] },
+  { t: 'The meeting room', p: 'It opens off the VIP Lounge: numbered tables of four for the meetings booked in the app.', c: [40, 9, 62], g: [47, 0, 54] },
+  { t: 'Café and networking', p: 'Breakfast, lunch, tea and standing networking in the middle of the hall, between the two cross avenues.', c: [15, 10, 48], g: [29.5, 0, 38] },
+  { t: 'Startup Pavilion', p: 'Two ways in for a startup: a walled Startup Booth, 1.5 × 1.5 m, or an open Startup Pod with a branded panel, a screen, a desk and two stools.', c: [16.5, 7, 12.5], g: [27, 0, 23.5] },
+  { t: 'Global Pavilion', p: 'Rows of booths for companies and delegations from outside India, beside the Startup Pavilion.', c: [27, 14, -5], g: [27, 0, 11] },
+  { t: 'Generative AI & Agents', p: 'Innovator, Enterprise, Flagship and Accelerator booths between the café and the far wall.', c: [27, 13, 74], g: [27, 0, 54] },
+  { t: 'Cloud, Compute & Chips', p: 'Booths for infrastructure, cloud and chip companies, on the conference side of the hall.', c: [50, 14, -5], g: [50, 0, 11] },
+  { t: 'Choose your booth size', p: 'Tap any booth to see its size, what it includes and how to apply. Or walk the floor yourself.', c: [8, 72, 100], g: [30, 0, 35] },
 ];
 if (EVE) STOPS.splice(0, STOPS.length, ...EVE_STOPS);
 const tour = { i: 0, playing: !RM, until: Infinity, arrived: 0, base: null };
@@ -2152,7 +2232,7 @@ function setMode(m, quiet, noFly) {
     const tx = camTarget.x, tz = camTarget.z;
     if (camera.position.y > 3) {
       if (walkable(tx, tz)) { const d = camera.position.clone().sub(camTarget); d.y = 0; d.setLength(4); const sx = tx + d.x, sz = tz + d.z; if (walkable(sx, sz)) { flyTo([sx, EYE, sz], [tx, 1.5, tz]); return; } }
-      if (EVE) flyTo([22.6, EYE, 45.8], [30, 1.6, 41.5]); else flyTo([1.2, EYE, 24], [12, 1.7, 24.5]);
+      if (EVE) flyTo(D.eve.walk[0], D.eve.walk[1]); else flyTo(D.views.walk[0], D.views.walk[1]);
     } else syncLook();
   }
 }
@@ -2294,7 +2374,7 @@ function buildChips() {
 function findIt(q) {
   q = String(q || '').trim(); if (!q) return false;
   const unfilter = () => { if (filterKey) setFilter(filterKey); };   // a booth or a room found: an earlier highlight goes
-  const m = q.toUpperCase().replace(/\s+/g, '').match(/^([A-E])([1-5])-?(\d{1,2})$/);
+  const m = q.toUpperCase().replace(/\s+/g, '').match(/^([A-F])([1-5])-?(\d{1,2})$/);
   if (m) { const code = m[1] + m[2] + '-' + m[3].padStart(2, '0'); if (byCode[code]) { unfilter(); showBooth(byCode[code], true); return true; } }
   const ql = q.toLowerCase();
   const z = zones.find(z => z.n.toLowerCase().includes(ql) || z.id.toLowerCase() === ql);
@@ -2322,8 +2402,8 @@ document.querySelectorAll('[data-view]').forEach(bt => bt.addEventListener('clic
   const v = bt.dataset.view;
   ST.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
   setMode('walk', true);
-  if (v === 'hall') flyTo([23, EYE, 52.5], [60, 4, 39]);
-  if (v === 'foyer') flyTo([-10.5, EYE, 9.2], [-6, 2.4, 30]);
+  if (v === 'hall') flyTo(D.views.hall[0], D.views.hall[1]);
+  if (v === 'foyer') flyTo(D.views.foyer[0], D.views.foyer[1]);
 }));
 
 // ------------------------------------------------------------------ live booth status (on the website only)
@@ -2491,7 +2571,7 @@ async function main() {
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .5;
   const hemi = new THREE.HemisphereLight('#ffffff', '#5f5a55', 1.25); scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff6ea', 1.6); sun.position.set(18, 80, 22); sun.target.position.set(42, 0, 40);
+  const sun = new THREE.DirectionalLight('#fff6ea', 1.6); sun.position.set(D.views.centre[0] - 24, 80, D.views.centre[2] - 18); sun.target.position.set(...D.views.centre);
   if (!SMALL) {
     sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
     Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 62, bottom: -62, near: 10, far: 160 });
@@ -2523,7 +2603,7 @@ async function main() {
   scene.add(textG.mesh(new THREE.MeshStandardMaterial({ map: TA.tex, roughness: .6 })));
   scene.add(artG.mesh(new THREE.MeshBasicMaterial({ map: ART.tex, toneMapped: false, color: EVE ? '#8c8c8c' : '#e6e6e6' })));
   scene.add(podPanels.mesh(new THREE.MeshBasicMaterial({ map: podTex(), alphaTest: .5, side: THREE.DoubleSide, toneMapped: false, color: EVE ? '#949494' : '#ececec' })));
-  progress('Building the four halls, the lounge and the Meeting Zone', 64); await frame();
+  progress('Building the four halls, the lounge and the meeting room', 64); await frame();
   buildHalls(); buildRooms(); EVEDROP = false;
   scene.add(furnG.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 }), { cast: true, recv: true }));
   scene.add(glowG.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
@@ -2537,7 +2617,7 @@ async function main() {
   controls = new OrbitControls(camera, renderer.domElement);
   Object.assign(controls, { enabled: false, enableDamping: true, dampingFactor: .08, maxPolarAngle: 1.47, minDistance: 3, maxDistance: 190, screenSpacePanning: false });
   controls.target.copy(camTarget);
-  controls.addEventListener('change', () => { const t = controls.target; t.x = clamp(t.x, -20, 96); t.z = clamp(t.z, -6, 86); t.y = clamp(t.y, 0, 6); });
+  controls.addEventListener('change', () => { const t = controls.target; t.x = clamp(t.x, -26, HX[1] + 6); t.z = clamp(t.z, HZ[0] - 6, HZ[1] + 6); t.y = clamp(t.y, 0, 6); });
   const c = renderer.domElement;
   c.addEventListener('pointerdown', onDown); c.addEventListener('pointermove', onMove); c.addEventListener('pointerup', onUp);
   c.addEventListener('pointercancel', () => { down = null; });

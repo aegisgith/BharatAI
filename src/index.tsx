@@ -40613,9 +40613,9 @@ function mainPageScript(): string {
         + '<span data-book-booth-note class="text-xs text-gray-400">Apply here. Once we approve it, you pay here too.</span></div>';
       refreshBookButtons();
     }
-    // A Delhi booth number is its code on the floor (A2-01 and so on): only those get a floor link.
+    // A Delhi booth number is its code on the floor (A2-01 to F4-02 in Hall 2): only those get a floor link.
     function delhiCode(v) {
-      const m = String(v || '').toUpperCase().match(/[A-E][1-5]-[0-9]{2}/);
+      const m = String(v || '').toUpperCase().match(/[A-F][1-5]-[0-9]{2}/);
       return m ? m[0] : '';
     }
 

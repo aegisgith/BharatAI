@@ -14,7 +14,7 @@ import { Hono } from 'hono'
 //    Workers AI on Cloudflare, which already hosts all our data. Nobody's profile is sent to
 //    it; the model turns the words into filters and the search runs on our own database.
 //  - A Meeting Zone of numbered tables: an accepted meeting with no place of its own gets a
-//    table. Delhi 2027 (20 tables) and the AI Agent Summit (10) by default; Admin ->
+//    table. Delhi 2027 (8 tables) and the AI Agent Summit (10) by default; Admin ->
 //    Analytics changes the number or switches it off (0 tables).
 //  - Hosted buyers without a travel budget: a buyer the team approves gets a complimentary
 //    VIP Pass (the existing Add Attendee steps) and the Hosted Buyer mark in the app, and
@@ -394,7 +394,9 @@ r.post('/api/admin/net/hosted', async (c) => {
 
 // ==================== MEETING ZONE ====================
 const ZONE_DEFAULTS: Record<number, { tables: number; where: string }> = {
-  2: { tables: 20, where: 'Meeting Zone, Bharat Mandapam' },
+  // Delhi 2027: the meeting room beside the VIP Lounge in Hall 2 (8 tables), from the floor plan the
+  // organiser approved on 12 Dec 2026. Production also has it saved (app_settings meeting_zone:2).
+  2: { tables: 8, where: 'Meeting Zone, beside the VIP Lounge, Hall 2' },
   3: { tables: 10, where: 'Meeting Zone, World Trade Center Mumbai' },
 }
 export const ZONE_RE = /^meeting zone\b/i

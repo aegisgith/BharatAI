@@ -389,7 +389,7 @@ let delhiCode = () => 'missing';
 try { delhiCode = new Function(dcSrc + '; return delhiCode;')(); } catch {}
 check('the app code: the Delhi floor link above the list, and Find on the floor for a Delhi booth code only',
   appJs.includes('else delhiFloorLink();') && appJs.includes('function delhiFloorLink()') && appJs.includes('/delhi-floor?booth=') && appJs.includes('Find on the floor')
-  && delhiCode('A4-09') === 'A4-09' && delhiCode('b2-14') === 'B2-14' && delhiCode('Booth E1-03') === 'E1-03' && delhiCode('12') === '' && delhiCode('') === '' && delhiCode(null) === '' && delhiCode('F1-01') === '',
+  && delhiCode('A3-02') === 'A3-02' && delhiCode('b2-14') === 'B2-14' && delhiCode('Booth E3-10') === 'E3-10' && delhiCode('F1-01') === 'F1-01' && delhiCode('12') === '' && delhiCode('') === '' && delhiCode(null) === '' && delhiCode('G1-01') === '',
   dcSrc.slice(0, 120));
 check('the app page: the floor toggle Delhi swaps is there (the box around #floor-plan)', /<div class="mb-6">[^<]*<button onclick="document.getElementById\('floor-plan'\)/.test(exhPage) && exhPage.includes('id="floor-plan"'), '');
 db.run("UPDATE app_settings SET value = '0' WHERE key = 'exhibitor_directory_public'");

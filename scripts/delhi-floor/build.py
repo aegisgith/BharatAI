@@ -31,9 +31,9 @@ for out, src in MUMBAI.items():
     sizes[out] = Image.open(p).size
 for f in ('logo-nav.webp', 'logo-dark.webp'):
     shutil.copyfile(os.path.join(REPO, 'public', 'images', f), os.path.join(OUT, f))
-# the Aegis group's logos, for their booths in the Bharat AI Innovation design (8 Dec 2026)
-HOUSE = {'house-a4-06.webp': 'aegis-school-of-data-science-and-ai.webp', 'house-a4-10.webp': 'assessfy.webp',
-         'house-a4-11.webp': 'aegis-super-intelligence-lab.webp'}
+# the Aegis group's logos, for their booths in the Bharat AI Innovation design (8 Dec 2026; in Hall 2 since 12 Dec)
+HOUSE = {'house-d3-01.webp': 'aegis-school-of-data-science-and-ai.webp', 'house-d3-03.webp': 'assessfy.webp',
+         'house-d3-04.webp': 'aegis-super-intelligence-lab.webp'}
 for out, src in HOUSE.items():
     shutil.copyfile(os.path.join(REPO, 'public', 'images', 'exhibitors', src), os.path.join(OUT, out))
 

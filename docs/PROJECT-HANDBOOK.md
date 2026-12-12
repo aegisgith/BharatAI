@@ -625,7 +625,7 @@ Tests: `unit-segments.mjs` (36), `smoke-segments.mjs` (31, real worker and SQLit
 - **Mumbai 2026 as it ran** (read from the public programme on 8 Dec): 11 of 14 functions (missing: finance, customer service, supply chain and procurement), 14 of 23 industries and 7 of 50 ministries (MeitY, Health, Agriculture, WCD (a state minister), Communications (C-DOT), Tribal Affairs, the states).
 - **Delhi** has no sessions yet, so everything shows red until the team adds them.
 
-*Meeting Zone, Delhi:* **10 tables** (it was the 20 I had guessed on 6 Dec), "Meeting Zone, Bharat Mandapam". I set it on 8 Dec through `PUT /api/admin/net/zone` as "Claude (for the organiser)". The summit (event 3) was already 10. Each table has **4 chairs**. The app still books one meeting per table at a time, so each side can bring one colleague. At 15-minute meetings that is 40 meetings an hour across the zone.
+*Meeting Zone, Delhi:* **8 tables** in the small meeting room beside the VIP Lounge, "Meeting Zone, beside the VIP Lounge, Hall 2" (12 Dec 2026, with the Hall 2 floor plan; section 19). Before that it was 10 tables (set on 8 Dec through `PUT /api/admin/net/zone` as "Claude (for the organiser)"), and the 20 I had guessed on 6 Dec. The VIP Lounge is used for meetings too, but its sofas are not booked tables. The summit (event 3) was already 10. Each table has **4 chairs**. The app still books one meeting per table at a time, so each side can bring one colleague. At 15-minute meetings that is 32 meetings an hour across the room.
 
 On a phone the Conference tabs wrap onto a second row (`.cm-tabs` in conference-admin.css), so the fifth tab keeps the page inside 390px.
 
@@ -1615,13 +1615,23 @@ Meta answers "taken" at once and says seconds later, through the webhook, whethe
 
 ## 19. Delhi 2027 booths: the 3D floor, buying a booth, artwork (built 8 and 9 Dec 2026)
 
+**Hall 2, not Hall 1 (12 Dec 2026).** The organiser: "looks like i have given u wrong layout erlier. here is corretc one". Delhi 2027 is in **Hall 2, on the first floor** of Bharat Mandapam (ITPO's "Standard stall layout, Exhibition Halls 2, 3, 4 & 5"). The plan was drawn on ITPO's 1 m grid, discussed and approved the same day ("go ahead approved"):
+
+- **157 booths, 1,141.3 sq m, ₹3,55,80,000 at list price** (Hall 1 had 205 booths and ₹3,78,87,000). Revenue figures are for Admin only.
+- **Homi J. Bhabha Hall** with about 150 seats; **Kalam, Raman and Aryabhata Theatres** side by side.
+- **VIP Lounge 12 × 10 m**, also used for meetings ("people use it for meeting anyway"). The separate Meeting Zone was dropped; a **small meeting room (6 × 8 m, 8 tables)** sits beside the VIP Lounge instead. The app's Meeting Zone is that room (`ZONE_DEFAULTS` in `routes/networking-plus.ts`, and `meeting_zone:2` on production).
+- **The café** in the middle of the hall serves breakfast, lunch in shifts (350 to 400 people), tea, standing networking and the cocktail evening.
+- **Government AI Showcase** (four plots) faces the foyer doors; two Mega Pavilions on the entrance avenue.
+- The plan's working folder is `Downloads/delhi-2027-floor-plan-hall2` (`scripts/layout_h2.py` places every booth and room; `work/layout.json` is what `scripts/delhi-floor/gen.py` reads). The 3D turns the plan so the foyer is on the left: 3D x = 71 − plan y, 3D z = plan x.
+- Buyers still book a size, never a number (below). No booth or seat counts on public pages.
+
 The organiser, 8 and 9 Dec 2026: put the floor plan on the website; sell booths end to end ("from submitting request to approval and than making payments"); once bought, show the booth's size and ask for branding sized to it; put the company logo on the booth's name plate; give the Aegis group's three companies booths in the Bharat AI Innovation design; a sample picture of every booth size in 2D and 3D; sizes in square feet as well; an international crowd in the 3D; and "for external world don't show revenue generated: it should be for admin view only".
 
 ### Where things live
 
 - **/delhi-floor**: the 3D walkthrough (`public/delhi-floor.html` and `public/delhi-floor/`). Source: `scripts/delhi-floor/src/main.js` (three.js 0.187, not in the app's package.json). To rebuild: copy `scripts/delhi-floor/*` to a work folder, `npm i three@0.187` there, then `python -I build.py <work> <repo> <Downloads>` and `python -I site.py <work> <repo>`. The organiser's copy is `Downloads/delhi-2027-3d-walkthrough`. With `?debug`, `window.__w` has `sample(kind, W, H, code, distance)` (booth pictures) and `view(camera, target)` (any view, to check the crowd).
-- **The 205 booths**: `src/data/delhi-booths.json` and `scripts/sql/delhi-booths-2027.sql`, both written by `scripts/delhi-floor/gen-booths.mjs`. Never edit them by hand.
-- **Never show how many booths there are** (the organiser, 9 Dec 2026: "205 places to exhibit should not display number of booths"). With the plan showing which are free, a total invites the sold-versus-free sum; same reason as the registration count and seat counts. Public words say "booths of every size" or "every booth" (page, meta, tour caption, loading label, llms.txt). The 205 stays only inside the data and the tests.
+- **The 157 booths of Hall 2**: `src/data/delhi-booths.json`, `scripts/sql/delhi-booths-2027.sql` (an empty database) and `scripts/sql/delhi-booths-hall2-switch.sql` (production, once: Hall 1 to Hall 2), all written by `scripts/delhi-floor/gen-booths.mjs`. Never edit them by hand.
+- **Never show how many booths there are** (the organiser, 9 Dec 2026: "205 places to exhibit should not display number of booths"). With the plan showing which are free, a total invites the sold-versus-free sum; same reason as the registration count and seat counts. Public words say "booths of every size" or "every booth" (page, meta, tour caption, loading label, llms.txt). The count (205 in Hall 1, 157 in Hall 2) stays only inside the data and the tests.
 - **Sample pictures**: `public/images/booths/<slug>-3d.webp`, `-3d-600.webp`, `-3d-600.jpg` (for emails) and `-2d.svg` (from above and from the aisle, every size in metres and feet), from `scripts/delhi-floor/gen-booth-samples.py`. Shown on /exhibition's package cards, on /delhi-exhibit for the booth chosen, in the 3D booth panel, the approval email, the pay page and the booth page.
 - **Selling**: `src/routes/delhi-booths.ts` (wired in `src/index.tsx` by `configureDelhiBooths`), Admin → Delhi Booths (`public/js/admin-delhi-booths.js`; bump `DELHI_BOOTHS_DESK_VERSION`), the buyer's page script `public/js/delhi-booth.js`.
 
@@ -1639,7 +1649,7 @@ No migration: the state lives in the application's metadata (`booth_offer`, `boo
 
 - **Money is for Admin only.** Public pages, the 3D floor and `/api/events/2/booths` show list prices and Available or Booked, never money taken, discounts or how many are sold. The desk's figures are counts, and only in Admin.
 - **Every booth size's talk slot is an "Innovation Talk"** (the organiser, 9 Dec 2026), 10 to 40 minutes by size. The Startup Pod (₹25,000) and the Startup Booth (₹48,000) each have a 10-minute one: 5 minutes to talk, 5 to show. The words live in `KINDS[].talkName` (src/routes/delhi-booths.ts), the price list and cards on /exhibition, `tk` in scripts/delhi-floor/data.json, public/llms.txt and the exhibitor dashboard (marketplace.ts, marketplace-dashboard.js, marketplace-pages.ts). Mumbai 2026's past stage programme, its paid Showcase slots, the pass table row and the /government formats keep their old names.
-- The Aegis group's booths: **A4-06** Aegis School of Data Science and AI, **A4-10** Assessfy, **A4-11** Aegis Super Intelligence Lab. They are confirmed at ₹0 (`[HOUSE]` in the notes) and drawn in the Bharat AI Innovation design.
+- The Aegis group's booths: **D3-01** Aegis School of Data Science and AI (Flagship Pavilion), **D3-03** Assessfy and **D3-04** Aegis Super Intelligence Lab (Enterprise Booths), beside the café. They are confirmed at ₹0 (`[HOUSE]` in the notes) and drawn in the Bharat AI Innovation design. In Hall 1 they were A4-06, A4-10 and A4-11 (`MOVED` in gen-booths.mjs).
 - The booth type keys do not match the names: `accelerator` is the Enterprise Booth (4 × 2 m), `standard` the Accelerator Booth (3 × 3 m), `enterprise` the Flagship Pavilion (6 × 2 m), and `startup` the Startup Booth.
 - Sizes are given in metres and in feet (sq m and sq ft) wherever a buyer reads them.
 - The 3D crowd is international: Indians with Americans, Britons, Singaporeans, Emiratis and others of every skin tone. At least half are women, and most wear Western business dress.
@@ -1686,7 +1696,7 @@ npx wrangler d1 execute bharatai-production --remote --file=migrations/0074_floo
 
 The organiser asked whether the 3D floor and the booths were joined up with the app and Admin. Admin already was. Now the app and the dashboard are too:
 
-- **Delhi app → Exhibitors.** Mumbai's "Hall C — Floor Plan" toggle (empty for Delhi) is now a "Walk the Delhi 2027 floor in 3D" link (`delhiFloorLink()` in `src/index.tsx`). Each exhibitor card whose booth number is a floor code (A4-09 and so on, `delhiCode()`) has a full-width "Find on the floor" button that opens `/delhi-floor?booth=CODE`. No booth count anywhere.
+- **Delhi app → Exhibitors.** Mumbai's "Hall C — Floor Plan" toggle (empty for Delhi) is now a "Walk the Delhi 2027 floor in 3D" link (`delhiFloorLink()` in `src/index.tsx`). Each exhibitor card whose booth number is a floor code (A2-01 to F4-02, `delhiCode()`) has a full-width "Find on the floor" button that opens `/delhi-floor?booth=CODE`. No booth count anywhere.
 - **Exhibitor dashboard → "Your booth on the Delhi 2027 floor"** (`#dash-delhi-booth`, `renderDelhiBooths()` in `public/static/marketplace-dashboard.js`). It shows the booth number and name, the size in metres and feet, the area, the sample picture, how far the artwork has got, "See it in 3D" and "Logo and artwork" (the signed booth page). The data comes from `delhiBoothsForDashboard()` in `routes/delhi-booths.ts`, the `delhi` field of `/api/mp/dashboard/booth`. It finds the company's Delhi booths by its linked exhibitor or by its email, so a Mumbai exhibitor who buys a Delhi booth sees it too. There is no money on this card: the payment row is on the card above it.
 - **Delhi exhibitors:** a Startup Booth now gives 1 pass (`TEAM_PASSES.startup`). Mumbai's "Branding sizes" are hidden for a Delhi exhibitor, because each Delhi booth's walls are on its own booth page.
 - **Book a booth inside the app** (same day). It is a button in two places: the Delhi app's Exhibitors tab, and "Exhibit With Us" on the Mumbai app's Home.
@@ -1715,14 +1725,14 @@ The organiser: "lets not put number as we may change the number later as we fine
 
 ### To go live
 
-Production D1, by the organiser or with their approval, after a backup:
+An empty database (the local tests): `scripts/sql/delhi-booths-2027.sql`. Production had Hall 1's 205 booths from 9 Dec; on 12 Dec it moved to Hall 2 with the switch file, after a bookmark. The file deletes every Delhi booth nobody ever held, gives the three house booths their Hall 2 codes (booth, exhibitor row, `[BOOTH-...]` mark, artwork record), adds Hall 2's booths, and sets Delhi's Meeting Zone to the meeting room's 8 tables (`meeting_zone:2`). Run it once; a second run changes nothing:
 
 ```
-npx wrangler d1 export bharatai-production --remote --output=backup-pre-delhi-booths.sql
-npx wrangler d1 execute bharatai-production --remote --file=scripts/sql/delhi-booths-2027.sql
+npx wrangler d1 time-travel info bharatai-production
+npx wrangler d1 execute bharatai-production --remote --file=scripts/sql/delhi-booths-hall2-switch.sql
 ```
 
-Until it runs, `/api/events/2/booths` has no Delhi booths, the 3D floor shows every booth as available, and Admin → Delhi Booths has nothing to approve against.
+If the floor changes again, change the plan, run `gen.py` and `gen-booths.mjs`, and write a new switch the same way: check first which booths are held, and give each held booth its new code.
 
 ### Verify
 

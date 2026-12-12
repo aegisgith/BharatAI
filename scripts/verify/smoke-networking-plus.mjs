@@ -249,7 +249,7 @@ db.run("DELETE FROM meetings WHERE requester_id = 9");
 r = await hit('GET', '/api/admin/net/zone?ev=2');
 check('the Meeting Zone settings are admin only', r.status === 401, r.status);
 r = await hit('GET', '/api/admin/net/zone?ev=2', undefined, ADMIN);
-check('Delhi has a Meeting Zone of 20 tables at Bharat Mandapam by default', r.json?.on === true && r.json?.tables === 20 && r.json?.where === 'Meeting Zone, Bharat Mandapam', r.text);
+check('Delhi has a Meeting Zone of 8 tables beside the VIP Lounge by default', r.json?.on === true && r.json?.tables === 8 && r.json?.where === 'Meeting Zone, beside the VIP Lounge, Hall 2', r.text);
 r = await hit('PUT', '/api/admin/net/zone', { ev: 2, tables: 2, where: 'Meeting Zone, Hall 5' }, ADMIN);
 check('Admin sets it to 2 tables', r.json?.tables === 2 && r.json?.where === 'Meeting Zone, Hall 5', r.text);
 const meet = async (from, to, when, location, mins = 30) => (await hit('POST', '/api/meetings', { requester_id: from, requestee_id: to, title: 'M ' + from + '-' + to, meeting_time: when, duration_minutes: mins, location }, as(from))).json?.id;

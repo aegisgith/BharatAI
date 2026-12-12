@@ -242,7 +242,7 @@ export const CARDS = {
     chips: ['Talks', 'Roundtables', 'Pavilions'],
   },
   // The 3D floor (9 Dec 2026). Its picture is a view of the floor itself, made with
-  // scripts/delhi-floor (?debug, window.__w.view([44,14,80], [44,1,42], 1600, 482)).
+  // scripts/delhi-floor (?debug, window.__w.view([20,16,80], [34,1,38], 1600, 482): Hall 2, since 12 Dec 2026).
   // Never how many booths there are, in the words or the picture.
   'delhi-floor': {
     path: '/delhi-floor',
