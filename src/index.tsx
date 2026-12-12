@@ -46966,7 +46966,7 @@ function adminPageScript(): string {
     // Delhi 2027: partner and discount codes, in /js/admin-delhi.js (one global, DelhiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump
     // DELHI_DESK_VERSION on any change to either.
-    var DELHI_DESK_VERSION = '20261211a';
+    var DELHI_DESK_VERSION = '20261212a';
     var delhiDeskAssets = null;
     function delhiDeskLoadAssets() {
       if (window.DelhiDesk) return Promise.resolve();

@@ -12,6 +12,8 @@
 //    then the PDF from the bucket, private and never indexed; a forged, swapped, stale link
 //    and a paper switched off never get the file; /api/uploads never hands the PDFs out;
 //  - a recording link from the email is counted, a broken one still plays;
+//  - each speaker their own paper (12 Dec): a dry run sends nothing; a send goes once per
+//    paper, never to an address that unsubscribed; Admin counts speakers apart;
 //  - Admin: per paper, where people came from, who opened what; unsubscribing turns off
 //    "keep me posted"; 30 forms an hour from one connection.
 // Run after `npm run build`:  node scripts/verify/smoke-white-papers.mjs
@@ -171,6 +173,57 @@ check('per paper: on, the file, asked, opened, watched', bp.live === true && bp.
 check('where people came from', (ad.sources || []).some(s => s.ref === 'pdf-beyond-pilots' && s.n === 1) && (ad.sources || []).some(s => s.ref === '' && s.n === 1), JSON.stringify(ad.sources));
 const arow = (ad.rows || []).find(x => x.email === 'asha.rao@example.com') || {};
 check('each person with what they opened and watched', arow.opened === 'beyond-pilots' && arow.watched === 'human-x-ai' && arow.mobile === '+91 98200 12345', JSON.stringify(arow));
+
+// ---- each speaker their own paper (12 Dec 2026) ----
+const SPK = '/api/admin/white-papers/speakers';
+const speakers = [
+  { name: 'Dr. Alexey Gvintovkin', email: 'Alexey@Exeni.example', papers: ['human-x-ai', 'beyond-pilots'] },
+  { name: 'Arun Menon', email: 'arun@jade.example', papers: ['beyond-pilots'] },
+  { name: 'Gone Speaker', email: 'gone@example.com', papers: ['human-x-ai'] },
+  { name: 'No Address', email: 'not-an-email', papers: ['beyond-pilots'] },
+  { name: 'Off Paper', email: 'off@example.com', papers: ['financial-inclusion'] },
+];
+w.db.exec("INSERT INTO attendees (event_id, name, email, mobile, unsubscribed_at) VALUES (1, 'Gone Speaker', 'gone@example.com', '9000000001', datetime('now'))");
+r = await hit('POST', SPK, { people: speakers });
+check('the speakers\' email needs the admin key', r.status === 401, r.status + ' ' + r.text);
+const before = sent.length;
+r = await hit('POST', SPK, { people: speakers }, ADMIN);
+const dry = r.json || {};
+const alexey = (dry.people || []).find(x => x.email === 'alexey@exeni.example') || {};
+check('without send: nothing goes, and it says who would get what', r.status === 200 && dry.dry === true && sent.length === before && dry.people?.length === 3
+  && alexey.greeting === 'Dear Dr. Alexey,' && alexey.subject === 'Your panels are now white papers' && alexey.papers?.join() === 'human-x-ai,beyond-pilots'
+  && (dry.people.find(x => x.email === 'arun@jade.example') || {}).subject === 'Your panel is now a white paper: Beyond Pilots'
+  && (dry.people.find(x => x.email === 'gone@example.com') || {}).unsubscribed === true, r.text.slice(0, 600));
+check('a bad address and a paper switched off are named, not sent', (dry.bad || []).length === 2 && dry.bad.some(x => x.why === 'not an email address')
+  && dry.bad.some(x => /switched off: financial-inclusion/.test(x.why)), JSON.stringify(dry.bad));
+check('the preview is the first speaker\'s email, its links going nowhere', dry.preview?.to === 'alexey@exeni.example' && /Dear Dr\. Alexey,/.test(dry.preview.html)
+  && /#preview/.test(dry.preview.html) && !/\/wp\/[a-z-]+\?t=/.test(dry.preview.html) && /Both of your panels/.test(dry.preview.html), (dry.preview?.html || '').slice(0, 300));
+check('a dry run keeps nobody', q("SELECT COUNT(*) AS n FROM paper_requests WHERE ref = 'speaker'")[0].n === 0, '');
+
+r = await hit('POST', SPK, { people: speakers, send: true }, ADMIN);
+await settle();
+const spkMail = sent.slice(before);
+const am = spkMail.find(m => JSON.stringify(m?.Recipients || {}).includes('alexey@exeni.example'));
+check('send: one email each to the two who can have it, none to the one who unsubscribed', r.status === 200 && r.json?.sent === 2 && spkMail.length === 2
+  && !spkMail.some(m => JSON.stringify(m?.Recipients || {}).includes('gone@example.com'))
+  && (r.json.results || []).some(x => x.email === 'gone@example.com' && x.skipped === 'unsubscribed'), r.text);
+const arow2 = q("SELECT * FROM paper_requests WHERE email = 'alexey@exeni.example'")[0] || {};
+check('his email has a signed link of his own to each paper, the recording, a share link and the unsubscribe', !!am && subject(am) === 'Your panels are now white papers'
+  && new RegExp('/wp/human-x-ai\\?t=p' + arow2.id + '\\.\\d+\\.[0-9a-f]{24}&amp;from=email').test(html(am)) && new RegExp('/wp/beyond-pilots\\?t=p' + arow2.id + '\\.').test(html(am))
+  && /\/wp\/human-x-ai\/watch\?t=/.test(html(am)) && new RegExp('ref=spk' + arow2.id).test(html(am)) && /because you spoke at Bharat AI Innovation 2026/.test(html(am))
+  && /\/unsubscribe\?e=/.test(html(am)) && /reply to this email/.test(html(am)) && JSON.stringify(am).includes('register@'), subject(am) + ' ' + html(am || '').slice(0, 300));
+check('each speaker is kept once as "speaker", and each paper sent is recorded', arow2.ref === 'speaker' && arow2.name === 'Dr. Alexey Gvintovkin'
+  && q("SELECT COUNT(*) AS n FROM paper_events WHERE kind = 'speaker'")[0].n === 3 && w.rows('white_papers.speaker_mail').length === 2, JSON.stringify(arow2));
+r = await hit('POST', SPK, { people: speakers, send: true }, ADMIN);
+await settle();
+check('sending again sends nothing twice', r.status === 200 && r.json?.sent === 0 && sent.length === before + 2
+  && (r.json.results || []).filter(x => /^already sent/.test(x.skipped || '')).length === 2, r.text);
+const st = (html(am).match(/\/wp\/beyond-pilots\?t=([^"&]+)/) || [])[1] || '';
+p = await post('/wp/beyond-pilots', { t: decodeURIComponent(st), from: 'email' }, IP(4));
+check('a speaker\'s link opens the paper and counts as his open', p.status === 303 && /^\/wp\/beyond-pilots\/pdf\?t=/.test(p.location)
+  && q("SELECT opens FROM paper_requests WHERE id = ?", arow2.id)[0].opens === 1, p.status + ' ' + p.location);
+r = await hit('GET', '/api/admin/white-papers', undefined, ADMIN);
+check('Admin counts the speakers apart from the people who asked', r.status === 200 && r.json?.total === 2 && r.json.speakers === 2 && r.json.opened === 1, r.text.slice(0, 300));
 
 // ---- switched off ----
 r = await hit('PUT', '/api/admin/white-papers/live', { slug: 'beyond-pilots', live: false }, ADMIN);

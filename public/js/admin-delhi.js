@@ -180,7 +180,8 @@
       var head = d.ready === false
         ? '<p class="dld-warn">The tables for the white papers are not in the database yet. Run migration 0076 first:<br><code>' + esc(d.command) + '</code></p>'
         : '<p class="dld-note">' + people(d.total) + ' asked for the papers, ' + Number(d.week || 0).toLocaleString('en-IN') + ' in the last 7 days; '
-          + people(d.opened) + ' opened at least one; ' + people(d.consent) + ' said &ldquo;keep me posted&rdquo;.</p>';
+          + people(d.opened) + ' opened at least one; ' + people(d.consent) + ' said &ldquo;keep me posted&rdquo;.'
+          + (Number(d.speakers) ? ' Apart from these, ' + Number(d.speakers) + (Number(d.speakers) === 1 ? ' speaker was' : ' speakers were') + ' emailed their own paper (source &ldquo;speaker&rdquo;).' : '') + '</p>';
       var table = '<div class="dld-wrap"><table class="dld-table"><thead><tr><th>Paper</th><th>On the website</th><th>PDF</th><th class="dld-n">Asked for it</th><th class="dld-n">People who opened it</th><th class="dld-n">Times opened</th><th class="dld-n">Watched the panel</th><th></th></tr></thead><tbody>'
         + papers.map(function (p) {
           var file = p.file ? (Math.round(Number(p.file.size || 0) / 104857.6) / 10) + ' MB' : '<span class="dld-off">Not uploaded</span>';

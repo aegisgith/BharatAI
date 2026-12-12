@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { titledName } from '../lib/greet'
 
 // ==================== THE MUMBAI 2026 WHITE PAPERS (11 Dec 2026) ====================
 //
@@ -30,6 +31,8 @@ import { Hono } from 'hono'
 //         GET|POST /wp/:slug/watch?t=            a recording link from the email, counted
 // Admin:  GET  /api/admin/white-papers           per paper, where from, everyone who asked
 //         PUT  /api/admin/white-papers/live      { slug, live } a paper on or off
+//         POST /api/admin/white-papers/speakers  { people:[{name,email,papers}], send } each
+//                                                  speaker their own paper (a preview unless send)
 
 export type WhitePaper = {
   slug: string; title: string; subtitle: string; dateLabel: string
@@ -39,10 +42,10 @@ export type WhitePaper = {
 // The order is the page's. pages and mb are the PDFs of 11 Dec 2026; change them with the files.
 export const WHITE_PAPERS: WhitePaper[] = [
   { slug: 'ai-for-viksit-bharat', title: 'AI for Viksit Bharat', subtitle: 'Igniting 1.4 billion dreams and transforming governance', dateLabel: '20 November 2026', pages: 25, mb: 6.3, video: '59nQ6cDj79A', minutes: 56 },
-  { slug: 'beyond-pilots', title: 'Beyond Pilots', subtitle: 'Turning enterprise AI investments into measurable business value', dateLabel: '20 November 2026', pages: 23, mb: 4.6, video: 'x6M25_48PDo', minutes: 60 },
+  { slug: 'beyond-pilots', title: 'Beyond Pilots', subtitle: 'Turning enterprise AI investments into measurable business value', dateLabel: '20 November 2026', pages: 23, mb: 4.7, video: 'x6M25_48PDo', minutes: 60 },
   { slug: 'financial-inclusion', title: 'AI for Financial Inclusion', subtitle: 'Reaching the Indians the financial system cannot yet see', dateLabel: '20 November 2026', pages: 24, mb: 5.2, video: 'vH4xwsRty4I', minutes: 50 },
   { slug: 'democratizing-healthcare', title: 'Democratizing Healthcare', subtitle: 'Access, affordability and outcomes with AI', dateLabel: '20 November 2026', pages: 22, mb: 4.1, video: '06jkpUg1mWk', minutes: 50 },
-  { slug: 'human-x-ai', title: 'Human × AI', subtitle: 'The partnership powering the autonomous enterprise', dateLabel: '20 November 2026', pages: 24, mb: 5.2, video: 'H85i59jmxIg', minutes: 51 },
+  { slug: 'human-x-ai', title: 'Human × AI', subtitle: 'The partnership powering the autonomous enterprise', dateLabel: '20 November 2026', pages: 24, mb: 5.3, video: 'H85i59jmxIg', minutes: 51 },
   { slug: 'intelligent-connectivity', title: 'Intelligent Connectivity', subtitle: 'AI in telecom, from the network to fraud defence', dateLabel: '21 November 2026', pages: 25, mb: 4.1, video: 'nI_iHQPBTN4', minutes: 72 },
   { slug: 'enterprise-ai-workforce', title: 'Building the Enterprise AI Workforce', subtitle: 'Talent, delivery and forward-deployed engineering', dateLabel: '21 November 2026', pages: 26, mb: 6.1, video: 'bwfxRoJ0ILQ', minutes: 48 },
   { slug: 'learning-outcomes', title: 'Learning Outcomes', subtitle: 'Improving learning outcomes with AI, from assessment to impact', dateLabel: '21 November 2026', pages: 26, mb: 5.0, video: 'wS9pFt-94Nc', minutes: 48 },
@@ -205,6 +208,69 @@ async function sendPapersEmail(c: any, person: { email: string; name: string }, 
   const withFooter = html.replace(/<\/body><\/html>$/, footer + '</body></html>')
   const subjectLine = papers.length === 1 ? 'Your white paper from Bharat AI Innovation 2026' : 'Your white papers from Bharat AI Innovation 2026'
   return hooks.sendEmail(c, person.email, subjectLine, withFooter)
+}
+
+// ---- the speakers' own email (12 Dec 2026) ----
+// The organiser: "send emails to respective speaker to download the whitepaper". Each
+// speaker gets the paper of their own panel (two, for someone on two panels), on a signed
+// link of their own, a link to share it, and an invitation to reply if they want a quote
+// changed. A speaker becomes a paper_requests row with ref 'speaker', so their opens count
+// like anyone's; the send is a paper_events row of kind 'speaker' (once per paper), which
+// also stops a second send. Admin's "asked" numbers leave these rows out.
+export const WP_SPEAKER_REF = 'speaker'
+export function speakerSubject(papers: WhitePaper[]): string {
+  return papers.length === 1 ? 'Your panel is now a white paper: ' + papers[0].title : 'Your panels are now white papers'
+}
+// subject: 'p<id>' for the real email; null for the preview, whose links go nowhere.
+export async function speakerEmailHtml(c: any, person: { name: string; email: string }, papers: WhitePaper[], subject: string | null): Promise<string> {
+  const base = 'https://bharataiinnovation.com'
+  const dear = esc(titledName(person.name) || 'there')
+  const one = papers.length === 1
+  const cards: string[] = []
+  for (const p of papers) {
+    const open = subject ? await wpLink(c, p.slug, subject, { absolute: true, from: 'email' }) : '#preview'
+    const watch = subject ? await wpLink(c, p.slug, subject, { absolute: true, kind: 'watch' }) : '#preview'
+    cards.push(`<tr><td style="padding:0 0 14px;"><table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e6e6ef;border-radius:12px;border-collapse:separate;"><tr>
+      <td width="98" valign="top" style="padding:14px 0 14px 14px;"><img src="${base}/images/white-papers/${p.slug}-cover.jpg" alt="${esc(p.title)}, cover" width="84" style="display:block;width:84px;height:auto;border:1px solid #ddd;border-radius:4px;"></td>
+      <td valign="top" style="padding:14px 16px 14px 14px;">
+        <div style="font-size:11px;font-weight:bold;letter-spacing:0.08em;text-transform:uppercase;color:#B54800;">Your panel &bull; ${esc(p.dateLabel)}</div>
+        <div style="margin:4px 0;font-size:16px;line-height:1.3;font-weight:bold;color:#1E2140;">${esc(p.title)}</div>
+        <div style="font-size:13px;line-height:1.5;color:#555;">${esc(p.subtitle)}</div>
+        <div style="margin:10px 0 0;"><a href="${esc(open)}" style="display:inline-block;padding:11px 18px;background:#C84F00;color:#fff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:bold;">Download the white paper</a>
+          <span style="font-size:12px;color:#777;white-space:nowrap;">PDF &middot; ${p.pages} pages</span></div>
+        <div style="margin:8px 0 0;font-size:13px;"><a href="${esc(watch)}" style="color:#1a4fa0;text-decoration:none;font-weight:bold;">&#9654;&nbsp; Watch the panel</a> <span style="color:#888;font-size:12px;">${p.minutes} minutes</span></div>
+      </td></tr></table></td></tr>`)
+  }
+  // A share link per speaker: the paper's card on the page, and the visit counted as theirs.
+  const share = base + '/white-papers?paper=' + papers[0].slug + '&ref=' + (subject ? 'spk' + subject.slice(1) : 'speaker')
+  const header = hooks.brandHeader ? hooks.brandHeader(one ? 'Your panel, now a white paper' : 'Your panels, now white papers', 'Bharat AI Innovation 2026 &bull; World Trade Center Mumbai') : ''
+  let unsub = ''
+  try { unsub = subject && hooks.unsubscribeUrl ? await hooks.unsubscribeUrl(c, person.email) : '' } catch { unsub = '' }
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:28px 12px;"><tr><td align="center">
+    <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fff;border-radius:14px;overflow:hidden;">
+      <tr><td style="padding:0;">${header}</td></tr>
+      <tr><td style="padding:24px 28px 6px;">
+        <p style="margin:0 0 12px;font-size:15px;color:#1E2140;">Dear ${dear},</p>
+        <p style="margin:0 0 12px;font-size:14px;line-height:1.65;color:#444;">Thank you for speaking at Bharat AI Innovation 2026 in Mumbai. ${one ? 'Your panel is now a white paper.' : 'Both of your panels are now white papers.'}</p>
+        <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#444;">${one ? 'It sets' : 'Each one sets'} out what the panel found, in the speakers&rsquo; own examples, where views differed, and an agenda for action.</p>
+        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${cards.join('')}</table>
+      </td></tr>
+      <tr><td style="padding:4px 28px 6px;"><div style="background:#F3F2EF;border:1px solid #E7E4DE;border-radius:10px;padding:12px 16px;">
+        <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#1E2140;"><strong>Please share it.</strong> Your colleagues and network can get ${one ? 'it' : 'them'} free from this link: <a href="${esc(share)}" style="color:#1a4fa0;">bharataiinnovation.com/white-papers</a></p>
+        <p style="margin:0;font-size:13px;line-height:1.6;color:#1E2140;"><strong>Anything to change?</strong> If you would like a change to how you are quoted, simply reply to this email and we will update the paper.</p>
+      </div></td></tr>
+      <tr><td style="padding:14px 28px 24px;">
+        <p style="margin:0 0 12px;font-size:14px;line-height:1.65;color:#444;">We hope to welcome you again at <strong>Bharat AI Innovation 2027</strong>, Bharat Mandapam, New Delhi, on 28 and 29 July 2027.</p>
+        <p style="margin:0;font-size:14px;line-height:1.65;color:#444;">Warm regards,<br>Team Bharat AI Innovation</p>
+      </td></tr>
+      <tr><td style="background:#fafafa;padding:14px 28px;font-size:11px;color:#999;line-height:1.6;">
+        Bharat AI Innovation &middot; Organised by Aegis Knowledge Trust &middot; info@bharataiinnovation.com
+      </td></tr>
+    </table>
+  </td></tr></table>
+  <p style="margin:18px 0 0;font-size:11px;line-height:1.6;color:#999;font-family:Arial,sans-serif;text-align:center;">You are receiving this because you spoke at Bharat AI Innovation 2026.${unsub ? ' <a href="' + esc(unsub) + '" style="color:#999;">Unsubscribe from event updates</a>.' : ''}</p>
+</body></html>`
 }
 
 const wp = new Hono<{ Bindings: any }>()
@@ -379,8 +445,10 @@ wp.get('/api/admin/white-papers', async (c) => {
          COALESCE(SUM(CASE WHEN created_at > datetime('now', '-7 days') THEN 1 ELSE 0 END), 0) AS week,
          COALESCE(SUM(marketing_consent), 0) AS consent,
          COALESCE(SUM(CASE WHEN opens > 0 THEN 1 ELSE 0 END), 0) AS opened
-       FROM paper_requests`
-    ).first() as any
+       FROM paper_requests WHERE COALESCE(ref, '') != ?`
+    ).bind(WP_SPEAKER_REF).first() as any
+    // The speakers we emailed their own paper: not people who asked, so counted apart.
+    const spk = await c.env.DB.prepare("SELECT COUNT(DISTINCT request_id) AS n FROM paper_events WHERE kind = 'speaker'").first() as any
     const acts = ((await c.env.DB.prepare(
       'SELECT paper, kind, COUNT(*) AS n, COUNT(DISTINCT request_id) AS people FROM paper_events WHERE paper IS NOT NULL GROUP BY paper, kind'
     ).all()).results || []) as any[]
@@ -401,7 +469,7 @@ wp.get('/api/admin/white-papers', async (c) => {
               (SELECT GROUP_CONCAT(DISTINCT e.paper) FROM paper_events e WHERE e.request_id = r.id AND e.kind = 'watch') AS watched
          FROM paper_requests r ORDER BY r.id DESC LIMIT 5000`
     ).all()).results || []) as any[]
-    return c.json({ ready: true, total: Number(n?.total || 0), week: Number(n?.week || 0), consent: Number(n?.consent || 0), opened: Number(n?.opened || 0), papers: base, sources, rows })
+    return c.json({ ready: true, total: Number(n?.total || 0), week: Number(n?.week || 0), consent: Number(n?.consent || 0), opened: Number(n?.opened || 0), speakers: Number(spk?.n || 0), papers: base, sources, rows })
   } catch (e) {
     if (missingTable(e)) return c.json({ ready: false, command: COMMAND, total: 0, week: 0, consent: 0, opened: 0, papers: base, sources: [], rows: [] })
     throw e
@@ -426,6 +494,74 @@ wp.put('/api/admin/white-papers/live', async (c) => {
   ).bind(WP_LIVE_KEY, value).run()
   if (hooks.audit) { try { await hooks.audit(c, on ? 'white_papers.on' : 'white_papers.off', 'white_paper', p.slug, { live: value }) } catch { /* the switch stands */ } }
   return c.json({ ok: true, slug: p.slug, live: on, on: value ? value.split(',') : [] })
+})
+
+// Each speaker their own paper. Without send: true it sends nothing and answers with who
+// would get what, the greeting, who already had theirs, and the first email to look at.
+// With it: one email per speaker, never twice for the same paper, never to an address that
+// unsubscribed. Up to 60 people a call; the script that calls it sends one at a time.
+wp.post('/api/admin/white-papers/speakers', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const list = Array.isArray(b.people) ? b.people.slice(0, 60) : []
+  if (!list.length) return c.json({ error: 'No speakers given.' }, 400)
+  const live = new Set((await livePapers(c)).map(p => p.slug))
+  const people: { name: string; email: string; papers: string[] }[] = []
+  const bad: { name: string; email: string; why: string }[] = []
+  for (const x of list) {
+    const email = String(x?.email || '').trim().toLowerCase()
+    const name = text(x?.name, 120)
+    const papers = [...new Set((Array.isArray(x?.papers) ? x.papers : []).map((s: any) => String(s)))].filter(s => BY_SLUG[s])
+    const why = !name ? 'no name' : (email.length > 254 || !EMAIL_RE.test(email)) ? 'not an email address' : !papers.length ? 'no such paper'
+      : papers.some(s => !live.has(s)) ? 'paper switched off: ' + papers.filter(s => !live.has(s)).join(', ') : ''
+    if (why) bad.push({ name, email, why }); else people.push({ name, email, papers })
+  }
+  const sentAt: Record<string, string> = {}
+  const unsubscribed = new Set<string>()
+  try {
+    for (const p of people) {
+      const r = await c.env.DB.prepare(
+        "SELECT MAX(e.created_at) AS at FROM paper_events e JOIN paper_requests r ON r.id = e.request_id WHERE e.kind = 'speaker' AND r.email = ?"
+      ).bind(p.email).first() as any
+      if (r?.at) sentAt[p.email] = String(r.at)
+      try {
+        const u = await c.env.DB.prepare('SELECT 1 AS x FROM attendees WHERE LOWER(email) = ? AND unsubscribed_at IS NOT NULL LIMIT 1').bind(p.email).first()
+        if (u) unsubscribed.add(p.email)
+      } catch { /* before 0042 nobody had unsubscribed */ }
+    }
+  } catch (e) {
+    if (missingTable(e)) return c.json({ error: 'Run migration 0076 first: ' + COMMAND }, 503)
+    throw e
+  }
+  const papersOf = (p: { papers: string[] }) => p.papers.map(s => BY_SLUG[s])
+  if (b.send !== true) {
+    const first = people[0]
+    return c.json({
+      ok: true, dry: true, bad,
+      people: people.map(p => ({ ...p, greeting: 'Dear ' + (titledName(p.name) || 'there') + ',', subject: speakerSubject(papersOf(p)),
+        sentAt: sentAt[p.email] || '', unsubscribed: unsubscribed.has(p.email) })),
+      preview: first ? { to: first.email, subject: speakerSubject(papersOf(first)), html: await speakerEmailHtml(c, first, papersOf(first), null) } : null,
+    })
+  }
+  const results: any[] = []
+  for (const p of people) {
+    if (unsubscribed.has(p.email)) { results.push({ email: p.email, ok: false, skipped: 'unsubscribed' }); continue }
+    if (sentAt[p.email]) { results.push({ email: p.email, ok: false, skipped: 'already sent ' + sentAt[p.email] }); continue }
+    await c.env.DB.prepare(
+      `INSERT INTO paper_requests (email, name, ref, first_paper) VALUES (?, ?, ?, ?)
+       ON CONFLICT(email) DO UPDATE SET name = COALESCE(NULLIF(paper_requests.name, ''), excluded.name), updated_at = datetime('now')`
+    ).bind(p.email, p.name, WP_SPEAKER_REF, p.papers[0]).run()
+    const row = await c.env.DB.prepare('SELECT id FROM paper_requests WHERE email = ?').bind(p.email).first() as any
+    const html = await speakerEmailHtml(c, p, papersOf(p), 'p' + row.id)
+    const r = hooks.sendEmail ? await hooks.sendEmail(c, p.email, speakerSubject(papersOf(p)), html) : { ok: false, error: 'no mailer' }
+    if (r.ok) {
+      for (const s of p.papers) {
+        await c.env.DB.prepare("INSERT INTO paper_events (request_id, kind, paper, source, ref) VALUES (?, 'speaker', ?, 'email', ?)").bind(row.id, s, WP_SPEAKER_REF).run()
+      }
+      if (hooks.audit) { try { await hooks.audit(c, 'white_papers.speaker_mail', 'paper_request', row.id, { email: p.email, papers: p.papers }) } catch { /* the email is sent */ } }
+    }
+    results.push({ email: p.email, ok: !!r.ok, error: r.ok ? undefined : r.error })
+  }
+  return c.json({ ok: true, sent: results.filter(x => x.ok).length, results, bad })
 })
 
 // An unsubscribe link from any of our emails also turns off the "keep me posted" yes here.
