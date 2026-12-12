@@ -210,7 +210,7 @@
       body = head + table + sources + list;
     }
     return '<div class="dld-card"><h2><i class="fas fa-file-lines" aria-hidden="true"></i> White papers</h2>'
-      + '<p class="dld-lead">The eight Mumbai 2026 panel papers at <a href="/white-papers" target="_blank" rel="noopener">/white-papers</a>. A paper switched on gets a &ldquo;Get this paper&rdquo; button there; the others say &ldquo;Coming soon&rdquo;. One form (name, email, mobile, who they are, organisation) opens every paper that is on, and emails the links once. Switch a paper off and every link to it stops at once. A paper can go on only after its PDF is in the uploads bucket. Asking for a paper is not a registration: nobody here gets a pass.</p>'
+      + '<p class="dld-lead">The ten Mumbai 2026 panel papers at <a href="/white-papers" target="_blank" rel="noopener">/white-papers</a>. A paper switched on gets a &ldquo;Get this paper&rdquo; button there; the others say &ldquo;Coming soon&rdquo;. One form (name, email, mobile, who they are, organisation) opens every paper that is on, and emails the links once. Switch a paper off and every link to it stops at once. A paper can go on only after its PDF is in the uploads bucket. Asking for a paper is not a registration: nobody here gets a pass.</p>'
       + body + '</div>';
   }
 

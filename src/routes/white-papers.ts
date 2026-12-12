@@ -8,8 +8,9 @@ import { titledName } from '../lib/greet'
 // Objective: thought leadership, brand, seriousness, user engagement, new user data",
 // then "lets put it on bharat ai innovation website".
 //
-// Eight panels from Mumbai 2026 became eight white papers. /white-papers (public/
-// white-papers.html) shows all eight; a paper the team has switched on gets a button, the
+// Ten panels from Mumbai 2026 became ten white papers (eight on 11 Dec, insurance and media
+// on 12 Dec). /white-papers (public/white-papers.html) shows all ten; a paper the team has
+// switched on gets a button, the
 // rest say "Coming soon". One short form (name, email, mobile, who you are, organisation)
 // opens every paper that is on, shows the links at once and emails them once.
 //
@@ -49,6 +50,11 @@ export const WHITE_PAPERS: WhitePaper[] = [
   { slug: 'intelligent-connectivity', title: 'Intelligent Connectivity', subtitle: 'AI in telecom, from the network to fraud defence', dateLabel: '21 November 2026', pages: 25, mb: 4.1, video: 'nI_iHQPBTN4', minutes: 72 },
   { slug: 'enterprise-ai-workforce', title: 'Building the Enterprise AI Workforce', subtitle: 'Talent, delivery and forward-deployed engineering', dateLabel: '21 November 2026', pages: 26, mb: 6.1, video: 'bwfxRoJ0ILQ', minutes: 48 },
   { slug: 'learning-outcomes', title: 'Learning Outcomes', subtitle: 'Improving learning outcomes with AI, from assessment to impact', dateLabel: '21 November 2026', pages: 26, mb: 5.0, video: 'wS9pFt-94Nc', minutes: 48 },
+  // Added 12 Dec 2026 (the organiser: "insurance and media panel white paper are also there in
+  // drive add them on page as well and videos"). The insurance recording is private on YouTube
+  // until 14 Dec 2026, 11:00 IST; its card on the page says so until then.
+  { slug: 'reinventing-insurance', title: 'Reinventing Insurance for Bharat', subtitle: 'Expanding access, trust and inclusion with AI, measured in claims paid', dateLabel: '21 November 2026', pages: 24, mb: 4.5, video: '-sjgezWgwik', minutes: 48 },
+  { slug: 'future-of-media', title: 'The Future of Media', subtitle: 'How AI is reshaping media and digital content, and why the story still decides', dateLabel: '21 November 2026', pages: 24, mb: 6.0, video: '_C9BB4FuvSU', minutes: 61 },
 ]
 const BY_SLUG: Record<string, WhitePaper> = Object.fromEntries(WHITE_PAPERS.map(p => [p.slug, p]))
 
