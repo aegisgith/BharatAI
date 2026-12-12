@@ -1701,6 +1701,18 @@ The organiser asked whether the 3D floor and the booths were joined up with the 
 - **The app page is sent without its HTML comments** (`withoutComments()` in `src/index.tsx`): about 15 KB of notes that every phone downloaded on every visit. Comments in `mainPageHTML()` are still fine to write. Never use one as an anchor in a test of the served page.
 - Tests: `smoke-delhi-booths.mjs` (the dashboard card with no money, the passes, the event switch, the app's own applications, the form's choices against /delhi-exhibit) and `smoke-delhi-app.mjs` (`delhiCode()` and the link).
 
+
+### No booth number for buyers (12 Dec 2026)
+
+The organiser: "lets not put number as we may change the number later as we fine tune the layout which vendor will do finally. it will be safer and avoid any conflict". A company books a booth **size**. Admin still approves a real booth (so the same space is never sold twice), but the company is never told its number or its place until the final layout:
+
+- **Emails, pay page, receipt:** the approval and paid emails, the pay page and the "paid" page name the size ("your Explorer Booth"), say "Bharat Mandapam, New Delhi" and say that the number and place come with the final floor layout. The order's `pass_type` is `Booth: <size>` (it goes to CCAvenue and onto the receipt); the code stays on the application as `metadata.booth_order_code`. Orders made before still read `Booth <code>, <size>`, and both are recognised.
+- **Booth page:** the size as its heading, no number, no 3D link to a spot; the walls are "as the layout stands today", and we tell them before printing if a side changes. Logo files are named `delhi-<allocation id>-...`, never the code.
+- **Exhibitor row:** made with no `booth_number` and no `[BOOTH-...]` mark, so the public exhibitor list, the app and the marketplace show no number. In `routes/marketplace.ts`, `boothShown()` blanks a Delhi number wherever a company or its guests would see one: the team, the booth row, the payment rows, Visitor Pass invitations, the social card. Admin screens and team emails keep the code.
+- **App and dashboard:** no number, no "See it in 3D" on a booth. The dashboard has "See the hall in 3D".
+- **Public floor:** `/api/events/2/booths` names only the organiser's house booths. A bought booth reads "Booked". The 3D floor's booth card says "Apply for this size" and links `/delhi-exhibit?booth=<size>` with no `&stand=`. /delhi-exhibit no longer shows or sends a stand, and its note says numbers and places can change until the final layout. The sector pages say "See the booth sizes on the 3D floor".
+- Tests: `smoke-delhi-booths.mjs` checks that no buyer email, page, list or dashboard answer carries the code, and that the team email still does.
+
 ### To go live
 
 Production D1, by the organiser or with their approval, after a backup:

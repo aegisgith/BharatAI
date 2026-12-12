@@ -12917,6 +12917,10 @@ app.get('/api/events/:id/booths', async (c) => {
       const bucket = summary as any
       bucket[status]++
       if (status === 'sold') summary.sold_sqm += Number(r.sqm || 0)
+      // Delhi names no buyer on the floor (the organiser, 12 Dec 2026): the layout is fine-tuned
+      // by the venue's vendor and booth numbers can still move, so a company shown on a spot is a
+      // promise. Only the organiser's own house booths keep their name and logo. Mumbai is history.
+      const named = status === 'sold' && (Number(eventId) !== DELHI_EVENT_ID || Number(r.alloc_house) === 1)
       return {
         code: r.code, type_key: r.type_key, name: r.name, dim: r.dim,
         sqm: Number(r.sqm || 0), zone: r.zone,
@@ -12925,11 +12929,11 @@ app.get('/api/events/:id/booths', async (c) => {
         // Only a completed sale names its occupant. A held stand must not leak who
         // is mid-negotiation — that is a competitor's shopping list, and the same
         // instinct that keeps ATTENDEE_PUBLIC_COLS narrow.
-        company: status === 'sold' ? (r.alloc_company || null) : null,
+        company: named ? (r.alloc_company || null) : null,
         // The 3D Delhi floor (9 Dec 2026) puts a sold booth's logo on its name plate. Only an
         // address on this site, so the floor can draw it. house: the organiser's own group, in
         // the Bharat AI Innovation booth design.
-        logo: status === 'sold' && /^\/[a-z0-9]/i.test(String(r.alloc_logo || '')) ? String(r.alloc_logo) : null,
+        logo: named && /^\/[a-z0-9]/i.test(String(r.alloc_logo || '')) ? String(r.alloc_logo) : null,
         house: status === 'sold' && Number(r.alloc_house) === 1 ? true : undefined,
       }
     })
@@ -40678,17 +40682,17 @@ function mainPageScript(): string {
     // The applicant's words for where it stands (the desk's own words are for the team).
     const BAP_STATE = { new: 'In review', approved: 'Approved: waiting for payment', paid: 'Paid', lapsed: 'The hold ran out' };
     function boothMineCard(a) {
-      const head = a.code ? 'Booth ' + a.code + (a.name ? ' · ' + a.name : '') : (a.wanted && a.wanted !== 'Undecided' ? a.wanted : 'Booth application');
+      const head = a.name ? a.name : (a.wanted && a.wanted !== 'Undecided' ? a.wanted : 'Booth application');
+      const place = ' Your booth number and its place on the floor come once the final floor layout is ready.';
       let line = '', btns = '';
       if (a.state === 'new') line = 'We are looking at it and reply within 2 working days, by email.';
       else if (a.state === 'approved') {
-        line = 'Approved. The booth is held for you' + (a.until ? ' until ' + boothDay(a.until) : '') + '. Pay to make it yours: the next page shows the amount with GST, then takes you to CCAvenue to pay.';
+        line = 'Approved. A booth of this size is held for you' + (a.until ? ' until ' + boothDay(a.until) : '') + '. Pay to make it yours: the next page shows the amount with GST, then takes you to CCAvenue to pay.' + place;
         if (a.pay) btns = bapButton(a.pay, 'Pay now', 'fa-lock', true, false);
       } else if (a.state === 'paid') {
-        line = 'Paid: the booth is yours. Send your logo and artwork from the booth page.';
+        line = 'Paid: the booth is yours. Send your logo and artwork from the booth page.' + place;
         if (a.page) btns = bapButton(a.page, 'Logo and artwork', 'fa-upload', true, true);
       } else if (a.state === 'lapsed') line = 'The booth was held for 10 days and the time ran out before payment. To hold it again, write to register@bharataiinnovation.com.';
-      if (a.floor) btns += bapButton(a.floor, 'See it in 3D', 'fa-cubes', false, true);
       return '<div class="glass rounded-xl p-4 mb-3">'
         + '<p class="text-[11px] uppercase tracking-wide text-gray-400">' + esc(a.ref) + (BAP_STATE[a.state] ? ' · ' + esc(BAP_STATE[a.state]) : '') + '</p>'
         + '<p class="font-semibold mt-1">' + esc(head) + '</p>'
@@ -46894,7 +46898,7 @@ function adminPageScript(): string {
     }
     // Delhi booths (9 Dec 2026): applications, approval and payment links, logos and artwork, in
     // /js/admin-delhi-booths.js (one global, DelhiBoothsDesk, styles inside). Bump its version on any change.
-    var DELHI_BOOTHS_DESK_VERSION = '20261209c';
+    var DELHI_BOOTHS_DESK_VERSION = '20261212a';
     var delhiBoothsDeskAsset = null;
     function delhiBoothsDeskLoad() {
       if (window.DelhiBoothsDesk) return Promise.resolve();

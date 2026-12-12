@@ -2052,12 +2052,16 @@ const withAppSignIn = async (c: any, out: any[], rows: any[]) => {
   return out.map((m, i) => ({ ...m, app_signed_in: seen.has(Number(rows[i].attendee_id)) }))
 }
 
+// What a company (and anyone it invites) is told its booth number is. A Delhi booth's number is not
+// told until the final layout (the organiser, 12 Dec 2026: the venue's vendor fine-tunes it and
+// numbers can change), so Delhi gets none; Admin keeps the number on its own screens.
+const boothShown = (eventId: any, booth: string): string => (Number(eventId) === DELHI_BOOTH_EVENT ? '' : booth)
 const dashboardTeamJson = async (c: any, ex: { id: number; company_name: string; booth_number: string; event_id: number }) => {
   const allow = await teamAllowance(c, ex.id)
   const members = await teamRows(c, ex.id)
   const used = teamUses(members)
   return {
-    ready: true, eligible: true, company_name: ex.company_name, booth: ex.booth_number || allow.booths.join(', '),
+    ready: true, eligible: true, company_name: ex.company_name, booth: boothShown(ex.event_id, ex.booth_number || allow.booths.join(', ')),
     passes: allow.passes, passes_source: allow.source, packages: allow.packages, used,
     // used counts everyone who needs one of the booth's passes; issued, who holds one.
     issued: members.filter(m => TEAM_BADGES.includes(m.pass) && m.pass_given).length,
@@ -2230,14 +2234,14 @@ mp.get('/api/mp/dashboard/booth', async (c) => {
       const paid = rows.reduce((n, r) => n + rupees(r.amount_paid_inr), 0)
       payment = {
         total, paid, pending: Math.max(0, total - paid),
-        booths: rows.map(r => ({ booth: String(r.code), name: String(r.name || ''), amount: rupees(r.amount_inr), gst: rupees(r.gst_inr), total: rupees(r.grand_total_inr), paid: rupees(r.amount_paid_inr), invoice: r.invoice_number || '', invoice_date: r.invoice_date || null, paid_date: r.paid_date || null })),
+        booths: rows.map(r => ({ booth: boothShown(ex.event_id, String(r.code)), name: String(r.name || ''), amount: rupees(r.amount_inr), gst: rupees(r.gst_inr), total: rupees(r.grand_total_inr), paid: rupees(r.amount_paid_inr), invoice: r.invoice_number || '', invoice_date: r.invoice_date || null, paid_date: r.paid_date || null })),
       }
     }
   } catch { payment = null }
   return c.json({
     company_name: ex.company_name,
     event: event ? { id: Number(event.id), title: event.title, start_date: event.start_date, end_date: event.end_date, venue: event.venue || '' } : null,
-    booth: allow.booths.join(', ') || ex.booth_number || '', packages: allow.packages, dims: allow.dims, label: boothLabel(allow),
+    booth: boothShown(ex.event_id, allow.booths.join(', ') || ex.booth_number || ''), packages: allow.packages, dims: allow.dims, label: boothLabel(allow),
     passes: allow.passes, issued: members.filter(m => TEAM_BADGES.includes(m.pass) && m.pass_given).length, people: members.length,
     speakers: members.filter(m => Number(m.speaker)).length, photos_missing: members.filter(m => !m.photo_url).length,
     stage: stage ? { minutes: stage.minutes, slot: talk?.starts_at ? (talk.time_slot || stageSlotLabel(talk.starts_at, Number(talk.duration_min) || stage.minutes || 0)) : null, topic: talk?.topic || '' } : null,
@@ -2266,8 +2270,8 @@ mp.get('/api/mp/dashboard/team/:id/pass', async (c) => {
   return c.json({
     user: { id: Number(a.id), name: a.name, company: a.company, job_title: a.job_title, badge_type: a.badge_type, role: a.role, avatar_url: a.avatar_url || '', payment_status: a.payment_status || '' },
     token: hooks.passToken ? await hooks.passToken(c, Number(a.id)) : '',
-    // Printed on the social card only from a confirmed stand, never from free text.
-    booth: allow.booths.join(', '),
+    // Printed on the social card only from a confirmed stand, never from free text; never a Delhi number.
+    booth: boothShown(ex.event_id, allow.booths.join(', ')),
     variant: Number(m.speaker) ? 'speaker' : 'exhibitor',
   })
 })
@@ -3060,7 +3064,7 @@ export const guestExhibitorOf = async (c: any): Promise<{ signedIn: boolean; ex:
   if (!ex) return { signedIn: true, ex: null }
   let booths: string[] = []
   try { booths = (await teamAllowance(c, ex.id)).booths } catch { booths = [] }
-  return { signedIn: true, ex: { id: ex.id, company_name: ex.company_name, booth: booths.join(', ') || ex.booth_number || '', event_id: ex.event_id, by: String(company.email || '') } }
+  return { signedIn: true, ex: { id: ex.id, company_name: ex.company_name, booth: boothShown(ex.event_id, booths.join(', ') || ex.booth_number || ''), event_id: ex.event_id, by: String(company.email || '') } }
 }
 
 export default mp

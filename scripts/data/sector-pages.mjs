@@ -362,7 +362,7 @@ export const SECTORS = [
     faq: [
       ['Is there an AI in manufacturing conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Manufacturing & Industry 4.0 track, with panel discussions, roundtables and its own zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
       ['Who should attend the manufacturing track?', 'Plant heads, COOs, CIOs, quality and maintenance leaders, MSME owners, industrial development bodies, and the industrial AI and automation companies that serve them.'],
-      ['Can I show a machine or a robot?', 'Yes. Larger booths and pavilions have room for live demonstrations. Pick a booth on the 3D floor plan and tell us what you will show when you apply.'],
+      ['Can I show a machine or a robot?', 'Yes. Larger booths and pavilions have room for live demonstrations. Choose a booth size on the 3D floor plan and tell us what you will show when you apply.'],
     ],
   },
 

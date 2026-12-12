@@ -102,7 +102,9 @@ check('approving holds the booth for them at the agreed price', r.status === 200
 const approval = sent.find((p) => toOf(p) === 'kavya@acme.example');
 const ab = bodyOf(approval);
 const payT = tokenIn(ab, '/delhi-booth/pay');
-check('the approval email: the booth, its size in feet too, the price with GST, the pay link', !!approval && /Approved: booth A4-09/.test(approval.Content.Subject) && ab.includes('A4-09') && /sq ft/.test(ab) && ab.includes('1,41,600') && !!payT, approval && approval.Content.Subject);
+// The organiser, 12 Dec 2026: a buyer books a size and is never told the booth number (the layout is
+// fine-tuned by the venue's vendor). Admin still holds A4-09; the buyer never reads it anywhere.
+check('the approval email: the booth size, never its number, its size in feet too, the price with GST, the pay link', !!approval && /Approved: your Explorer Booth/.test(approval.Content.Subject) && ab.includes('Explorer Booth') && !/A4-09|delhi-floor\?booth/.test(approval.Content.Subject + ab) && /final floor layout/.test(ab) && /sq ft/.test(ab) && ab.includes('1,41,600') && !!payT, approval && approval.Content.Subject);
 check('the approval email shows the sample picture (JPEG for every mail app) and the plan', /https:\/\/bharataiinnovation\.com\/images\/booths\/explorer-booth-3d-600\.jpg/.test(ab) && /explorer-booth-2d\.svg/.test(ab), (ab.match(/images\/booths\/[^"]+/) || [])[0]);
 check('the approval email comes from register@', approval && String(approval.Content.From).includes('register@bharataiinnovation.com'), approval && approval.Content.From);
 r = await hit('POST', '/api/admin/delhi-booths/' + otherId + '/approve', { code: 'A4-09', inr: 129000 }, ADMIN);
@@ -111,7 +113,7 @@ check('another company cannot be offered a booth held for someone', r.status ===
 // ---- the pay page ----
 r = await hit('GET', '/delhi-booth/pay?t=' + encodeURIComponent(payT));
 dump('pay.html', r.text);
-check('the pay page: the booth, its size in metres and feet, the sample, GST and the total', r.status === 200 && r.text.includes('A4-09') && /sq ft/.test(r.text) && r.text.includes('/images/booths/explorer-booth-3d-600.webp') && r.text.includes('1,41,600') && r.text.includes('name="legal_name"'), r.text.slice(0, 200));
+check('the pay page: the booth size (no number), its size in metres and feet, the sample, GST and the total', r.status === 200 && r.text.includes('Pay for your Explorer Booth') && !r.text.includes('A4-09') && /final floor layout/.test(r.text) && /sq ft/.test(r.text) && r.text.includes('/images/booths/explorer-booth-3d-600.webp') && r.text.includes('1,41,600') && r.text.includes('name="legal_name"'), r.text.slice(0, 200));
 r = await hit('GET', '/delhi-booth/pay?t=' + encodeURIComponent(payT.replace(/.$/, (c) => (c === 'a' ? 'b' : 'a'))));
 check('a forged pay link opens nothing', r.status !== 200 || !r.text.includes('name="legal_name"'), String(r.status));
 const form = (o) => raw('POST', '/delhi-booth/pay', new URLSearchParams(o).toString(), { 'Content-Type': 'application/x-www-form-urlencoded' });
@@ -119,7 +121,7 @@ r = await form({ t: payT, legal_name: '', gstin: '', address: '' });
 check('the company name for the invoice is asked for', r.status === 400 && /registered company name/i.test(r.text), String(r.status));
 r = await form({ t: payT, legal_name: 'Acme AI Private Limited', gstin: '29AAACA1234A1Z5', address: '12 Residency Road, Bengaluru 560025' });
 const order = q("SELECT * FROM payment_orders WHERE event_id = 2 ORDER BY id DESC LIMIT 1")[0];
-check('Pay goes to CCAvenue with an order for event 2 at our own price', r.status === 303 && /\/pay\/ccavenue\//.test(r.headers.get('location') || '') && !!order && order.pass_type === 'Booth A4-09, Explorer Booth' && Number(order.amount_paise) === 14160000 && Number(order.base_paise) === 12000000, r.status + ' ' + JSON.stringify(order));
+check('Pay goes to CCAvenue with an order for event 2 at our own price, named by its size only (the receipt and CCAvenue show it); the code stays on the application', r.status === 303 && /\/pay\/ccavenue\//.test(r.headers.get('location') || '') && !!order && order.pass_type === 'Booth: Explorer Booth' && JSON.parse(q('SELECT metadata FROM inquiries WHERE id = ?', appId)[0].metadata).booth_order_code === 'A4-09' && Number(order.amount_paise) === 14160000 && Number(order.base_paise) === 12000000, r.status + ' ' + JSON.stringify(order));
 const buyer = q('SELECT * FROM attendees WHERE id = ?', order.attendee_id)[0];
 check('the buyer is a Delhi attendee, not a Mumbai one', buyer && Number(buyer.event_id) === 2 && buyer.email === 'kavya@acme.example' && buyer.registration_source === 'delhi-booth', JSON.stringify(buyer));
 
@@ -134,22 +136,24 @@ const sold = q("SELECT a.* FROM booth_allocations a JOIN booths b ON b.id = a.bo
 check('the booth is sold to them and paid', sold && sold.status === 'confirmed' && sold.payment_status === 'paid' && Number(sold.exhibitor_id) > 0, JSON.stringify(sold));
 const ex = sold ? q('SELECT * FROM exhibitors WHERE id = ?', sold.exhibitor_id)[0] : null;
 check('the company is a Delhi exhibitor', ex && Number(ex.event_id) === 2 && /Acme AI/.test(ex.company_name), JSON.stringify(ex));
+check('the exhibitor list gets no booth number: none on the row, no mark in the description', ex && !String(ex.booth_number || '') && !/BOOTH-|A4-09/.test(String(ex.description || '')), JSON.stringify(ex));
 const inq = q('SELECT status, metadata FROM inquiries WHERE id = ?', appId)[0];
 check('the application is won, and records the payment', inq.status === 'won' && !!JSON.parse(inq.metadata).booth_paid_at, inq.status);
 if (loc) {
   const res = await raw('GET', loc.replace('https://bharataiinnovation.com', ''));
-  check('the result page says the booth is theirs', res.status === 200 && /A4-09/.test(res.text) && /booth/i.test(res.text), res.status + ' ' + res.text.slice(0, 160));
+  check('the result page says the booth is theirs, by its size, not its number', res.status === 200 && /Explorer Booth/.test(res.text) && !/A4-09/.test(res.text) && /final floor layout/.test(res.text), res.status + ' ' + res.text.slice(0, 160));
 }
-const paidMail = sent.find((p) => toOf(p) === 'kavya@acme.example' && /A4-09/.test(p.Content.Subject));
+const paidMail = sent.find((p) => toOf(p) === 'kavya@acme.example' && /Booth confirmed: your Explorer Booth/.test(p.Content.Subject));
 const pageT = tokenIn(bodyOf(paidMail), '/delhi-booth');
 check('the buyer is emailed the booth page link', !!paidMail && !!pageT, sent.map((p) => toOf(p) + ': ' + p.Content.Subject).join(' | '));
-check('the team is told', sent.some((p) => toOf(p) !== 'kavya@acme.example' && /A4-09/.test(p.Content.Subject)), sent.map((p) => toOf(p) + ': ' + p.Content.Subject).join(' | '));
+check('none of the buyer\'s emails names the booth number', sent.filter((p) => toOf(p) === 'kavya@acme.example').length >= 1 && !sent.filter((p) => toOf(p) === 'kavya@acme.example').some((p) => /A4-09/.test(p.Content.Subject + bodyOf(p))), sent.map((p) => toOf(p) + ': ' + p.Content.Subject).join(' | '));
+check('the team is told, with the booth number', sent.some((p) => toOf(p) !== 'kavya@acme.example' && /A4-09/.test(p.Content.Subject)), sent.map((p) => toOf(p) + ': ' + p.Content.Subject).join(' | '));
 r = await hit('GET', '/delhi-booth/pay?t=' + encodeURIComponent(payT));
 check('the pay link, opened again, says it is paid and opens the booth page', r.status === 200 && /paid for/.test(r.text) && r.text.includes('/delhi-booth?t='), r.text.slice(0, 200));
 
 // ---- the booth page ----
 r = await hit('GET', '/delhi-booth?t=' + encodeURIComponent(pageT));
-check('the booth page: size in metres and feet, the plan, the sample picture, the 3D link', r.status === 200 && r.text.includes('A4-09') && /sq ft/.test(r.text) && r.text.includes('What it looks like') && r.text.includes('explorer-booth-3d-600.webp') && r.text.includes('/delhi-floor?booth=A4-09') && /<svg/.test(r.text), r.text.slice(0, 200));
+check('the booth page: the size (no number, no spot on the floor), in metres and feet, the plan, the sample picture', r.status === 200 && r.text.includes('<h1>Explorer Booth</h1>') && !r.text.includes('A4-09') && !r.text.includes('delhi-floor?booth') && /final floor layout/.test(r.text) && /sq ft/.test(r.text) && r.text.includes('What it looks like') && r.text.includes('explorer-booth-3d-600.webp') && /<svg/.test(r.text), r.text.slice(0, 200));
 check('every wall to print, with its size in mm and pixels; nothing indexed', /Counter front/.test(r.text) && /mm/.test(r.text) && /pixels/.test(r.text) && /noindex/.test(r.text));
 r = await hit('GET', '/delhi-booth?t=' + encodeURIComponent(pageT.slice(0, -2) + 'zz'));
 check('a forged booth page link opens nothing', !r.text.includes('Counter front'), String(r.status));
@@ -158,10 +162,10 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const up = (panel, bytes, name, t = pageT) => raw('POST', '/api/delhi-booth/upload?t=' + encodeURIComponent(t) + '&panel=' + panel, bytes, { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(name), 'Content-Length': String(bytes.length) });
 r = await up('logo', PNG, 'acme-logo.png');
 const logoUrl = r.json && r.json.url;
-check('the logo goes on the name plate: saved, public, and on the exhibitor', r.status === 200 && /^\/api\/uploads\/exhibitor-logos\/delhi-a4-09-/.test(logoUrl || '') && q('SELECT logo_url FROM exhibitors WHERE id = ?', sold.exhibitor_id)[0].logo_url === logoUrl, r.text);
+check('the logo goes on the name plate: saved, public, and on the exhibitor', r.status === 200 && /^\/api\/uploads\/exhibitor-logos\/delhi-[0-9]+-/.test(logoUrl || '') && !/a4-09/i.test(logoUrl || '') && q('SELECT logo_url FROM exhibitors WHERE id = ?', sold.exhibitor_id)[0].logo_url === logoUrl, r.text);
 r = await hit('GET', '/api/events/2/booths');
 const a409 = (r.json && (r.json.booths || r.json.data || r.json) || []).find((b) => b.code === 'A4-09');
-check('the 3D floor gets their logo from the public list', !!a409 && a409.status === 'sold' && a409.logo === logoUrl, JSON.stringify(a409));
+check('the public list shows their booth as booked, without their name or logo (Delhi pins no buyer to a spot)', !!a409 && a409.status === 'sold' && !a409.company && !a409.logo, JSON.stringify(a409));
 r = await up('logo', Buffer.from('%PDF-1.4 hello'), 'logo.pdf');
 check('a logo must be a picture', r.status === 415, String(r.status));
 r = await up('ceiling', PNG, 'x.png');
@@ -193,10 +197,10 @@ db.run("INSERT INTO mp_companies (id, company_name, email, password_hash) VALUES
 r = await hit('GET', '/api/mp/dashboard/booth', undefined, mpAs(501));
 const dd = (r.json && r.json.delhi) || [];
 const d0 = dd[0] || {};
-check('dashboard: the buyer sees their Delhi booth, its size in metres and feet, its area and the sample picture',
-  r.status === 200 && dd.length === 1 && d0.code === 'A4-09' && d0.name === 'Explorer Booth' && / m \(/.test(d0.size) && /sq ft/.test(d0.size) && !!d0.area && d0.sample === '/images/booths/explorer-booth-3d-600.webp', r.text.slice(0, 400));
-check('dashboard: See it in 3D opens the floor on their booth; Logo and artwork opens their booth page',
-  d0.floor === '/delhi-floor?booth=A4-09&from=dashboard' && /^\/delhi-booth\?t=/.test(d0.page || ''), JSON.stringify(d0));
+check('dashboard: the buyer sees their Delhi booth by its size, in metres and feet, and the sample picture; no number, no area',
+  r.status === 200 && dd.length === 1 && !d0.code && d0.name === 'Explorer Booth' && / m \(/.test(d0.size) && /sq ft/.test(d0.size) && !d0.area && !/A4-09/.test(r.text) && d0.sample === '/images/booths/explorer-booth-3d-600.webp', r.text.slice(0, 400));
+check('dashboard: the 3D link opens the hall, not a booth; Logo and artwork opens their booth page',
+  d0.floor === '/delhi-floor?from=dashboard' && /^\/delhi-booth\?t=/.test(d0.page || ''), JSON.stringify(d0));
 check('dashboard: how far the artwork has got (one file in, one to change, the logo in)',
   d0.walls >= 1 && d0.received === 1 && d0.change === 1 && d0.approved === 0 && d0.logo === true && !!d0.art_by, JSON.stringify(d0));
 check('dashboard: no money on the Delhi card', !/amount|price|paise|inr|gst|\u20b9/i.test(JSON.stringify(dd)), JSON.stringify(dd));
@@ -208,7 +212,7 @@ check('dashboard: an Explorer Booth gives one pass, and Mumbai\'s branding sizes
 r = await hit('GET', '/api/mp/dashboard/booth', undefined, mpAs(502));
 check('dashboard: another company sees no Delhi booth', !(r.json && r.json.delhi && r.json.delhi.length), r.text.slice(0, 200));
 r = await hit('GET', '/marketplace/dashboard');
-check('dashboard: the page has the Delhi booth card and the new script', r.text.includes('id="dash-delhi-booth"') && r.text.includes('marketplace-dashboard.js?v=17'), '');
+check('dashboard: the page has the Delhi booth card and the new script', r.text.includes('id="dash-delhi-booth"') && r.text.includes('marketplace-dashboard.js?v=18'), '');
 
 // ---- A company at Mumbai and Delhi (9 Dec 2026): the dashboard manages one event at a time ----
 db.run("INSERT INTO exhibitors (id, event_id, company_name, contact_email) VALUES (801, 1, 'Acme AI', 'kavya@acme.example')");
@@ -219,11 +223,11 @@ const evs = (r.json && r.json.events) || [];
 check('two events: Mumbai is over, so the dashboard opens on Delhi, and offers both',
   r.status === 200 && Number(r.json.event && r.json.event.id) === 2 && evs.length === 2 && evs.find((e) => e.id === 2)?.current === true && evs.find((e) => e.id === 1)?.over === true, r.text.slice(0, 300));
 r = await hit('GET', '/api/mp/dashboard/team', undefined, mpAs(501));
-check('...and its team and passes are Delhi\'s (the Explorer Booth\'s one pass)', r.status === 200 && r.json.passes === 1 && r.json.booth === 'A4-09', r.text.slice(0, 200));
+check('...and its team and passes are Delhi\'s (the Explorer Booth\'s one pass), with no booth number', r.status === 200 && r.json.passes === 1 && !r.json.booth && !/A4-09/.test(r.text), r.text.slice(0, 200));
 r = await hit('GET', '/api/mp/dashboard/booth', undefined, withEvent(1));
 check('picking Mumbai: the dashboard manages Mumbai, and the Delhi booth card stays', r.status === 200 && Number(r.json.event && r.json.event.id) === 1 && (r.json.delhi || []).length === 1, r.text.slice(0, 200));
 r = await hit('GET', '/api/mp/dashboard/team', undefined, withEvent(1));
-check('...its team is Mumbai\'s', r.status === 200 && r.json.booth !== 'A4-09', r.text.slice(0, 200));
+check('...its team is Mumbai\'s', r.status === 200 && r.json.passes !== 1, r.text.slice(0, 200));
 r = await hit('GET', '/api/mp/dashboard/booth', undefined, withEvent(7));
 check('an event the company is not at cannot be picked: Delhi again', Number(r.json && r.json.event && r.json.event.id) === 2, r.text.slice(0, 120));
 r = await hit('GET', '/api/mp/dashboard/booth', undefined, { Cookie: mpAs(502).Cookie + '; mp_event=2' });
@@ -254,11 +258,11 @@ r = await hit('POST', '/api/admin/delhi-booths/' + gammaId + '/approve', { code:
 await settle(120);
 r = await hit('GET', '/api/app/delhi-booth/mine', undefined, as(7101));
 mine = (r.json && r.json.applications) || [];
-check('app: approved, it carries Pay now, the booth, its size, how long it is held and the 3D floor',
-  mine.length === 1 && mine[0].state === 'approved' && /^\/delhi-booth\/pay\?t=/.test(mine[0].pay) && mine[0].code === 'A4-08' && mine[0].name === 'Innovator Booth' && /sq ft/.test(mine[0].size) && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(mine[0].until || '') && mine[0].floor === '/delhi-floor?booth=A4-08&from=app', r.text);
+check('app: approved, it carries Pay now, the booth size (never its number), its size and how long it is held',
+  mine.length === 1 && mine[0].state === 'approved' && /^\/delhi-booth\/pay\?t=/.test(mine[0].pay) && !mine[0].code && !mine[0].floor && !/A4-08/.test(r.text) && mine[0].name === 'Innovator Booth' && /sq ft/.test(mine[0].size) && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(mine[0].until || ''), r.text);
 check('app: no money in the list (the pay page shows it)', !/amount|price|inr|paise|gst|\u20b9/i.test(JSON.stringify(mine)), JSON.stringify(mine));
 r = await hit('GET', mine[0].pay || '/delhi-booth/pay?t=x');
-check('app: Pay now opens the pay page for that booth', r.status === 200 && r.text.includes('A4-08') && r.text.includes('name="legal_name"'), String(r.status));
+check('app: Pay now opens the pay page for that booth', r.status === 200 && r.text.includes('Innovator Booth') && !r.text.includes('A4-08') && r.text.includes('name="legal_name"'), String(r.status));
 r = await hit('GET', '/api/app/delhi-booth/mine', undefined, as(7102));
 check('app: somebody else sees none of it', r.status === 200 && (r.json.applications || []).length === 0, r.text);
 db.run("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('delhi_app', 'on')");
@@ -266,7 +270,7 @@ const asDelhi = (id) => ({ Cookie: as(id).Cookie.replace('bai_session=', 'bai_se
 r = await hit('GET', '/api/app/delhi-booth/mine', undefined, asDelhi(buyer.id));
 mine = (r.json && r.json.applications) || [];
 check('app (Delhi): the buyer sees the booth as paid, with the booth page for the logo and artwork',
-  r.status === 200 && mine.length === 1 && mine[0].state === 'paid' && mine[0].code === 'A4-09' && /^\/delhi-booth\?t=/.test(mine[0].page) && !mine[0].pay, r.text);
+  r.status === 200 && mine.length === 1 && mine[0].state === 'paid' && !mine[0].code && !/A4-09/.test(r.text) && /^\/delhi-booth\?t=/.test(mine[0].page) && !mine[0].pay, r.text);
 r = await hit('GET', mine[0] ? mine[0].page : '/delhi-booth?t=x');
 check('app (Delhi): that booth page opens', r.status === 200 && r.text.includes('Counter front'), String(r.status));
 r = await hit('POST', '/api/booth-application', { ...APPLY, booth: 'Startup Pod', stand: '', source: 'app' });

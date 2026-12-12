@@ -666,10 +666,13 @@ const renderBooth = () => {
 // ── The Delhi 2027 booth (9 Dec 2026) ──
 // The organiser: the booth and the 3D floor belong in the dashboard too. Each Delhi booth the
 // company holds: a sample picture of its size, the size in metres and feet, its area of the
-// floor, how far the logo and artwork have got, and two ways on: the booth on the 3D floor, and
-// its booth page (exact print size of every wall, the uploads). No booth count, no money here.
+// floor, how far the logo and artwork have got, its booth page (exact print size of every wall, the
+// uploads) and the hall in 3D. No booth count, no money here.
 // Applications not yet paid for come first (9 Dec 2026): in review, or approved with Pay now (the
 // approval email's own pay link: the amount with GST, then CCAvenue).
+// No booth number and no spot (the organiser, 12 Dec 2026): the venue's vendor fine-tunes the
+// layout, so both come with the final layout. The server sends no code; this says so.
+const PLACE = 'Your booth number and its place on the floor come once the final floor layout is ready, before the event.'
 const renderDelhiBooths = (list, apps = []) => {
   const box = document.getElementById('dash-delhi-booth'); if (!box) return
   list = list || []
@@ -678,15 +681,15 @@ const renderDelhiBooths = (list, apps = []) => {
   const link = (href, label, icon, primary, sameTab) => `<a href="${esc(href)}"${sameTab ? '' : ' target="_blank" rel="noopener"'} class="${primary ? 'mp-btn-primary' : 'mp-btn-secondary'} text-sm py-2 px-4" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:none"><i class="fas fa-${icon}"></i> ${label}</a>`
   const day = (d) => { try { return new Date(String(d).slice(0, 10) + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }) } catch { return String(d || '') } }
   const appCard = (a) => {
-    const head = a.code ? `Booth ${esc(a.code)}${a.name ? ' · ' + esc(a.name) : ''}` : esc(a.wanted && a.wanted !== 'Undecided' ? a.wanted : 'Booth application')
-    const line = a.state === 'approved' ? `Approved. The booth is held for you${a.until ? ' until ' + esc(day(a.until)) : ''}. Pay to make it yours: the next page shows the amount with GST, then takes you to CCAvenue to pay.`
+    const head = esc(a.name || (a.wanted && a.wanted !== 'Undecided' ? a.wanted : 'Booth application'))
+    const line = a.state === 'approved' ? `Approved. A booth of this size is held for you${a.until ? ' until ' + esc(day(a.until)) : ''}. Pay to make it yours: the next page shows the amount with GST, then takes you to CCAvenue to pay. ${PLACE}`
       : a.state === 'new' ? 'We are looking at it and reply within 2 working days, by email.'
       : 'The booth was held for 10 days and the time ran out before payment. To hold it again, write to register@bharataiinnovation.com.'
     return `<p class="booth-eyebrow">Your Delhi 2027 booth application · ${esc(a.ref)}</p>
     <h3 class="booth-title">${head}</h3>
     ${a.size ? `<p class="booth-note" style="margin-top:4px">${esc(a.size)}</p>` : ''}
     <p class="booth-note">${line}</p>
-    ${(a.state === 'approved' && a.pay) || a.floor ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">${a.state === 'approved' && a.pay ? link(a.pay, 'Pay now', 'lock', true, true) : ''}${a.floor ? link(a.floor, 'See it in 3D', 'cubes', false) : ''}</div>` : ''}`
+    ${a.state === 'approved' && a.pay ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">${link(a.pay, 'Pay now', 'lock', true, true)}</div>` : ''}`
   }
   const hr = '<hr style="border:0;border-top:1px solid var(--mp-border);margin:18px 0">'
   const artText = (d) => {
@@ -696,18 +699,18 @@ const renderDelhiBooths = (list, apps = []) => {
   }
   box.innerHTML = apps.map((a, i) => (i ? hr : '') + appCard(a)).join('') + (apps.length && list.length ? hr : '') + list.map((d, i) => `${i ? hr : ''}
     <p class="booth-eyebrow">Your booth on the Delhi 2027 floor</p>
-    <h3 class="booth-title">Booth ${esc(d.code)} · ${esc(d.name)}</h3>
+    <h3 class="booth-title">${esc(d.name)}</h3>
     <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-top:10px">
       ${d.sample ? `<img src="${esc(d.sample)}" width="600" height="450" loading="lazy" alt="A sample ${esc(d.name)} with the event branding" style="width:200px;max-width:100%;height:auto;border-radius:12px;flex:none;border:1px solid var(--mp-border)">` : ''}
       <dl class="booth-list" style="flex:1 1 260px;min-width:0">
         ${d.size ? row('Size', esc(d.size)) : ''}
-        ${d.area ? row('Area', esc(d.area)) : ''}
+        ${row('Number and place', esc(PLACE))}
         ${row('Artwork', esc(artText(d)))}
       </dl>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-      ${link(d.floor, 'See it in 3D', 'cubes', true)}
-      ${link(d.page, 'Logo and artwork', 'upload', false)}
+      ${link(d.page, 'Logo and artwork', 'upload', true)}
+      ${link(d.floor, 'See the hall in 3D', 'cubes', false)}
     </div>
     <p class="booth-note">The picture is a sample of this size with the event branding: your booth carries your logo and artwork. Send them from the booth page by ${esc(d.art_by)}.</p>`).join('')
   box.classList.remove('hidden')

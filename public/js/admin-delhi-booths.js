@@ -146,7 +146,7 @@
         '<label>Price before GST, in rupees <input type="text" inputmode="numeric" data-f="inr" value="' + esc(price) + '" placeholder="The booth\'s list price"></label>' +
         '<label class="dbd-check"><input type="checkbox" data-f="send" checked> Email them the payment link now (from the event address)</label>' +
         '<div class="dbd-actions"><button class="dbd-btn primary" data-act="approve" data-id="' + a.id + '">' + (o ? 'Save and send' : 'Approve and hold the booth') + '</button><button class="dbd-btn" data-act="close">Cancel</button></div>' +
-        '<p class="dbd-sub">The booth is held for ' + (data.hold_days || 10) + ' days. The link works as long. Leave the price empty for the list price.</p></div>';
+        '<p class="dbd-sub">The booth is held for ' + (data.hold_days || 10) + ' days. The link works as long. Leave the price empty for the list price. The company is told the size only, never this booth number: numbers can change with the final layout (the organiser, 12 Dec 2026).</p></div>';
     }
     var link = links['app' + a.id] ? '<div class="dbd-link"><input readonly value="' + esc(links['app' + a.id]) + '"><button class="dbd-btn" data-act="copy" data-v="app' + a.id + '">Copy</button><a class="dbd-btn" target="_blank" rel="noopener" href="https://wa.me/' + esc(String(a.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')) + '?text=' + encodeURIComponent('Your booth at Bharat AI Innovation Delhi 2027 is approved. Pay for it here: ' + links['app' + a.id]) + '">WhatsApp</a></div>' : '';
     return '<article class="dbd-app"><div class="dbd-app-top"><div><h3>' + esc(a.company || a.name) + '</h3><p class="dbd-sub">' + esc(a.ref) + ' · applied ' + esc(day(a.created_at)) + (a.city ? ' · ' + esc(a.city) : '') + '</p></div><span class="dbd-pill ' + esc(a.state) + '">' + esc(a.state_words) + '</span></div>' +
@@ -179,7 +179,7 @@
     var tabs = [['open', 'To act on', n.a.new + n.a.approved + n.a.lapsed], ['paid', 'Paid', n.a.paid], ['declined', 'Declined', n.a.declined], ['all', 'All', (data.applications || []).length]];
     host.innerHTML = '<div class="dbd">' +
       '<section class="dbd-card"><h2><i class="fas fa-store"></i> Delhi 2027 booths</h2>' +
-      '<p class="dbd-lead">Applications from <a href="/delhi-exhibit" target="_blank" rel="noopener">/delhi-exhibit</a>, usually after picking a booth on the <a href="/delhi-floor" target="_blank" rel="noopener">3D floor</a>. Approve one to hold its booth and email a payment link. Once paid, the booth shows as sold on the floor and the company gets its booth page for its logo and artwork.</p>' +
+      '<p class="dbd-lead">Applications from <a href="/delhi-exhibit" target="_blank" rel="noopener">/delhi-exhibit</a>, usually after looking at the booth sizes on the <a href="/delhi-floor" target="_blank" rel="noopener">3D floor</a>. Approve one to hold a booth of its size and email a payment link. Once paid, the booth shows as booked on the floor, without the company's name, and the company gets its booth page for its logo and artwork. Companies are never told a booth number: it comes with the final layout.</p>' +
       (data.ready ? '' : '<p class="dbd-lead" style="color:#8a1c12"><b>The Delhi booths are not in the database yet.</b> Run scripts/sql/delhi-booths-2027.sql on production (see its header).</p>') +
       '<div class="dbd-stats">' +
       '<div class="dbd-stat"><b>' + n.a.new + '</b><span>new applications</span></div>' +

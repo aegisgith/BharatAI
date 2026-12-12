@@ -15,14 +15,14 @@ def rep(a, b, n=1):
     assert h.count(a) == n, (h.count(a), a[:80]); h = h.replace(a, b)
 h = re.sub(r'<meta name="claude:search"[^>]*>\n', '', h)
 rep('<title>Delhi 2027 3D Walkthrough</title>', '''<title>Walk the Delhi 2027 exhibition floor in 3D | Bharat AI Innovation</title>
-<meta name="description" content="A 3D walkthrough and 2D plan of the Bharat AI Innovation Delhi 2027 exhibition at Bharat Mandapam, New Delhi, 28–29 July 2027. See every booth, from a ₹25,000 Startup Pod to a Mega Pavilion, the four conference halls and the VIP Lounge, then apply for the booth you want.">
+<meta name="description" content="A 3D walkthrough and 2D plan of the Bharat AI Innovation Delhi 2027 exhibition at Bharat Mandapam, New Delhi, 28–29 July 2027. See every booth, from a ₹25,000 Startup Pod to a Mega Pavilion, the four conference halls and the VIP Lounge, then apply for the booth size you want.">
 <link rel="canonical" href="https://bharataiinnovation.com/delhi-floor">
 <link rel="icon" href="/favicon.ico">
 <meta name="theme-color" content="#1A237E">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bharat AI Innovation">
 <meta property="og:title" content="Walk the Delhi 2027 exhibition floor in 3D">
-<meta property="og:description" content="Booths of every size, four conference halls and a VIP Lounge at Bharat Mandapam, New Delhi, 28–29 July 2027. Pick your booth and apply.">
+<meta property="og:description" content="Booths of every size, four conference halls and a VIP Lounge at Bharat Mandapam, New Delhi, 28–29 July 2027. Choose your booth size and apply.">
 <meta property="og:url" content="https://bharataiinnovation.com/delhi-floor">
 <meta property="og:image" content="https://bharataiinnovation.com/images/og/delhi-floor.jpg">
 <meta property="og:image:width" content="1200">

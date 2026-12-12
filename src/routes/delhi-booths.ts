@@ -86,7 +86,18 @@ const LOGO_MAX = 5 * 1024 * 1024
 const ART_KEY = (code: string) => 'delhi_booth_art:' + code
 const PAY_PATH = '/delhi-booth/pay'
 const PAGE_PATH = '/delhi-booth'
+// An order's pass_type. Until 12 Dec 2026 it named the booth ("Booth A4-08, Accelerator Booth");
+// since then the size only ("Booth: Accelerator Booth"), and the booth code stays on the
+// application (metadata.booth_order_code), because the receipt and CCAvenue show the pass_type.
 const ORDER_RE = /^Booth ([A-Z0-9-]{2,12}), /
+const ORDER_SIZE_RE = /^Booth: /
+// The organiser, 12 Dec 2026: "lets not put number as we may change the number later as we fine
+// tune the layout which vendor will do finally". A buyer books a booth SIZE. Admin still holds a
+// real booth (so the floor never sells the same space twice), but no buyer is told its number or
+// its place: not in an email, on the pay page, the receipt, the booth page, the app, the
+// dashboard, the exhibitor list or the public floor. Those come with the final layout.
+const PLACE_WORDS = 'Your booth number and its place on the floor are given once the final floor layout is ready, before the event.'
+const boothName = (b: any): string => (kindOf(b?.type_key)?.name) || String(b?.name || 'booth')
 
 // The booth kinds, by the type_key the booths table stores (Mumbai's keys, quirks and all:
 // 'accelerator' is the 4 x 2 Enterprise Booth, 'standard' the 3 x 3 Accelerator Booth).
@@ -384,23 +395,23 @@ async function sendApproval(c: any, r: any, booth: any, offer: any, link: string
   const k = kindOf(booth.type_key)
   const a = amountsOf(offer.inr)
   const until = dateWords(new Date(Date.now() + HOLD_DAYS * 86400000))
-  const floor = (await origin(c)) + '/delhi-floor?booth=' + encodeURIComponent(booth.code)
+  const floor = (await origin(c)) + '/delhi-floor'
   const html = mail('Your booth application is approved',
     `<p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(titledName(r.name) || 'there')},</p>` +
-    P(`Thank you for applying to exhibit at ${EVENT_NAME}. We are glad to confirm that <strong>${esc(r.organization || 'your company')}</strong> is approved, and we are holding this booth for you until <strong>${esc(until)}</strong>.`) +
+    P(`Thank you for applying to exhibit at ${EVENT_NAME}. We are glad to confirm that <strong>${esc(r.organization || 'your company')}</strong> is approved, and we are holding a booth of this size for you until <strong>${esc(until)}</strong>.`) +
     ROWS([
-      ['Booth', esc(booth.code) + ', ' + esc(booth.name)],
+      ['Booth', esc(boothName(booth))],
       ['Size', s ? sizeWords(s) : esc(booth.dim || '')],
-      ...(s && s.pavilion ? [['Where', esc(s.pavilion) + ', Hall 1'] as [string, string]] : []),
+      ['Where', 'Bharat Mandapam, New Delhi. ' + PLACE_WORDS],
       ...(k ? [['Includes', k.passes + ' exhibitor pass' + (k.passes === 1 ? '' : 'es') + ' and a ' + k.talk + '-minute ' + esc(k.talkName)] as [string, string]] : []),
       ['Price', inrWords(offer.inr) + ' + GST = <strong>&#8377;' + h.rupees(a.total) + '</strong>'],
       ['Reference', refOf(r.id)],
     ]) +
     sampleFigure(booth.type_key, await origin(c)) +
     BTN(link, 'Pay for your booth') +
-    P(`You can pay by card, UPI or net banking. The booth is yours once it is paid, and you then get your booth page: its exact size, and where to send your logo and artwork. <a href="${esc(floor)}" style="color:#C84F00;font-weight:bold;">See your booth on the 3D floor</a>.`) +
+    P(`You can pay by card, UPI or net banking. The booth is yours once it is paid, and you then get your booth page: its size, and where to send your logo and artwork. <a href="${esc(floor)}" style="color:#C84F00;font-weight:bold;">Walk the hall in 3D</a> to see the booth sizes.`) +
     `<p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">For a bank transfer or a proforma invoice, reply to this email and quote ${refOf(r.id)}.</p>`)
-  return await h.sendEmail(c, String(r.email), 'Approved: booth ' + booth.code + ' at ' + EVENT_NAME, html, { unsubscribe: false }).catch((e: any) => ({ ok: false, error: e?.message }))
+  return await h.sendEmail(c, String(r.email), 'Approved: your ' + boothName(booth) + ' at ' + EVENT_NAME, html, { unsubscribe: false }).catch((e: any) => ({ ok: false, error: e?.message }))
 }
 
 // Let the booth go back on the market (an approval not taken up). Never a paid one.
@@ -511,7 +522,7 @@ app.get('/api/admin/delhi-booths/booth/:code/art/:panel', async (c) => {
 
 // ==================== PAYING ====================
 
-export function isDelhiBoothOrder(o: any): boolean { return Number(o?.event_id) === DELHI_BOOTH_EVENT && ORDER_RE.test(String(o?.pass_type || '')) }
+export function isDelhiBoothOrder(o: any): boolean { return Number(o?.event_id) === DELHI_BOOTH_EVENT && (ORDER_RE.test(String(o?.pass_type || '')) || ORDER_SIZE_RE.test(String(o?.pass_type || ''))) }
 
 async function payFromToken(c: any, t: unknown): Promise<{ r: any; m: any; o: any; booth: any } | null> {
   const r = await application(c, await tokenId(c, 'delhi-booth-pay', t))
@@ -531,10 +542,10 @@ function boothSummary(booth: any, o: any): string {
   const k = kindOf(booth.type_key)
   const a = amountsOf(o.inr)
   const rows: [string, string][] = [
-    ['Booth', esc(booth.code) + ', ' + esc(booth.name)],
+    ['Booth', esc(boothName(booth))],
     ['Size', s ? sizeWords(s) : esc(booth.dim || '')],
+    ['Where', 'Bharat Mandapam, New Delhi. ' + PLACE_WORDS],
   ]
-  if (s && s.pavilion) rows.push(['Where', esc(s.pavilion) + ', Hall 1, Bharat Mandapam'])
   if (k) rows.push(['Includes', k.passes + ' exhibitor pass' + (k.passes === 1 ? '' : 'es') + ', a ' + k.talk + '-minute ' + esc(k.talkName) + ', your name board and a listing in the app'])
   rows.push(['Price', inrWords(o.inr) + (o.list_inr && o.inr < o.list_inr ? ' <s style="color:#999;font-weight:normal;">' + inrWords(o.list_inr) + '</s>' : '')])
   rows.push(['GST (' + h.consts().PASS_GST_RATE + '%)', '&#8377;' + h.rupees(a.gst)])
@@ -546,7 +557,7 @@ function payForm(t: string, x: { r: any; m: any; o: any; booth: any }, fill: any
   const field = 'display:block;width:100%;box-sizing:border-box;padding:11px 12px;margin:4px 0 12px;border:1px solid #ccd0dc;border-radius:9px;font-size:15px;font-family:inherit;'
   const label = 'display:block;font-size:13px;font-weight:bold;color:#1E2140;'
   const a = amountsOf(x.o.inr)
-  return h.payH1('Pay for booth ' + esc(x.booth.code)) +
+  return h.payH1('Pay for your ' + esc(boothName(x.booth))) +
     h.payP(`Approved for <strong>${esc(x.r.organization || x.r.name)}</strong>. The booth is held for you while this link works.`) +
     boothSummary(x.booth, x.o) +
     (err ? `<p role="alert" style="margin:0 0 14px;padding:10px 12px;border-radius:9px;background:#fdecea;color:#8a1c12;font-size:14px;">${esc(err)}</p>` : '') +
@@ -565,7 +576,7 @@ const paidAlready = async (c: any, x: { r: any; m: any; booth: any }) => {
   const a = await liveAllocation(c, x.booth.id)
   const page = a && a.status === 'confirmed' ? await delhiBoothPageLink(c, Number(a.id)) : ''
   return c.html(h.payPage('Paid', h.payH1('This booth is paid for. Thank you.') +
-    h.payP('The payment for booth ' + esc(x.booth.code) + ' arrived' + (x.m.booth_paid_at ? ' on ' + esc(h.istStamp(x.m.booth_paid_at)) : '') + '. The confirmation and receipt went to your email.') +
+    h.payP('The payment for your ' + esc(boothName(x.booth)) + ' arrived' + (x.m.booth_paid_at ? ' on ' + esc(h.istStamp(x.m.booth_paid_at)) : '') + '. The confirmation and receipt went to your email.') +
     (page ? h.payButton(page, 'Open your booth page') : '')))
 }
 
@@ -629,8 +640,8 @@ app.post(PAY_PATH, async (c) => {
   const orderId = ('BAI' + a.id + '-' + Date.now().toString(36) + rand).toUpperCase()
   await c.env.DB.prepare(
     'INSERT INTO payment_orders (order_id, attendee_id, event_id, pass_type, previous_badge, base_paise, gst_paise, amount_paise) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-  ).bind(orderId, a.id, DELHI_BOOTH_EVENT, 'Booth ' + booth.code + ', ' + booth.name, a.badge_type || '', amounts.base, amounts.gst, amounts.total).run()
-  await setMeta(c, r.id, { booth_order: orderId })
+  ).bind(orderId, a.id, DELHI_BOOTH_EVENT, 'Booth: ' + boothName(booth), a.badge_type || '', amounts.base, amounts.gst, amounts.total).run()
+  await setMeta(c, r.id, { booth_order: orderId, booth_order_code: booth.code })
   await h.audit(c, 'delhi.booth.order', 'inquiry', r.id, { order_id: orderId, code: booth.code, amount_paise: amounts.total, attendee: a.id }, { actor: 'booth pay link', kind: 'public' })
   return c.redirect((await origin(c)) + '/pay/ccavenue/' + await h.payLinkToken(c, orderId), 303)
 })
@@ -644,7 +655,7 @@ export async function settleDelhiBoothOrder(c: any, order: any, trackingId: stri
   ).bind(order.order_id).first().catch(() => null) as any
   const m = parseMeta(r?.metadata)
   const o = offerOf(m)
-  const code = (ORDER_RE.exec(String(order.pass_type)) || [])[1] || ''
+  const code = (ORDER_RE.exec(String(order.pass_type)) || [])[1] || String(m.booth_order_code || (o ? o.code : '') || '').toUpperCase()
   const booth = await boothRow(c, code)
   const paidInr = Math.round(Number(order.amount_paise) / 100)
   let allocId = 0, clash = ''
@@ -693,7 +704,8 @@ export async function settleDelhiBoothOrder(c: any, order: any, trackingId: stri
       const company = r?.organization || a.company || ''
       const next = [
         page ? `Your booth page has its exact size, a drawing from above and the print size of each wall: <a href="${esc(page)}" style="color:#C84F00;font-weight:bold;">open your booth page</a>. Keep the link to yourself.` : '',
-        'Your logo: add it on your booth page now. It goes on your name board, on the 3D floor and in the event app.',
+        'Your logo: add it on your booth page now. It goes on your name board and in the event app.',
+        'Your booth number and its place on the floor: we email them once the final floor layout is ready, before the event.',
         `Your artwork for the walls: send it on the same page by ${ART_BY}. Our team checks every file and tells you if anything needs a change.`,
         k ? `Your ${k.passes} exhibitor pass${k.passes === 1 ? '' : 'es'}: we email you how to add your team.` : '',
         k ? `Your ${k.talk}-minute ${esc(k.talkName)}: we email the time once the programme is set.` : '',
@@ -702,7 +714,7 @@ export async function settleDelhiBoothOrder(c: any, order: any, trackingId: stri
         `<p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(titledName(r?.name || a.name) || 'there')},</p>` +
         P(`Thank you. The payment has arrived and <strong>${esc(company)}</strong>'s booth at ${EVENT_NAME} is confirmed.`) +
         ROWS([
-          ['Booth', esc(code) + (booth ? ', ' + esc(booth.name) : '')],
+          ['Booth', booth ? esc(boothName(booth)) : 'Your booth'],
           ...(s ? [['Size', sizeWords(s)] as [string, string]] : []),
           ['Amount paid', '&#8377;' + h.rupees(Number(order.amount_paise)) + ' <span style="font-weight:normal;color:#666;">(includes ' + h.consts().PASS_GST_RATE + '% GST)</span>'],
           ['Order number', esc(order.order_id)],
@@ -712,7 +724,7 @@ export async function settleDelhiBoothOrder(c: any, order: any, trackingId: stri
         P('<strong>What happens next</strong>') +
         `<ul style="margin:0 0 16px 18px;padding:0;font-size:14px;line-height:1.7;color:#444;">${next.map((l) => '<li>' + l + '</li>').join('')}</ul>` +
         (receipt ? P(`Receipt <strong>${esc(receipt.invoice_no)}</strong>: <a href="${esc(receipt.url)}" style="color:#C84F00;font-weight:bold;">view the receipt</a>. Your GST invoice follows separately.`) : P('Your receipt and GST invoice follow separately.')))
-      await h.sendEmail(c, a.email, 'Booth confirmed: ' + code + ' at ' + EVENT_NAME, html, { unsubscribe: false })
+      await h.sendEmail(c, a.email, 'Booth confirmed: your ' + (booth ? boothName(booth) : 'booth') + ' at ' + EVENT_NAME, html, { unsubscribe: false })
       const team = `<div style="font-family:Arial,sans-serif;max-width:560px;font-size:14px;line-height:1.6;color:#333;">` +
         `<p style="margin:0 0 12px;"><strong>${esc(company)}</strong> has paid for booth <strong>${esc(code)}</strong>${booth ? ' (' + esc(booth.name) + ')' : ''}: &#8377;${h.rupees(Number(order.amount_paise))} including GST, order ${esc(order.order_id)}, CCAvenue ${esc(trackingId)}${paymentMode ? ' (' + esc(paymentMode) + ')' : ''}.</p>` +
         (clash ? `<p style="margin:0 0 12px;color:#8a1c12;"><strong>CHECK THIS:</strong> ${esc(clash)} The money is in; the booth was NOT confirmed. Offer another booth or refund.</p>` : '') +
@@ -735,16 +747,15 @@ async function exhibitorFor(c: any, booth: any, company: string, r: any, m: any)
       'SELECT id, booth_number FROM exhibitors WHERE event_id = ? AND (description LIKE ? OR lower(company_name) = lower(?)) ORDER BY id LIMIT 1'
     ).bind(DELHI_BOOTH_EVENT, '%' + mark + '%', company).first() as any
     let id = have ? Number(have.id) : 0
-    if (have) {
-      const nums = String(have.booth_number || '').split(/[,\s]+/).filter(Boolean)
-      if (!nums.includes(booth.code)) nums.push(booth.code)
-      await c.env.DB.prepare('UPDATE exhibitors SET booth_number = ? WHERE id = ?').bind(nums.join(', '), id).run()
-    } else {
+    // No booth number on the exhibitor (12 Dec 2026): the public exhibitor list, the app and the
+    // marketplace show booth_number, and the number is not fixed until the final layout. The
+    // allocation (booth_allocations.exhibitor_id) is the link; the description carries no mark.
+    if (!have) {
       const site = String(m?.website || '')
       const ins = await c.env.DB.prepare(
         `INSERT INTO exhibitors (event_id, company_name, description, category, booth_number, booth_size, website_url, contact_email, contact_phone)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).bind(DELHI_BOOTH_EVENT, company, (mark + ' ' + text(m?.what_it_does, 400)).trim(), booth.name || '', booth.code,
+      ).bind(DELHI_BOOTH_EVENT, company, text(m?.what_it_does, 400), boothName(booth), '',
         ['enterprise', 'mega', 'standard'].includes(String(booth.type_key)) ? 'premium' : 'standard', /^https?:\/\//.test(site) ? site : '',
         String(r?.email || ''), text(r?.phone, 30)).run()
       id = Number(ins.meta.last_row_id)
@@ -759,7 +770,7 @@ async function exhibitorFor(c: any, booth: any, company: string, r: any, m: any)
 
 // /pay/result for a booth order (index.tsx sends it here, before Delhi's passes).
 export async function delhiBoothPayResult(c: any, order: any) {
-  const code = (ORDER_RE.exec(String(order.pass_type)) || [])[1] || ''
+  const what = String(order.pass_type || '').replace(ORDER_RE, '').replace(ORDER_SIZE_RE, '') || 'booth'
   const r = await c.env.DB.prepare(
     "SELECT * FROM inquiries WHERE inquiry_type = 'booth_inquiry' AND json_extract(metadata, '$.booth_order') = ? LIMIT 1"
   ).bind(order.order_id).first().catch(() => null) as any
@@ -767,13 +778,13 @@ export async function delhiBoothPayResult(c: any, order: any) {
     const m = parseMeta(r?.metadata)
     const page = m.booth_alloc_id ? await delhiBoothPageLink(c, Number(m.booth_alloc_id)) : ''
     return c.html(h.payPage('Payment received', h.payH1('Payment received. Thank you.') +
-      h.payP(`Booth <strong>${esc(code)}</strong> at ${EVENT_NAME} is yours.`) +
+      h.payP(`Your <strong>${esc(what)}</strong> at ${EVENT_NAME} is confirmed.`) +
       h.payRows([
         ['Amount paid', `&#8377;${h.rupees(Number(order.amount_paise))} <span style="font-weight:normal;color:#666;">(includes GST)</span>`],
         ['Order number', esc(order.order_id)],
         ['CCAvenue reference', esc(order.tracking_id)],
       ]) +
-      h.payP('The confirmation and your receipt are on their way to your email. Your booth page has its exact size and where to send your logo and artwork.') +
+      h.payP('The confirmation and your receipt are on their way to your email. Your booth page has its size and where to send your logo and artwork. ' + PLACE_WORDS) +
       (page ? h.payButton(page, 'Open your booth page') : '')))
   }
   const retry = r ? h.payButton(await delhiBoothPayLink(c, Number(r.id)), 'Try again') : h.payP('Write to info@bharataiinnovation.com and we will send a new payment link.')
@@ -832,11 +843,11 @@ export async function delhiBoothsForDashboard(c: any, exhibitorId: number, email
     const states = panels.map((p) => (art.files[p.id] ? String(art.files[p.id].state || 'received') : ''))
     const page = await delhiBoothPageLink(c, Number(r.alloc_id))
     out.push({
-      code: String(r.code), name: k ? k.name : String(r.name || ''),
+      code: '', name: k ? k.name : String(r.name || ''),
       size: s ? sizePlain(s) : '',
-      area: (s && s.pavilion) || String(r.zone || ''),
+      area: '',
       sample: sampleOf(r.type_key) ? sampleOf(r.type_key) + '-3d-600.webp' : '',
-      floor: '/delhi-floor?booth=' + encodeURIComponent(String(r.code)) + '&from=dashboard',
+      floor: '/delhi-floor?from=dashboard',
       page: page.replace(/^https?:\/\/[^/]+/, ''),
       walls: panels.length, received: states.filter(Boolean).length,
       approved: states.filter((x) => x === 'approved').length, change: states.filter((x) => x === 'change').length,
@@ -878,11 +889,11 @@ export async function delhiApplicationsFor(c: any, email: string, from: 'app' | 
     const path = (u: string) => u.replace(/^https?:[/][/][^/]+/, '')
     out.push({
       ref: refOf(r.id), state, state_words: STATE_WORDS[state] || '', wanted: String(m.booth_type || ''), at: String(r.created_at || ''),
-      code, name: k ? k.name : '', size: s ? sizePlain(s) : '',
+      code: '', name: k ? k.name : '', size: s ? sizePlain(s) : '',
       until: state === 'approved' && held && held.hold_expires_at ? String(held.hold_expires_at).slice(0, 10) : null,
       pay: state === 'approved' ? path(await delhiBoothPayLink(c, Number(r.id))) : '',
       page: state === 'paid' && held ? path(await delhiBoothPageLink(c, Number(held.id))) : '',
-      floor: code ? '/delhi-floor?booth=' + encodeURIComponent(code) + '&from=' + from : '',
+      floor: '',
     })
   }
   return out
@@ -982,9 +993,9 @@ app.get(PAGE_PATH, async (c) => {
       <p class="msg" data-msg="${esc(p.id)}" role="status"></p>
     </li>`
   }).join('')
-  const floor = '/delhi-floor?booth=' + encodeURIComponent(booth.code)
+  const name = boothName(booth)
   const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Booth ${esc(booth.code)} - ${EVENT_NAME}</title>
+<title>Your booth - ${EVENT_NAME}</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f5f9;font-family:Arial,Helvetica,sans-serif;color:#1e2140;line-height:1.5}
 .wrap{max-width:760px;margin:0 auto;padding:0 12px 40px}.card{background:#fff;border-radius:16px;padding:22px 20px;margin:14px 0;border:1px solid #e3e6ef}
@@ -1010,8 +1021,9 @@ ${h.emailHeader('', WHEN)}
 <main class="wrap" data-t="${esc(t)}">
   <section class="card">
     <p class="kick">Your booth</p>
-    <h1>${esc(booth.code)} &middot; ${esc(booth.name)}</h1>
-    <p class="lead">${esc(company)}${s && s.pavilion ? ' &middot; ' + esc(s.pavilion) + ', Hall 1' : ''}</p>
+    <h1>${esc(name)}</h1>
+    <p class="lead">${esc(company)} &middot; Bharat Mandapam, New Delhi</p>
+    <p class="lead" style="margin-top:6px;font-size:14px">${PLACE_WORDS}</p>
     <div class="facts">
       <div class="fact"><b>${s ? m1(s.width) + ' &times; ' + m1(s.depth) + ' m' : esc(booth.dim || '')}</b><span>wide &times; deep (${s ? ft1(s.width) + ' &times; ' + ft1(s.depth) + ' ft' : ''})</span></div>
       <div class="fact"><b>${s ? m1(s.width * s.depth) + ' sq m' : esc(booth.sqm || '')}</b><span>${s ? sqft(s.width * s.depth) + ' sq ft of ' : ''}floor area</span></div>
@@ -1020,18 +1032,18 @@ ${h.emailHeader('', WHEN)}
     </div>
   </section>
   ${sampleOf(booth.type_key) ? `<section class="card"><h2>What it looks like</h2>${sampleFigure(booth.type_key)}</section>` : ''}
-  ${s ? `<section class="card"><h2>From above</h2>${drawing(s, k ? k.build : 'shell')}<p style="text-align:center;margin:10px 0 0;"><a class="btn ghost" href="${esc(floor)}">See your booth on the 3D floor</a></p></section>` : ''}
+  ${s ? `<section class="card"><h2>From above</h2>${drawing(s, k ? k.build : 'shell')}<p class="what" style="margin:10px 0 0;">Drawn as the layout stands today. If the final layout opens or closes a side of your booth, we tell you before anything is printed.</p></section>` : ''}
   <section class="card">
     <h2>Your name board</h2>
-    <p class="lead">We print your name board${k && k.build === 'shell' ? ', which hangs over the front of your booth,' : ''} with your company name and logo. Your logo also shows on the 3D floor and in the event app.</p>
-    <div class="plate">${logo ? `<img src="${esc(logo)}" alt="${esc(company)} logo">` : '<div class="ph">Your logo<br>goes here</div>'}<div><div class="nm">${esc(company)}</div><div class="cd">Booth ${esc(booth.code)}</div></div></div>
+    <p class="lead">We print your name board${k && k.build === 'shell' ? ', which hangs over the front of your booth,' : ''} with your company name and logo. Your logo also shows in the event app.</p>
+    <div class="plate">${logo ? `<img src="${esc(logo)}" alt="${esc(company)} logo">` : '<div class="ph">Your logo<br>goes here</div>'}<div><div class="nm">${esc(company)}</div><div class="cd">${esc(name)}</div></div></div>
     <label class="up"><input type="file" data-panel="logo" accept=".png,.jpg,.jpeg,.webp"><span>${logo ? 'Change your logo' : 'Add your logo'}</span></label>
     <p class="msg" data-msg="logo" role="status"></p>
     <p class="what">PNG with a clear background is best, at least 600 pixels wide. Up to 5 MB.</p>
   </section>
   <section class="card">
     <h2>${k && k.build === 'space' ? 'Your stand design' : 'Your artwork'}</h2>
-    <p class="lead">${k && k.build === 'space' ? 'Your Mega Pavilion is bare space. Your builder designs the stand; send us the design so we can check it with the venue.' : 'We print and fit your artwork on these walls before the doors open. Send one file for each.'} Send everything by <b>${k && k.build === 'space' ? DESIGN_BY : ART_BY}</b>.</p>
+    <p class="lead">${k && k.build === 'space' ? 'Your Mega Pavilion is bare space. Your builder designs the stand; send us the design so we can check it with the venue.' : 'We print and fit your artwork on these walls before the doors open. Send one file for each. If the final layout changes which walls your booth has, we tell you before anything is printed.'} Send everything by <b>${k && k.build === 'space' ? DESIGN_BY : ART_BY}</b>.</p>
     <ul class="panels">${panelHtml}</ul>
   </section>
   <section class="card">
@@ -1091,7 +1103,8 @@ app.post('/api/delhi-booth/upload', async (c) => {
   const code = x.booth.code
   const art = await readArt(c, code)
   if (isLogo) {
-    const key = 'exhibitor-logos/delhi-' + code.toLowerCase() + '-' + stamp + rand + '.' + kind!.ext
+    // Named by the sale, not the booth number: the logo's address is public (the exhibitor list).
+    const key = 'exhibitor-logos/delhi-' + Number(x.alloc.id) + '-' + stamp + rand + '.' + kind!.ext
     await c.env.UPLOADS.put(key, buf, { httpMetadata: { contentType: kind!.type, cacheControl: 'public, max-age=31536000' } })
     const url = '/api/uploads/' + key
     art.logo = { url, name, at: new Date().toISOString().slice(0, 19).replace('T', ' ') }

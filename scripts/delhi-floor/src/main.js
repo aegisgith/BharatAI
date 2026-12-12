@@ -2012,7 +2012,9 @@ const panel = el('panel'), pbody = el('pbody');
 // the drawing of each kind of booth, from above and from the aisle, with every size (scripts/delhi-floor/gen-booth-samples.py)
 const PLAN_SLUG = { pod: 'startup-pod', sbo: 'startup-booth', exp: 'explorer-booth', inn: 'innovator-booth', ent: 'enterprise-booth', acc: 'accelerator-booth', flag: 'flagship-pavilion', mega: 'mega-pavilion' };
 function planUrl(b) { return PLAN_SLUG[b.p] ? BASE + '/images/booths/' + PLAN_SLUG[b.p] + '-2d.svg' : ''; }
-function applyUrl(b) { return BASE + '/delhi-exhibit?booth=' + encodeURIComponent(PK[b.p].name) + '&stand=' + encodeURIComponent(b.c) + '&source=3d#apply'; }
+// A booth is booked by its size, never by its number (the organiser, 12 Dec 2026): the venue's
+// vendor fine-tunes the layout, so numbers and places are fixed only with the final layout.
+function applyUrl(b) { return BASE + '/delhi-exhibit?booth=' + encodeURIComponent(PK[b.p].name) + '&source=3d#apply'; }
 function sidesText(b) { return b.o === 4 ? 'Island, open on all 4 sides' : b.o === 3 ? 'Open on 3 sides' : b.o === 2 ? 'Corner, open on 2 sides' : 'Open on 1 side'; }
 function showBooth(b, fly) {
   if (!(selected && selected.type === 'b' && selected.b === b)) { count('booth'); count('booth_' + b.p); }
@@ -2028,9 +2030,9 @@ function showBooth(b, fly) {
     '<dt>Status</dt><dd class="' + (booked || held ? 'st-x' : 'st-ok') + '">' + esc(st) + '</dd></dl>' +
     (b.col ? '<p class="p-note">A 1.2 m column stands at the back of this booth.</p>' : '') +
     (planUrl(b) ? '<p class="p-note"><a target="_blank" rel="noopener" href="' + esc(planUrl(b)) + '">See the plan with sizes</a></p>' : '') +
-    (booked ? '' : '<a class="btn" target="_blank" rel="noopener" href="' + esc(applyUrl(b)) + '">Apply for this booth</a>') +
+    (booked ? '' : '<a class="btn" target="_blank" rel="noopener" href="' + esc(applyUrl(b)) + '">Apply for this size</a>') +
     '<div class="p-row">' + (NO3D ? '' : '<button type="button" id="p-walk">' + (mode === 'plan' ? 'See it in 3D' : 'Walk to it') + '</button>') + '<button type="button" id="p-copy">Copy link</button></div>' +
-    '<p class="p-hint">We review every application and reply within 2 working days.</p>';
+    '<p class="p-hint">You book a booth size. Booth numbers and places are fixed with the venue\'s final layout and can change until then. We review every application and reply within 2 working days.</p>';
   panel.hidden = false;
   if (el('p-walk')) el('p-walk').onclick = () => { if (mode === 'plan') { setMode('explore', true, true); flyToBooth(b); showBooth(b, false); } else walkToBooth(b); };
   el('p-copy').onclick = e => copyLink(b.c, e.currentTarget);

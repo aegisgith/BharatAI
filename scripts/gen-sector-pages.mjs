@@ -254,7 +254,7 @@ function commonFaq(s) {
     ['When and where is Bharat AI Innovation Delhi 2027?', `On ${EVENT.datesLong}, at ${EVENT.venue}.`],
     ['How do I get a pass?', 'Buy one on the passes page, bharataiinnovation.com/delhi-register, which lists every pass and what it includes.'],
   ]
-  if (s && !s.pavilion) out.push([`How do I exhibit in the ${s.floor || s.track + ' zone'}?`, 'Pick a booth on the 3D floor plan at bharataiinnovation.com/delhi-floor, from a Startup Pod to a Mega Pavilion, and apply. The team reviews every application and replies within 2 working days.'])
+  if (s && !s.pavilion) out.push([`How do I exhibit in the ${s.floor || s.track + ' zone'}?`, 'Choose a booth size on the 3D floor plan at bharataiinnovation.com/delhi-floor, from a Startup Pod to a Mega Pavilion, and apply. The team reviews every application and replies within 2 working days.'])
   if (s && s.partner) out.push([`Can my company sponsor this track?`, `Yes. The Associate Partner package has one slot for ${s.partner}, with category exclusivity, a keynote, a leadership panel, an Innovation Talk and exhibition space. See bharataiinnovation.com/partner.`])
   out.push(['Is Bharat AI Innovation a government event?', 'No. It is organised by Aegis Knowledge Trust. Government departments are invited to show their AI work, like any other organisation.'])
   return out
@@ -368,8 +368,8 @@ ${s.mumbai.talks.map(([n, org, topic]) => `                    <li><b>${esc(n)}<
   const take = [
     ['fa-ticket', 'Attend', 'Passes for both days: the conference, the exhibition and the networking app.', `/delhi-register?from=${s.slug}`, 'See the passes'],
     s.pavilion
-      ? ['fa-store', 'Exhibit', 'Show your product in the Generative AI & Agents pavilion. Booths run from a Startup Pod to a Mega Pavilion.', `/delhi-floor?from=${s.slug}`, 'Pick a booth on the 3D floor']
-      : ['fa-store', 'Exhibit', `Show your product in the ${s.floor || s.track + ' zone'}. Booths run from a Startup Pod to a Mega Pavilion.`, `/delhi-floor?from=${s.slug}`, 'Pick a booth on the 3D floor'],
+      ? ['fa-store', 'Exhibit', 'Show your product in the Generative AI & Agents pavilion. Booths run from a Startup Pod to a Mega Pavilion.', `/delhi-floor?from=${s.slug}`, 'See the booth sizes on the 3D floor']
+      : ['fa-store', 'Exhibit', `Show your product in the ${s.floor || s.track + ' zone'}. Booths run from a Startup Pod to a Mega Pavilion.`, `/delhi-floor?from=${s.slug}`, 'See the booth sizes on the 3D floor'],
     ['fa-microphone', 'Speak', `Propose a talk, a panel or a case study for the ${s.pavilion ? 'programme' : s.track + ' track'}. The team reads every proposal.`, `/conference?track=${trackQ}#speak-form`, 'Propose a session'],
     s.govt
       ? ['fa-building-columns', 'Showcase government AI', 'Ministries, states and PSUs: an Innovation Talk, a demonstration, a launch or a place in the Government Pavilion.', '/government', 'For government']
