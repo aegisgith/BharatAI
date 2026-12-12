@@ -35,6 +35,11 @@ const fm = n => (Math.round(n * 100) / 100).toLocaleString('en-IN', { maximumFra
 // a size in metres and in feet (the organiser, 9 Dec 2026: "give dimensions in sq ft as well")
 const sizeLine = (w, h) => fm(w) + ' × ' + fm(h) + ' m (' + (Math.round(w * 32.8084) / 10) + ' × ' + (Math.round(h * 32.8084) / 10) + ' ft), ' +
   fm(w * h) + ' sq m (' + Math.round(w * h * 10.7639).toLocaleString('en-IN') + ' sq ft)';
+// A booth as it is sold: the side on the aisle first, then the depth (an Enterprise Booth is 4 x 2 m).
+// w runs across the 3D floor and h along it, so a booth facing E or W has h on its aisle.
+const frontDepth = b => (b.fr === 'E' || b.fr === 'W' ? [b.h, b.w] : [b.w, b.h]);
+// A room as the floor plan gives it (VIP Lounge 12 x 10 m): the 3D turns the plan, so h comes first.
+const roomSize = z => [z.h, z.w];
 const C = h => new THREE.Color(h);
 const frame = () => new Promise(r => requestAnimationFrame(() => r()));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -2101,7 +2106,7 @@ function showBooth(b, fly) {
   const st = booked ? 'Booked' + (b.company ? ' by ' + b.company : '') : held ? 'Not available just now' : 'Available';
   pbody.innerHTML = '<div class="p-code">' + esc(b.c) + '</div><div class="p-kind"><i style="background:' + pk.color + '"></i>' + esc(pk.name) + '</div>' +
     (SAMPLES[b.p] ? '<img class="p-img" width="560" height="420" alt="A sample ' + esc(pk.name) + ' as built in the 3D model" src="' + SAMPLES[b.p] + '">' : '') +
-    '<dl><dt>Size</dt><dd>' + sizeLine(b.w, b.h) + '</dd>' +
+    '<dl><dt>Size</dt><dd>' + sizeLine(...frontDepth(b)) + '</dd>' +
     '<dt>Frontage</dt><dd>' + sidesText(b) + '</dd><dt>Area</dt><dd>' + esc(b.pv) + '</dd>' +
     '<dt>Includes</dt><dd>' + (pk.kit ? esc(pk.kit) + ', ' : '') + pk.passes + ' exhibitor pass' + (pk.passes > 1 ? 'es' : '') + (pk.tk ? ', ' + esc(pk.tk) : pk.talk ? ', a ' + pk.talk + '-minute Innovation Talk' : '') + '</dd>' +
     (SHOW_PRICE ? '<dt>Price</dt><dd>' + inr(pk.price) + ' + GST</dd>' : '') +
@@ -2124,7 +2129,7 @@ function showBooth(b, fly) {
 function showZone(z, fly) {
   selected = { type: 'z', z };
   pbody.innerHTML = '<div class="p-code">' + esc(z.n) + '</div><div class="p-kind">' + (z.no ? '<b class="no">' + z.no + '</b>Conference hall ' + z.no + ' of 4' : '') + (z.cap ? (z.no ? ', ' : '') + esc(z.cap) : '') + '</div>' +
-    '<dl><dt>Size</dt><dd>' + sizeLine(z.w, z.h) + '</dd></dl><p>' + esc(z.d) + '</p>' +
+    '<dl><dt>Size</dt><dd>' + sizeLine(...roomSize(z)) + '</dd></dl><p>' + esc(z.d) + '</p>' +
     '<div class="p-row"><button type="button" id="p-copy">Copy link</button></div>';
   panel.hidden = false;
   el('p-copy').onclick = e => copyLink(z.id, e.currentTarget);
@@ -2474,7 +2479,7 @@ function buildList() {
   host.innerHTML = Object.keys(PK).map(k => {
     const list = booths.filter(b => b.p === k).sort((a, c) => a.c.localeCompare(c.c, 'en', { numeric: true }));
     return list.length ? '<h3><i style="background:' + PK[k].color + '"></i>' + esc(PK[k].name) + '</h3><ul>' +
-      list.map(b => '<li><button type="button" data-b="' + b.c + '">' + esc(b.c) + '<span>' + esc(b.pv) + ' · ' + fm(b.w) + ' × ' + fm(b.h) + ' m · ' + esc(st(b)) + '</span></button></li>').join('') + '</ul>' : '';
+      list.map(b => '<li><button type="button" data-b="' + b.c + '">' + esc(b.c) + '<span>' + esc(b.pv) + ' · ' + frontDepth(b).map(fm).join(' × ') + ' m · ' + esc(st(b)) + '</span></button></li>').join('') + '</ul>' : '';
   }).join('');
   host.addEventListener('click', e => {
     const bt = e.target.closest('button[data-b]'); if (!bt) return;
