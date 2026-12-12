@@ -388,6 +388,8 @@ for (const n of [1, 2, 3]) {
   const robots = await hit('/robots.txt');
   const www = await fetch('https://www.bharataiinnovation.com/conference?from=check', { redirect: 'manual' });
   check('www sends people to bharataiinnovation.com, keeping the page and the ?', www.status === 301 && www.headers.get('location') === 'https://bharataiinnovation.com/conference?from=check', www.status + ' ' + www.headers.get('location'));
+  const bing = await hit('/BingSiteAuth.xml');
+  check('Bing Webmaster Tools can still verify the site (BingSiteAuth.xml)', bing.status === 200 && bing.text.includes('6917AB6AE5446388680023C0D022E0CC'), bing.status);
   check('robots.txt is ours alone, and welcomes GPTBot and ClaudeBot',robots.status === 200 && !/Cloudflare Managed/i.test(robots.text) && /User-agent: GPTBot[\s\S]*?User-agent: ClaudeBot[\s\S]*?User-agent: \*\s*\nDisallow: \/admin/.test(robots.text), robots.text.slice(0, 120));
 }
 
