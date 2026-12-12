@@ -110,7 +110,7 @@ const adminInit = () => { if (window.top !== window) return; sessionStorage.setI
 
     // ---- filters ----
     await page.locator('[data-sg="filter"][data-f="nochair"]').click();
-    check('"No chair yet": 14 sectors, Health not among them', (await page.locator('.sgd-seg').count()) === 14 && (await page.locator('.sgd-seg[data-id="health"]').count()) === 0);
+    check('"No chair yet": 16 sectors, Health not among them', (await page.locator('.sgd-seg').count()) === 16 && (await page.locator('.sgd-seg[data-id="health"]').count()) === 0);
     await page.locator('[data-sg="filter"][data-f="focus"]').click();
     check('"Recruit first": Health only', (await page.locator('.sgd-seg').count()) === 1 && (await page.locator('.sgd-seg[data-id="health"]').count()) === 1);
     await page.locator('[data-sg="filter"][data-f="pavilion"]').click();
