@@ -740,15 +740,17 @@
     .sticky-cta .btn { flex: none; width: auto !important; padding: 0.7rem 1.15rem; min-height: 46px; font-size: 0.92rem; }
     @media (prefers-reduced-motion: reduce) { .sticky-cta, .sticky-cta.is-on { transition: none; } }
     @media print { .sticky-cta { display: none; } }
-    /* Follow us: round buttons down the right edge, only where the page's widest text stays clear of them */
+    /* Follow us: a tab of social buttons flush to the right edge, from laptop width up. 12 Dec 2026: the organiser
+       could not see the old round buttons, which began at 1360 px; a 1920 screen at 150% scaling is 1280 px wide.
+       Flush to the edge, the tab stays clear of the text (the container keeps 32 px of padding). */
     .dl-social { display: none; }
-    @media (min-width: 1360px) {
-        .dl-social { display: flex; flex-direction: column; gap: 0.6rem; position: fixed; z-index: 800; right: 16px; top: 50%; transform: translateY(-50%); }
-        .dl-social a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #0D0F1E; color: #fff; font-size: 1.2rem; border: 1px solid rgba(255,255,255,0.22); box-shadow: 0 6px 18px rgba(5,7,20,0.28); transition: background-color 0.2s, transform 0.2s var(--ease-out); }
-        .dl-social a:hover { background: #C84F00; transform: scale(1.08); }
-        .dl-social a:focus-visible { outline: 3px solid #FF8A3D; outline-offset: 3px; }
+    @media (min-width: 1024px) {
+        .dl-social { display: flex; flex-direction: column; position: fixed; z-index: 800; right: 0; top: 50%; transform: translateY(-50%); background: #0D0F1E; border: 1px solid rgba(255,255,255,0.22); border-right: 0; border-radius: 12px 0 0 12px; overflow: hidden; box-shadow: 0 6px 18px rgba(5,7,20,0.28); }
+        .dl-social a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: #fff; font-size: 1.15rem; transition: background-color 0.2s; }
+        .dl-social a + a { border-top: 1px solid rgba(255,255,255,0.12); }
+        .dl-social a:hover { background: #C84F00; }
+        .dl-social a:focus-visible { outline: 3px solid #FF8A3D; outline-offset: -3px; }
     }
-    @media (min-width: 1360px) and (prefers-reduced-motion: reduce) { .dl-social a:hover { transform: none; } }
     @media print { .dl-social { display: none; } }
         /* The Prime Minister's quote (style.css), shorter on a phone as it was on the old home page */
         @media (max-width: 768px) { .pm-vision-section { padding: 2.75rem 0 !important; } }
