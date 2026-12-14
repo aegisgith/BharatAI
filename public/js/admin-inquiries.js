@@ -741,6 +741,7 @@
     S.openId = r.id; S.drawerMode = 'one'; S.focusId = r.id;
     part('drawer').innerHTML = drawerHtml(r);
     loadActivity(r.id);
+    if (isDelhiBooth(r)) loadDelhiBooth(r.id);
     var target = focusReply ? $('[data-f="reply-body"]') : $('.iq-drawer [data-act="close"]');
     if (target) setTimeout(function () { try { target.focus(); } catch (e) { /* ignore */ } }, 0);
     markFocusRow();
@@ -835,6 +836,9 @@
       '<p class="iq-hint" style="margin:0 0 10px">Approve gives a free VIP Pass for Delhi 2027 (a free pass is raised to it; a paid pass is kept), the Hosted Buyer mark, and one welcome email with the entry pass. The application is set to Won.</p>' +
       '<button class="iq-btn iq-btn-primary" data-act="hb-approve" data-id="' + r.id + '"><i class="fas fa-check" aria-hidden="true"></i>Approve as Hosted Buyer</button>' +
       '<p class="iq-msgline" data-part="hb-msg" aria-live="polite"></p></section>';
+
+    // A Delhi booth application: approving holds the booth and emails the payment link (dbCardHtml).
+    if (isDelhiBooth(r)) decide += '<section class="iq-card" data-part="db-card"><h3><i class="fas fa-store" aria-hidden="true"></i>Delhi booth</h3><p class="iq-hint" style="margin:0">Loading the booth sizes…</p></section>';
 
     var tplOpts = templateOptions(r.inquiry_type);
     var reply = '<section class="iq-card"><h3><i class="fas fa-reply" aria-hidden="true"></i>Reply by email</h3>' +
@@ -1189,6 +1193,130 @@
       btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i>Send';
     }
   }
+  // ---------- A Delhi booth application (the organiser, 14 Dec 2026) ----------
+  // The saved reply "approved (Delhi)" went without the booth, its price, a deadline or a link, and
+  // left the link to be sent later by hand. Now the card approves: the team picks the size (the one
+  // applied for comes first) and the price (list, or lower), and one press holds a booth of that size
+  // and emails the booth, the price with GST, the pay-by date and the payment link
+  // (POST /api/admin/delhi-booths/:id/approve). The booth's number stays with the team.
+  function metaOf(r) {
+    var m = {};
+    try { m = typeof r.metadata === 'object' && r.metadata ? r.metadata : JSON.parse(r.metadata || '{}') || {}; } catch (e) { m = {}; }
+    return m;
+  }
+  function isDelhiBooth(r) { return !!r && r.inquiry_type === 'booth_inquiry' && metaOf(r).edition === 'delhi-2027'; }
+  function rs(n) { return '₹' + indian(n); }
+  function dbSize(d, key) {
+    for (var i = 0; i < ((d && d.sizes) || []).length; i++) if (d.sizes[i].size === key) return d.sizes[i];
+    return null;
+  }
+  function dbWithGst(d, v) { return v + Math.round(v * d.gst_rate / 100); }
+  function dbFormHtml(d, pick) {
+    var z0 = dbSize(d, pick);
+    var opts = '<option value="">Choose a size</option>' + d.sizes.map(function (z) {
+      return '<option value="' + esc(z.size) + '"' + (z0 && z.size === z0.size && z.free ? ' selected' : '') + (z.free ? '' : ' disabled') + '>' +
+        esc(z.name) + ' · ' + esc(z.dims) + ' · ' + rs(z.price) + ' · ' + (z.free ? z.free + ' free' : 'none free') + '</option>';
+    }).join('');
+    return '<div class="iq-grid2">' +
+        '<label class="iq-field"><span>Booth to approve</span><select data-f="db-size" data-id="' + d.id + '">' + opts + '</select></label>' +
+        '<label class="iq-field"><span>Price, Rs before GST (list price, or lower)</span><input data-f="db-inr" data-id="' + d.id + '" inputmode="numeric" value="' + (z0 && z0.free ? z0.price : '') + '"></label>' +
+      '</div>' +
+      '<p class="iq-hint" data-part="db-total" style="margin:8px 0 10px"></p>' +
+      '<button class="iq-btn iq-btn-primary" data-act="db-approve" data-id="' + d.id + '"><i class="fas fa-check" aria-hidden="true"></i>Approve and email the payment link</button>' +
+      '<p class="iq-hint" style="margin:8px 0 0">One email to ' + esc(d.email) + ': the booth approved, its size, the price with GST, the date to pay by and the link to pay by card, UPI or net banking. The booth is held for ' + d.hold_days + ' days, then it goes back on sale.</p>';
+  }
+  function dbCardHtml(d) {
+    var head = '<h3><i class="fas fa-store" aria-hidden="true"></i>Delhi booth</h3>';
+    var asked = d.wanted && d.wanted !== 'Undecided' ? d.wanted : 'Not sure yet';
+    var lead = '<p class="iq-hint" style="margin:0 0 10px">They applied for: <strong>' + esc(asked) + '</strong>' + (d.stand_wanted ? ', and picked booth ' + esc(d.stand_wanted) + ' on the floor' : '') + '.</p>';
+    var note = (S.dbNote && S.dbNote[d.id]) || null;
+    var msg = '<p class="iq-msgline" data-part="db-msg" aria-live="polite"' + (note && note.good ? ' style="color:var(--iq-good)"' : '') + '>' + (note ? esc(note.text) : '') + '</p>';
+    var o = d.offer;
+    if (d.state === 'paid') return head + '<p class="iq-msgline" style="color:var(--iq-good)">Paid' + (d.paid_at ? ' on ' + esc(shortDate(d.paid_at)) : '') +
+      (o ? ': ' + esc(o.name) + ', booth ' + esc(o.code) : '') + (d.paid_paise ? ', ' + rs(d.paid_paise / 100) + ' with GST' : '') + '. The receipt and their booth page went by email.</p>';
+    if (d.state === 'approved' && o) return head + lead +
+      '<dl class="iq-kv"><dt>Approved</dt><dd>' + esc(o.name) + ' · booth ' + esc(o.code) + ' <span class="iq-hint">(the number is for the team; they are not told it)</span></dd>' +
+      '<dt>Price</dt><dd>' + rs(o.inr) + ' + GST = ' + rs(dbWithGst(d, o.inr)) + (o.list_inr && o.inr < o.list_inr ? ' (list price ' + rs(o.list_inr) + ')' : '') + '</dd>' +
+      '<dt>Pay by</dt><dd>' + esc(o.until_words || o.until || '') + '</dd>' +
+      '<dt>Link emailed</dt><dd>' + (o.sent_at ? esc(shortDateTime(o.sent_at)) + ' to ' + esc(d.email) : 'Not yet. Press "Email it again".') + '</dd></dl>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+        '<button class="iq-btn iq-btn-sm" data-act="db-copy" data-id="' + d.id + '"><i class="fas fa-link" aria-hidden="true"></i>Copy the payment link</button>' +
+        '<button class="iq-btn iq-btn-sm" data-act="db-resend" data-id="' + d.id + '"><i class="fas fa-paper-plane" aria-hidden="true"></i>Email it again (pay by ' + esc(d.pay_by_words) + ')</button>' +
+      '</div>' + msg +
+      '<details style="margin-top:10px"><summary class="iq-hint" style="cursor:pointer">Approve another size instead</summary><div style="margin-top:10px">' +
+        dbFormHtml(d, '') + '<p class="iq-hint" style="margin:6px 0 0">The booth held now goes back on sale.</p></div></details>';
+    var before = d.state === 'lapsed' && o ? '<p class="iq-hint" style="margin:0 0 10px">Approved earlier (' + esc(o.name) + '), but it was not paid by ' + esc(o.until_words || o.until || 'the date') + ' and the hold ran out. Approving again holds a booth for ' + d.hold_days + ' more days.</p>'
+      : d.state === 'declined' ? '<p class="iq-hint" style="margin:0 0 10px">This application is marked declined.</p>' : '';
+    return head + lead + before + dbFormHtml(d, d.state === 'lapsed' && o ? o.size : d.wanted_size) + msg;
+  }
+  // The line under the form: what the email will say, worked out as the team types.
+  function dbTotals(id) {
+    var d = S.db && S.db[id], out = part('db-total');
+    if (!d || !out) return;
+    var sel = $('[data-f="db-size"]'), box = $('[data-f="db-inr"]');
+    var z = dbSize(d, sel ? sel.value : '');
+    if (!z) { out.textContent = 'Choose the booth size to approve.'; return; }
+    var v = box && box.value.trim() ? Math.round(Number(box.value.replace(/[^\d.]/g, ''))) : z.price;
+    if (!(v >= 1000)) { out.textContent = 'The price must be at least ₹1,000.'; return; }
+    if (v > z.price) { out.textContent = 'The price cannot be more than the list price, ' + rs(z.price) + '.'; return; }
+    out.textContent = z.name + ', ' + z.dims + ': ' + rs(v) + ' + GST ' + d.gst_rate + '% = ' + rs(dbWithGst(d, v)) + (v < z.price ? ' (list price ' + rs(z.price) + ')' : '') + '. Pay by ' + d.pay_by_words + '.';
+  }
+  async function loadDelhiBooth(id) {
+    S.db = S.db || {};
+    try {
+      var d = await api().get('/api/admin/delhi-booths/' + id + '/offer');
+      S.db[id] = d;
+      if (S.openId !== id) return;
+      var box = part('db-card');
+      if (box) { box.innerHTML = dbCardHtml(d); dbTotals(id); }
+    } catch (e) {
+      var b2 = part('db-card');
+      if (b2 && S.openId === id) b2.innerHTML = '<h3><i class="fas fa-store" aria-hidden="true"></i>Delhi booth</h3><p class="iq-msgline">' + esc((e && e.message) || 'Could not load the booth sizes.') + ' Admin, Delhi booths can approve it too.</p>';
+    }
+  }
+  async function dbApprove(id, btn, again) {
+    var d = S.db && S.db[id];
+    if (!d) return;
+    var msg = part('db-msg');
+    var say = function (t) { if (msg) { msg.textContent = t; msg.style.color = ''; } };
+    var size, v, z;
+    if (again) {
+      size = d.offer.size; v = d.offer.inr; z = dbSize(d, size) || { name: d.offer.name };
+    } else {
+      var sel = $('[data-f="db-size"]'), box = $('[data-f="db-inr"]');
+      size = sel ? sel.value : '';
+      z = dbSize(d, size);
+      if (!z) { say('Choose the booth size to approve.'); if (sel) sel.focus(); return; }
+      v = box && box.value.trim() ? Math.round(Number(box.value.replace(/[^\d.]/g, ''))) : z.price;
+      if (!(v >= 1000) || v > z.price) { dbTotals(id); say('Check the price: at least ₹1,000 and not more than ' + rs(z.price) + '.'); if (box) box.focus(); return; }
+    }
+    var who = (d.name || 'them') + ' (' + d.email + ')';
+    var q = again
+      ? 'Email ' + who + ' the payment link again?\n\nThe ' + z.name + ' stays held for them, now until ' + d.pay_by_words + '.'
+      : 'Approve ' + (d.company || d.name || 'this company') + ' for a ' + z.name + ' at ' + rs(v) + ' + GST = ' + rs(dbWithGst(d, v)) + '?\n\n' +
+        'This holds the booth until ' + d.pay_by_words + ' and emails ' + who + ' the booth, the price, the pay-by date and the payment link now.';
+    if (!w.confirm(q)) return;
+    btn.disabled = true;
+    try {
+      var res = await api().post('/api/admin/delhi-booths/' + id + '/approve', { size: size, inr: v });
+      S.dbNote = S.dbNote || {};
+      S.dbNote[id] = res.emailed
+        ? { good: true, text: 'Approved: ' + res.name + ', pay by ' + res.until_words + '. The email with the payment link went to ' + res.email + '.' }
+        : { good: false, text: 'Approved and held until ' + res.until_words + ', but the email did not go' + (res.email_error ? ' (' + res.email_error + ')' : '') + '. Copy the payment link and send it, or press "Email it again".' };
+      toast(res.emailed ? 'Approved, and the payment link went' : 'Approved, but the email did not go', res.emailed ? '' : 'error');
+      await load(true);
+      if (S.openId === id) openDrawer(id);
+    } catch (e) {
+      say((e && e.message) || 'Could not approve.');
+      btn.disabled = false;
+    }
+  }
+  async function dbCopy(id) {
+    var d = S.db && S.db[id];
+    if (!d || !d.link) return;
+    try { await navigator.clipboard.writeText(d.link); toast('Payment link copied. It works until ' + ((d.offer && d.offer.until_words) || 'the pay-by date') + '.'); }
+    catch (e) { w.prompt('Copy the payment link:', d.link); }
+  }
   async function approveHosted(id, btn) {
     var msg = part('hb-msg');
     btn.disabled = true;
@@ -1405,6 +1533,9 @@
       case 'preview-reply': previewReply(); break;
       case 'send-reply': sendReply(id, t); break;
       case 'hb-approve': approveHosted(id, t); break;
+      case 'db-approve': dbApprove(id, t, false); break;
+      case 'db-resend': dbApprove(id, t, true); break;
+      case 'db-copy': dbCopy(id); break;
       case 'send-bulk': sendBulk(t); break;
       case 'add-note': {
         var box = $('[data-f="note"]');
@@ -1508,6 +1639,12 @@
       S[f] = t.value; S.shown = PAGE; refreshList(); return;
     }
     if (f === 'reply-tpl') { fillFromTemplate(t); return; }
+    if (f === 'db-size') {
+      var dz = dbSize(S.db && S.db[id], t.value), din = $('[data-f="db-inr"]');
+      if (din) din.value = dz ? dz.price : '';
+      dbTotals(id);
+      return;
+    }
     if (act === 'status') { await setStatus(id, t.value); return; }
     if (act === 'owner') {
       var who = pickOwner(t);
@@ -1557,6 +1694,7 @@
   var searchTimer = null;
   function onInput(e) {
     var t = e.target;
+    if (t.getAttribute('data-f') === 'db-inr') { dbTotals(Number(t.getAttribute('data-id'))); return; }
     if (t.getAttribute('data-f') !== 'q') return;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(function () { S.q = t.value; S.shown = PAGE; refreshList(); }, 150);

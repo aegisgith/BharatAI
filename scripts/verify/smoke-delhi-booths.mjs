@@ -286,6 +286,93 @@ check('Admin sees it paid', paidApp && paidApp.state === 'paid', JSON.stringify(
 r = await hit('POST', '/api/admin/delhi-booths/' + appId + '/release', {}, ADMIN);
 check('a paid booth cannot be released here', r.status === 409, r.text);
 
+// ---- Approve on the enquiry desk, by size (the organiser, 14 Dec 2026) ----
+// "no deadline for making payment, no payment link ... we need to automate this process, no details
+// of booth type approved as per request and price of booth." The desk's Delhi booth card names a
+// size; the server picks the booth and sends one email with all of it.
+{
+  r = await hit('POST', '/api/booth-application', { ...APPLY, booth: 'Startup Booth', stand: '', company: 'Delta Labs', name: 'Meera Rao', email: 'meera@delta.example', mobile: '98100 77881', source: '' });
+  await settle(120);
+  const dId = Number(q('SELECT id FROM inquiries ORDER BY id DESC LIMIT 1')[0].id);
+  r = await hit('GET', '/api/admin/delhi-booths/' + dId + '/offer');
+  check('desk card: needs Admin', r.status === 401 || r.status === 403, String(r.status));
+  r = await hit('GET', '/api/admin/delhi-booths/' + dId + '/offer', undefined, ADMIN);
+  const d = r.json || {};
+  const payBy = new Date(Date.now() + 5.5 * 3600e3 + 10 * 86400e3).toISOString().slice(0, 10);
+  const sb = (d.sizes || []).find((z) => z.size === 'startup');
+  check('desk card: the size applied for, every size with its list price and how many are free, the pay-by date 10 days on',
+    r.status === 200 && d.state === 'new' && d.wanted === 'Startup Booth' && d.wanted_size === 'startup' && !!sb && sb.price === 48000 && sb.free > 0 && (d.sizes || []).length === 8 && d.pay_by === payBy && !d.offer && !d.link && d.gst_rate === 18,
+    r.text.slice(0, 500));
+  r = await hit('POST', '/api/admin/delhi-booths/' + dId + '/approve', { size: 'startup', inr: 60000 }, ADMIN);
+  check('desk card: a price above the size\'s list price is refused in words', r.status === 400 && /list price/.test(r.json?.error || ''), r.text);
+  r = await hit('POST', '/api/admin/delhi-booths/' + dId + '/approve', { size: 'castle' }, ADMIN);
+  check('desk card: an unknown size is refused', r.status === 400, r.text);
+  sent.length = 0;
+  r = await hit('POST', '/api/admin/delhi-booths/' + dId + '/approve', { size: 'startup' }, ADMIN);
+  await settle(120);
+  const got = r.json || {};
+  const firstCode = got.code;
+  const held1 = q("SELECT a.*, b.type_key FROM booth_allocations a JOIN booths b ON b.id = a.booth_id WHERE a.event_id = 2 AND a.notes LIKE ? AND a.released_at IS NULL", '[APP-' + dId + ']%');
+  check('desk card: approving a size holds one free booth of that size, at the list price, until the pay-by day',
+    r.status === 200 && got.emailed === true && held1.length === 1 && held1[0].type_key === 'startup' && held1[0].status === 'held' && Number(held1[0].amount_inr) === 48000 && String(held1[0].hold_expires_at).slice(0, 10) === payBy && got.until === payBy,
+    r.text + ' ' + JSON.stringify(held1));
+  const mail1 = sent.find((p) => toOf(p) === 'meera@delta.example');
+  const mb = bodyOf(mail1);
+  const words = new Date(payBy + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+  check('the approval email: the booth approved, the price with GST, the pay-by date (subject and body), the pay link, what happens after the date',
+    !!mail1 && mail1.Content.Subject === 'Approved: your Startup Booth at Bharat AI Innovation Delhi 2027, pay by ' + words &&
+    mb.includes('Booth approved') && mb.includes('Startup Booth') && mb.includes('&#8377;48,000') && mb.includes('56,640') && mb.includes('Pay by') && mb.includes(words) &&
+    /\/delhi-booth\/pay\?t=/.test(mb) && mb.includes('goes back on sale') && mb.includes('Pay &#8377;56,640 for your booth'),
+    mail1 ? mail1.Content.Subject + ' | ' + mb.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 700) : 'no email');
+  check('the approval email never names the booth number', !!mail1 && !new RegExp(firstCode).test(mail1.Content.Subject + mb), firstCode);
+  check('the approval email: the size asked for is the size approved, so no "you applied for" line', !/You applied for/.test(mb) && !/had not chosen/.test(mb));
+  const tk = tokenIn(mb, '/delhi-booth/pay');
+  check('the pay link stops at the end of the pay-by day (India time), as the hold does', Number(tk.split('.')[1]) === Math.floor(Date.parse(payBy + 'T23:59:59+05:30') / 1000), tk);
+  r = await hit('GET', '/delhi-booth/pay?t=' + encodeURIComponent(tk));
+  check('that link opens the pay page for a Startup Booth', r.status === 200 && r.text.includes('Pay for your Startup Booth') && !r.text.includes(firstCode), String(r.status));
+  r = await hit('GET', '/api/admin/delhi-booths/' + dId + '/offer', undefined, ADMIN);
+  const d2 = r.json || {};
+  check('desk card after: approved, the booth held (its number for the team), the pay-by day, when the link went, a link to copy',
+    d2.state === 'approved' && d2.offer && d2.offer.code === firstCode && d2.offer.size === 'startup' && d2.offer.until === payBy && d2.offer.until_words === words && !!d2.offer.sent_at && /^https:\/\/[^/]+\/delhi-booth\/pay\?t=/.test(d2.link || ''),
+    r.text.slice(0, 600));
+  check('the application moved to In progress', q('SELECT status FROM inquiries WHERE id = ?', dId)[0].status === 'in_progress');
+  sent.length = 0;
+  r = await hit('POST', '/api/admin/delhi-booths/' + dId + '/approve', { size: 'startup', inr: 48000 }, ADMIN);
+  await settle(120);
+  const held2 = q("SELECT a.id FROM booth_allocations a WHERE a.event_id = 2 AND a.notes LIKE ? AND a.released_at IS NULL", '[APP-' + dId + ']%');
+  check('"Email it again" keeps the same booth, still one hold, and sends the email again', r.status === 200 && r.json.code === firstCode && held2.length === 1 && sent.some((p) => toOf(p) === 'meera@delta.example'), r.text);
+  sent.length = 0;
+  r = await hit('POST', '/api/admin/delhi-booths/' + dId + '/approve', { size: 'pod' }, ADMIN);
+  await settle(120);
+  const held3 = q("SELECT a.*, b.type_key, b.code FROM booth_allocations a JOIN booths b ON b.id = a.booth_id WHERE a.event_id = 2 AND a.notes LIKE ? AND a.released_at IS NULL", '[APP-' + dId + ']%');
+  const mail3 = sent.find((p) => toOf(p) === 'meera@delta.example');
+  check('another size: a Startup Pod is held, the Startup Booth goes back on sale, and the email says what changed',
+    r.status === 200 && held3.length === 1 && held3[0].type_key === 'pod' && Number(held3[0].amount_inr) === 25000 && !!mail3 && /You applied for a Startup Booth\. We have approved a <strong>Startup Pod<\/strong>/.test(bodyOf(mail3)),
+    r.text + ' ' + JSON.stringify(held3.map((x) => x.code)));
+  r = await hit('GET', '/api/admin/delhi-booths', undefined, ADMIN);
+  const back = ((r.json && r.json.booths) || []).find((b) => b.code === firstCode);
+  check('the Startup Booth held before is free again on the floor', !!back && back.status === 'available', JSON.stringify(back));
+  // None of a size free: the team is told, nothing is held.
+  db.run("INSERT INTO booth_allocations (event_id, booth_id, company_name, status) SELECT 2, id, 'Kept back', 'blocked' FROM booths WHERE event_id = 2 AND type_key = 'mega'");
+  r = await hit('POST', '/api/booth-application', { ...APPLY, booth: 'Undecided', stand: '', company: 'Epsilon AI', name: 'Arjun Das', email: 'arjun@epsilon.example', mobile: '98100 77882', source: '' });
+  await settle(120);
+  const eId = Number(q('SELECT id FROM inquiries ORDER BY id DESC LIMIT 1')[0].id);
+  r = await hit('GET', '/api/admin/delhi-booths/' + eId + '/offer', undefined, ADMIN);
+  check('desk card: "Not sure yet" starts on no size; a size with none free shows 0', r.json && r.json.wanted_size === '' && (r.json.sizes || []).find((z) => z.size === 'mega').free === 0, r.text.slice(0, 300));
+  r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/approve', { size: 'mega' }, ADMIN);
+  check('desk card: a size with none free is refused in words, nothing held', r.status === 409 && /Every Mega Pavilion/.test(r.json?.error || '') && n("SELECT COUNT(*) FROM booth_allocations WHERE notes LIKE ?", '[APP-' + eId + ']%') === 0, r.text);
+  sent.length = 0;
+  r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/approve', { size: 'explorer' }, ADMIN);
+  await settle(120);
+  const mail4 = sent.find((p) => toOf(p) === 'arjun@epsilon.example');
+  check('"Not sure yet" approved as an Explorer Booth: the email says the size was chosen for them', r.status === 200 && !!mail4 && /had not chosen a booth size yet, so we have approved a <strong>Explorer Booth<\/strong>/.test(bodyOf(mail4)), r.text);
+  // The old saved reply can no longer approve a Delhi booth.
+  r = await hit('POST', '/api/admin/inquiries/' + eId + '/reply', { message: 'Approved.', subject: 'Approved', template_id: 'booth-approved-delhi' }, ADMIN);
+  check('the old "approved (Delhi)" saved reply is refused, pointing to the Delhi booth card', r.status === 409 && /Delhi booth card/.test(r.json?.error || ''), r.text);
+  r = await hit('POST', '/api/admin/inquiries/bulk-reply', { ids: [eId], message: 'Approved.', subject: 'Approved', template_id: 'booth-approved-delhi' }, ADMIN);
+  check('...and in a reply to many', r.status === 409, r.text);
+}
+
 // ---- How the 3D floor is used (9 Dec 2026, 0074_floor_use.sql): daily totals only, Admin only ----
 const use = (body, origin = 'https://bharataiinnovation.com') => raw('POST', '/api/floor3d/use', typeof body === 'string' ? body : JSON.stringify(body), { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) });
 r = await use({ open: 1, phone: 1 });

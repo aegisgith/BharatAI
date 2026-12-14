@@ -24605,6 +24605,7 @@ const INQUIRY_BULK_REPLY_MAX = 100
 const INQUIRY_ACK_PER_IP_HOUR = 20
 
 type InquiryTemplate = { id: string; name: string; type: string; subject: string; body: string }
+const DELHI_APPROVE_BY_CARD = 'A Delhi booth is approved in the Delhi booth card on the enquiry, above the reply box. It holds the booth and emails the booth, its price, the pay-by date and the payment link in one email.'
 
 // Starter replies, in the organiser's plain words. The Automation tab edits them; the
 // reply box adds "Dear <name>," above and the team's sign-off below.
@@ -24617,8 +24618,9 @@ const INQUIRY_DEFAULT_TEMPLATES: InquiryTemplate[] = [
   // working days, yes with the next step, or no politely.
   { id: 'booth-approved-mumbai', name: 'Booth application: approved (Mumbai)', type: 'booth_inquiry', subject: 'Your booth application is approved - Bharat AI Innovation 2026',
     body: 'Thank you for applying to exhibit at Bharat AI Innovation 2026, on 20 and 21 November at the World Trade Center, Mumbai.\n\nWe are glad to confirm that {organisation} is approved to exhibit.\n\nThe next step: choose your stand on the floor plan, which shows every stand still free, its size and its price:\nhttps://bharataiinnovation.com/exhibition\n\nReply with the stand you would like and the company name and GSTIN for the invoice. We will hold the stand and send the invoice. With the event days away, a quick reply helps.\n\nYour reference is {ref}.' },
-  { id: 'booth-approved-delhi', name: 'Booth application: approved (Delhi)', type: 'booth_inquiry', subject: 'Your booth application is approved - Bharat AI Innovation Delhi 2027',
-    body: 'Thank you for applying to exhibit at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nWe are glad to confirm that {organisation} is approved to exhibit.\n\nThe next step: we hold your booth and email you a link to pay for it online (card, UPI or net banking). Once it is paid, you get your booth page, with its exact size and where to send your artwork.\n\nYour reference is {ref}.' },
+  // No saved reply approves a Delhi booth (the organiser, 14 Dec 2026: it went without the booth,
+  // the price, a deadline or a link). The desk's Delhi booth card approves one: it holds the booth
+  // and emails the payment link (routes/delhi-booths.ts, /approve). The reply routes refuse the old id.
   { id: 'booth-declined', name: 'Booth application: not this time', type: 'booth_inquiry', subject: 'Your booth application - Bharat AI Innovation',
     body: 'Thank you for applying to exhibit at Bharat AI Innovation, and for telling us about your work.\n\nWe review every application so the exhibition stays relevant for the buyers who come, and this time we are not able to offer {organisation} a booth.\n\nYou are welcome to attend. The passes are here:\nhttps://bharataiinnovation.com/delhi-register\n\nAs your product grows, we would be glad to hear from you again for a future edition.' },
   { id: 'sponsor', name: 'Sponsorship: options and a call', type: 'sponsorship', subject: 'Partnering with Bharat AI Innovation Delhi 2027',
@@ -27762,6 +27764,7 @@ app.post('/api/admin/inquiries/bulk-reply', async (c) => {
   if (!ids.length) return c.json({ error: 'Tick at least one enquiry.' }, 400)
   if (ids.length > INQUIRY_BULK_REPLY_MAX) return c.json({ error: 'At most ' + INQUIRY_BULK_REPLY_MAX + ' replies at a time.' }, 400)
   if (!message) return c.json({ error: 'The reply is empty.' }, 400)
+  if (String(body.template_id || '') === 'booth-approved-delhi') return c.json({ error: DELHI_APPROVE_BY_CARD }, 409)
   const { results } = await c.env.DB.prepare(`SELECT * FROM inquiries WHERE event_id = 1 AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all() as any
   const cols = await inqColumns(c)
   let sent = 0
@@ -27875,6 +27878,7 @@ app.post('/api/admin/inquiries/:id/reply', async (c) => {
   const message = String(body.message || '').trim()
   const subject = String(body.subject || '').trim() || 'Re: your enquiry - Bharat AI Innovation 2026'
   if (!message) return c.json({ error: 'The reply is empty.' }, 400)
+  if (String(body.template_id || '') === 'booth-approved-delhi') return c.json({ error: DELHI_APPROVE_BY_CARD }, 409)
   const inq = await c.env.DB.prepare('SELECT * FROM inquiries WHERE id = ?').bind(id).first() as any
   if (!inq) return c.json({ error: 'Inquiry not found' }, 404)
   const sent = await sendInquiryReplyTo(c, inq, subject, message, await inqColumns(c), body.template_id ? { template: String(body.template_id).slice(0, 40) } : {})
@@ -57785,7 +57789,7 @@ function adminPageScript(): string {
     // own stylesheet, both loaded the first time Inquiries opens. The Overview
     // board's links name a type first (openEnquiriesOfType).
     let inquiryFilterType = '';
-    var INQ_DESK_VERSION = '20261206b';
+    var INQ_DESK_VERSION = '20261214a';
     var inqDeskAssets = null;
     function openEnquiriesOfType(type) {
       inquiryFilterType = type;

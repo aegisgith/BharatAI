@@ -198,6 +198,8 @@ function amountsOf(inr: number): { base: number; gst: number; total: number } {
   return { base, gst, total: base + gst }
 }
 const inrWords = (inr: number) => '&#8377;' + Math.round(inr).toLocaleString('en-IN')
+// A total in paise, in rupees without ".00" when it is whole (the approval email's button).
+const paiseWords = (pz: number) => '&#8377;' + (pz % 100 === 0 ? (pz / 100).toLocaleString('en-IN') : h.rupees(pz))
 const sizeWords = (s: { width: number; depth: number }) => m1(s.width) + ' m &times; ' + m1(s.depth) + ' m (' + ft1(s.width) + ' &times; ' + ft1(s.depth) + ' ft), ' + m1(s.width * s.depth) + ' sq m (' + sqft(s.width * s.depth) + ' sq ft)'
 const dateWords = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
 
@@ -212,8 +214,11 @@ async function tokenId(c: any, kind: string, t: unknown): Promise<number> {
   const want = (await h.sign(c, kind + ':' + m[1] + ':' + m[2])).slice(0, 32)
   return want && sameText(want, m[3]) ? Number(m[1]) : 0
 }
-export async function delhiBoothPayLink(c: any, inquiryId: number): Promise<string> {
-  const exp = Math.floor(Date.now() / 1000) + HOLD_DAYS * 86400
+// A pay link lasts as long as the hold it pays for: to the end of the pay-by day (India time).
+// Without that day, HOLD_DAYS from now (the retry after a failed payment).
+export async function delhiBoothPayLink(c: any, inquiryId: number, untilDay = ''): Promise<string> {
+  const end = /^\d{4}-\d{2}-\d{2}$/.test(untilDay) ? Math.floor(Date.parse(untilDay + 'T23:59:59+05:30') / 1000) : 0
+  const exp = end > Date.now() / 1000 ? end : Math.floor(Date.now() / 1000) + HOLD_DAYS * 86400
   return (await origin(c)) + PAY_PATH + '?t=' + encodeURIComponent(await token(c, 'delhi-booth-pay', inquiryId, exp))
 }
 export async function delhiBoothPageLink(c: any, allocationId: number): Promise<string> {
@@ -246,6 +251,10 @@ async function liveAllocation(c: any, boothId: number): Promise<any | null> {
 }
 const appMark = (inquiryId: number) => '[APP-' + inquiryId + ']'
 const holdLapsed = (a: any) => a && a.status === 'held' && a.hold_expires_at && String(a.hold_expires_at).slice(0, 10) < new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10)
+// The last day a new hold lasts (India date): the "pay by" day of the approval email. The hold
+// lapses the day after it (holdLapsed), and the pay link stops at its end.
+const holdUntil = () => new Date(Date.now() + 5.5 * 3600000 + HOLD_DAYS * 86400000).toISOString().slice(0, 10)
+const dayWords = (day: string) => dateWords(new Date(String(day).slice(0, 10) + 'T12:00:00+05:30'))
 
 // Holds a booth for an approved application: the existing hold when it is this application's,
 // else a new one. Refuses a booth that somebody else has.
@@ -256,7 +265,7 @@ async function holdFor(c: any, r: any, booth: any, inr: number): Promise<{ id: n
   const mark = appMark(r.id)
   const a = amountsOf(inr)
   const list = Number(booth.list_price_inr || inr)
-  const until = new Date(Date.now() + HOLD_DAYS * 86400000).toISOString().slice(0, 10)
+  const until = holdUntil()
   if (cur) {
     if (!String(cur.notes || '').startsWith(mark)) {
       const verb = cur.status === 'confirmed' ? 'sold to' : cur.status === 'blocked' ? 'kept off the market as' : 'held for'
@@ -279,6 +288,45 @@ async function holdFor(c: any, r: any, booth: any, inr: number): Promise<{ id: n
     if (/UNIQUE/i.test(String(e?.message || ''))) return { error: 'Somebody took booth ' + booth.code + ' a moment ago. Choose another booth.' }
     throw e
   }
+}
+
+// Lets a hold go back on the market (released, or deleted before the booth lifecycle). Never a sale.
+async function releaseHold(c: any, allocId: any) {
+  if (!allocId) return
+  const live = await h.lifecycle(c)
+  if (live) await c.env.DB.prepare("UPDATE booth_allocations SET released_at = datetime('now') WHERE id = ? AND status = 'held' AND released_at IS NULL").bind(allocId).run()
+  else await c.env.DB.prepare("DELETE FROM booth_allocations WHERE id = ? AND status = 'held'").bind(allocId).run()
+}
+
+// Every Delhi booth with the allocation standing on it now (the desk's view of the floor).
+async function floorNow(c: any): Promise<any[]> {
+  const live = await h.lifecycle(c).catch(() => false)
+  return ((await c.env.DB.prepare(
+    `SELECT b.id, b.code, b.type_key, b.name, b.dim, b.list_price_inr, b.sort_order,
+            ba.id AS alloc_id, ba.status AS alloc_status, ba.notes AS alloc_notes, ${live ? 'ba.hold_expires_at' : 'NULL AS hold_expires_at'}
+       FROM booths b
+       LEFT JOIN booth_allocations ba ON ba.booth_id = b.id AND ba.event_id = b.event_id${live ? ' AND ba.released_at IS NULL' : ''}
+      WHERE b.event_id = ? ORDER BY b.sort_order, b.id`
+  ).bind(DELHI_BOOTH_EVENT).all().catch(() => ({ results: [] }))).results || []) as any[]
+}
+// A booth this application may be given: nobody's, a hold that ran out, or its own hold.
+const freeFor = (b: any, appId: number) => !b.alloc_id
+  || (b.alloc_status === 'held' && (holdLapsed({ status: 'held', hold_expires_at: b.hold_expires_at }) || String(b.alloc_notes || '').startsWith(appMark(appId))))
+// The size an application asked for, as a type_key ('Startup Booth' -> 'startup'); '' when "Not sure yet".
+const wantedKey = (wanted: unknown): string => {
+  const w = String(wanted || '')
+  for (const [key, k] of Object.entries(KINDS)) if (w === k.name || w.startsWith(k.name + ' - ')) return key
+  return ''
+}
+// The organiser, 14 Dec 2026: approving on the enquiry desk must send the payment link at once,
+// with the booth approved, its price and a deadline; never a second, manual link from accounts.
+// The desk chooses a SIZE; this picks the booth: the one already held for this application, then
+// the one they picked on the floor, then the first free one of that size in floor order.
+function boothsToOffer(rows: any[], typeKey: string, r: any, m: any): any[] {
+  const own = offerOf(m)
+  const free = rows.filter((b) => b.type_key === typeKey && freeFor(b, Number(r.id)))
+  const rank = (b: any) => own && b.code === own.code ? 0 : m.preferred_stand && b.code === String(m.preferred_stand).toUpperCase() ? 1 : 2
+  return free.map((b, i) => ({ b, i })).sort((x, y) => rank(x.b) - rank(y.b) || x.i - y.i).map((x) => x.b)
 }
 
 // ---------- email ----------
@@ -366,52 +414,119 @@ app.post('/api/admin/delhi-booths/:id/approve', async (c) => {
   const m = parseMeta(r.metadata)
   if (m.booth_paid_at) return c.json({ error: 'This application is paid already.' }, 409)
   const b = await c.req.json().catch(() => ({})) as any
-  const booth = await boothRow(c, String(b.code || ''))
-  if (!booth) return c.json({ error: 'Choose a booth from the Delhi floor.' }, 400)
-  const list = Number(booth.list_price_inr || 0)
-  const inr = b.inr === undefined || b.inr === null || b.inr === '' ? list : Math.round(Number(String(b.inr).replace(/[^\d.]/g, '')))
-  if (!Number.isFinite(inr) || inr < 1000) return c.json({ error: 'The price must be at least Rs 1,000.' }, 400)
-  if (list && inr > list) return c.json({ error: 'The price cannot be more than the booth\'s list price, Rs ' + list.toLocaleString('en-IN') + '.' }, 400)
   if (!String(r.email || '').includes('@')) return c.json({ error: 'This application has no email address to send the link to.' }, 400)
-  const held = await holdFor(c, r, booth, inr)
-  if ('error' in held) return c.json({ error: held.error }, 409)
-  const offer = { code: booth.code, name: booth.name, type_key: booth.type_key, inr, list_inr: list, alloc_id: held.id, at: new Date().toISOString().slice(0, 19).replace('T', ' '), by: h.adminActor(c) }
+  const priceOf = (list: number): number | string => {
+    const inr = b.inr === undefined || b.inr === null || b.inr === '' ? list : Math.round(Number(String(b.inr).replace(/[^\d.]/g, '')))
+    if (!Number.isFinite(inr) || inr < 1000) return 'The price must be at least Rs 1,000.'
+    if (list && inr > list) return 'The price cannot be more than the booth\'s list price, Rs ' + list.toLocaleString('en-IN') + '.'
+    return inr
+  }
+  // Admin, Delhi booths names the booth; the enquiry desk names a size and the booth is picked.
+  let candidates: any[] = []
+  if (b.code) {
+    const one = await boothRow(c, String(b.code))
+    if (one) candidates = [one]
+  } else if (b.size) {
+    const k = kindOf(b.size)
+    if (!k) return c.json({ error: 'Choose a booth size.' }, 400)
+    candidates = boothsToOffer(await floorNow(c), String(b.size), r, m).slice(0, 4)
+    if (!candidates.length) return c.json({ error: 'Every ' + k.name + ' on the Delhi floor is sold or held for another company. Choose another size, or let a hold go in Admin, Delhi booths.' }, 409)
+  }
+  if (!candidates.length) return c.json({ error: 'Choose a booth from the Delhi floor.' }, 400)
+  let booth: any = null, held: { id: number } | { error: string } = { error: '' }, inr = 0, list = 0
+  for (const one of candidates) {
+    list = Number(one.list_price_inr || 0)
+    const p = priceOf(list)
+    if (typeof p === 'string') return c.json({ error: p }, 400)
+    inr = p
+    held = await holdFor(c, r, one, inr)
+    if (!('error' in held)) { booth = one; break }
+  }
+  if (!booth || 'error' in held) return c.json({ error: ('error' in held && held.error) || 'That booth could not be held.' }, 409)
+  // Approving a new size lets the old hold go, so one company never holds two booths.
+  const before = offerOf(m)
+  if (before && before.alloc_id && Number(before.alloc_id) !== Number(held.id)) await releaseHold(c, before.alloc_id)
+  const until = holdUntil()
+  const offer = { code: booth.code, name: booth.name, type_key: booth.type_key, inr, list_inr: list, alloc_id: held.id, until, at: new Date().toISOString().slice(0, 19).replace('T', ' '), by: h.adminActor(c) }
   await setMeta(c, id, { booth_offer: offer })
   if (['new', 'responded'].includes(String(r.status))) await c.env.DB.prepare("UPDATE inquiries SET status = 'in_progress' WHERE id = ?").bind(id).run()
-  const link = await delhiBoothPayLink(c, id)
+  const link = await delhiBoothPayLink(c, id, until)
   let emailed = false, emailError = ''
   if (b.send !== false) {
-    const sent = await sendApproval(c, r, booth, offer, link)
+    const sent = await sendApproval(c, r, booth, offer, link, until)
     emailed = !!sent?.ok
     emailError = sent?.ok ? '' : String(sent?.error || 'The email did not go.')
     if (emailed) await setMeta(c, id, { booth_link_sent_at: new Date().toISOString().slice(0, 19).replace('T', ' ') })
   }
-  await h.audit(c, 'delhi.booth.approve', 'inquiry', id, { code: booth.code, inr, list_inr: list, alloc_id: held.id, emailed, email_error: emailError || undefined })
-  return c.json({ ok: true, link, emailed, email_error: emailError, code: booth.code, until: new Date(Date.now() + HOLD_DAYS * 86400000).toISOString().slice(0, 10) })
+  await h.audit(c, 'delhi.booth.approve', 'inquiry', id, { code: booth.code, size: booth.type_key, inr, list_inr: list, alloc_id: held.id, until, emailed, email_error: emailError || undefined, from: b.code ? 'delhi-booths' : 'inquiries' })
+  return c.json({ ok: true, link, emailed, email_error: emailError, email: r.email, code: booth.code, name: boothName(booth), inr, list_inr: list, until, until_words: dayWords(until) })
 })
 
-async function sendApproval(c: any, r: any, booth: any, offer: any, link: string) {
+// One application for the enquiry desk's Delhi booth card (public/js/admin-inquiries.js): the size
+// asked for, every size with its list price and how many are free, and the approval so far.
+app.get('/api/admin/delhi-booths/:id/offer', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const id = Number(c.req.param('id'))
+  const r = await application(c, id)
+  if (!r) return c.json({ error: 'That is not a Delhi booth application.' }, 404)
+  const m = parseMeta(r.metadata)
+  const o = offerOf(m)
+  const rows = await floorNow(c)
+  const cur = o && o.alloc_id ? rows.find((b) => Number(b.alloc_id) === Number(o.alloc_id)) : null
+  const state = stateOf(r, m, o, cur ? { status: cur.alloc_status, hold_expires_at: cur.hold_expires_at } : null)
+  const sizes = Object.entries(KINDS).map(([key, k]) => {
+    const all = rows.filter((b) => b.type_key === key)
+    const free = boothsToOffer(rows, key, r, m)
+    const first = free[0] || all[0]
+    const shape = first ? boothShape(first.code) : null
+    return { size: key, name: k.name, price: first ? Number(first.list_price_inr || 0) : 0, free: free.length, dims: shape ? m1(shape.width) + ' × ' + m1(shape.depth) + ' m' : '',
+      passes: k.passes, talk: k.talk }
+  }).filter((x) => x.price > 0).sort((a, b) => a.price - b.price)
+  const until = cur && cur.hold_expires_at ? String(cur.hold_expires_at).slice(0, 10) : (o && o.until) || ''
+  return c.json({
+    id, ref: refOf(id), state, state_words: STATE_WORDS[state], company: r.organization || '', name: r.name || '', email: r.email || '',
+    wanted: m.booth_type || '', wanted_size: wantedKey(m.booth_type), stand_wanted: m.preferred_stand || '',
+    sizes, hold_days: HOLD_DAYS, gst_rate: h.consts().PASS_GST_RATE, pay_by: holdUntil(), pay_by_words: dayWords(holdUntil()),
+    offer: o ? { code: o.code, size: o.type_key, name: kindOf(o.type_key)?.name || o.name, inr: o.inr, list_inr: o.list_inr, at: o.at, by: o.by,
+      until, until_words: until ? dayWords(until) : '', sent_at: m.booth_link_sent_at || '' } : null,
+    link: state === 'approved' ? await delhiBoothPayLink(c, id, until) : '',
+    paid_at: m.booth_paid_at || null, paid_paise: m.booth_paid_paise || null,
+  })
+})
+
+// The approval email (the organiser, 14 Dec 2026): the booth approved, its size, its price with
+// GST, the date to pay by and the link to pay. One email; nobody sends a second link by hand.
+async function sendApproval(c: any, r: any, booth: any, offer: any, link: string, untilDay: string) {
   const s = boothShape(booth.code)
   const k = kindOf(booth.type_key)
   const a = amountsOf(offer.inr)
-  const until = dateWords(new Date(Date.now() + HOLD_DAYS * 86400000))
+  const payBy = dayWords(untilDay || holdUntil())
   const floor = (await origin(c)) + '/delhi-floor'
+  const name = boothName(booth)
+  const wanted = String(parseMeta(r.metadata).booth_type || '')
+  const asked = kindOf(wantedKey(wanted))
+  const changed = !asked ? P(`You had not chosen a booth size yet, so we have approved a <strong>${esc(name)}</strong> for you.`)
+    : asked.name !== name ? P(`You applied for a ${esc(asked.name)}. We have approved a <strong>${esc(name)}</strong> for you.`) : ''
+  const off = offer.list_inr && offer.inr < offer.list_inr ? ' <span style="font-weight:normal;color:#777;">(list price ' + inrWords(offer.list_inr) + ')</span>' : ''
   const html = mail('Your booth application is approved',
     `<p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(titledName(r.name) || 'there')},</p>` +
-    P(`Thank you for applying to exhibit at ${EVENT_NAME}. We are glad to confirm that <strong>${esc(r.organization || 'your company')}</strong> is approved, and we are holding a booth of this size for you until <strong>${esc(until)}</strong>.`) +
+    P(`Thank you for applying to exhibit at ${EVENT_NAME}. We are glad to confirm that <strong>${esc(r.organization || 'your company')}</strong> is approved to exhibit, with the booth below. We are holding it for you until <strong>${esc(payBy)}</strong>.`) +
+    changed +
     ROWS([
-      ['Booth', esc(boothName(booth))],
+      ['Booth approved', esc(name)],
       ['Size', s ? sizeWords(s) : esc(booth.dim || '')],
       ['Where', 'Bharat Mandapam, New Delhi. ' + PLACE_WORDS],
       ...(k ? [['Includes', k.passes + ' exhibitor pass' + (k.passes === 1 ? '' : 'es') + ' and a ' + k.talk + '-minute ' + esc(k.talkName)] as [string, string]] : []),
-      ['Price', inrWords(offer.inr) + ' + GST = <strong>&#8377;' + h.rupees(a.total) + '</strong>'],
+      ['Price', inrWords(offer.inr) + off + ' + GST (' + h.consts().PASS_GST_RATE + '%) = <strong>' + paiseWords(a.total) + '</strong>'],
+      ['Pay by', '<span style="color:#B54800;">' + esc(payBy) + '</span>'],
       ['Reference', refOf(r.id)],
     ]) +
     sampleFigure(booth.type_key, await origin(c)) +
-    BTN(link, 'Pay for your booth') +
-    P(`You can pay by card, UPI or net banking. The booth is yours once it is paid, and you then get your booth page: its size, and where to send your logo and artwork. <a href="${esc(floor)}" style="color:#C84F00;font-weight:bold;">Walk the hall in 3D</a> to see the booth sizes.`) +
+    BTN(link, 'Pay ' + paiseWords(a.total) + ' for your booth') +
+    P(`Please pay by <strong>${esc(payBy)}</strong>. Until then the booth is kept for you alone. After that date this link stops working and the booth goes back on sale. If you need a few more days, reply to this email before ${esc(payBy)}.`) +
+    P(`You can pay by card, UPI or net banking. The booth is yours once it is paid, and you then get your receipt and your booth page: its size, and where to send your logo and artwork. <a href="${esc(floor)}" style="color:#C84F00;font-weight:bold;">Walk the hall in 3D</a> to see the booth sizes.`) +
     `<p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">For a bank transfer or a proforma invoice, reply to this email and quote ${refOf(r.id)}.</p>`)
-  return await h.sendEmail(c, String(r.email), 'Approved: your ' + boothName(booth) + ' at ' + EVENT_NAME, html, { unsubscribe: false }).catch((e: any) => ({ ok: false, error: e?.message }))
+  return await h.sendEmail(c, String(r.email), 'Approved: your ' + name + ' at ' + EVENT_NAME + ', pay by ' + payBy, html, { unsubscribe: false }).catch((e: any) => ({ ok: false, error: e?.message }))
 }
 
 // Let the booth go back on the market (an approval not taken up). Never a paid one.
@@ -423,11 +538,7 @@ app.post('/api/admin/delhi-booths/:id/release', async (c) => {
   if (m.booth_paid_at) return c.json({ error: 'This booth is paid for. Refunds and changes are made by hand in Admin, Booths.' }, 409)
   const o = offerOf(m)
   const decline = !!(await c.req.json().catch(() => ({})) as any).decline
-  if (o && o.alloc_id) {
-    const live = await h.lifecycle(c)
-    if (live) await c.env.DB.prepare("UPDATE booth_allocations SET released_at = datetime('now') WHERE id = ? AND status = 'held' AND released_at IS NULL").bind(o.alloc_id).run()
-    else await c.env.DB.prepare("DELETE FROM booth_allocations WHERE id = ? AND status = 'held'").bind(o.alloc_id).run()
-  }
+  if (o && o.alloc_id) await releaseHold(c, o.alloc_id)
   await setMeta(c, id, { booth_offer: null, booth_released_at: new Date().toISOString().slice(0, 19).replace('T', ' ') })
   if (decline) await c.env.DB.prepare("UPDATE inquiries SET status = 'lost' WHERE id = ?").bind(id).run()
   await h.audit(c, decline ? 'delhi.booth.decline' : 'delhi.booth.release', 'inquiry', id, { code: o?.code || null })
@@ -891,7 +1002,7 @@ export async function delhiApplicationsFor(c: any, email: string, from: 'app' | 
       ref: refOf(r.id), state, state_words: STATE_WORDS[state] || '', wanted: String(m.booth_type || ''), at: String(r.created_at || ''),
       code: '', name: k ? k.name : '', size: s ? sizePlain(s) : '',
       until: state === 'approved' && held && held.hold_expires_at ? String(held.hold_expires_at).slice(0, 10) : null,
-      pay: state === 'approved' ? path(await delhiBoothPayLink(c, Number(r.id))) : '',
+      pay: state === 'approved' ? path(await delhiBoothPayLink(c, Number(r.id), held && held.hold_expires_at ? String(held.hold_expires_at).slice(0, 10) : '')) : '',
       page: state === 'paid' && held ? path(await delhiBoothPageLink(c, Number(held.id))) : '',
       floor: '',
     })

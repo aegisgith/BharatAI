@@ -195,10 +195,11 @@ const count = () => q('SELECT COUNT(*) AS n FROM inquiries')[0].n;
   const s = await hit('GET', '/api/admin/inquiry-settings', undefined, ADMIN);
   const t = (s.json?.templates || s.json?.settings?.templates || []);
   const ids = t.map((x) => x.id);
-  check('the three saved replies are there: approved for Mumbai, approved for Delhi, not this time', ['booth-approved-mumbai', 'booth-approved-delhi', 'booth-declined'].every((id) => ids.includes(id)), ids.join());
-  const yes = t.find((x) => x.id === 'booth-approved-delhi');
+  // Since 14 Dec 2026 no saved reply approves a Delhi booth: the desk's Delhi booth card does, with the booth,
+  // its price, the pay-by date and the payment link in one email (smoke-delhi-booths.mjs).
+  check('the saved replies: approved for Mumbai and not this time; none approves a Delhi booth', ['booth-approved-mumbai', 'booth-declined'].every((id) => ids.includes(id)) && !ids.includes('booth-approved-delhi'), ids.join());
   const no = t.find((x) => x.id === 'booth-declined');
-  check('approved (Delhi) gives the next step and the right dates; not this time is polite and offers a pass', yes.body.includes('approved to exhibit') && yes.body.includes('28 and 29 July 2027') && yes.body.includes('{organisation}') && no.body.includes('not able to offer {organisation} a booth') && no.body.includes('/delhi-register'), yes.body.slice(0, 80));
+  check('not this time is polite and offers a pass', no.body.includes('not able to offer {organisation} a booth') && no.body.includes('/delhi-register'), no.body.slice(0, 80));
   check('a stranger cannot read the applications', [401, 403].includes((await hit('GET', '/api/admin/inquiries?type=booth_inquiry')).status));
 }
 {
