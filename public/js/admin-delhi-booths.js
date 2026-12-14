@@ -179,7 +179,7 @@
     var tabs = [['open', 'To act on', n.a.new + n.a.approved + n.a.lapsed], ['paid', 'Paid', n.a.paid], ['declined', 'Declined', n.a.declined], ['all', 'All', (data.applications || []).length]];
     host.innerHTML = '<div class="dbd">' +
       '<section class="dbd-card"><h2><i class="fas fa-store"></i> Delhi 2027 booths</h2>' +
-      '<p class="dbd-lead">Applications from <a href="/delhi-exhibit" target="_blank" rel="noopener">/delhi-exhibit</a>, usually after looking at the booth sizes on the <a href="/delhi-floor" target="_blank" rel="noopener">3D floor</a>. Approve one to hold a booth of its size and email a payment link. Once paid, the booth shows as booked on the floor, without the company's name, and the company gets its booth page for its logo and artwork. Companies are never told a booth number: it comes with the final layout.</p>' +
+      '<p class="dbd-lead">Applications from <a href="/delhi-exhibit" target="_blank" rel="noopener">/delhi-exhibit</a>, usually after looking at the booth sizes on the <a href="/delhi-floor" target="_blank" rel="noopener">3D floor</a>. Approve one to hold a booth of its size and email a payment link. Once paid, the booth shows as booked on the floor, without the company’s name, and the company gets its booth page for its logo and artwork. Companies are never told a booth number: it comes with the final layout.</p>' +
       (data.ready ? '' : '<p class="dbd-lead" style="color:#8a1c12"><b>The Delhi booths are not in the database yet.</b> Run scripts/sql/delhi-booths-2027.sql on production (see its header).</p>') +
       '<div class="dbd-stats">' +
       '<div class="dbd-stat"><b>' + n.a.new + '</b><span>new applications</span></div>' +

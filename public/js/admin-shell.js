@@ -69,6 +69,7 @@
     rooms: 'boardrooms meeting rooms bookings',
     after: 'feedback survey photos thank you results certificates',
     whatsapp: 'messages chat whatsapp templates replies',
+    bharti: 'bharti assistant chatbot chat bot ai questions answers knowledge faq leads teach eva',
     liveqa: 'questions q&a qa moderator hall screen',
     delhi2027: 'delhi 2027 codes discount partner',
     delhibooths: 'booths stands applications approve pay link artwork logos 3d floor',

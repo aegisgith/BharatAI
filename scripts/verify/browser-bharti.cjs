@@ -1,0 +1,124 @@
+// Bharti on a phone (15 Dec 2026): the chat bubble on a site page at 390 and 320 px, served by
+// bharti-harness.mjs (public/ as Pages serves it, the built worker on real SQLite for the rest).
+//  - the bubble loads by itself (main.js asks /api/bharti/config, then /js/bharti.js?v=) and
+//    sits inside the screen; it opens to the whole screen, nothing past the edge;
+//  - a chip asks; the answer comes with its buttons; a booth question brings the eight booth
+//    cards in a swipe row, each picture loaded; a card opens the 3D view, its Plan tab, Back;
+//  - Talk to our team: the form, its checks, then an enquiry filed with the chat in it;
+//  - Continue on WhatsApp opens our number with the chat code typed in;
+//  - Escape closes it and gives the focus back; the chat is there again after a reload.
+// Screenshots go to the scratch folder given as SHOTS (none without it).
+// Run: node scripts/verify/bharti-harness.mjs (HARNESS_PORT=9431), then node scripts/verify/browser-bharti.cjs
+const { chromium } = require('./playwright.cjs');
+const path = require('path');
+const BASE = 'http://localhost:' + (process.env.HARNESS_PORT || 9431);
+const SHOTS = process.env.SHOTS || '';
+let fails = 0;
+const check = (n, ok, d = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '  <- ' + String(d).slice(0, 400))); if (!ok) fails++; };
+const PHONE = (w) => ({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const overflow = (page) => page.evaluate(() => {
+  const w = document.documentElement.clientWidth;
+  const root = document.getElementById('bharti')?.shadowRoot;
+  const wide = root ? [...root.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 1 || r.left < -1) && !e.closest('.booths') && !e.closest('.chips'); }).map(e => e.className || e.tagName) : [];
+  return { page: document.scrollingElement.scrollWidth > w + 1, wide: wide.slice(0, 5) };
+});
+
+(async () => {
+  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  for (const w of [390, 320]) {
+    const ctx = await browser.newContext(PHONE(w));
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(BASE + '/exhibition', { waitUntil: 'load' });
+    const launch = page.locator('#bharti .launch');
+    await launch.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+    const lb = await launch.boundingBox();
+    check(w + ' px: the bubble loads by itself and sits inside the screen, a big enough target', !!lb && lb.x >= 0 && lb.x + lb.width <= w && lb.y + lb.height <= 844 && lb.height >= 44, JSON.stringify(lb));
+    const src = await page.evaluate(() => [...document.scripts].map(s => s.src).find(s => /\/js\/bharti\.js\?v=\d{8}[a-z]$/.test(s)) || '');
+    check(w + ' px: ...loaded as /js/bharti.js?v=<version> from main.js', !!src, src);
+    if (w === 390) await shot(page, 'bharti-1-bubble');
+
+    await launch.click();
+    const panel = page.locator('#bharti .panel');
+    await panel.waitFor({ state: 'visible' });
+    const pb = await panel.boundingBox();
+    let o = await overflow(page);
+    check(w + ' px: open, it takes the screen and nothing runs past its edge', !!pb && pb.x >= 0 && pb.x + pb.width <= w + 1 && !o.page && !o.wide.length, JSON.stringify({ pb, o }));
+    const chips = await page.locator('#bharti .chip').allTextContents();
+    check(w + ' px: the welcome and its chips', chips.length >= 3 && chips.some(c => /booth/i.test(c)), JSON.stringify(chips));
+    if (w === 390) await shot(page, 'bharti-2-open');
+
+    await page.locator('#bharti .chip', { hasText: /booth/i }).first().click();
+    await page.locator('#bharti .bc').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+    const cards = page.locator('#bharti .bc');
+    const n = await cards.count();
+    await page.waitForTimeout(600);
+    const pics = await page.evaluate(() => [...document.getElementById('bharti').shadowRoot.querySelectorAll('.bc img')].slice(0, 2).map(i => i.complete && i.naturalWidth > 0));
+    const firstCard = await cards.first().innerText().catch(() => '');
+    check(w + ' px: a booth question brings the eight booth cards, the first pictures loaded, size, price and talk minutes on each', n === 8 && pics.every(Boolean) && /₹[\d,]+ \+ GST/.test(firstCard) && /\d+-minute Innovation Talk/.test(firstCard), n + ' ' + JSON.stringify(pics) + ' ' + firstCard);
+    const row = await page.evaluate(() => { const r = document.getElementById('bharti').shadowRoot.querySelector('.booths'); return r ? { sw: r.scrollWidth, cw: r.clientWidth, sl: r.scrollLeft, ox: getComputedStyle(r).overflowX } : null; });
+    check(w + ' px: ...in a row that swipes, starting at the first card', !!row && row.sw > row.cw && row.sl === 0 && /auto|scroll/.test(row.ox), JSON.stringify(row));
+    const acts = await page.locator('#bharti .msg.bh').last().locator('.acts .go').allTextContents();
+    check(w + ' px: ...and the answer\'s buttons: apply, the 3D floor, our team', acts.join('|').includes('Apply for a booth') && acts.some(a => /3D floor/.test(a)) && acts.some(a => /Talk to our team/.test(a)), JSON.stringify(acts));
+    o = await overflow(page);
+    check(w + ' px: nothing past the edge with the cards in', !o.page && !o.wide.length, JSON.stringify(o));
+    if (w === 390) await shot(page, 'bharti-3-booths');
+
+    // As a person does: swipe the row to the third card, then tap it.
+    await page.evaluate(() => { const r = document.getElementById('bharti').shadowRoot; const c = r.querySelectorAll('.bc')[2]; c.scrollIntoView({ block: 'nearest', inline: 'start' }); });
+    await page.waitForTimeout(500);
+    await cards.nth(2).locator('button.pic').click();
+    const viewer = page.locator('#bharti .viewer');
+    await viewer.waitFor({ state: 'visible' });
+    await page.waitForTimeout(500);
+    const v = await page.evaluate(() => { const r = document.getElementById('bharti').shadowRoot.querySelector('.viewer'); const img = r.querySelector('img'); return { h: r.querySelector('h3')?.textContent, img: img && img.complete && img.naturalWidth > 0, src: img?.getAttribute('src'), apply: [...r.querySelectorAll('a.go')].map(a => a.textContent) }; });
+    check(w + ' px: a card opens its 3D view, with Apply for that booth and the whole floor', /Booth|Pod|Pavilion/.test(v.h || '') && v.img && /-3d\.webp$|-3d-600\.webp$/.test(v.src || '') && v.apply.some(a => a === 'Apply for the ' + v.h) && v.apply.some(a => /whole floor/.test(a)), JSON.stringify(v));
+    if (w === 390) await shot(page, 'bharti-4-3d');
+    await page.locator('#bharti [data-vtab="plan"]').click();
+    await page.waitForTimeout(400);
+    const plan = await page.evaluate(() => { const img = document.getElementById('bharti').shadowRoot.querySelector('.viewer img'); return { src: img?.getAttribute('src'), ok: img && img.complete && img.naturalWidth > 0 }; });
+    check(w + ' px: ...its Plan tab shows the plan', /-2d\.svg$/.test(plan.src || '') && plan.ok, JSON.stringify(plan));
+    if (w === 390) await shot(page, 'bharti-5-plan');
+    await page.locator('#bharti [data-vclose]').first().click();
+    check(w + ' px: ...Back returns to the chat', await viewer.isHidden(), '');
+
+    await page.locator('#bharti .msg.bh').last().locator('[data-lead]').first().click();
+    const form = page.locator('#bharti form[data-form="lead"]');
+    await form.waitFor({ state: 'visible' });
+    await form.locator('button[type="submit"]').click();
+    const err = await form.locator('.err').innerText().catch(() => '');
+    check(w + ' px: Talk to our team: the form, and sending it empty says what is missing', /name/i.test(err), err);
+    await form.locator('input[name="name"]').fill('Rohan Shah ' + w);
+    await form.locator('input[name="email"]').fill('rohan' + w + '@acme.in');
+    await form.locator('input[name="phone"]').fill('98200 12345');
+    await form.locator('input[name="company"]').fill('Acme AI');
+    if (w === 390) await shot(page, 'bharti-6-form');
+    await form.locator('button[type="submit"]').click();
+    await page.locator('#bharti .note', { hasText: 'BHAI-INQ-' }).waitFor({ timeout: 10000 }).catch(() => {});
+    const done = await page.locator('#bharti .note', { hasText: 'BHAI-INQ-' }).last().innerText().catch(() => '');
+    const inq = (await (await page.request.get(BASE + '/__inquiries')).json()).filter(x => x.email === 'rohan' + w + '@acme.in').pop();
+    check(w + ' px: ...filled in: thanked with the reference, and an enquiry is filed with the chat in it', /Thank you, Rohan\..*BHAI-INQ-\d{5}/.test(done) && inq && inq.inquiry_type === 'exhibition' && /Bharti chat/.test(inq.subject) && /From the Bharti chat BH-/.test(inq.message), done + ' ' + JSON.stringify(inq || {}).slice(0, 200));
+    if (w === 390) await shot(page, 'bharti-7-filed');
+
+    const wa = await page.locator('#bharti .wa-top').getAttribute('href');
+    const waText = decodeURIComponent((wa || '').split('?text=')[1] || '');
+    check(w + ' px: Continue on WhatsApp opens our number with the chat code typed in', /^https:\/\/wa\.me\/919137369984\?text=/.test(wa || '') && /My chat code is BH-[A-HJ-NP-Z2-9]{6}\./.test(waText), wa);
+
+    await page.keyboard.press('Escape');
+    const closed = await panel.isHidden();
+    const focus = await page.evaluate(() => document.getElementById('bharti').shadowRoot.activeElement?.className || '');
+    check(w + ' px: Escape closes it and the focus goes back to the bubble', closed && /launch/.test(focus), focus);
+    await page.reload({ waitUntil: 'load' });
+    await page.locator('#bharti .launch').waitFor({ state: 'visible', timeout: 15000 });
+    await page.locator('#bharti .launch').click();
+    const kept = await page.locator('#bharti .bc').count();
+    check(w + ' px: after a reload the chat is still there', kept === 8, kept);
+    check(w + ' px: no script errors', !errors.length, errors.join(' | '));
+    await ctx.close();
+  }
+  await browser.close();
+  console.log(fails ? `\n${fails} failed` : '\nall passed');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

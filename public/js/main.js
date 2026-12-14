@@ -659,3 +659,21 @@ function initSpeakerBadges() {
     els.forEach(function (el) { el.textContent = el.getAttribute('data-waitlist-swap'); });
   }).catch(function () {});
 })();
+
+// Bharti, the assistant (15 Dec 2026, src/routes/bharti.ts): her chat window is /js/bharti.js,
+// fetched at the version the server names, so changing it needs no edit to any page. Nothing
+// is fetched when Admin -> Bharti has her switched off for the website.
+(function () {
+  if (!window.fetch || window.Bharti || /^\/(delhi-floor|staff|verify|admin)/.test(location.pathname)) return;
+  var go = function () {
+    fetch('/api/bharti/config', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.on || !/^[\w.-]{1,24}$/.test(String(j.v || ''))) return;
+      var s = document.createElement('script');
+      s.src = '/js/bharti.js?v=' + j.v;
+      s.defer = true;
+      document.body.appendChild(s);
+    }).catch(function () {});
+  };
+  if (document.readyState === 'complete') setTimeout(go, 400);
+  else window.addEventListener('load', function () { setTimeout(go, 400); });
+})();

@@ -43,6 +43,7 @@ Secrets, claim codes and conference registration totals are deliberately **not**
 | Panel email scheduler | `cron/` (a one-file Worker, `bharatai-mail-cron`, every minute → `POST /api/cron/tick`); the `PANEL MAIL JOBS` block in `src/index.tsx`; jobs are `mail_job:<kind>:<slug>` rows in `app_settings`. See §17 |
 | Campus Series insights reports | PDFs in `public/reports/` (served only by `GET /reports/:file` with a signed link), page `public/insights.html`, the `CAMPUS SERIES INSIGHTS REPORTS` block in `src/index.tsx` (`INSIGHTS_REPORTS`, `sendReportsEmail`, the admin pump), table `report_downloads` (0047). See §16 |
 | WhatsApp from our own number (Meta's Cloud API) | `src/routes/whatsapp.ts`, mounted after find-photos with `configureWhatsapp()`; screen Admin → WhatsApp, `public/js/admin-whatsapp.js` + `public/css/admin-whatsapp.css` (one global, `WaDesk`, `?v=` `WA_DESK_VERSION`); tables `wa_messages`, `wa_batches`, `wa_contacts`, `wa_templates` (0065); Meta calls `/api/whatsapp/webhook`; every button is `/w/<row>-<signature>`. See §18 |
+| Bharti, the AI assistant (website bubble, the app's Ask Bharti tile, WhatsApp hand-over) | `src/routes/bharti.ts` (`configureBharti()` hooks in `src/index.tsx`, mounted after admin-assist); the bubble `public/js/bharti.js` (loaded by `public/js/main.js` and by `siteHeaderHTML()`, at the version `/api/bharti/config` names: bump `BHARTI_ASSET_V`); Admin → Bharti `public/js/admin-bharti.js` + `public/css/admin-bharti.css` (`BhartiDesk`, `BHARTI_DESK_VERSION`); tables `bharti_messages`, `bharti_knowledge` (0077); settings `app_settings.bharti_settings`. See §22 |
 | Admin frame: the sidebar groups, Ask (Ctrl+K), the phone's bottom bar, "Today at a glance" | `public/js/admin-shell.js` (one global, `AdminShell`) + `public/css/admin-shell.css`, both at `?v=20261210` in `adminPageHTML()` (bump both when either changes); My screens, Your name and the folded screens since 10 Dec 2026 (§14); the answers come from `src/routes/admin-assist.ts` (`POST /api/admin/assist`, Workers AI). §14, 24 Nov 2026, night |
 | Verification | `scripts/verify/` (see §3) |
 
@@ -427,6 +428,8 @@ The organiser compared the app with GITEX's ("Start Your Journey": AI Assistant,
 - From the 29 Oct 2026 audit, not built: ~~the home page is still 20 sections and ~43,000px on a phone~~ (rebuilt 1 Nov 2026, see §14; the PM/CM quotes stayed on the home page, the organiser's 17 Sep decision); ~~a tool to email every Visitor their entry slot~~ (built 17 Nov 2026, §14); Web Push or a WhatsApp agenda link for session reminders; a meeting slot grid (the modal has day limits only); QR-to-connect, session feedback and polls at the venue; starred sessions kept server-side (they are `localStorage`, so no reminder can read them); the agenda's panel names, and the 41 Innovation Talks' times and 21 of their topics (content, not code).
 
 ## 14. Change log
+
+**15 Dec 2026 (Bharti, the assistant; the organiser: "create a chat app like Eva Watson in the Bellaward app ... integrated with app and admin. Name this app Bharti", for sales, enquiries and fulfilment, carried on to our WhatsApp, with the booth types, their Innovation Talk and showcase time and the 3D booths in the chat):** a chat bubble on every site page, the app's **Ask Bharti** tile (was Ask anything), Admin → Bharti, and the hand-over to WhatsApp by a chat code. See §22. Also: Admin → Delhi Booths had been blank since 12 Dec (a607777: `company's` inside a '...' string in `public/js/admin-delhi-booths.js`); fixed, and `scripts/check-inline-js.mjs` now parses every file in `public/`, `public/js`, `public/static` and `public/delhi-floor`.
 
 **12 Dec 2026 (being found by search engines and AI assistants; the organiser, 11 Dec, overnight: "make the entire bharat ai innovation chatgpt, claude, google, bing, yahoo search friendly" for an AI conference in India and for each sector):** 17 sector pages and the hub **/sectors** (AI in healthcare, banking, insurance, agriculture, manufacturing, education, governance, social good, telecom and cybersecurity, media, retail, energy, transport, defence, smart cities, science and space, generative AI), linked from the home page, /conference, /exhibition and the footers; llms.txt now leads with Delhi 2027 and no longer promises MeitY; the sitemap dated from each page's history; the passes page carries its prices as structured data; IndexNow for Bing and the rest. What only the organiser can do (Cloudflare's AI-bot block, the www redirect, Search Console, listings) is in §21.
 
@@ -1854,3 +1857,39 @@ The organiser, 11 Dec 2026, overnight: the site should come up on Google, Bing, 
 
 ### Verify
 - `node scripts/gen-sector-pages.mjs --check` and `node scripts/verify/unit-sector-pages.mjs` (both in `run-all.mjs`).
+
+## 22. Bharti, the AI assistant (built 15 Dec 2026)
+
+The organiser asked for an assistant like Eva Watson in the AGBA app (`bellawardapp/public/js/watson.js`): it should help with sales, enquiries and help after buying, and a chat should carry on to our WhatsApp. Booth types, their Innovation Talk and showcase minutes, and the 3D booths show in the chat.
+
+**Where she is**
+- **Website:** a bubble on every page that loads `/js/main.js`, and on the worker's `/passes`, `/group` and `/c/...` pages (`siteHeaderHTML()`). Not on `/delhi-floor`, `/admin`, `/staff`, `/verify`. The pages `/delhi-register`, `/delhi-exhibit`, `/delhi-visa`, `/live`, `/feedback` do not load main.js, so she is not there.
+- **App:** the Home tile **Ask Bharti** opens her (`data-mode="app"`) and sends the programme lines the person can already see, as Ask anything did. If she is switched off for the app, the old Ask sheet answers.
+- **WhatsApp:** "Continue on WhatsApp" opens our number (`wa_number`, 919137369984) with "My chat code is BH-XXXXXX" typed in. The webhook passes every text (not STOP or START) to `bhartiWhatsapp()`. The code joins the WhatsApp number to the website chat, so the team sees both in Admin → Bharti → WhatsApp.
+- **Admin → Bharti:** the switches, the week's numbers, every question (Could not answer, Thumbs down, Sales, Help after buying, Leads, WhatsApp), the whole chat, **What Bharti knows** (the team's notes), **Try Bharti** (also as a WhatsApp message) and Settings (welcome, chips, WhatsApp number, a picture).
+
+**What she answers from, and nothing else**
+- The team's notes (`bharti_knowledge`) count double. Then `/llms.txt` cut into lines, five house facts (CCAvenue only, the receipt and GST invoice, email from register@, /refund, she is an AI) and the booth sizes from `delhiBoothChoices()`.
+- Lines from Mumbai 2026 sections (their heading, or the opening "... at Bharat AI Innovation 2026") are marked "Mumbai 2026, the last edition". They count for a third unless the question is about Mumbai. The model is told never to give a Mumbai price, speaker or exhibitor as Delhi's.
+- Workers AI writes at most 80 words and names the lines it used. It is held back, and the site's own lines are shown instead, when: a number is in no line and not in the question; a discount is mentioned that the person did not ask about; the event is called government-backed; or the model says NOANSWER.
+- Code, not the model, decides the subject (booth, sponsor, pass, speak, buyer, gov, travel, help after buying, a person) and the buttons. A signed-in person asking about their pass gets a card with their pass, written by code and never sent to the model.
+
+**Booth cards:** a booth, Innovation Talk or showcase question brings all eight sizes in a swipe row: the 3D picture, size, price + GST, passes and talk minutes, Apply, and "3D and plan" (3D and Plan tabs). The one named comes first. On WhatsApp she lists the sizes, and a named booth goes as its 3D JPEG with the details. What each size includes is a copy of `KINDS` in `routes/delhi-booths.ts` (`BOOTH_INCLUDES`); `smoke-bharti.mjs` fails if the two differ. Sizes only, never a booth number or how many are left.
+
+**Leads:** "Talk to our team" files an enquiry exactly as `/api/inquiries` does (owner routing, the team's email, the acknowledgement). Subject "Delhi 2027 · Bharti chat · <topic>"; the type by topic (exhibition, sponsorship, group_registration, speaking, hosted_buyer, government, media, general); the chat in the message; `metadata.want = call_back` when a mobile is given. Reference `BHAI-INQ-00012`.
+
+**WhatsApp answers by herself: OFF until the organiser switches them on** (Admin → Bharti; she writes from the official number). When on, she:
+- replies only to text;
+- stays quiet for 12 hours after a team member replies by hand;
+- sends at most 30 replies a number a day;
+- never writes to anyone who said STOP.
+Her messages are `created_by = 'bharti'`. The hand-over link works either way.
+
+**Limits and privacy:** 40 questions an hour and 5 leads a day per connection. Emails and mobile numbers in questions are masked before they are kept. The connection is kept only as a salted hash.
+
+**Before migration 0077** she still answers and keeps nothing, and Admin shows the command. Run it once (organiser's terminal):
+`npx wrangler d1 execute bharatai-production --remote --file=./migrations/0077_bharti.sql`
+
+**Tests:** `node scripts/verify/smoke-bharti.mjs` (server). For the phone: `HARNESS_PORT=9431 node scripts/verify/bharti-harness.mjs`, then `node scripts/verify/browser-bharti.cjs` (390 and 320 px).
+
+**Not built:** a team member typing live into the website chat (the team answers on WhatsApp or by the enquiry); Bharti's photo (a monogram until a picture is set in Settings).

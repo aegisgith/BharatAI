@@ -80,6 +80,10 @@ type Hooks = {
   // for a connection ('c') or meeting ('m') request (index.tsx, routes/networking-plus.ts).
   eventsAhead?: () => number[]
   netAnswerUrl?: (c: any, kind: 'c' | 'm', id: number, personId: number, ev: number) => Promise<string>
+  // Bharti (15 Dec 2026, routes/bharti.ts): each text someone sends us, except STOP and START.
+  // It joins a chat carried over from the website, and answers when Admin -> Bharti says so,
+  // through reply(), which sends nothing to someone who said STOP.
+  inbound?: (c: any, x: { from: string; text: string; name: string; type: string; reply: (text: string, image?: string) => Promise<boolean> }) => Promise<any>
 }
 const SUMMIT_EVENT = 3
 let hooks: Hooks = {}
@@ -1433,7 +1437,23 @@ async function applyInbound(c: any, cfg: Cfg, m: any, profile: string) {
      ON CONFLICT(wa_number) DO UPDATE SET name = CASE WHEN excluded.name <> '' THEN excluded.name ELSE wa_contacts.name END, last_in_at = excluded.last_in_at, unread = wa_contacts.unread + 1, updated_at = excluded.updated_at`,
     from, oneLine(profile, 120))
   const stop = STOP_RE.test(text), start = !stop && START_RE.test(text)
-  if (!stop && !start) return
+  if (!stop && !start) {
+    if (hooks.inbound && text.trim()) {
+      const reply = async (words: string, image?: string) => {
+        if (!connected(cfg) || !String(words || '').trim()) return false
+        const k = await one(c, 'SELECT opted_out_at FROM wa_contacts WHERE wa_number = ?', from).catch(() => null)
+        if (k?.opted_out_at) return false
+        const payload = /^https:\/\//.test(String(image || '')) ? { text: words, image, auto: 1 } : { text: words, auto: 1 }
+        const sent = await sendNow(c, cfg, { event_id: Number(last?.event_id || 1), direction: 'out', kind: 'reply', wa_number: from, attendee_id: last?.attendee_id ?? null,
+          name: oneLine(last?.name || profile, 120), template: '', payload: JSON.stringify(payload), created_by: 'bharti' })
+        return sent.ok
+      }
+      // After Meta has its answer: writing a reply can take Workers AI some seconds.
+      const job = hooks.inbound(c, { from, text, name: oneLine(profile, 120), type, reply }).catch(() => null)
+      try { c.executionCtx.waitUntil(job) } catch { await job }
+    }
+    return
+  }
   const was = await one(c, 'SELECT opted_out_at FROM wa_contacts WHERE wa_number = ?', from).catch(() => null)
   await setStopped(c, from, stop, 'reply')
   // They are told once, when it changes. Someone sending STOP and START in turns gets

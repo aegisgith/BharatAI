@@ -54,6 +54,7 @@ export const ASSIST_SCREENS: Record<string, string> = {
   rooms: 'Boardrooms: boardroom bookings by the hour',
   after: 'After the Event: feedback survey, photo emails, exhibitor results',
   whatsapp: 'WhatsApp: messages from our own number and the replies',
+  bharti: 'Bharti: the AI assistant on the website, in the app and on WhatsApp; what she knows, the questions people ask, the ones she could not answer, the leads',
   liveqa: 'Live Q&A: questions from the room in each session',
   delhi2027: 'Delhi 2027: Delhi passes, partner and discount codes',
   agentsummit: 'AI Agent Summit 2027: passes, showcase applications, partners',

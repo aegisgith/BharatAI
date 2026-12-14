@@ -445,8 +445,39 @@
     try { out.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { /* old browser */ }
   }
 
+  // ---------- Ask Bharti (15 Dec 2026) ----------
+  // "Ask anything" became Bharti, the assistant of the website and WhatsApp too
+  // (src/routes/bharti.ts). Her window (/js/bharti.js, data-mode="app") is fetched the first
+  // time the tile is tapped, and each question takes the programme lines picked above, as Ask
+  // did. Switched off for the app, or not fetched, the Ask sheet above answers as before.
+  var bhartiP = null;
+  function bharti() {
+    if (window.Bharti) return Promise.resolve(window.Bharti);
+    if (bhartiP) return bhartiP;
+    bhartiP = fetch('/api/bharti/config?surface=app', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.on || !/^[\w.-]{1,24}$/.test(String(j.v || ''))) { bhartiP = null; return null; }
+      return new Promise(function (resolve) {
+        var s = document.createElement('script');
+        s.src = '/js/bharti.js?v=' + j.v;
+        s.setAttribute('data-mode', 'app');
+        s.onload = function () { resolve(window.Bharti || null); };
+        s.onerror = function () { s.remove(); bhartiP = null; resolve(null); };
+        document.head.appendChild(s);
+      });
+    }).catch(function () { bhartiP = null; return null; });
+    return bhartiP;
+  }
+  function askBharti() {
+    if (!user()) { call('showRegistration'); return; }
+    bharti().then(function (B) {
+      if (!B) { ask(); return; }
+      B.open({ facts: function (q) { return load().then(function (d) { return pick(facts(d), q).map(function (f) { return { id: f.id, text: f.text }; }); }); } })
+        .then(function (ok) { if (!ok) ask(); });
+    });
+  }
+
   // ---------- Start here, on Home ----------
-  function open(what) { if (what === 'ask') ask(); else if (what === 'plan') plan(); }
+  function open(what) { if (what === 'ask') askBharti(); else if (what === 'plan') plan(); }
   // Right under the pass card, never above it: a student's "Download my pass" stays on the first
   // screen (scripts/verify/browser-app-redesign.cjs). The app's orderDashboard() moves the pass
   // card and the blocks after it below anything it does not list, so the panel is put back under
@@ -467,7 +498,7 @@
     if (!place(host)) return;
     style();
     var t = [
-      ['ask', 'fa-wand-magic-sparkles', 'Ask anything', 'Sessions, speakers, stands, timings', true],
+      ['ask', 'fa-wand-magic-sparkles', 'Ask Bharti', 'Your AI assistant: sessions, stands, help', true],
       ['plan', 'fa-route', 'Plan my day', 'Your talks, stands and meetings', false],
       ['exhibition', 'fa-store', 'Exhibitors', 'Browse the stands', false],
       ['schedule', 'fa-calendar-day', 'Sessions', 'Talks, panels and keynotes', false],
@@ -486,7 +517,7 @@
     host.querySelectorAll('[data-apx-href]').forEach(function (b) { b.addEventListener('click', function () { location.href = b.getAttribute('data-apx-href'); }); });
   }
 
-  window.AppPlus = { home: home, ask: ask, plan: plan, _plan: makePlan, _facts: facts, _pick: pick };
+  window.AppPlus = { home: home, ask: ask, bharti: askBharti, plan: plan, _plan: makePlan, _facts: facts, _pick: pick };
   // Draw with Home: after the networking card, whenever the app redraws Home, and once now.
   try {
     if (window.NetPlus && typeof window.NetPlus.home === 'function') {

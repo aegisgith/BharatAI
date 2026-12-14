@@ -32,6 +32,7 @@ import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
 import networkingPlus, { configureNetworkingPlus, netBlocked, netBlockClause, netBlockedSet, NET_BLOCKED_SENTENCE, pendingCapProblem, assignZoneTable, hereTodayClause, hostedClause, autoNetFollowups, hostedBuyerIds, setHostedBuyer } from './routes/networking-plus'
 import appPlus from './routes/app-plus'
+import bharti, { configureBharti, bhartiWhatsapp, BHARTI_ASSET_V } from './routes/bharti'
 import subscribersRoutes, { configureSubscribers, leaveSubscribers } from './routes/subscribers'
 import whitePapersRoutes, { configureWhitePapers, leavePaperRequests } from './routes/white-papers'
 import agentSummit, { SUMMIT_MAIL_MARK, summitMasterclassSeats, summitJoinOffer, summitJoinLink, summitExhibitorFor, summitOnOwnTeam, summitBoothLeadRows, summitLeadsGuideTo, summitLeadsGuideMail, summitSubmissionWorld, summitSubmissionLogo, summitSubmissionLogoUndo, summitSubmissionTeam, configureAgentSummit, isSummitOrder, summitPassAmounts, sendSummitPaymentEmails, summitPayResult, summitSales, isSummitPackageOrder, settleSummitPackageOrder, isSummitGroupOrder, settleSummitGroupOrder, isSummitMasterclassOrder, settleSummitMasterclassOrder, SUMMIT_EVENT_NAME, SUMMIT_WHEN, summitPageHeader, summitMail, summitPassLink, SUMMIT_EVENT_ID } from './routes/agent-summit'
@@ -860,6 +861,36 @@ app.route('/', photoReps)
 // dashboard's own totals with Workers AI, and holds back any answer whose numbers the
 // totals do not hold. Behind the /api/admin/* middleware; routes/admin-assist.ts.
 app.route('/', adminAssist)
+// Bharti, the virtual assistant (15 Dec 2026): the chat on the website, "Ask Bharti" in the app,
+// the hand-over to WhatsApp and Admin -> Bharti. "Talk to our team" files an enquiry exactly as
+// POST /api/inquiries does (owner rule, the team's email, the acknowledgement where its switch
+// says so), so the Inquiries desk works on it like any other. routes/bharti.ts, migration 0077.
+configureBharti({
+  audit: (c: any, action: string, entity?: string, id?: any, detail?: any) => audit(c, action, entity, id, detail),
+  signinEvent: async (c: any) => ((await delhiAppOpen(c)) ? DELHI_EVENT_ID : 1),
+  boothChoices: () => delhiBoothChoices(BOOTH_APP_BOOTHS), // a function: BOOTH_APP_BOOTHS is declared further down
+  fileInquiry: async (c: any, x: any) => {
+    const r = await c.env.DB.prepare(
+      `INSERT INTO inquiries (event_id, inquiry_type, name, email, phone, organization, subject, message, metadata) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(x.type, x.name, x.email, x.phone || '', x.organization || '', x.subject || '', x.message || '', JSON.stringify(x.metadata || {})).run()
+    const id = Number(r.meta.last_row_id)
+    let owner = ''
+    try {
+      owner = inqCleanRouting(JSON.parse((await settingValue(c, 'inquiry_routing')) || '{}'))[x.type] || ''
+      if (owner) await c.env.DB.prepare('UPDATE inquiries SET assigned_to = ? WHERE id = ?').bind(owner, id).run()
+    } catch { owner = '' }
+    const saved = { id, inquiry_type: x.type, name: x.name, email: x.email, phone: x.phone, organization: x.organization, subject: x.subject, message: x.message, owner, metadata: x.metadata || {} }
+    const notify = Promise.all([notifyTeamOfInquiry(c, saved), sendInquiryAck(c, saved, owner)]).catch(() => null)
+    let scheduled = false
+    try { c.executionCtx.waitUntil(notify); scheduled = true } catch { /* no ctx: wait for it */ }
+    if (!scheduled) await notify
+    return id
+  },
+})
+// Each WhatsApp text (not STOP or START) goes to Bharti: a chat carried over from the website is
+// joined to it, and she answers there once Admin -> Bharti says so.
+configureWhatsapp({ inbound: (c: any, x: any) => bhartiWhatsapp(c, x) })
+app.route('/', bharti)
 // The event-week email (16 Nov 2026): "Get ready for 20 and 21 Nov" to delegates,
 // exhibitors and everyone else, a checklist of photo, pass, LinkedIn badge, the app and
 // meetings, each step a sign-in button; a campaign of kind event_week (BULK EMAIL
@@ -12629,7 +12660,7 @@ app.get('/api/admin/events/:id/networking', async (c) => {
 // is handed, so none is read before it is set. The app's side is public/js/net-plus.js.
 const NET_PLUS_VERSION = '20261210'
 // public/js/app-plus.js (Start here, Ask anything, Plan my day, 8 Dec 2026): bump with it.
-const APP_PLUS_VERSION = '20261208b'
+const APP_PLUS_VERSION = '20261215a'
 configureNetworkingPlus({
   audit,
   me: (c: any) => verifyAttendeeSession(c),
@@ -30824,7 +30855,8 @@ function siteHeaderHTML(current: string): string {
     ['/partner', 'Partner'], ['/government', 'Govt'], ['/training-workshop', 'Workshops'], ['/marketplace', 'AI Marketplace'],
     ['/campus-series', 'Campus Series'], ['/mumbai', 'Mumbai'], ['/gallery', 'Gallery'], ['/ai-readiness', 'AI Readiness'], ['https://bellaward.com', 'AGBA'], ['/contact', 'Contact'],
   ]
-  return `<header class="ps-head">
+  return `<script src="/js/bharti.js?v=${BHARTI_ASSET_V}" defer></script>
+<header class="ps-head">
   <div class="ps-head-in">
     <a href="/" class="ps-logo"><img src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation" loading="eager"></a>
     <nav class="ps-nav" aria-label="Main">
@@ -45775,6 +45807,9 @@ function adminPageHTML(): string {
       <button onclick="switchSection('whatsapp')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="whatsapp" title="WhatsApp: photos, passes and announcements from our own number, and the replies">
         <i class="fas fa-comment-dots w-5 text-center shrink-0"></i><span class="sidebar-label">WhatsApp</span>
       </button>
+      <button onclick="switchSection('bharti')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="bharti" title="Bharti: the AI assistant on the website, in the app and on WhatsApp; what she knows, every question, the leads">
+        <i class="fas fa-comments w-5 text-center shrink-0"></i><span class="sidebar-label">Bharti</span>
+      </button>
         </div>
       </div>
       <div class="as-nav-group" data-group="money">
@@ -45888,6 +45923,7 @@ function adminPageHTML(): string {
       <div id="section-rooms" class="section-content hidden"></div>
       <div id="section-after" class="section-content hidden"></div>
       <div id="section-whatsapp" class="section-content hidden"></div>
+      <div id="section-bharti" class="section-content hidden"></div>
       <div id="section-boothleads" class="section-content hidden"></div>
       <div id="section-exhmail" class="section-content hidden"></div>
       <div id="section-liveqa" class="section-content hidden"></div>
@@ -46476,8 +46512,8 @@ function adminPageScript(): string {
       }
       document.getElementById('section-'+sec).classList.remove('hidden');
 
-      const titles = { delhibooths:'Delhi booths', segments:'Segments', exhmail:'Exhibitor emails', agentsummit:'AI Agent Summit 2027', overview:'Overview', workshops:'Workshop Seats', attendees:'Attendee Management', sessions:'Conference', exhibitors:'Exhibitor Management', 'booth-requests':'Booth Requests', 'floor-plan':'Floor Plan', sponsorship:'Sponsorship & Branding', awards:'Awards Management', announcements:'Announcement Management', innovation:'Innovation Talk & Showcase', 'startup-pitch':'Startup Pitch Management', inquiries:'Inquiry Management', submissions:'Submissions', media:'Media & Influencer Pass', payments:'Payments & Invoices', 'badge-desk':'Badge Desk', analytics:'Analytics & Reports', rooms:'Boardrooms', after:'After the Event', whatsapp:'WhatsApp', liveqa:'Live Q&A', delhi2027:'Delhi 2027', boothleads:'Booth Leads', settings:'Settings' };
-      const subtitles = { delhibooths:'Delhi 2027: approve booth applications, send payment links, and check each company logo and artwork', segments:'Delhi 2027: each sector with its chair and co-chair, its roundtables and panels; the website shows the list from here', exhmail:'What exhibitors want to send to attendees: read it, approve it or send it back, and set each company limit', agentsummit:'Event 3, Friday 16 April 2027: passes, payments, showcase applications and partners', overview:'Real-time event management dashboard', workshops:'Who sits where, who has not chosen yet, and each workshop slot and seat limit', attendees:'Manage all registered attendees', sessions:'The programme by day and hall, the speakers, the halls, and announcing who speaks when', exhibitors:'Manage exhibition booths', 'booth-requests':'Review and manage booth booking requests', 'floor-plan':'Which of the 93 stands are sold, held and still on the market', sponsorship:'Everything the show sells that is not floor space — and the combined revenue picture', awards:'Manage award categories and nominees', announcements:'Create and manage live feed announcements', innovation:'Manage innovation talk and showcase schedule', 'startup-pitch':'Manage startup pitches and investor panel', inquiries:'View and manage all incoming inquiries', submissions:'Logos, photos and team lists that clients sent by email', media:'Requests from journalists and creators: read the answers, then approve and issue the pass, or decline', payments:'Payments taken online, payments to confirm, and GST invoices', 'badge-desk':'Event-day check-in and the staff accounts that scan passes', analytics:'Deep dive into event engagement metrics', rooms:'Who has which WTC boardroom, hour by hour, across both event days', after:'The feedback survey for everyone who came, and each exhibitor’s results', whatsapp:'Photos, passes and announcements sent from our own WhatsApp number, and the replies', liveqa:'Questions from the room in every session, and the links for moderators and the hall screen', delhi2027:'Partner and discount codes for Delhi passes, and what each has sold', boothleads:'Who can scan at each booth, their leads, and the scanning guide', settings:'Configure email, API keys and app settings' };
+      const titles = { bharti:'Bharti', delhibooths:'Delhi booths', segments:'Segments', exhmail:'Exhibitor emails', agentsummit:'AI Agent Summit 2027', overview:'Overview', workshops:'Workshop Seats', attendees:'Attendee Management', sessions:'Conference', exhibitors:'Exhibitor Management', 'booth-requests':'Booth Requests', 'floor-plan':'Floor Plan', sponsorship:'Sponsorship & Branding', awards:'Awards Management', announcements:'Announcement Management', innovation:'Innovation Talk & Showcase', 'startup-pitch':'Startup Pitch Management', inquiries:'Inquiry Management', submissions:'Submissions', media:'Media & Influencer Pass', payments:'Payments & Invoices', 'badge-desk':'Badge Desk', analytics:'Analytics & Reports', rooms:'Boardrooms', after:'After the Event', whatsapp:'WhatsApp', liveqa:'Live Q&A', delhi2027:'Delhi 2027', boothleads:'Booth Leads', settings:'Settings' };
+      const subtitles = { bharti:'The AI assistant on the website, in the app and on WhatsApp: what she knows, every question and the leads', delhibooths:'Delhi 2027: approve booth applications, send payment links, and check each company logo and artwork', segments:'Delhi 2027: each sector with its chair and co-chair, its roundtables and panels; the website shows the list from here', exhmail:'What exhibitors want to send to attendees: read it, approve it or send it back, and set each company limit', agentsummit:'Event 3, Friday 16 April 2027: passes, payments, showcase applications and partners', overview:'Real-time event management dashboard', workshops:'Who sits where, who has not chosen yet, and each workshop slot and seat limit', attendees:'Manage all registered attendees', sessions:'The programme by day and hall, the speakers, the halls, and announcing who speaks when', exhibitors:'Manage exhibition booths', 'booth-requests':'Review and manage booth booking requests', 'floor-plan':'Which of the 93 stands are sold, held and still on the market', sponsorship:'Everything the show sells that is not floor space — and the combined revenue picture', awards:'Manage award categories and nominees', announcements:'Create and manage live feed announcements', innovation:'Manage innovation talk and showcase schedule', 'startup-pitch':'Manage startup pitches and investor panel', inquiries:'View and manage all incoming inquiries', submissions:'Logos, photos and team lists that clients sent by email', media:'Requests from journalists and creators: read the answers, then approve and issue the pass, or decline', payments:'Payments taken online, payments to confirm, and GST invoices', 'badge-desk':'Event-day check-in and the staff accounts that scan passes', analytics:'Deep dive into event engagement metrics', rooms:'Who has which WTC boardroom, hour by hour, across both event days', after:'The feedback survey for everyone who came, and each exhibitor’s results', whatsapp:'Photos, passes and announcements sent from our own WhatsApp number, and the replies', liveqa:'Questions from the room in every session, and the links for moderators and the hall screen', delhi2027:'Partner and discount codes for Delhi passes, and what each has sold', boothleads:'Who can scan at each booth, their leads, and the scanning guide', settings:'Configure email, API keys and app settings' };
       document.getElementById('page-title').textContent = titles[sec] || sec;
       document.getElementById('page-subtitle').textContent = subtitles[sec] || '';
 
@@ -46603,6 +46639,7 @@ function adminPageScript(): string {
         case 'rooms': loadAdminRooms(); break;
         case 'after': loadAdminAfter(); break;
         case 'whatsapp': loadAdminWhatsapp(); break;
+        case 'bharti': loadAdminBharti(); break;
         case 'boothleads': loadAdminBoothLeads(); break;
         case 'exhmail': loadAdminExhMail(); break;
         case 'segments': loadAdminSegments(); break;
@@ -46832,6 +46869,43 @@ function adminPageScript(): string {
       }
       await window.WaDesk.mount(host, { api: api, toast: toast, authHeaders: authHeaders, eventId: EID });
     }
+    // Bharti, the AI assistant: her screen lives in /js/admin-bharti.js (one global, BhartiDesk)
+    // with its own stylesheet, loaded the first time the section opens. Bump
+    // BHARTI_DESK_VERSION on any change to either.
+    var BHARTI_DESK_VERSION = '20261215a';
+    var bhartiDeskAssets = null;
+    function bhartiDeskLoadAssets() {
+      if (window.BhartiDesk) return Promise.resolve();
+      if (bhartiDeskAssets) return bhartiDeskAssets;
+      var css = new Promise(function (resolve) {
+        if (document.querySelector('link[data-bharti-desk]')) { resolve(); return; }
+        var l = document.createElement('link');
+        l.rel = 'stylesheet';
+        l.href = '/css/admin-bharti.css?v=' + BHARTI_DESK_VERSION;
+        l.setAttribute('data-bharti-desk', '1');
+        l.onload = function () { resolve(); };
+        l.onerror = function () { resolve(); };
+        document.head.appendChild(l);
+      });
+      var js = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = '/js/admin-bharti.js?v=' + BHARTI_DESK_VERSION;
+        s.onload = function () { if (window.BhartiDesk) resolve(); else reject(new Error('The Bharti screen did not start.')); };
+        s.onerror = function () { s.remove(); reject(new Error('The Bharti screen could not be downloaded. Check the connection and press Try again.')); };
+        document.head.appendChild(s);
+      });
+      bhartiDeskAssets = Promise.all([css, js]).catch(function (err) { bhartiDeskAssets = null; throw err; });
+      return bhartiDeskAssets;
+    }
+    async function loadAdminBharti() {
+      var host = document.getElementById('section-bharti');
+      if (!window.BhartiDesk) {
+        if (!host.firstChild) host.innerHTML = '<div class="text-center py-12 text-gray-500">Loading...</div>';
+        try { await bhartiDeskLoadAssets(); }
+        catch (err) { sectionError(host, 'Bharti', { message: err.message }, 'loadAdminBharti()'); return; }
+      }
+      await window.BhartiDesk.mount(host, { api: api, toast: toast, authHeaders: authHeaders });
+    }
     // Booth Leads: who can scan at each booth, its leads, and the lead-scanning guide, in
     // /js/admin-leads.js (one global, LeadsDesk) with its own stylesheet, loaded the first
     // time the section opens. Bump LEADS_DESK_VERSION on any change to either.
@@ -46914,7 +46988,7 @@ function adminPageScript(): string {
     }
     // Delhi booths (9 Dec 2026): applications, approval and payment links, logos and artwork, in
     // /js/admin-delhi-booths.js (one global, DelhiBoothsDesk, styles inside). Bump its version on any change.
-    var DELHI_BOOTHS_DESK_VERSION = '20261212a';
+    var DELHI_BOOTHS_DESK_VERSION = '20261215a';
     var delhiBoothsDeskAsset = null;
     function delhiBoothsDeskLoad() {
       if (window.DelhiBoothsDesk) return Promise.resolve();

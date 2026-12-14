@@ -138,6 +138,28 @@ for (const path of PAGES) {
   failed += staticFailed
 }
 
+// The site's own script files, which the pages and Admin load (/js/admin-delhi-booths.js and
+// the like). On 12 Dec 2026 "company's" inside a '...' string left Admin -> Delhi Booths
+// blank, live, for three days: nothing above reads these files. Same parse, every file.
+{
+  const { readdirSync, existsSync } = await import('node:fs')
+  let files = 0, filesFailed = 0
+  for (const dir of ['public', 'public/js', 'public/static', 'public/delhi-floor']) {
+    if (!existsSync(dir)) continue
+    for (const file of readdirSync(dir).filter(f => f.endsWith('.js'))) {
+      files++
+      try {
+        new vm.Script(readFileSync(dir + '/' + file, 'utf8'), { filename: dir + '/' + file })
+      } catch (e) {
+        console.error(`[check-inline-js] ${dir}/${file}: ${e.message}`)
+        filesFailed++
+      }
+    }
+  }
+  if (!filesFailed) console.log(`[check-inline-js] public script files: ${files} parse`)
+  failed += filesFailed
+}
+
 if (failed) {
   console.error('[check-inline-js] FAILED — a page would ship with dead JavaScript.')
   process.exit(1)
