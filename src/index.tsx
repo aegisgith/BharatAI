@@ -4840,9 +4840,21 @@ async function ccavenueNotify(c: any) {
     enc = String(body?.encResp || body?.encResponse || body?.enc_response || '')
   } catch { /* an unreadable body is an answer we cannot believe */ }
   const orderId = enc ? await ccavenueAnswer(c, enc) : null
-  if (!orderId && enc) console.error('ccavenue notify not believed', enc.length)
+  if (!orderId && enc) {
+    console.error('ccavenue notify not believed', enc.length)
+    // AGBA's passes (network.bellaward.com, 14 Dec 2026) are paid through this same CCAvenue
+    // account, and CCAvenue sends every notice of an account to the one address registered for
+    // it: this one. A notice this app cannot believe (another website's working key, or an AGBA
+    // order number) is passed on to AGBA's own notice address, which judges it with its own keys
+    // and its own orders, exactly as here. Nothing of it is believed or kept here.
+    const onward = fetch(String(c.env?.AGBA_NOTIFY_URL || AGBA_NOTIFY_URL), {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ encResp: enc }).toString(),
+    }).then(() => {}, (e: any) => console.error('ccavenue notify not passed on to AGBA', String(e?.message || e).slice(0, 120)))
+    try { c.executionCtx.waitUntil(onward) } catch { await onward }
+  }
   return c.text('OK')
 }
+const AGBA_NOTIFY_URL = 'https://network.bellaward.com/pay/ccavenue/notify'
 
 // The one place a gateway answer is judged, whichever way it arrived. Returns the
 // order it settled or recorded, or null for an answer that cannot be believed.

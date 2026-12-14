@@ -266,7 +266,9 @@ for (const m of ['id="online-card"', 'openForm(i, fromOnline)', 'Raise invoice']
 // ---- checkout follow-up: a form closed before Proceed, and "remind to pay" ----
 const mail = [];
 const realFetch = globalThis.fetch;
+const onward = [];
 globalThis.fetch = async (u, init) => {
+  if (String(u) === 'https://network.bellaward.com/pay/ccavenue/notify') { onward.push(init); return new Response('OK'); }
   if (String(u).includes('api.elasticemail.com')) {
     const b = JSON.parse(init.body);
     mail.push({ to: b.Recipients.To[0], bcc: b.Recipients.BCC || [], subject: b.Content.Subject, html: b.Content.Body[0].Content, attachments: b.Content.Attachments || [] });
@@ -734,6 +736,23 @@ await settle(() => false, 800);
 check('the same answer again, as a notice or from the browser, settles nothing twice', r.text === 'OK' && r2.status === 303 && state.invoices.length === invN && mail.length === mk, invN + ' ' + state.invoices.length + ' ' + (mail.length - mk));
 r = await hit('/pay/ccavenue/notify', {}, MAIL);
 check('the notice address answers a plain GET, for their dashboard to check it', r.status === 200 && r.text === 'OK', r.status + ' ' + r.text);
+
+// AGBA's passes (14 Dec 2026) are paid through this CCAvenue account, whose notices all come here:
+// one this app cannot believe goes on to AGBA's notice address, as it came; one it believes does not.
+onward.length = 0;
+const agbaEnc = kitEncrypt(answer({ ...order(u2Ord.order_id), order_id: 'AGBA7-ZZZZZZZZZZZZ' }));
+r = await notify(new URLSearchParams({ encResp: agbaEnc }).toString());
+await settle(() => onward.length > 0, 800);
+check('a notice for an AGBA order is passed on to network.bellaward.com, as it came, and this app still answers OK', r.status === 200 && r.text === 'OK' && onward.length === 1 && onward[0].method === 'POST' && new URLSearchParams(onward[0].body).get('encResp') === agbaEnc, onward.length + ' ' + JSON.stringify(onward[0] || {}).slice(0, 200));
+onward.length = 0;
+const otherKey = kitEncrypt(answer(order(u2Ord.order_id)), 'FEDCBA9876543210FEDCBA9876543210');
+r = await notify(new URLSearchParams({ encResp: otherKey }).toString());
+await settle(() => onward.length > 0, 800);
+check('so is one written with another website\'s working key (AGBA\'s own)', r.text === 'OK' && onward.length === 1, String(onward.length));
+onward.length = 0;
+r = await notify(new URLSearchParams({ encResp: kitEncrypt(answer(order(u2Ord.order_id))) }).toString());
+await settle(() => onward.length > 0, 500);
+check('a notice for one of this app\'s own orders stays here', r.text === 'OK' && onward.length === 0, String(onward.length));
 
 // ---- the Premium Delegate Pass (26 Oct 2026): priced, sent, settled and invoiced like the others ----
 person(84, { name: 'Prem Buyer', email: 'prem@example.com', main_event: 1 });
