@@ -210,6 +210,7 @@ export const SECTORS = [
           people: [['Sandeep Kumar', 'CIO, Go Digit Insurance'], ['Anu Chaudhuri Ghosh', 'Head - Marketing & Business Development, Star Union Dai-ichi Life Insurance'], ['Ajay Patel', 'CEO, Share India Insurance Brokers'], ['Ankita Sejpal', 'Vice President and Head - Learning and Development and Content, Turtlemint'], ['Falguni Vasu', 'CEO, Sejal Insurance']],
           findings: ['Distribution: the cost of selling in small towns.', 'Claims: where AI took hold first.', 'Accountability: who has the final say.'],
           paper: 'reinventing-insurance',
+          video: '-sjgezWgwik',
         },
         {
           title: 'AI Democratizing and Driving Financial Inclusion',
