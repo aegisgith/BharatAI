@@ -927,7 +927,7 @@ export function chatSummaryEmail(x: { name: string; ref: string; phone: string; 
   const h2 = (t: string) => '<h2 style="margin:22px 0 10px;font-size:16px;color:#1E2140;border-bottom:1px solid #EEE9E1;padding-bottom:6px;">' + t + '</h2>'
   // The booking steps go once, in their own part below, not again under each answer.
   const strip = (a: string) => booth ? (a.split(BOOTH_STEPS).join('').split(BOOTH_STEPS_HI).join('').trim() || 'The booking steps are below.') : a
-  const qa = turns.map(t => ({ q: t.q, a: strip(t.a) })).map((t, i) => '<div style="margin:0 0 14px;padding:12px 14px;background:#FAF9F7;border-left:3px solid #C84F00;border-radius:6px;">'
+  const qa = turns.map(t => ({ q: t.q, a: strip(t.a) })).map((t, i) => '<div style="margin:0 0 14px;padding:12px 14px;background:#FAF9F7;border:1px solid #EEE9E1;border-radius:8px;">'
     + '<p style="margin:0 0 8px;font-weight:bold;color:#1E2140;">' + (i + 1) + '. ' + htmlEsc(unmark(t.q)) + '</p>'
     + '<div style="font-size:14px;line-height:1.6;color:#333;">' + answerHtml(t.a) + '</div></div>').join('')
   const next = booth
