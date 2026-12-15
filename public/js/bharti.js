@@ -97,6 +97,7 @@
     up: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6c-.4.4-.6.9-.6 1.4V19a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z"/></svg>',
     down: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M22 3h-4v12h4V3zM2 14a2 2 0 0 0 2 2h6.3l-1 4.6v.3c0 .4.2.8.4 1.1l1.1 1 6.6-6.6c.4-.4.6-.9.6-1.4V5a2 2 0 0 0-2-2H7c-.8 0-1.5.5-1.8 1.2l-3 7.1c-.1.2-.2.5-.2.7v2z"/></svg>',
     person: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.2L4.6 7H4v.9l8 5.6 8-5.6V7h-.6L12 12.2z"/></svg>',
     cube: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2 3 7v10l9 5 9-5V7l-9-5zm0 2.3L18.6 8 12 11.7 5.4 8 12 4.3zM5 9.7l6 3.3v6.6l-6-3.3V9.7zm8 9.9V13l6-3.3v6.6l-6 3.3z"/></svg>'
   };
   // Bharti's mark: a saffron disc with her initial, or the picture Admin gives her.
@@ -167,6 +168,8 @@
     '.rate{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;color:#5B6178}',
     '.rate button{border:1px solid #E6E2DA;background:#fff;border-radius:999px;width:34px;height:30px;display:grid;place-items:center;color:#5B6178}',
     '.rate button[aria-pressed=true]{background:#1E2140;border-color:#1E2140;color:#fff}',
+    '.mailme{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:36px;padding:6px 12px;border:1px solid #E6E2DA;background:#fff;border-radius:999px;color:#B54800;font-size:13px;font-weight:600}',
+    '.mailme:hover{border-color:#C84F00}',
     '.chips{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start;max-width:100%}',
     '.chip{border:1px solid #E3C9B4;background:#fff;color:#7A3300;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:600;min-height:36px}',
     '.chip:hover{background:#FBF1E9;border-color:#C84F00}',
@@ -413,6 +416,8 @@
       out += '<div class="rate"><span>Did this help?</span>'
         + '<button type="button" data-rate="1" aria-label="Yes, it helped" aria-pressed="' + (m.voted === 1) + '">' + I.up + '</button>'
         + '<button type="button" data-rate="-1" aria-label="No, it did not help" aria-pressed="' + (m.voted === -1) + '">' + I.down + '</button></div>';
+      // The chat by email from bharti@, until they have left their details once.
+      if (!store.called) out += '<button type="button" class="mailme" data-lead="mail">' + I.mail + 'Email me this chat</button>';
     }
     out += '</div>';
     if (m.me && m.me.text) {
@@ -434,18 +439,18 @@
         + '<button type="submit"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? 'Sending...' : 'Email me the link') + '</button></form></div>';
     }
     if (m.done) return '<div class="note">' + esc(m.done) + '</div>';
-    return '<div class="card"><p>Leave your details and the Bharat AI Innovation team will call or email you.</p>'
+    return '<div class="card"><p>Leave your name, email and mobile. Bharti will email you this chat with every answer and link, and the Bharat AI Innovation team will call or WhatsApp you.</p>'
       + '<form class="f" data-form="lead" data-mi="' + mi + '" novalidate>'
       + '<label>What is it about?<select name="interest">' + INTERESTS.map(function (x) { return '<option value="' + x[0] + '"' + ((f.interest || m.interest) === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>'
       + '<label>Your name<input name="name" autocomplete="name" required value="' + esc(f.name || '') + '"></label>'
       + '<label>Email<input name="email" type="email" autocomplete="email" inputmode="email" required value="' + esc(f.email || '') + '"></label>'
-      + '<label>Mobile (WhatsApp)<input name="phone" type="tel" autocomplete="tel" inputmode="tel" value="' + esc(f.phone || '') + '"></label>'
+      + '<label>Mobile (WhatsApp)<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required value="' + esc(f.phone || '') + '"></label>'
       + '<label>Company<input name="company" autocomplete="organization" value="' + esc(f.company || '') + '"></label>'
       + '<label>Anything we should know?<textarea name="note" maxlength="1500">' + esc(f.note || '') + '</textarea></label>'
       + '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
-      + '<p class="fine">Only the Bharat AI Innovation team sees these, to call or email you. Our chat goes with them, so you need not repeat yourself.</p>'
+      + '<p class="fine">Only the Bharat AI Innovation team sees these, to call or email you. Our chat goes with them, so you need not repeat yourself. The email comes from bharti@bharataiinnovation.com.</p>'
       + (f.err ? '<p class="err" role="alert">' + esc(f.err) + '</p>' : '')
-      + '<button type="submit"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? 'Sending...' : 'Send to the team') + '</button></form></div>';
+      + '<button type="submit"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? 'Sending...' : 'Email me and tell the team') + '</button></form></div>';
   }
 
   // ---------- the 3D view of a booth ----------
@@ -485,7 +490,7 @@
     if (!t) return;
     if (t.hasAttribute('data-ask')) { ask(t.getAttribute('data-ask')); return; }
     if (t.hasAttribute('data-live')) { askPerson(); return; }
-    if (t.hasAttribute('data-lead')) { openForm('lead', t.getAttribute('data-lead')); return; }
+    if (t.hasAttribute('data-lead')) { var li = t.getAttribute('data-lead'); openForm('lead', li === 'mail' ? chatInterest() : li); return; }
     if (t.hasAttribute('data-signin')) { openForm('signin'); return; }
     if (t.hasAttribute('data-view')) { var p = t.getAttribute('data-view').split(':'); openViewer(Number(p[0]), Number(p[1])); return; }
     if (t.hasAttribute('data-tab')) { hide(); try { if (typeof window.switchTab === 'function') window.switchTab(t.getAttribute('data-tab')); } catch (err) { /* the app redraws itself */ } return; }
@@ -493,6 +498,14 @@
     if (t.hasAttribute('data-mark')) mark(t.getAttribute('data-mark'));
   }
   function mark() { /* links are plain links; nothing is counted on a tap */ }
+  // What "Email me this chat" files it under: a booth chat is a booth enquiry.
+  function chatInterest() {
+    for (var i = store.msgs.length - 1; i >= 0; i--) {
+      var m = store.msgs[i];
+      if (m.who === 'bh' && ((m.booths && m.booths.length) || /pay-by date|delhi-exhibit/.test(m.text || ''))) return 'booth';
+    }
+    return 'other';
+  }
   function openForm(kind, interest) {
     // One form at a time, at the end of the chat.
     store.msgs = store.msgs.filter(function (m) { return !(m.who === 'form' && !m.done); });
@@ -684,6 +697,9 @@
     m.f = { interest: val('interest'), name: val('name'), email: val('email'), phone: val('phone'), company: val('company'), note: val('note') };
     if (m.f.name.length < 2) { m.f.err = 'Please write your name.'; save(); draw(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m.f.email)) { m.f.err = 'Please check your email. It should look like name@example.com.'; save(); draw(); return; }
+    var pd = m.f.phone.replace(/\D/g, '');
+    if (!pd) { m.f.err = 'Please write your mobile number, so the team can call or WhatsApp you.'; save(); draw(); return; }
+    if (pd.length < 10 || pd.length > 13) { m.f.err = 'Please check the mobile number: 10 digits, or with the country code.'; save(); draw(); return; }
     m.f.busy = true; draw();
     var r = null;
     try { r = await post('/api/bharti/lead', { chat: store.chat, key: store.key || '', page: (location.pathname + location.hash).slice(0, 160), surface: MODE, history: history(), website: val('website'),
@@ -691,7 +707,8 @@
     if (r && r.ok) {
       adopt(r.data);
       var first = m.f.name.split(/\s+/)[0];
-      m.done = 'Thank you, ' + first + '. The Bharat AI Innovation team has your details' + (r.data.ref ? ' (reference ' + r.data.ref + ')' : '') + ' and will be in touch soon.';
+      m.done = 'Thank you, ' + first + '. ' + (r.data.emailed ? 'Bharti has emailed this chat to ' + m.f.email + ' from bharti@bharataiinnovation.com. If it is not there in a few minutes, look in Spam or Promotions. ' : '')
+        + 'The Bharat AI Innovation team has your details' + (r.data.ref ? ' (reference ' + r.data.ref + ')' : '') + ' and will call or WhatsApp you soon.';
       m.f = {};
       store.called = 1;
     } else {

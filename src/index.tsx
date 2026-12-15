@@ -923,12 +923,17 @@ configureBharti({
       if (owner) await c.env.DB.prepare('UPDATE inquiries SET assigned_to = ? WHERE id = ?').bind(owner, id).run()
     } catch { owner = '' }
     const saved = { id, inquiry_type: x.type, name: x.name, email: x.email, phone: x.phone, organization: x.organization, subject: x.subject, message: x.message, owner, metadata: x.metadata || {} }
-    const notify = Promise.all([notifyTeamOfInquiry(c, saved), sendInquiryAck(c, saved, owner)]).catch(() => null)
+    // x.noAck: Bharti emails them the chat herself (16 Dec 2026), which is their acknowledgement.
+    const notify = Promise.all([notifyTeamOfInquiry(c, saved), x.noAck ? null : sendInquiryAck(c, saved, owner)]).catch(() => null)
     let scheduled = false
     try { c.executionCtx.waitUntil(notify); scheduled = true } catch { /* no ctx: wait for it */ }
     if (!scheduled) await notify
     return id
   },
+  // The chat by email, from bharti@ (an @bharataiinnovation.com address, so sendAs lets it and
+  // BCCs register@). Outlook first; Elastic when Outlook does not take it.
+  sendEmail: (c: any, to: string, subject: string, html: string, opts: any) => sendAdminEmail(c, to, subject, html, opts),
+  emailHeader: (t: string, s: string) => emailBrandHeader(t, s),
 })
 // Each WhatsApp text (not STOP or START) goes to Bharti: a chat carried over from the website is
 // joined to it, and she answers there once Admin -> Bharti says so.

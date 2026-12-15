@@ -282,7 +282,7 @@ check('...a mobile of 10 digits or with the country code', r.status === 400 && r
 r = await hit('POST', '/api/bharti/lead', { name: 'Bot', email: 'bot@spam.io', website: 'http://spam', interest: 'booth' });
 check('a bot filling the hidden box is told yes and nothing is filed', r.json?.success === true && rows("SELECT id FROM inquiries WHERE email = 'bot@spam.io'").length === 0, r.text);
 const boothChat = rows("SELECT chat FROM bharti_messages WHERE question LIKE 'Show me the Accelerator%'")[0].chat;
-r = await hit('POST', '/api/bharti/lead', { chat: boothChat, page: '/exhibition', name: 'Not Them', email: 'other@acme.in', interest: 'booth' });
+r = await hit('POST', '/api/bharti/lead', { chat: boothChat, page: '/exhibition', name: 'Not Them', email: 'other@acme.in', phone: '9820099999', interest: 'booth' });
 check('a lead from a browser without the chat\'s key does not get, or join, that chat', r.status === 201 && r.json.chat !== boothChat
   && !/Accelerator/.test(rows('SELECT message FROM inquiries WHERE id = ?', [r.json.id])[0]?.message || ''), r.text);
 mail.length = 0;
@@ -295,8 +295,26 @@ check('a lead is an enquiry on Admin -> Inquiries: type exhibition, the subject 
   && md.source === 'bharti' && md.chat === boothChat && md.want === 'call_back', JSON.stringify(inq));
 check('...the team is told by email, as for any enquiry', mail.some(m => (m.Recipients?.To || []).some(t => /team@bharataiinnovation\.com/.test(t))), JSON.stringify(mail.map(m => m.Recipients)));
 check('...and the chat shows it was filed', rows("SELECT inquiry_id FROM bharti_messages WHERE intent = 'lead' AND chat = ?", [boothChat])[0]?.inquiry_id === inq.id, '');
+// The chat by email (16 Dec 2026): one email from bharti@, the chat's answers, the steps, the mobile.
+const toRohan = mail.filter(m => (m.Recipients?.To || []).includes('rohan@acme.in'));
+const sum = toRohan[0], sumHtml = sum?.Content?.Body?.[0]?.Content || '';
+if (process.env.BHARTI_DUMP) (await import('node:fs')).writeFileSync(process.env.BHARTI_DUMP, sumHtml); // to look at the email
+check('the chat by email: one email to them, from bharti@, a copy to register@, the reference in the subject', r.json.emailed === true && toRohan.length === 1
+  && /"Bharti, Bharat AI Innovation" <bharti@bharataiinnovation\.com>/.test(sum.Content.From) && (sum.Recipients.BCC || []).some(x => /register@bharataiinnovation\.com/.test(x))
+  && sum.Content.Subject === 'Your chat with Bharti (' + r.json.ref + ') - Bharat AI Innovation Delhi 2027', JSON.stringify(toRohan.map(m => [m.Content.From, m.Content.Subject, m.Recipients])));
+check('...their questions with her answers, the booth steps once, the pages, their mobile, no source marks',
+  /Hello Rohan/.test(sumHtml) && /Show me the Accelerator Booth in 3D/.test(sumHtml) && /Booking a booth: the steps/.test(sumHtml) && (sumHtml.match(/pay-by date/g) || []).length === 1
+  && /Apply for a booth/.test(sumHtml) && /exhibition#delhi"[^>]*>Booths and prices/.test(sumHtml) && /\+91 98200 12345/.test(sumHtml) && !/\[[A-Z]{1,2}\d{1,3}\]/.test(sumHtml) && /reads every reply/.test(sumHtml), sumHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 900));
+check('...and the chat record says it went', /emailed to them from bharti@/.test(rows("SELECT answer FROM bharti_messages WHERE intent = 'lead' AND chat = ?", [boothChat])[0]?.answer || ''), '');
+r = await hit('POST', '/api/bharti/lead', { name: 'Meera Iyer', email: 'meera@acme.in', interest: 'other' }, { ip: '198.51.100.21' });
+check('a lead needs a mobile now', r.status === 400 && r.json?.field === 'phone' && /mobile/.test(r.json.error), r.text);
+mail.length = 0;
+const capped = [];
+for (let i = 0; i < 4; i++) capped.push(await hit('POST', '/api/bharti/lead', { name: 'Cap Test', email: 'cap@acme.in', phone: '9820022222', interest: 'other' }, { ip: '198.51.100.' + (40 + i) }));
+check('the chat by email goes to one address at most 3 times a day; the lead is still filed', capped.map(x => x.json?.emailed).join() === 'true,true,true,false' && capped.every(x => x.status === 201)
+  && mail.filter(m => (m.Recipients?.To || []).includes('cap@acme.in')).length === 3, capped.map(x => x.text).join(' | '));
 let lim = null;
-for (let i = 0; i < 6; i++) lim = await hit('POST', '/api/bharti/lead', { name: 'Same Person', email: 'same@acme.in', interest: 'other' }, { ip: '198.51.100.9' });
+for (let i = 0; i < 6; i++) lim = await hit('POST', '/api/bharti/lead', { name: 'Same Person', email: 'same@acme.in', phone: '9820011111', interest: 'other' }, { ip: '198.51.100.9' });
 check('five leads a day from one connection, then a plain no', lim.status === 429 && rows("SELECT COUNT(*) AS n FROM inquiries WHERE email = 'same@acme.in'")[0].n === 5, lim.text);
 reply = 'NOANSWER';
 let hr = null;

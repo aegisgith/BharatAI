@@ -88,8 +88,12 @@ const overflow = (page) => page.evaluate(() => {
     await page.locator('#bharti [data-vclose]').first().click();
     check(w + ' px: ...Back returns to the chat', await viewer.isHidden(), '');
 
-    await page.locator('#bharti .msg.bh').last().locator('[data-lead]').first().click();
+    const mailme = page.locator('#bharti .msg.bh').last().locator('.mailme');
+    const mb = await mailme.boundingBox().catch(() => null);
+    check(w + ' px: "Email me this chat" sits under her newest answer, big enough to tap', !!mb && mb.height >= 36 && mb.x + mb.width <= w, JSON.stringify(mb));
+    await mailme.click();
     const form = page.locator('#bharti form[data-form="lead"]');
+    check(w + ' px: ...it opens the details form, filed under the chat\'s topic (a booth)', await form.locator('select[name="interest"]').inputValue().catch(() => '') === 'booth', '');
     await form.waitFor({ state: 'visible' });
     await form.locator('button[type="submit"]').click();
     const err = await form.locator('.err').innerText().catch(() => '');
@@ -103,7 +107,8 @@ const overflow = (page) => page.evaluate(() => {
     await page.locator('#bharti .note', { hasText: 'BHAI-INQ-' }).waitFor({ timeout: 10000 }).catch(() => {});
     const done = await page.locator('#bharti .note', { hasText: 'BHAI-INQ-' }).last().innerText().catch(() => '');
     const inq = (await (await page.request.get(BASE + '/__inquiries')).json()).filter(x => x.email === 'rohan' + w + '@acme.in').pop();
-    check(w + ' px: ...filled in: thanked with the reference, and an enquiry is filed with the chat in it', /Thank you, Rohan\..*BHAI-INQ-\d{5}/.test(done) && inq && inq.inquiry_type === 'exhibition' && /Bharti chat/.test(inq.subject) && /From the Bharti chat BH-/.test(inq.message), done + ' ' + JSON.stringify(inq || {}).slice(0, 200));
+    check(w + ' px: ...filled in: told the chat is emailed from bharti@, thanked with the reference, and an enquiry is filed with the chat in it', /Thank you, Rohan\. Bharti has emailed this chat to rohan\d+@acme\.in from bharti@bharataiinnovation\.com.*BHAI-INQ-\d{5}/.test(done)
+      && await page.locator('#bharti .mailme').count() === 0 && inq && inq.inquiry_type === 'exhibition' && /Bharti chat/.test(inq.subject) && /From the Bharti chat BH-/.test(inq.message), done + ' ' + JSON.stringify(inq || {}).slice(0, 200));
     if (w === 390) await shot(page, 'bharti-7-filed');
 
     const wa = await page.locator('#bharti .wa-top').getAttribute('href');

@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { netWhoAmI } from './networking-plus'
 import { cleanFacts as cleanAppFacts, type Fact } from './app-plus'
 import { numbersIn } from './admin-assist'
+import { titledName } from '../lib/greet'
 
 // ==================== BHARTI, THE VIRTUAL ASSISTANT (15 Dec 2026) ====================
 //
@@ -75,7 +76,7 @@ import { numbersIn } from './admin-assist'
 //          GET  /api/admin/bharti/live   POST /api/admin/bharti/chat/:chat/reply   POST /api/admin/bharti/chat/:chat/handback
 // Test: scripts/verify/smoke-bharti.mjs (and browser-bharti.cjs on a phone).
 
-export type Lead = { type: string; name: string; email: string; phone: string; organization: string; subject: string; message: string; metadata: Record<string, any> }
+export type Lead = { type: string; name: string; email: string; phone: string; organization: string; subject: string; message: string; metadata: Record<string, any>; noAck?: boolean }
 type Hooks = {
   // Files an enquiry as POST /api/inquiries does (owner rule, the team's email, the
   // acknowledgement where its switch says so) and gives back its id. index.tsx.
@@ -88,6 +89,10 @@ type Hooks = {
   boothChoices?: () => { value: string; label: string; sample: string }[]
   // Who is using Admin: a named account's name, or the name typed into the panel (index.tsx adminActor).
   actor?: (c: any) => string
+  // The app's mailer (index.tsx sendAdminEmail: Outlook first, Elastic after, register@ gets a
+  // copy of anything sent from another of our addresses) and the emails' brand header.
+  sendEmail?: (c: any, to: string, subject: string, html: string, opts: any) => Promise<{ ok: boolean; via?: string; error?: string }>
+  emailHeader?: (title: string, subtitle: string) => string
 }
 let hooks: Hooks = {}
 export function configureBharti(h: Hooks) { hooks = { ...hooks, ...h } }
@@ -95,7 +100,7 @@ export function configureBharti(h: Hooks) { hooks = { ...hooks, ...h } }
 // The widget (public/js/bharti.js, its styles inside it) is asked for with this version,
 // which /api/bharti/config hands out: bump it whenever that file changes. The pages
 // themselves never name it, so a change needs no edit to every page.
-export const BHARTI_ASSET_V = '20261215d'
+export const BHARTI_ASSET_V = '20261216a'
 export const BHARTI_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct']
 export const PER_HOUR = 40          // questions from one connection in an hour
 export const LEADS_PER_DAY = 5      // "Talk to our team" from one connection in a day
@@ -854,6 +859,107 @@ bh.post('/api/bharti/live/end', async (c) => {
   return c.json({ success: true, state: 'bot' })
 })
 
+// ---------- the chat by email (16 Dec 2026) ----------
+// The organiser: "can bharti send email using bharti@bharataiinnovation.com to those who chatted
+// with bharti with consolidated answers and structured emails; for that bharti needs to take a
+// proper email id, mobile no and name". Whoever leaves their details gets one email: their
+// questions with Bharti's answers as given (never re-written by the model), the pages she named,
+// what happens next, and how to reach the team. It replaces the enquiry acknowledgement, so
+// they get one email, not two. bharti@ is an alias of info@: a reply reaches the team there.
+export const BHARTI_FROM = { email: 'bharti@bharataiinnovation.com', name: 'Bharti, Bharat AI Innovation' }
+export const SUMMARY_PER_EMAIL_DAY = 3 // the chat by email, to one address in a day
+export const SUMMARY_TURNS = 12
+const PAGE_NAMES: [RegExp, string][] = [
+  [/\/delhi-exhibit/, 'Apply for a booth'], [/\/exhibition/, 'Booths and prices'], [/\/delhi-register/, 'Register for Delhi 2027'],
+  [/\/partner/, 'Partnership options'], [/\/delhi-visa/, 'Visa invitation letter'], [/\/conference/, 'The conference programme'],
+  [/\/hosted-buyers/, 'The Hosted Buyer Programme'], [/\/government/, 'For government'], [/\/training-workshop/, 'Workshops'],
+  [/\/app\b/, 'The Bharat AI Innovation app'], [/\/contact/, 'Contact us'],
+]
+const htmlEsc = (v: any) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch] as string))
+// Bharti's own source marks ("[H5]", "[F12]") are for Admin, never for the reader.
+export const unmark = (s: string) => String(s || '').replace(/\s?\[(?:[A-Z]{1,2}\d{1,3})(?:,\s*[A-Z]{1,2}\d{1,3})*\]/g, '').replace(/[ \t]+\n/g, '\n').trim()
+const URL_RE = /https?:\/\/[^\s<>"')]+[^\s<>"').,;:!?]/g
+// The pages named in her answers, once each, ours first, by a plain name.
+export function pagesIn(texts: string[]): { href: string; label: string }[] {
+  const seen = new Set<string>(), out: { href: string; label: string }[] = []
+  for (const t of texts) for (const u of (t.match(URL_RE) || [])) {
+    const href = u.replace(/[#?].*$/, (m) => (m.startsWith('#') ? m : '')), key = href.toLowerCase()
+    if (seen.has(key) || /wa\.me/.test(href)) continue
+    seen.add(key)
+    const ours = href.startsWith(SITE)
+    const named = ours ? (PAGE_NAMES.find(([re]) => re.test(href.slice(SITE.length)))?.[1] || '') : ''
+    out.push({ href, label: named || href.replace(/^https?:\/\//, '') })
+  }
+  return out.sort((a, b) => Number(b.href.startsWith(SITE)) - Number(a.href.startsWith(SITE))).slice(0, 8)
+}
+// One answer as email HTML: paragraphs, "- " lines as a list, links clickable.
+function answerHtml(a: string): string {
+  const linked = (s: string) => htmlEsc(s).replace(/https?:\/\/[^\s<>"]+[^\s<>".,;:!?)]/g, (u) => '<a href="' + u + '" style="color:#C84F00;">' + u.replace(/^https?:\/\//, '') + '</a>')
+  const out: string[] = []
+  let list: string[] = []
+  const flush = () => { if (list.length) out.push('<ul style="margin:6px 0 10px;padding-left:20px;">' + list.map(l => '<li style="margin:0 0 4px;">' + linked(l) + '</li>').join('') + '</ul>'); list = [] }
+  for (const raw of unmark(a).split(/\n+/)) {
+    const l = raw.trim()
+    if (!l) continue
+    if (/^[-•*]\s+/.test(l)) { list.push(l.replace(/^[-•*]\s+/, '')); continue }
+    flush()
+    out.push('<p style="margin:0 0 8px;">' + linked(l) + '</p>')
+  }
+  flush()
+  return out.join('')
+}
+// The same question asked twice keeps its last answer; questions keep their order.
+export function consolidate(turns: Turn[]): Turn[] {
+  const norm = (q: string) => q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const last = new Map<string, number>()
+  turns.forEach((t, i) => { if (t.q && t.a) last.set(norm(t.q), i) })
+  return turns.filter((t, i) => t.q && t.a && last.get(norm(t.q)) === i).slice(-SUMMARY_TURNS)
+}
+export function chatSummaryEmail(x: { name: string; ref: string; phone: string; interest: string; turns: Turn[]; wa: string; header?: (t: string, s: string) => string }): { subject: string; html: string } {
+  const who = titledName(x.name) || 'there'
+  const turns = consolidate(x.turns)
+  const it = INTERESTS[x.interest] || INTERESTS.other
+  const booth = x.interest === 'booth' || turns.some(t => STEPS_TOLD.test(t.a))
+  const pages = pagesIn(turns.map(t => t.a).concat(booth ? [BOOTH_STEPS, SITE + '/exhibition#delhi'] : []))
+  const wa = String(x.wa || '').replace(/\D/g, '')
+  const head = x.header ? x.header('Your chat with Bharti', 'Delhi 2027 &middot; 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi')
+    : '<div style="background:#1E2140;color:#fff;padding:20px 24px;font-size:18px;font-weight:bold;">Your chat with Bharti</div>'
+  const h2 = (t: string) => '<h2 style="margin:22px 0 10px;font-size:16px;color:#1E2140;border-bottom:1px solid #EEE9E1;padding-bottom:6px;">' + t + '</h2>'
+  // The booking steps go once, in their own part below, not again under each answer.
+  const strip = (a: string) => booth ? (a.split(BOOTH_STEPS).join('').split(BOOTH_STEPS_HI).join('').trim() || 'The booking steps are below.') : a
+  const qa = turns.map(t => ({ q: t.q, a: strip(t.a) })).map((t, i) => '<div style="margin:0 0 14px;padding:12px 14px;background:#FAF9F7;border-left:3px solid #C84F00;border-radius:6px;">'
+    + '<p style="margin:0 0 8px;font-weight:bold;color:#1E2140;">' + (i + 1) + '. ' + htmlEsc(unmark(t.q)) + '</p>'
+    + '<div style="font-size:14px;line-height:1.6;color:#333;">' + answerHtml(t.a) + '</div></div>').join('')
+  const next = booth
+    ? '<ol style="margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.6;color:#333;">' + BOOTH_STEPS.split('\n').slice(1).map(l => '<li style="margin:0 0 4px;">' + answerHtml(l.replace(/^-\s*/, '')).replace(/^<p[^>]*>|<\/p>$/g, '') + '</li>').join('') + '</ol>'
+      + '<p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:#333;">You apply for a booth size, not a numbered booth.</p>'
+    : ''
+  const html = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">'
+    + '<div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">' + head
+    + '<div style="padding:24px;font-size:14px;line-height:1.65;color:#444;">'
+    + '<p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ' + htmlEsc(who) + ',</p>'
+    + '<p style="margin:0 0 10px;">Thank you for chatting with Bharti on the Bharat AI Innovation website. Here is everything from our chat in one place, so you can come back to it.</p>'
+    + '<p style="margin:0 0 4px;">Your reference: <strong>' + htmlEsc(x.ref) + '</strong> &middot; About: <strong>' + htmlEsc(it.label) + '</strong></p>'
+    + (turns.length ? h2('Your questions, answered') + qa : '')
+    + (next ? h2('Booking a booth: the steps') + next : '')
+    + (pages.length ? h2('Pages from our chat') + '<ul style="margin:0 0 10px;padding-left:20px;">' + pages.map(p => '<li style="margin:0 0 6px;"><a href="' + htmlEsc(p.href) + '" style="color:#C84F00;font-weight:bold;">' + htmlEsc(p.label) + '</a></li>').join('') + '</ul>' : '')
+    + h2('What happens next')
+    + '<p style="margin:0 0 8px;">Our team has your details and will call or WhatsApp you on <strong>' + htmlEsc(x.phone) + '</strong>. If that number is wrong, just reply to this email.</p>'
+    + '<p style="margin:0 0 16px;">Anything else? Reply to this email' + (wa ? ', or <a href="https://wa.me/' + wa + '" style="color:#C84F00;font-weight:bold;">message us on WhatsApp</a>' : '') + '. A person from the team reads every reply.</p>'
+    + (booth ? '<div style="text-align:center;margin:0 0 16px;"><a href="' + SITE + '/delhi-exhibit" style="display:inline-block;padding:12px 24px;background:#C84F00;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Apply for a booth</a></div>'
+      : '<div style="text-align:center;margin:0 0 16px;"><a href="' + SITE + '/" style="display:inline-block;padding:12px 24px;background:#C84F00;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">See Delhi 2027</a></div>')
+    + '<p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Bharti is the AI assistant of Bharat AI Innovation. This email holds her answers from your chat, word for word; if anything looks wrong, the team will put it right. Bharat AI Innovation Conference &amp; Exhibition &middot; 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi</p>'
+    + '</div></div></body></html>'
+  return { subject: 'Your chat with Bharti (' + x.ref + ') - Bharat AI Innovation Delhi 2027', html }
+}
+// Every question of the chat (to SUMMARY_TURNS), for the email; chatTurns keeps only the last 3.
+async function allTurns(c: any, chat: string): Promise<Turn[]> {
+  try {
+    const rows = ((await c.env.DB.prepare(`SELECT question, answer FROM bharti_messages WHERE chat = ? AND ${NOT_Q_SQL} AND created_at > datetime('now', '-1 day') ORDER BY id DESC LIMIT ?`).bind(chat, SUMMARY_TURNS * 2).all()).results || []) as any[]
+    return rows.reverse().map(r => ({ q: String(r.question || ''), a: String(r.answer || '') }))
+  } catch { return [] }
+}
+
 export const INTERESTS: Record<string, { label: string; type: string }> = {
   booth: { label: 'Booth', type: 'exhibition' },
   sponsor: { label: 'Sponsorship', type: 'sponsorship' },
@@ -879,7 +985,9 @@ bh.post('/api/bharti/lead', async (c) => {
   const note = String(b?.note ?? '').replace(/\r/g, '').trim().slice(0, 1500)
   if (name.length < 2) return c.json({ error: 'Please write your name.', field: 'name' }, 400)
   if (!EMAIL_RE.test(email)) return c.json({ error: 'Please check your email. It should look like name@example.com.', field: 'email' }, 400)
-  if (phoneDigits && (phoneDigits.length < 10 || phoneDigits.length > 13)) return c.json({ error: 'Please check the mobile number: 10 digits, or with the country code.', field: 'phone' }, 400)
+  // A mobile is needed (16 Dec 2026): the team calls or WhatsApps everyone who leaves details.
+  if (!phoneDigits) return c.json({ error: 'Please write your mobile number, so the team can call or WhatsApp you.', field: 'phone' }, 400)
+  if (phoneDigits.length < 10 || phoneDigits.length > 13) return c.json({ error: 'Please check the mobile number: 10 digits, or with the country code.', field: 'phone' }, 400)
   if (!hooks.fileInquiry) return c.json({ error: 'Our team cannot be reached from here right now. Please write to bharti@bharataiinnovation.com.' }, 503)
   const ip = await ipHash(c)
   if (!memoryLimit('lead:' + (ip || 'none'), LEADS_PER_DAY, 86400000)) return c.json({ error: 'We already have your details from today. The team will be in touch, or write to bharti@bharataiinnovation.com.' }, 429)
@@ -898,16 +1006,32 @@ bh.post('/api/bharti/lead', async (c) => {
   let id = 0
   try {
     id = await hooks.fileInquiry(c, { type: it.type, name, email, phone, organization: company, subject: 'Delhi 2027 · Bharti chat · ' + it.label,
-      message: message || '(Left their details in the Bharti chat.)', metadata: { source: 'bharti', chat, page, interest, ...(phone ? { want: 'call_back' } : {}) } })
+      message: message || '(Left their details in the Bharti chat.)', metadata: { source: 'bharti', chat, page, interest, ...(phone ? { want: 'call_back' } : {}) },
+      noAck: !!hooks.sendEmail }) // Bharti's own email below is their acknowledgement
   } catch { id = 0 }
   if (!id) return c.json({ error: 'That did not go through. Please try again, or write to bharti@bharataiinnovation.com.' }, 500)
   const ref = 'BHAI-INQ-' + String(id).padStart(5, '0')
+  // The chat by email, from bharti@ (register@ gets the copy sendAdminEmail adds).
+  let emailed = false
+  if (hooks.sendEmail) {
+    try {
+      const sent = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM inquiries WHERE LOWER(email) = ? AND id <> ? AND metadata LIKE '%\"source\":\"bharti\"%' AND created_at > datetime('now', '-1 day')").bind(email, id).first().catch(() => null) as any
+      if (Number(sent?.n || 0) < SUMMARY_PER_EMAIL_DAY) {
+        const all = own?.known ? await allTurns(c, chat) : []
+        const list = all.length ? all : (Array.isArray(b?.history) ? b.history : []).slice(-SUMMARY_TURNS).map((t: any) => ({ q: line(t?.q, 300), a: String(t?.a ?? '').replace(/\r/g, '').slice(0, 1500) })).filter((t: Turn) => t.q.length >= 2)
+        const m = chatSummaryEmail({ name, ref, phone, interest, turns: list, wa: (await loadSettings(c)).wa_number, header: hooks.emailHeader })
+        const r = await hooks.sendEmail(c, email, m.subject, m.html, { unsubscribe: false, personal: true, from: BHARTI_FROM })
+        emailed = !!r?.ok
+        try { await hooks.audit?.(c, emailed ? 'bharti.summary' : 'bharti.summary-failed', 'inquiry', id, emailed ? { to: email, via: r?.via || '' } : { to: email, error: String(r?.error || '').slice(0, 200) }) } catch { /* the email stands */ }
+      }
+    } catch { emailed = false }
+  }
   const me = await netWhoAmI(c).catch(() => null)
   const kept = chat || newChat()
   await keep(c, { chat: kept, surface: b?.surface === 'app' ? 'app' : 'site', page: page || null, attendee_id: me?.id ?? null, question: '[Talk to our team: ' + it.label + ']',
-    answer: 'Filed as ' + ref, answered: 1, intent: 'lead', inquiry_id: id, ip_hash: ip || null })
+    answer: 'Filed as ' + ref + (emailed ? '; the chat emailed to them from bharti@' : ''), answered: 1, intent: 'lead', inquiry_id: id, ip_hash: ip || null })
   try { await hooks.audit?.(c, 'bharti.lead', 'inquiry', id, { interest, chat }) } catch { /* the lead stands */ }
-  return c.json({ success: true, id, ref, chat: kept, key: await chatKey(c, kept) }, 201)
+  return c.json({ success: true, id, ref, emailed, chat: kept, key: await chatKey(c, kept) }, 201)
 })
 
 // ---------- WhatsApp: carrying the chat over, and Bharti answering there ----------
