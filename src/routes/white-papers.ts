@@ -9,7 +9,7 @@ import { titledName } from '../lib/greet'
 // then "lets put it on bharat ai innovation website".
 //
 // Ten panels from Mumbai 2026 became ten white papers (eight on 11 Dec, insurance and media
-// on 12 Dec). /white-papers (public/white-papers.html) shows all ten; a paper the team has
+// on 12 Dec), and the Bharat AI Report 2026 (15 Dec) reads the whole event: panels and talks. /white-papers (public/white-papers.html) shows all ten; a paper the team has
 // switched on gets a button, the
 // rest say "Coming soon". One short form (name, email, mobile, who you are, organisation)
 // opens every paper that is on, shows the links at once and emails them once.
@@ -42,6 +42,11 @@ export type WhitePaper = {
 
 // The order is the page's. pages and mb are the PDFs of 11 Dec 2026; change them with the files.
 export const WHITE_PAPERS: WhitePaper[] = [
+  // Added 15 Dec 2026 (the organiser: "one consolidated bharat ai white paper considering all
+  // innovation talks, speeches, panels"). The report of the whole event, not of one panel: it has
+  // no recording of its own (video ''), so its watch link opens the channel and its email card
+  // says Report, with no "Watch the panel" line.
+  { slug: 'bharat-ai-report-2026', title: 'The Bharat AI Report 2026', subtitle: 'We need to build our own intelligence: build for Bharat, to the world', dateLabel: '20-21 November 2026', pages: 30, mb: 4.6, video: '', minutes: 0 },
   { slug: 'ai-for-viksit-bharat', title: 'AI for Viksit Bharat', subtitle: 'Igniting 1.4 billion dreams and transforming governance', dateLabel: '20 November 2026', pages: 25, mb: 6.3, video: '59nQ6cDj79A', minutes: 56 },
   { slug: 'beyond-pilots', title: 'Beyond Pilots', subtitle: 'Turning enterprise AI investments into measurable business value', dateLabel: '20 November 2026', pages: 23, mb: 4.7, video: 'x6M25_48PDo', minutes: 60 },
   { slug: 'financial-inclusion', title: 'AI for Financial Inclusion', subtitle: 'Reaching the Indians the financial system cannot yet see', dateLabel: '20 November 2026', pages: 24, mb: 5.2, video: 'vH4xwsRty4I', minutes: 50 },
@@ -65,8 +70,9 @@ export const WP_LIVE_KEY = 'white_papers_live'
 const WHO = ['professional', 'student', 'faculty', 'government']
 const COMMAND = 'npx wrangler d1 execute bharatai-production --remote --file=./migrations/0076_white_papers.sql'
 export const wpFileKey = (slug: string) => 'white-papers/' + slug + '.pdf'
-const wpFileName = (slug: string) => 'bharat-ai-2026-white-paper-' + slug + '.pdf'
-const youtube = (id: string) => 'https://www.youtube.com/watch?v=' + id
+const wpFileName = (slug: string) => slug === 'bharat-ai-report-2026' ? 'bharat-ai-report-2026.pdf' : 'bharat-ai-2026-white-paper-' + slug + '.pdf'
+// A paper with no recording of its own (the report) opens the channel, where every session is.
+const youtube = (id: string) => id ? 'https://www.youtube.com/watch?v=' + id : 'https://www.youtube.com/@Bharat_AI_Innovation/videos'
 const EMAIL_RE = /^[^\s@<>"']{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$/
 const missingTable = (e: any) => /no such table/i.test(String(e?.message || e))
 const text = (v: any, max: number): string =>
@@ -175,12 +181,12 @@ async function sendPapersEmail(c: any, person: { email: string; name: string }, 
     cards.push(`<tr><td style="padding:0 0 14px;"><table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e6e6ef;border-radius:12px;border-collapse:separate;"><tr>
       <td width="98" valign="top" style="padding:14px 0 14px 14px;"><img src="${base}/images/white-papers/${p.slug}-cover.jpg" alt="${esc(p.title)}, cover" width="84" style="display:block;width:84px;height:auto;border:1px solid #ddd;border-radius:4px;"></td>
       <td valign="top" style="padding:14px 16px 14px 14px;">
-        <div style="font-size:11px;font-weight:bold;letter-spacing:0.08em;text-transform:uppercase;color:#B54800;">Panel &bull; ${esc(p.dateLabel)}</div>
+        <div style="font-size:11px;font-weight:bold;letter-spacing:0.08em;text-transform:uppercase;color:#B54800;">${p.video ? 'Panel' : 'Report'} &bull; ${esc(p.dateLabel)}</div>
         <div style="margin:4px 0;font-size:16px;line-height:1.3;font-weight:bold;color:#1E2140;">${esc(p.title)}</div>
         <div style="font-size:13px;line-height:1.5;color:#555;">${esc(p.subtitle)}</div>
         <div style="margin:10px 0 0;"><a href="${esc(open)}" style="display:inline-block;padding:11px 18px;background:#C84F00;color:#fff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:bold;">Read the white paper</a>
           <span style="font-size:12px;color:#777;white-space:nowrap;">PDF &middot; ${p.pages} pages</span></div>
-        <div style="margin:8px 0 0;font-size:13px;"><a href="${esc(watch)}" style="color:#1a4fa0;text-decoration:none;font-weight:bold;">&#9654;&nbsp; Watch the panel</a> <span style="color:#888;font-size:12px;">${p.minutes} minutes</span></div>
+        ${p.video ? `<div style="margin:8px 0 0;font-size:13px;"><a href="${esc(watch)}" style="color:#1a4fa0;text-decoration:none;font-weight:bold;">&#9654;&nbsp; Watch the panel</a> <span style="color:#888;font-size:12px;">${p.minutes} minutes</span></div>` : `<div style="margin:8px 0 0;font-size:13px;"><a href="${esc(watch)}" style="color:#1a4fa0;text-decoration:none;font-weight:bold;">&#9654;&nbsp; Watch the talks and panels</a> <span style="color:#888;font-size:12px;">on YouTube</span></div>`}
       </td></tr></table></td></tr>`)
   }
   const header = hooks.brandHeader ? hooks.brandHeader('Your white papers', 'Bharat AI Innovation 2026 &bull; World Trade Center Mumbai') : ''

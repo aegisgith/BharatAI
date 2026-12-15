@@ -57,7 +57,7 @@ const asha = { name: 'Asha Rao', email: 'Asha.Rao@Example.com', mobile: '+91 982
 
 // ---- nothing is on yet ----
 let r = await hit('GET', '/api/white-papers');
-check('the page lists all ten, none on', r.status === 200 && r.json?.papers?.length === 10 && r.json.papers.every(p => !p.live), r.text);
+check('the page lists the report and the ten, none on', r.status === 200 && r.json?.papers?.length === 11 && r.json.papers[0].slug === 'bharat-ai-report-2026' && r.json.papers.every(p => !p.live), r.text);
 r = await hit('POST', '/api/white-papers/request', asha, IP(1));
 check('with nothing on, the form says the papers are not out yet', r.status === 409 && /not out yet/.test(r.json?.error || ''), r.text);
 r = await hit('PUT', '/api/admin/white-papers/live', { slug: 'beyond-pilots', live: true });
@@ -72,7 +72,7 @@ check('the switch is in the audit log', w.rows('white_papers.on').length === 1, 
 r = await hit('POST', '/api/white-papers/request', asha, IP(1));
 check('before 0076: the form says the papers open soon', r.status === 503 && /open soon/.test(r.json?.error || ''), r.text);
 r = await hit('GET', '/api/admin/white-papers', undefined, ADMIN);
-check('before 0076: Admin shows the command and the ten papers', r.status === 200 && r.json?.ready === false && /0076_white_papers\.sql/.test(r.json.command || '') && r.json.papers.length === 10, r.text.slice(0, 300));
+check('before 0076: Admin shows the command and the eleven papers', r.status === 200 && r.json?.ready === false && /0076_white_papers\.sql/.test(r.json.command || '') && r.json.papers.length === 11, r.text.slice(0, 300));
 const mig = readFileSync(new URL('../../migrations/0076_white_papers.sql', import.meta.url), 'utf8');
 w.db.exec(mig);
 w.db.exec(mig); // safe to run twice
@@ -94,7 +94,7 @@ await settle();
 const answer = r.json || {};
 check('asking answers with a link to every paper that is on, the chosen one first', r.status === 200 && answer.ok === true && answer.emailed === true
   && answer.papers?.map(p => p.slug).join() === 'human-x-ai,beyond-pilots' && answer.papers.every(p => /^\/wp\/[a-z-]+\?t=p\d+\.\d+\.[0-9a-f]{24}&from=site$/.test(p.url)), r.text);
-check('the other eight are "Coming soon"', answer.soon?.length === 8 && !answer.soon.some(s => s.slug === 'beyond-pilots'), JSON.stringify(answer.soon));
+check('the other nine are "Coming soon"', answer.soon?.length === 9 && !answer.soon.some(s => s.slug === 'beyond-pilots'), JSON.stringify(answer.soon));
 let row = q("SELECT * FROM paper_requests WHERE email = 'asha.rao@example.com'")[0];
 check('the person is kept once, in lower case, with every answer', !!row && row.name === 'Asha Rao' && row.company === 'Tata Steel' && row.who === 'professional'
   && row.industry === 'Manufacturing' && row.ref === 'pdf-beyond-pilots' && row.first_paper === 'human-x-ai' && row.marketing_consent === 1 && row.ip === '203.0.113.1', JSON.stringify(row));
@@ -159,6 +159,8 @@ check('the post is counted and plays the panel', p.status === 303 && p.location 
   && q("SELECT COUNT(*) AS n FROM paper_events WHERE kind = 'watch' AND paper = 'human-x-ai'")[0].n === 1, p.status + ' ' + p.location);
 r = await hit('GET', '/wp/human-x-ai/watch?t=broken');
 check('a broken recording link still plays, uncounted', r.status === 302 && r.headers.get('location') === 'https://www.youtube.com/watch?v=H85i59jmxIg', r.status + ' ' + r.headers.get('location'));
+r = await hit('GET', '/wp/bharat-ai-report-2026/watch?t=broken');
+check('the report has no recording of its own: its link opens the channel', r.status === 302 && r.headers.get('location') === 'https://www.youtube.com/@Bharat_AI_Innovation/videos', r.status + ' ' + r.headers.get('location'));
 
 // ---- Admin ----
 r = await hit('GET', '/api/admin/white-papers');
