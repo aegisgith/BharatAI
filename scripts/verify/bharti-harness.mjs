@@ -48,11 +48,14 @@ const AI = { async run(model, input) {
   const text = line.replace(/^\[[A-Z]\d+\] (\([^)]*\) )?/, '').split(/(?<=\.) /).slice(0, 2).join(' ');
   return { response: id ? text + ' [' + id + ']' : 'NOANSWER' };
 } };
-const env = new Proxy({ ADMIN_SECRET: 'bh-admin', SESSION_SECRET: 'bh', ELASTIC_EMAIL_API_KEY: 'test-key', DB: D1, ASSETS, AI }, { get: (t, k) => (k in t ? t[k] : undefined) });
+const env = new Proxy({ ADMIN_SECRET: 'bh-admin', SESSION_SECRET: 'bh', ELASTIC_EMAIL_API_KEY: 'test-key', MS_TENANT_ID: 't', MS_CLIENT_ID: 'c', MS_CLIENT_SECRET: 's', DB: D1, ASSETS, AI }, { get: (t, k) => (k in t ? t[k] : undefined) });
 const pending = [];
 const ctx = { waitUntil(p) { pending.push(Promise.resolve(p).catch(() => {})); }, passThroughOnException() {} };
 globalThis.fetch = async (url, init) => {
   if (String(url).includes('elasticemail.com')) return new Response('{}', { status: 200 });
+  // Our Outlook mailbox: Bharti's chat emails go only this way (16 Dec 2026).
+  if (String(url).startsWith('https://login.microsoftonline.com/')) return Response.json({ access_token: 'tok', expires_in: 3600 });
+  if (String(url).startsWith('https://graph.microsoft.com/')) return new Response(null, { status: 202 });
   throw new Error('harness: no outside calls, asked for ' + url);
 };
 

@@ -54,10 +54,20 @@ const D1 = {
 const SITE = 'https://bharataiinnovation.com';
 const PHONE = '106540352242922', SECRET = '0123456789abcdef0123456789abcdef';
 const mail = [], meta = [];
+let graphAnswer = 202; // what Microsoft Graph answers a sendMail
 let wam = 0;
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url && url.url ? url.url : url);
   if (u.includes('elasticemail.com')) { mail.push(JSON.parse(init.body)); return new Response(JSON.stringify({ MessageID: 'm' + mail.length }), { status: 200 }); }
+  // Our Outlook mailbox (Graph sendMail), written down in Elastic's shape so every check reads one list.
+  if (u.startsWith('https://login.microsoftonline.com/')) return Response.json({ access_token: 'tok-1', expires_in: 3600 });
+  if (u.startsWith('https://graph.microsoft.com/')) {
+    if (graphAnswer !== 202) return new Response('{"error":{"code":"ErrorServerBusy"}}', { status: graphAnswer });
+    const m = JSON.parse(init.body).message, ad = (l) => (l || []).map(x => x.emailAddress.address);
+    mail.push({ via: 'outlook', mailbox: decodeURIComponent(u.split('/users/')[1].split('/')[0]), Recipients: { To: ad(m.toRecipients), BCC: ad(m.bccRecipients) },
+      Content: { From: '"' + m.from.emailAddress.name + '" <' + m.from.emailAddress.address + '>', Subject: m.subject, Body: [{ Content: m.body.content }] } });
+    return new Response(null, { status: 202 });
+  }
   if (u.startsWith('https://graph.facebook.com/')) {
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
     meta.push({ path: u.replace(/^https:\/\/graph\.facebook\.com\/v\d+\.\d\//, ''), body });
@@ -82,7 +92,8 @@ const factWith = (sys, re) => (sys.split('\n').find(l => /^\[[A-Z]\d+\] /.test(l
 const idOf = (l) => (/^\[([A-Z]\d+)\]/.exec(l) || [])[1] || '';
 
 const base = { ADMIN_SECRET: 'bh-admin', SESSION_SECRET: 'bh-session', ELASTIC_EMAIL_API_KEY: 'played', DB: D1, ASSETS,
-  WHATSAPP_TOKEN: 'EAAG' + 'x9Zq'.repeat(20), WHATSAPP_PHONE_ID: PHONE, WHATSAPP_APP_SECRET: SECRET };
+  WHATSAPP_TOKEN: 'EAAG' + 'x9Zq'.repeat(20), WHATSAPP_PHONE_ID: PHONE, WHATSAPP_APP_SECRET: SECRET,
+  MS_TENANT_ID: 'tenant-1', MS_CLIENT_ID: 'client-1', MS_CLIENT_SECRET: 'secret-1' };
 let envNow = { ...base };
 const env = new Proxy({}, { get: (t, k) => envNow[k], has: (t, k) => k in envNow });
 const pending = [];
@@ -299,7 +310,8 @@ check('...and the chat shows it was filed', rows("SELECT inquiry_id FROM bharti_
 const toRohan = mail.filter(m => (m.Recipients?.To || []).includes('rohan@acme.in'));
 const sum = toRohan[0], sumHtml = sum?.Content?.Body?.[0]?.Content || '';
 if (process.env.BHARTI_DUMP) (await import('node:fs')).writeFileSync(process.env.BHARTI_DUMP, sumHtml); // to look at the email
-check('the chat by email: one email to them, from bharti@, a copy to register@, the reference in the subject', r.json.emailed === true && toRohan.length === 1
+check('the chat by email: one email to them, by our Outlook as the bharti@ mailbox, from bharti@, a copy to register@, the reference in the subject', r.json.emailed === true && toRohan.length === 1
+  && sum.via === 'outlook' && sum.mailbox === 'bharti@bharataiinnovation.com'
   && /"Bharti, Bharat AI Innovation" <bharti@bharataiinnovation\.com>/.test(sum.Content.From) && (sum.Recipients.BCC || []).some(x => /register@bharataiinnovation\.com/.test(x))
   && sum.Content.Subject === 'Your chat with Bharti (' + r.json.ref + ') - Bharat AI Innovation Delhi 2027', JSON.stringify(toRohan.map(m => [m.Content.From, m.Content.Subject, m.Recipients])));
 check('...their questions with her answers, the booth steps once, the pages, their mobile, no source marks',
@@ -313,6 +325,12 @@ const capped = [];
 for (let i = 0; i < 4; i++) capped.push(await hit('POST', '/api/bharti/lead', { name: 'Cap Test', email: 'cap@acme.in', phone: '9820022222', interest: 'other' }, { ip: '198.51.100.' + (40 + i) }));
 check('the chat by email goes to one address at most 3 times a day; the lead is still filed', capped.map(x => x.json?.emailed).join() === 'true,true,true,false' && capped.every(x => x.status === 201)
   && mail.filter(m => (m.Recipients?.To || []).includes('cap@acme.in')).length === 3, capped.map(x => x.text).join(' | '));
+// Outlook only (16 Dec 2026): Elastic is not used for Bharti's emails, even when Outlook refuses one.
+graphAnswer = 503; mail.length = 0;
+r = await hit('POST', '/api/bharti/lead', { name: 'Busy Day', email: 'busy@acme.in', phone: '9820033333', interest: 'other' }, { ip: '198.51.100.60' });
+check('when Outlook refuses the chat email, it is not sent by Elastic instead; the lead is filed and the failure kept', r.status === 201 && r.json.emailed === false
+  && !mail.some(m => (m.Recipients?.To || []).includes('busy@acme.in')) && rows("SELECT action FROM admin_audit WHERE action = 'bharti.summary-failed'").length >= 1, r.text);
+graphAnswer = 202;
 let lim = null;
 for (let i = 0; i < 6; i++) lim = await hit('POST', '/api/bharti/lead', { name: 'Same Person', email: 'same@acme.in', phone: '9820011111', interest: 'other' }, { ip: '198.51.100.9' });
 check('five leads a day from one connection, then a plain no', lim.status === 429 && rows("SELECT COUNT(*) AS n FROM inquiries WHERE email = 'same@acme.in'")[0].n === 5, lim.text);

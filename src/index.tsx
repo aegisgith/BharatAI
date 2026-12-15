@@ -208,7 +208,7 @@ const UNSUB_FOOTER = (url: string) =>
 const SUMMIT_SENDER_NAME = 'AI Agent Summit 2027'
 const SUMMIT_SENDER_KEY = 'summit_sender_name'
 async function sendAdminEmail(c: any, to: string, subject: string, html: string,
-    opts: { unsubscribe?: boolean; from?: { email: string; name: string } | null; cc?: string[]; personal?: boolean } = {}):
+    opts: { unsubscribe?: boolean; from?: { email: string; name: string } | null; cc?: string[]; personal?: boolean; outlookOnly?: boolean } = {}):
     Promise<{ ok: true; tid?: string; via?: 'outlook' | 'elastic' } | { ok: false; error: string }> {
   // A guest registered with a mobile number only (routes/team-guests.ts) has a stand-in
   // address that can never receive mail.
@@ -239,6 +239,9 @@ async function sendAdminEmail(c: any, to: string, subject: string, html: string,
     to, cc: opts.cc, bcc: env.bcc, subject, html: finalHtml, personal: opts.unsubscribe === false || !!opts.personal,
   })
   if (viaOutlook.ok) return { ok: true, via: 'outlook' }
+  // opts.outlookOnly (16 Dec 2026, Bharti's chat emails from bharti@): the organiser finds Elastic
+  // unreliable for these, so they go by our Outlook mailbox or not at all.
+  if (opts.outlookOnly) return { ok: false, error: 'Our Outlook mailbox did not take it (' + viaOutlook.why + '); Elastic is not used for this email.' }
   if (!key) return { ok: false, error: 'Our Outlook mailbox did not take it (' + viaOutlook.why + ') and Elastic Email has no API key.' }
   try {
     const res = await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {

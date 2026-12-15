@@ -1020,7 +1020,7 @@ bh.post('/api/bharti/lead', async (c) => {
         const all = own?.known ? await allTurns(c, chat) : []
         const list = all.length ? all : (Array.isArray(b?.history) ? b.history : []).slice(-SUMMARY_TURNS).map((t: any) => ({ q: line(t?.q, 300), a: String(t?.a ?? '').replace(/\r/g, '').slice(0, 1500) })).filter((t: Turn) => t.q.length >= 2)
         const m = chatSummaryEmail({ name, ref, phone, interest, turns: list, wa: (await loadSettings(c)).wa_number, header: hooks.emailHeader })
-        const r = await hooks.sendEmail(c, email, m.subject, m.html, { unsubscribe: false, personal: true, from: BHARTI_FROM })
+        const r = await hooks.sendEmail(c, email, m.subject, m.html, { unsubscribe: false, personal: true, from: BHARTI_FROM, outlookOnly: true })
         emailed = !!r?.ok
         try { await hooks.audit?.(c, emailed ? 'bharti.summary' : 'bharti.summary-failed', 'inquiry', id, emailed ? { to: email, via: r?.via || '' } : { to: email, error: String(r?.error || '').slice(0, 200) }) } catch { /* the email stands */ }
       }
