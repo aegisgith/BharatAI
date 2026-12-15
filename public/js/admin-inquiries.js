@@ -1212,30 +1212,140 @@
   }
   function dbWithGst(d, v) { return v + Math.round(v * d.gst_rate / 100); }
   // The email's words (the organiser, 15 Dec 2026: "can u gove option to edit the email replies if
-  // needed rther that teling you alyeas to edit"). One editor on the card; Approve, Email it again
-  // and See the email all read it. The booth details, price, pay-by date and Pay button are added by
-  // the server whatever the words say (src/routes/delhi-booths.ts, approvalEmail).
+  // needed rther that teling you alyeas to edit", then "can we improve ui and design of this email
+  // response interface so it become easier for users"). The editor is laid out like the email, in
+  // the order it goes: the boxes the team writes, and locked blocks for what the app always adds.
+  // Chips put a {field} where the cursor is. Words / Email switch between writing and the email as
+  // it will go. Approve, Email it again and the preview all read the boxes. The booth details, price,
+  // pay-by date and Pay button are added by the server whatever the words say (approvalEmail in
+  // src/routes/delhi-booths.ts).
+  var DBW_FIELDS = { first_name: 'First name', company: 'Company', booth: 'Booth size', total: 'Total with GST', pay_by: 'Pay-by date', ref: 'Reference' };
+  var DBW_BOXES = ['subject', 'opening', 'closing', 'signoff'];
+  function dbwFirst(d) { return String((d && d.name) || '').trim().split(/\s+/)[0] || 'there'; }
+  // The booth and price the email will carry: the approved one, or what the form says now.
+  function dbChosen(d) {
+    if (d.state === 'approved' && d.offer) return { name: d.offer.name, inr: d.offer.inr };
+    var sel = $('[data-f="db-size"]'), box = $('[data-f="db-inr"]'), z = dbSize(d, sel ? sel.value : '');
+    if (!z) return null;
+    var v = box && box.value.trim() ? Math.round(Number(box.value.replace(/[^\d.]/g, ''))) : z.price;
+    return { name: z.name, inr: v >= 1000 && v <= z.price ? v : z.price };
+  }
+  function dbwSource(d) {
+    return d.wording_own ? { tone: 'own', text: 'This company\'s own words' } : d.wording_saved ? { tone: 'team', text: 'Your team\'s words' } : { tone: 'start', text: 'Starter words' };
+  }
+  function dbwEdited(d) {
+    var now = dbWording(), was = d.wording || {};
+    if (!now) return false;
+    for (var i = 0; i < DBW_BOXES.length; i++) {
+      var k = DBW_BOXES[i];
+      if (String(now[k] || '').trim() !== String(was[k] || '').trim()) return true;
+    }
+    return false;
+  }
+  function dbwCtl(id, view) {
+    if (!view) return '<button class="iq-btn iq-btn-sm" data-act="dbw-view" data-view="edit" data-id="' + id + '"><i class="fas fa-pen-to-square" aria-hidden="true"></i>Change the words</button>' +
+      '<button class="iq-btn iq-btn-sm" data-act="dbw-view" data-view="preview" data-id="' + id + '"><i class="fas fa-eye" aria-hidden="true"></i>See the email</button>';
+    var tab = function (v, icon, label) {
+      return '<button class="iq-tab" role="tab" aria-selected="' + (view === v) + '" data-act="dbw-view" data-view="' + v + '" data-id="' + id + '"><i class="fas ' + icon + '" aria-hidden="true"></i>' + label + '</button>';
+    };
+    return '<div class="iq-tabs" role="tablist" aria-label="The email">' + tab('edit', 'fa-pen-to-square', 'Words') + tab('preview', 'fa-eye', 'Email') + '</div>' +
+      '<button class="iq-icon" data-act="dbw-view" data-view="" data-id="' + id + '" aria-label="Close the email" title="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>';
+  }
   function dbWordingHtml(d) {
-    var w0 = d.wording || {};
-    var flds = (d.wording_fields || []).map(function (f) { return '{' + f + '}'; }).join(' ');
-    var whose = d.wording_own ? 'Words changed for this company only.' : d.wording_saved ? 'Your team\'s saved words.' : 'The starter words.';
-    return '<details data-part="dbw" style="margin:4px 0 0"' + (S.dbwOpen === d.id ? ' open' : '') + '><summary class="iq-hint" style="cursor:pointer"><i class="fas fa-pen-to-square" aria-hidden="true"></i> Change the email wording <span style="opacity:.75">(' + esc(whose) + ')</span></summary><div style="margin-top:10px">' +
-      '<label class="iq-field"><span>Subject</span><input data-f="dbw-subject" maxlength="200" value="' + esc(w0.subject || '') + '"></label>' +
-      '<label class="iq-field" style="margin-top:8px"><span>Opening words, under "Hello ' + esc(d.name || 'name') + ',"</span><textarea data-f="dbw-opening" rows="4">' + esc(w0.opening || '') + '</textarea></label>' +
-      '<p class="iq-hint" style="margin:6px 0">Then the app adds the booth details (booth, size, where, what it includes, price with GST, pay-by date, reference), the sample picture and the Pay button with the link. Editing the words cannot remove them.</p>' +
-      '<label class="iq-field"><span>Closing words, under the Pay button</span><textarea data-f="dbw-closing" rows="6">' + esc(w0.closing || '') + '</textarea></label>' +
-      '<label class="iq-field" style="margin-top:8px"><span>Sign-off, at the end</span><textarea data-f="dbw-signoff" rows="2">' + esc(w0.signoff || '') + '</textarea></label>' +
-      '<p class="iq-hint" style="margin:6px 0 8px">The app fills in ' + esc(flds) + '. A blank line starts a new paragraph.</p>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-        '<button class="iq-btn iq-btn-sm" data-act="dbw-preview" data-id="' + d.id + '"><i class="fas fa-eye" aria-hidden="true"></i>See the email</button>' +
-        '<button class="iq-btn iq-btn-sm" data-act="dbw-save" data-id="' + d.id + '"><i class="fas fa-floppy-disk" aria-hidden="true"></i>Use these words for every approval</button>' +
-        '<button class="iq-btn iq-btn-sm iq-btn-quiet" data-act="dbw-start" data-id="' + d.id + '"><i class="fas fa-rotate-left" aria-hidden="true"></i>Starter words</button>' +
+    var w0 = d.wording || {}, src = dbwSource(d), view = (S.dbwView && S.dbwView[d.id]) || '';
+    var chips = (d.wording_fields || []).map(function (f) {
+      return '<button type="button" class="iq-ins" data-act="dbw-ins" data-id="' + d.id + '" data-k="' + esc(f) + '"><i class="fas fa-plus" aria-hidden="true"></i>' + esc(DBW_FIELDS[f] || f) + '</button>';
+    }).join('');
+    var box = function (k, label, rows) {
+      return '<div class="iq-paper-part"><label class="iq-paper-lab" for="dbw-' + k + '-' + d.id + '">' + label + '</label>' +
+        '<textarea id="dbw-' + k + '-' + d.id + '" data-f="dbw-' + k + '" data-id="' + d.id + '" rows="' + rows + '">' + esc(w0[k] || '') + '</textarea></div>';
+    };
+    var press = d.state === 'approved' ? 'Email it again' : 'Approve';
+    return '<section class="iq-mail" data-part="dbw" data-id="' + d.id + '">' +
+      '<div class="iq-mail-head">' +
+        '<div class="iq-mail-title"><h4><i class="fas fa-envelope" aria-hidden="true"></i>The email ' + esc(dbwFirst(d)) + ' gets</h4>' +
+          '<p><span class="iq-pill" data-part="dbw-pill" data-tone="' + src.tone + '">' + esc(src.text) + '</span><span>To ' + esc(d.email) + '</span></p></div>' +
+        '<div class="iq-mail-ctl" data-part="dbw-ctl">' + dbwCtl(d.id, view) + '</div>' +
       '</div>' +
-      '<p class="iq-msgline" data-part="dbw-msg" aria-live="polite"></p><div data-part="dbw-preview"></div></div></details>';
+      '<div class="iq-mail-body" data-part="dbw-edit"' + (view === 'edit' ? '' : ' hidden') + '>' +
+        '<div class="iq-mail-ins"><span>Add to the text where the cursor is:</span>' + chips + '</div>' +
+        '<div class="iq-paper">' +
+          '<div class="iq-paper-subj"><label class="iq-paper-lab" for="dbw-subject-' + d.id + '">Subject</label>' +
+            '<textarea id="dbw-subject-' + d.id + '" data-f="dbw-subject" data-id="' + d.id + '" maxlength="200" rows="1">' + esc(w0.subject || '') + '</textarea></div>' +
+          '<p class="iq-paper-fixed">Hello ' + esc(dbwFirst(d)) + ',</p>' +
+          box('opening', 'Opening words', 3) +
+          '<div class="iq-lock"><i class="fas fa-lock" aria-hidden="true"></i><div><strong>Added by the app, always</strong>' +
+            '<span class="iq-lock-deal" data-part="dbw-deal"></span>' +
+            '<span>The booth, its size, what it includes, the price with GST, the pay-by date and the reference, then the sample picture.</span>' +
+            '<span class="iq-lock-pay">Pay button with the link</span></div></div>' +
+          box('closing', 'Closing words', 4) +
+          box('signoff', 'Sign-off', 2) +
+          '<div class="iq-lock iq-lock-sm"><i class="fas fa-lock" aria-hidden="true"></i><span>Then the 3D floor link and the bank transfer line.</span></div>' +
+        '</div>' +
+        '<p class="iq-mail-note">A word in { } is filled in for each company: {company} becomes ' + esc(d.company || 'their company') + '. A blank line starts a new paragraph. These words go in this email when you press ' + press + '.</p>' +
+        '<div class="iq-mail-foot">' +
+          '<button class="iq-btn iq-btn-sm" data-act="dbw-save" data-id="' + d.id + '"><i class="fas fa-floppy-disk" aria-hidden="true"></i>Save for every approval</button>' +
+          '<button class="iq-btn iq-btn-sm iq-btn-quiet" data-act="dbw-start" data-id="' + d.id + '"><i class="fas fa-rotate-left" aria-hidden="true"></i>Back to the starter words</button>' +
+        '</div>' +
+        '<p class="iq-msgline" data-part="dbw-msg" aria-live="polite"></p>' +
+      '</div>' +
+      '<div class="iq-mail-body" data-part="dbw-preview"' + (view === 'preview' ? '' : ' hidden') + '></div>' +
+    '</section>';
   }
   function dbWording() {
     var a = $('[data-f="dbw-subject"]'), b = $('[data-f="dbw-opening"]'), c = $('[data-f="dbw-closing"]'), s = $('[data-f="dbw-signoff"]');
     return a && b && c ? { subject: a.value, opening: b.value, closing: c.value, signoff: s ? s.value : undefined } : null;
+  }
+  // The pill (whose words, or "Edited"), the locked block's booth and price, and what each chip becomes.
+  function dbwSync(id) {
+    var d = S.db && S.db[id], p = part('dbw-pill');
+    if (!d || !p) return;
+    var s = dbwEdited(d) ? { tone: 'edited', text: 'Edited for this email' } : dbwSource(d);
+    p.setAttribute('data-tone', s.tone); p.textContent = s.text;
+  }
+  function dbwRefresh(id) {
+    var d = S.db && S.db[id];
+    if (!d) return;
+    var z = dbChosen(d), deal = part('dbw-deal');
+    if (deal) deal.textContent = z ? z.name + ' · ' + rs(z.inr) + ' + GST = ' + rs(dbWithGst(d, z.inr)) + ' · pay by ' + d.pay_by_words : 'Choose the booth size above to see it here.';
+    var vals = { first_name: dbwFirst(d), company: d.company || 'their company', booth: z ? z.name : '', total: z ? rs(dbWithGst(d, z.inr)) : '', pay_by: d.pay_by_words || '', ref: d.ref || '' };
+    var chips = S.el ? S.el.querySelectorAll('[data-act="dbw-ins"]') : [];
+    for (var i = 0; i < chips.length; i++) {
+      var k = chips[i].getAttribute('data-k');
+      chips[i].title = 'Puts {' + k + '} in the text' + (vals[k] ? '. For this email it reads: ' + vals[k] : '');
+    }
+    dbwSync(id);
+  }
+  function dbwGrow(t) { if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+  function dbwShow(id, view) {
+    S.dbwView = S.dbwView || {};
+    S.dbwView[id] = view;
+    var ctl = part('dbw-ctl'), ed = part('dbw-edit'), pv = part('dbw-preview');
+    if (ctl) ctl.innerHTML = dbwCtl(id, view);
+    if (ed) ed.hidden = view !== 'edit';
+    if (pv) pv.hidden = view !== 'preview';
+    if (view === 'edit') {
+      var boxes = ed ? ed.querySelectorAll('textarea') : [];
+      for (var i = 0; i < boxes.length; i++) dbwGrow(boxes[i]);
+      dbwRefresh(id);
+    }
+    if (view === 'preview') dbPreview(id);
+    var f = ctl && (ctl.querySelector('[aria-selected="true"]') || ctl.querySelector('button'));
+    if (f) try { f.focus(); } catch (x) { /* ignore */ }
+  }
+  // A chip puts its {field} where the cursor was in the last box used (the opening words at first).
+  function dbwInsert(id, k) {
+    var ed = part('dbw-edit');
+    if (!ed || ed.hidden) return;
+    var t = $('[data-f="' + (S.dbwLast || 'dbw-opening') + '"]') || $('[data-f="dbw-opening"]');
+    if (!t) return;
+    var s = typeof t.selectionStart === 'number' ? t.selectionStart : t.value.length;
+    var e = typeof t.selectionEnd === 'number' ? t.selectionEnd : s;
+    var pad = s > 0 && !/\s/.test(t.value.charAt(s - 1)) ? ' ' : '';
+    t.focus();
+    t.setRangeText(pad + '{' + k + '}', s, e, 'end');
+    dbwGrow(t);
+    dbwSync(id);
   }
   function dbFormHtml(d, pick, words) {
     var z0 = dbSize(d, pick);
@@ -1279,6 +1389,7 @@
   // The line under the form: what the email will say, worked out as the team types.
   function dbTotals(id) {
     var d = S.db && S.db[id], out = part('db-total');
+    if (d) dbwRefresh(id);
     if (!d || !out) return;
     var sel = $('[data-f="db-size"]'), box = $('[data-f="db-inr"]');
     var z = dbSize(d, sel ? sel.value : '');
@@ -1330,6 +1441,7 @@
       S.dbNote[id] = res.emailed
         ? { good: true, text: 'Approved: ' + res.name + ', pay by ' + res.until_words + '. The email with the payment link went to ' + res.email + '.' }
         : { good: false, text: 'Approved and held until ' + res.until_words + ', but the email did not go' + (res.email_error ? ' (' + res.email_error + ')' : '') + '. Copy the payment link and send it, or press "Email it again".' };
+      if (S.dbwView) S.dbwView[id] = '';
       toast(res.emailed ? 'Approved, and the payment link went' : 'Approved, but the email did not go', res.emailed ? '' : 'error');
       await load(true);
       if (S.openId === id) openDrawer(id);
@@ -1338,33 +1450,41 @@
       btn.disabled = false;
     }
   }
-  async function dbPreview(id, btn) {
-    var d = S.db && S.db[id];
-    if (!d) return;
-    var msg = part('dbw-msg'), box = part('dbw-preview');
-    var say = function (t) { if (msg) { msg.textContent = t; msg.style.color = ''; } };
+  async function dbPreview(id) {
+    var d = S.db && S.db[id], box = part('dbw-preview');
+    if (!d || !box) return;
     var size, v;
-    var sel = $('[data-f="db-size"]'), inr = $('[data-f="db-inr"]');
     if (d.state === 'approved' && d.offer) { size = d.offer.size; v = d.offer.inr; }
     else {
+      var sel = $('[data-f="db-size"]'), inr = $('[data-f="db-inr"]');
       size = sel ? sel.value : '';
-      if (!dbSize(d, size)) { say('Choose the booth size first.'); return; }
+      if (!dbSize(d, size)) { box.innerHTML = '<p class="iq-mail-note" style="margin:0">Choose the booth size above, and the email shows here.</p>'; return; }
       v = inr && inr.value.trim() ? inr.value : '';
     }
-    btn.disabled = true; say('');
+    var seq = S.dbwSeq = (S.dbwSeq || 0) + 1;
+    box.innerHTML = '<p class="iq-mail-note" style="margin:0" aria-live="polite">Putting the email together…</p>';
     try {
       var res = await api().post('/api/admin/delhi-booths/' + id + '/preview', { size: size, inr: v, wording: dbWording() });
-      if (box) {
-        box.innerHTML = '<p class="iq-hint" style="margin:8px 0 6px">To ' + esc(res.to) + ' · Subject: <strong>' + esc(res.subject) + '</strong><br>A preview: nothing has been sent and no booth is held.</p>';
-        var fr = document.createElement('iframe');
-        fr.setAttribute('sandbox', '');
-        fr.setAttribute('title', 'The approval email');
-        fr.style.cssText = 'width:100%;height:620px;border:1px solid rgba(0,0,0,.12);border-radius:10px;background:#fff';
-        fr.srcdoc = res.html;
-        box.appendChild(fr);
-      }
-    } catch (e) { say((e && e.message) || 'Could not show the email.'); }
-    btn.disabled = false;
+      if (seq !== S.dbwSeq) return;
+      box.innerHTML = '<dl class="iq-mail-env"><dt>To</dt><dd>' + esc(res.to) + '</dd><dt>Subject</dt><dd><strong>' + esc(res.subject) + '</strong></dd></dl>' +
+        '<p class="iq-mail-note" style="margin:0 0 12px">This is how it looks. Nothing has been sent and no booth is held.</p>';
+      var fr = document.createElement('iframe');
+      // No scripts run in it; same origin only so the frame can be sized to the whole email.
+      fr.setAttribute('sandbox', 'allow-same-origin');
+      fr.setAttribute('title', 'The approval email');
+      fr.className = 'iq-mail-frame';
+      fr.addEventListener('load', function () {
+        try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 2) + 'px'; } catch (x) { /* keep the height in the stylesheet */ }
+      });
+      fr.srcdoc = res.html;
+      box.appendChild(fr);
+    } catch (e) {
+      if (seq !== S.dbwSeq) return;
+      box.innerHTML = '';
+      dbwShow(id, 'edit');
+      var msg = part('dbw-msg');
+      if (msg) { msg.textContent = (e && e.message) || 'Could not show the email.'; msg.style.color = ''; }
+    }
   }
   async function dbSaveWording(id, btn) {
     var d = S.db && S.db[id], words = dbWording(), msg = part('dbw-msg');
@@ -1373,8 +1493,9 @@
     btn.disabled = true;
     try {
       var res = await api().post('/api/admin/delhi-booths/email-wording', { wording: words });
-      d.wording = res.wording; d.wording_saved = true;
-      if (msg) { msg.textContent = 'Saved. Every Delhi booth approval now uses these words.'; msg.style.color = 'var(--iq-good)'; }
+      d.wording = res.wording; d.wording_saved = !!res.saved; d.wording_own = false;
+      dbwSync(id);
+      if (msg) { msg.textContent = res.saved ? 'Saved. Every Delhi booth approval now uses these words.' : 'Saved. Every Delhi booth approval uses the starter words again.'; msg.style.color = 'var(--iq-good)'; }
       toast('Saved the approval email words');
     } catch (e) { if (msg) { msg.textContent = (e && e.message) || 'Could not save the words.'; msg.style.color = ''; } }
     btn.disabled = false;
@@ -1382,9 +1503,12 @@
   function dbStarter(id) {
     var d = S.db && S.db[id], st = d && d.wording_start, msg = part('dbw-msg');
     if (!st) return;
-    var a = $('[data-f="dbw-subject"]'), b = $('[data-f="dbw-opening"]'), c = $('[data-f="dbw-closing"]'), s = $('[data-f="dbw-signoff"]');
-    if (a) a.value = st.subject; if (b) b.value = st.opening; if (c) c.value = st.closing; if (s) s.value = st.signoff || '';
-    if (msg) { msg.textContent = 'The starter words are back in the boxes. They go in this email; press "Use these words for every approval" to keep them for every one.'; msg.style.color = ''; }
+    for (var i = 0; i < DBW_BOXES.length; i++) {
+      var t = $('[data-f="dbw-' + DBW_BOXES[i] + '"]');
+      if (t) { t.value = st[DBW_BOXES[i]] || ''; dbwGrow(t); }
+    }
+    dbwSync(id);
+    if (msg) { msg.textContent = 'The starter words are back. They go in this email; to use them for every approval, press "Save for every approval".'; msg.style.color = ''; }
   }
   async function dbCopy(id) {
     var d = S.db && S.db[id];
@@ -1511,6 +1635,8 @@
       if (tip && !tip.hidden) placeTip(tip, e.clientX, e.clientY);
     });
     S.el.addEventListener('focusin', function (e) {
+      var fd = e.target && e.target.getAttribute ? String(e.target.getAttribute('data-f') || '') : '';
+      if (fd.indexOf('dbw-') === 0) S.dbwLast = fd;
       var t = e.target.closest && e.target.closest('[data-tip]');
       var tip = part('tip');
       if (!tip) return;
@@ -1611,7 +1737,8 @@
       case 'db-approve': dbApprove(id, t, false); break;
       case 'db-resend': dbApprove(id, t, true); break;
       case 'db-copy': dbCopy(id); break;
-      case 'dbw-preview': dbPreview(id, t); break;
+      case 'dbw-view': dbwShow(id, t.getAttribute('data-view') || ''); break;
+      case 'dbw-ins': dbwInsert(id, t.getAttribute('data-k')); break;
       case 'dbw-save': dbSaveWording(id, t); break;
       case 'dbw-start': dbStarter(id); break;
       case 'send-bulk': sendBulk(t); break;
@@ -1773,6 +1900,10 @@
   function onInput(e) {
     var t = e.target;
     if (t.getAttribute('data-f') === 'db-inr') { dbTotals(Number(t.getAttribute('data-id'))); return; }
+    if (String(t.getAttribute('data-f') || '').indexOf('dbw-') === 0) {
+      if (t.getAttribute('data-f') === 'dbw-subject' && /\n/.test(t.value)) t.value = t.value.replace(/\s*\n\s*/g, ' ');
+      dbwGrow(t); dbwSync(Number(t.getAttribute('data-id'))); return;
+    }
     if (t.getAttribute('data-f') !== 'q') return;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(function () { S.q = t.value; S.shown = PAGE; refreshList(); }, 150);
