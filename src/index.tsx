@@ -28,7 +28,7 @@ import { inquiryMail, configureInquiryMail, withInquiryPixel, inquiryMailMarks }
 import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult, delhiBoothChoices, delhiBoothPayState } from './routes/delhi-booths'
 import talkSelf, { configureTalkSelf, talkDetailsLink } from './routes/talk-self'
 import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-media'
-import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes, whatsappBoothMarks } from './routes/whatsapp'
+import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes, whatsappBoothMarks, whatsappTeamMessage, whatsappTeamState, whatsappTeamSent, teamTypedText, TEAM_TEXT_MAX } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
 import networkingPlus, { configureNetworkingPlus, netBlocked, netBlockClause, netBlockedSet, NET_BLOCKED_SENTENCE, pendingCapProblem, assignZoneTable, hereTodayClause, hostedClause, autoNetFollowups, hostedBuyerIds, setHostedBuyer } from './routes/networking-plus'
@@ -17841,6 +17841,47 @@ app.post('/api/admin/attendees/bulk-delete', async (c) => {
   return c.json({ success: true, deleted: numericIds.length })
 })
 
+// A WhatsApp message to the attendees ticked on Attendees (the organiser, 15 Dec 2026: "msg through whatsapp
+// on ... delagte registraion everywhare"). The team types the words; each person gets "Hello <name>, this is
+// the Bharat AI Innovation team, writing about your <pass> for <event>." above them (routes/whatsapp.ts
+// whatsappTeamMessage). dry: who gets it, who is left out and why, nothing sent. At most 50 a press: a bigger
+// send belongs on Admin, WhatsApp, which paces it and keeps the hours.
+app.post('/api/admin/attendees/whatsapp', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map((v: any) => parseInt(String(v), 10)).filter((n: number) => Number.isFinite(n) && n > 0)
+  if (!ids.length) return c.json({ error: 'Tick the attendees to message first.' }, 400)
+  if (ids.length > 50) return c.json({ error: 'At most 50 at a time from here. For more, use Admin, WhatsApp, which sends a few a minute between 9 am and 9 pm.' }, 400)
+  const rows = ((await c.env.DB.prepare(`SELECT a.id, a.name, a.mobile, a.badge_type, a.event_id, e.title AS event_title FROM attendees a LEFT JOIN events e ON e.id = a.event_id WHERE a.id IN (${ids.map(() => '?').join(',')})`)
+    .bind(...ids).all()).results || []) as any[]
+  const text = String(b.message || '').trim()
+  const people: any[] = []
+  for (const a of rows) {
+    const st = await whatsappTeamState(c, a.mobile)
+    const why = !String(a.mobile || '').trim() ? 'No mobile number' : !st.number ? 'The mobile number is not complete' : st.stopped ? 'Asked us to stop WhatsApp messages' : ''
+    people.push({ id: Number(a.id), name: String(a.name || ''), number: st.number, why, how: why ? '' : st.open ? 'typed' : 'approved',
+      about: 'your ' + String(a.badge_type || 'registration').trim() + ' for ' + String(a.event_title || 'Bharat AI Innovation').trim(), event_id: Number(a.event_id || 1), mobile: a.mobile })
+  }
+  const st = await whatsappTeamState(c, '')
+  const shape = (p: any) => ({ id: p.id, name: p.name, number: p.number, why: p.why, how: p.how })
+  if (b.dry) return c.json({ connected: st.connected, template: st.template, max: TEAM_TEXT_MAX, people: people.map(shape) })
+  if (!text) return c.json({ error: 'Type the message first.' }, 400)
+  const by = adminActor(c).actor
+  let sent = 0
+  const out: any[] = []
+  for (const p of people) {
+    if (p.why) { out.push({ ...shape(p), ok: false, error: p.why }); continue }
+    const r = await whatsappTeamMessage(c, { number: p.mobile, name: p.name, about: p.about, text, attendeeId: p.id, eventId: p.event_id, kind: 'team' }, by)
+    if (r.ok) { sent++; out.push({ ...shape(p), ok: true, number: r.number, how: r.typed ? 'typed' : 'approved' }) }
+    else {
+      out.push({ ...shape(p), ok: false, error: r.error })
+      // Not connected or not approved is the same for everyone: stop at the first.
+      if (r.why === 'connect' || r.why === 'approval' || r.why === 'tables' || r.why === 'long') { for (const q of people.slice(people.indexOf(p) + 1)) out.push({ ...shape(q), ok: false, error: q.why || 'Not sent: ' + r.error }); break }
+    }
+  }
+  await audit(c, 'attendees.whatsapp', 'attendee', ids.join(','), { sent, asked: ids.length, words: text.slice(0, 300) })
+  return c.json({ success: sent > 0, sent, people: out })
+})
+
 // One attendee's whole story: registered, notified, signed in, paid, checked in.
 // The tab could only ever show a row; answering "what happened with this person"
 // meant reading five columns and guessing.
@@ -27991,6 +28032,50 @@ app.post('/api/admin/inquiries/:id/reply', async (c) => {
   const sent = await sendInquiryReplyTo(c, inq, subject, message, await inqColumns(c), body.template_id ? { template: String(body.template_id).slice(0, 40) } : {})
   if (!sent.ok) return c.json({ error: sent.error }, 502)
   return c.json({ success: true })
+})
+
+// The reply on WhatsApp (the organiser, 15 Dec 2026: "build sending reply, msg through whatsapp on inqury"):
+// the same words as the email box, from our WhatsApp number (routes/whatsapp.ts whatsappTeamMessage), or
+// from the team's own WhatsApp (the desk opens wa.me with the words). A sent reply counts as replied.
+const inqRefOf = (id: any) => 'BHAI-INQ-' + String(id ?? '').padStart(5, '0')
+app.get('/api/admin/inquiries/:id/whatsapp', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const id = Number(c.req.param('id'))
+  const inq = await c.env.DB.prepare('SELECT id, phone FROM inquiries WHERE id = ?').bind(id).first() as any
+  if (!inq) return c.json({ error: 'Inquiry not found' }, 404)
+  return c.json({ ...(await whatsappTeamState(c, inq.phone)), max: TEAM_TEXT_MAX, sent: await whatsappTeamSent(c, { person: 'inq:' + id }) })
+})
+app.post('/api/admin/inquiries/:id/whatsapp', async (c) => {
+  const id = Number(c.req.param('id'))
+  const body = await c.req.json().catch(() => ({})) as any
+  const inq = await c.env.DB.prepare('SELECT * FROM inquiries WHERE id = ?').bind(id).first() as any
+  if (!inq) return c.json({ error: 'Inquiry not found' }, 404)
+  const me = inqActorName(c)
+  const owner = String(inq.assigned_to || '').trim() || me
+  const text = inqMerge(String(body.message || ''), inq, owner).trim()
+  if (!text) return c.json({ error: 'The reply is empty.' }, 400)
+  if (body.own) {
+    // From the team's own phone: we cannot see it go, so it is only logged; the words come back for wa.me.
+    await audit(c, 'inquiry.whatsapp-own', 'inquiry', id, { number: String(body.number || '').slice(0, 24) })
+    return c.json({ success: true, text: teamTypedText(String(inq.name || ''), text) })
+  }
+  const typed = String(body.number ?? '').trim() || inq.phone
+  const res = await whatsappTeamMessage(c, { number: typed, name: String(inq.name || ''), about: 'your enquiry ' + inqRefOf(id), text, person: 'inq:' + id,
+    eventId: Number(inq.event_id || 1), kind: 'enquiry' }, me || adminActor(c).actor)
+  if (!res.ok) {
+    await audit(c, 'inquiry.whatsapp-failed', 'inquiry', id, { number: String(typed || '').slice(0, 24), why: res.why, error: res.error })
+    return c.json({ error: res.error, why: res.why }, res.why === 'meta' ? 502 : 409)
+  }
+  const cols = await inqColumns(c)
+  const note = `[WhatsApp to ${res.number} ${istStamp(new Date().toISOString())}${me ? ' by ' + me : ''}] ${text}`
+  const sets = ['status = ?', 'admin_notes = ?', "updated_at = datetime('now')"]
+  const vals: any[] = [!inq.status || inq.status === 'new' ? 'responded' : inq.status, inq.admin_notes ? inq.admin_notes + '\n' + note : note]
+  if (cols.has('responded_at')) sets.push("responded_at = COALESCE(responded_at, datetime('now'))")
+  if (cols.has('assigned_to') && !String(inq.assigned_to || '').trim() && me) { sets.push('assigned_to = ?'); vals.push(me) }
+  vals.push(id)
+  await c.env.DB.prepare(`UPDATE inquiries SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run()
+  await audit(c, 'inquiry.whatsapp', 'inquiry', id, { number: res.number, wa_id: res.id, typed: res.typed, ...(body.template_id ? { template: String(body.template_id).slice(0, 40) } : {}) })
+  return c.json({ success: true, number: res.number, typed: res.typed })
 })
 
 // Admin: Delete an inquiry
@@ -49868,6 +49953,7 @@ function adminPageScript(): string {
           <button onclick="bulkSetField('payment_status')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-teal-700 text-white on-dark hover:bg-teal-800"><i class="fas fa-money-bill mr-1"></i>Set payment</button>
           <button onclick="bulkEntry()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-700 text-white on-dark hover:bg-amber-800" title="The free-pass waiting list: confirm a place, put on the list, or take the mark off"><i class="fas fa-clock mr-1"></i>Waiting list</button>
           <button onclick="bulkNotify()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white on-dark hover:bg-blue-700"><i class="fas fa-envelope mr-1"></i>Notify</button>
+          <button onclick="bulkWhatsapp()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-green-700 text-white on-dark hover:bg-green-800" title="Type a message and send it on WhatsApp to the ticked attendees (up to 50)"><i class="fas fa-comment-dots mr-1"></i>WhatsApp</button>
           <button onclick="bulkExportSelected()" class="px-2.5 py-1.5 rounded-lg text-xs glass hover:bg-white/10"><i class="fas fa-download mr-1"></i>Export</button>
           <button onclick="bulkDelete()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-red-600 text-white on-dark hover:bg-red-700"><i class="fas fa-trash mr-1"></i>Delete</button>
         </div>
@@ -50448,6 +50534,83 @@ function adminPageScript(): string {
       if (!ids.length) { toast('Nothing selected.', 'error'); return; }
       if (!confirm('Send the account-ready email to ' + ids.length + ' selected attendee' + (ids.length === 1 ? '' : 's') + '?')) return;
       await startCampaign('notify', { ids: ids, title: 'Account-ready email to a selection' });
+    }
+    // WhatsApp to the ticked attendees (15 Dec 2026): first who it reaches and who is left out, then the
+    // words, then one press sends from our number (POST /api/admin/attendees/whatsapp). For one person,
+    // From my own WhatsApp opens WhatsApp with the words written in.
+    var attWa = { people: [], max: 850 };
+    async function bulkWhatsapp() {
+      var ids = attSelectedIds();
+      if (!ids.length) { toast('Nothing selected.', 'error'); return; }
+      if (ids.length > 50) { toast('At most 50 at a time from here. For more, use Admin, WhatsApp.', 'error'); return; }
+      var d;
+      try { d = await api.post('/api/admin/attendees/whatsapp', { ids: ids, dry: true }); if (d && d.error) throw new Error(d.error); }
+      catch (e) { toast('Could not check their numbers: ' + (e.message || ''), 'error'); return; }
+      attWa = { people: d.people || [], max: d.max || 850, connected: !!d.connected, template: d.template || '' };
+      var ok = attWa.people.filter(function (p) { return !p.why; });
+      var needsApproved = ok.some(function (p) { return p.how === 'approved'; });
+      var canOur = attWa.connected && ok.length > 0 && (!needsApproved || attWa.template === 'APPROVED');
+      var why = !attWa.connected ? 'Our WhatsApp number is not connected yet (Admin, WhatsApp, Setup).'
+        : needsApproved && attWa.template === 'REJECTED' ? 'Meta turned down the message "A message from our team". Admin, WhatsApp, Messages says why.'
+        : needsApproved && attWa.template !== 'APPROVED' ? 'WhatsApp lets us type freely only to someone who wrote to us in the last 24 hours. For the others it needs our message "A message from our team" approved by Meta: send it for approval once in Admin, WhatsApp, Messages (a few minutes to a few hours).' : '';
+      var list = attWa.people.map(function (p) {
+        return '<li class="flex justify-between gap-3 py-1 border-b border-white/5"><span>' + escH(p.name || ('#' + p.id)) + '</span>' +
+          (p.why ? '<span class="text-amber-300 text-right">' + escH(p.why) + '</span>' : '<span class="text-gray-400 text-right">' + escH(p.number) + '</span>') + '</li>';
+      }).join('');
+      var one = ok.length === 1 ? ok[0] : null;
+      openModal(
+        '<h3 class="text-lg font-bold mb-1"><i class="fas fa-comment-dots mr-2 text-green-400"></i>WhatsApp to ' + ids.length + ' attendee' + (ids.length === 1 ? '' : 's') + '</h3>' +
+        '<p class="text-xs text-gray-400 mb-3">' + ok.length + ' can get it' + (ok.length < ids.length ? ', ' + (ids.length - ok.length) + ' left out (reason beside the name)' : '') + '.</p>' +
+        '<ul class="text-xs mb-3 max-h-40 overflow-y-auto">' + list + '</ul>' +
+        '<label class="block text-xs text-gray-400 mb-1" for="att-wa-text">Your message</label>' +
+        '<textarea id="att-wa-text" rows="5" maxlength="' + attWa.max + '" oninput="attWaCount()" class="w-full px-3 py-2.5 rounded-lg text-sm mb-1" placeholder="For example: Your Delegate Pass is not paid yet. Pay here to keep it: https://bharataiinnovation.com/delhi"></textarea>' +
+        '<p class="text-xs text-gray-400 mb-3"><span id="att-wa-count">0</span> of ' + attWa.max + ' letters. Each person reads: Hello <em>name</em>, this is the Bharat AI Innovation team, writing about your <em>pass</em> for <em>event</em>. Then your words, then: You can reply to this message with any question.</p>' +
+        (why ? '<p class="text-xs text-amber-300 mb-3">' + escH(why) + (one ? ' Until then, From my own WhatsApp works.' : '') + '</p>' : '') +
+        '<p id="att-wa-msg" class="text-xs mb-3" aria-live="polite"></p>' +
+        '<div class="flex flex-wrap gap-2">' +
+          '<button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl text-sm glass hover:bg-white/10">Cancel</button>' +
+          (one ? '<button onclick="attWaOwn(' + Number(one.id) + ')" class="flex-1 py-2.5 rounded-xl text-sm glass hover:bg-white/10"><i class="fas fa-mobile-alt mr-1"></i>From my own WhatsApp</button>' : '') +
+          '<button id="att-wa-send" onclick="attWaSend()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-green-700 hover:bg-green-800 text-white on-dark"' + (canOur ? '' : ' disabled style="opacity:.5;cursor:not-allowed"') + '><i class="fas fa-paper-plane mr-1"></i>Send from our number</button>' +
+        '</div>');
+      var box = document.getElementById('att-wa-text'); if (box) box.focus();
+    }
+    function attWaCount() {
+      var box = document.getElementById('att-wa-text'), n = document.getElementById('att-wa-count');
+      if (box && n) n.textContent = String(box.value.length);
+    }
+    function attWaOwn(id) {
+      var box = document.getElementById('att-wa-text'), text = box ? box.value.trim() : '';
+      var p = attWa.people.filter(function (x) { return Number(x.id) === Number(id); })[0];
+      var msg = document.getElementById('att-wa-msg');
+      if (!text) { if (msg) msg.textContent = 'Type the message first.'; if (box) box.focus(); return; }
+      if (!p) return;
+      var digits = String(p.number || '').replace(/[^0-9]/g, '');
+      var first = String(p.name || '').trim().split(' ')[0] || 'there';
+      window.open('https://wa.me/' + digits + '?text=' + encodeURIComponent('Hello ' + first + ',' + NL + NL + text + NL + NL + 'Team Bharat AI Innovation'), '_blank', 'noopener');
+      if (msg) { msg.textContent = 'WhatsApp opened with the words written in. Press send there. It is not tracked here.'; msg.className = 'text-xs mb-3 text-green-300'; }
+    }
+    async function attWaSend() {
+      var box = document.getElementById('att-wa-text'), text = box ? box.value.trim() : '';
+      var msg = document.getElementById('att-wa-msg'), btn = document.getElementById('att-wa-send');
+      if (!text) { if (msg) msg.textContent = 'Type the message first.'; if (box) box.focus(); return; }
+      var ok = attWa.people.filter(function (p) { return !p.why; });
+      if (!confirm('Send this on WhatsApp from our number to ' + ok.length + ' attendee' + (ok.length === 1 ? '' : 's') + '?' + NL + NL + text)) return;
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      try {
+        var r = await api.post('/api/admin/attendees/whatsapp', { ids: attWa.people.map(function (p) { return p.id; }), message: text });
+        if (r && r.error && !r.people) throw new Error(r.error);
+        var failed = (r.people || []).filter(function (p) { return !p.ok; });
+        if (r.sent) toast('Sent on WhatsApp to ' + r.sent + ' attendee' + (r.sent === 1 ? '' : 's') + '.');
+        if (!failed.length) { closeModal(); return; }
+        if (msg) {
+          msg.className = 'text-xs mb-3 text-amber-300';
+          msg.innerHTML = (r.sent ? 'Sent to ' + r.sent + '. ' : '') + 'Not sent to ' + failed.length + ':<br>' + failed.map(function (p) { return escH(p.name) + ': ' + escH(p.error || ''); }).join('<br>');
+        }
+        if (btn) { btn.textContent = 'Sent'; }
+      } catch (e) {
+        if (msg) { msg.className = 'text-xs mb-3 text-red-300'; msg.textContent = e.message || 'WhatsApp did not take it.'; }
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane mr-1"></i>Send from our number'; }
+      }
     }
     // Export exactly what is selected, from data already in the browser, so it
     // does not depend on the token-in-URL download path.
@@ -57939,7 +58102,7 @@ function adminPageScript(): string {
     // own stylesheet, both loaded the first time Inquiries opens. The Overview
     // board's links name a type first (openEnquiriesOfType).
     let inquiryFilterType = '';
-    var INQ_DESK_VERSION = '20261216a';
+    var INQ_DESK_VERSION = '20261216b';
     var inqDeskAssets = null;
     function openEnquiriesOfType(type) {
       inquiryFilterType = type;

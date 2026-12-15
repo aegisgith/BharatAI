@@ -1612,9 +1612,16 @@ Meta answers "taken" at once and says seconds later, through the webhook, whethe
 - The attendee's own "I'm attending" card as a picture: `social-card.js` draws it in the browser, so the server has no image to send.
 - Pictures or files people send us are noted as `[image]` in Replies, not downloaded.
 
+### A reply or a message the team types (built 15 Dec 2026)
+
+The organiser: "build sending reply, msg through whatsapp on inqury, delagte registraion everywhare" (asked whether that meant deleting registrations: "dont delate anyone"; Delete was left as it was).
+- **Inquiries:** each enquiry's reply card (now "Reply by email or WhatsApp") has **Send this reply on WhatsApp**: the number from the enquiry, **Send from our WhatsApp number** and **From my own WhatsApp** (wa.me with the words; logged as `inquiry.whatsapp-own`, not tracked). The words are the email box's, with {first_name} {organisation} {owner} {ref}. A sent one marks the enquiry replied and adds a `[WhatsApp to <number> <time> by <who>]` note (audit `inquiry.whatsapp`). Routes GET/POST `/api/admin/inquiries/:id/whatsapp`; wa_messages kind `enquiry`, person `inq:<id>`.
+- **Attendees:** tick people, then press **WhatsApp** on the selection bar (up to 50 at a time; more belongs on Admin → WhatsApp, which paces). The box lists who it reaches and who is left out and why (no mobile, number not complete, said STOP). With one person ticked, From my own WhatsApp is offered too. Route POST `/api/admin/attendees/whatsapp` `{ ids, message, dry }`; kind `team`, attendee_id set; audit `attendees.whatsapp`.
+- **WhatsApp's rule, in routes/whatsapp.ts `whatsappTeamMessage`:** if the person wrote to us in the last 24 hours (wa_contacts.last_in_at) the words go as typed, with new lines, greeting and sign-off. Otherwise they go inside the built-in **bhai_team_message_v1** ("A message from our team": Hello {{1}}, this is the Bharat AI Innovation team, writing about {{2}}. {{3}} You can reply...), where {{2}} is "your enquiry BHAI-INQ-…" or "your <pass> for <event>", and {{3}} is the words on ONE line (Meta refuses new lines in a blank), up to 850 letters. **Until Meta approves bhai_team_message_v1, only the 24-hour case works from our number**: send it for approval once in Admin → WhatsApp → Messages.
+
 ### Verify
 
-`node scripts/verify/smoke-whatsapp.mjs` after a build: Meta is played, so every request we would make is read back.
+`node scripts/verify/smoke-whatsapp.mjs` after a build: Meta is played, so every request we would make is read back. The team message: `node scripts/verify/smoke-team-whatsapp.mjs`.
 
 ## 19. Delhi 2027 booths: the 3D floor, buying a booth, artwork (built 8 and 9 Dec 2026)
 

@@ -817,6 +817,7 @@
     loadActivity(r.id);
     if (r.mail && r.mail.n) loadMail(r.id);
     if (isDelhiBooth(r)) loadDelhiBooth(r.id);
+    loadReplyWa(r.id);
     var target = focusReply ? $('[data-f="reply-body"]') : $('.iq-drawer [data-act="close"]');
     if (target) setTimeout(function () { try { target.focus(); } catch (e) { /* ignore */ } }, 0);
     markFocusRow();
@@ -927,7 +928,7 @@
     if (isDelhiBooth(r)) decide += '<section class="iq-card" data-part="db-card"><h3><i class="fas fa-store" aria-hidden="true"></i>Delhi booth</h3><p class="iq-hint" style="margin:0">Loading the booth sizes…</p></section>';
 
     var tplOpts = templateOptions(r.inquiry_type);
-    var reply = '<section class="iq-card"><h3><i class="fas fa-reply" aria-hidden="true"></i>Reply by email</h3>' +
+    var reply = '<section class="iq-card"><h3><i class="fas fa-reply" aria-hidden="true"></i>Reply by email or WhatsApp</h3>' +
       '<label class="iq-field"><span>Saved reply</span><select data-f="reply-tpl">' + tplOpts + '</select></label>' +
       '<label class="iq-field" style="margin-top:8px"><span>Subject</span><input data-f="reply-subject" value="Re: your enquiry - Bharat AI Innovation 2026"></label>' +
       '<label class="iq-field" style="margin-top:8px"><span>Message (we add "Dear ' + esc(r.name || 'Sir/Madam') + '," above and the team’s sign-off below)</span>' +
@@ -935,7 +936,8 @@
       '<div class="iq-composer-bar"><span class="iq-hint">Fields: {first_name} {organisation} {owner} {ref}</span>' +
         '<span style="display:flex;gap:8px"><button class="iq-btn iq-btn-sm" data-act="preview-reply">Preview</button>' +
         '<button class="iq-btn iq-btn-primary" data-act="send-reply" data-id="' + r.id + '"><i class="fas fa-paper-plane" aria-hidden="true"></i>Send</button></span></div>' +
-      '<div data-part="reply-preview"></div><p class="iq-msgline" data-part="reply-msg" aria-live="polite"></p></section>';
+      '<div data-part="reply-preview"></div><p class="iq-msgline" data-part="reply-msg" aria-live="polite"></p>' +
+      '<div data-part="rw-box"></div></section>';
 
     var notesHtml = '<section class="iq-card"><h3><i class="fas fa-sticky-note" aria-hidden="true"></i>Notes</h3><div data-part="dr-notes">' + notesInner(r) + '</div>' +
       '<label class="iq-field" style="margin-top:10px"><span class="iq-sr">New note</span><textarea data-f="note" rows="2" placeholder="Add a note for the team (who called, what was agreed)"></textarea></label>' +
@@ -1278,6 +1280,86 @@
     } catch (e) {
       if (msg) msg.textContent = (e && e.message) || 'Could not send the reply.';
       btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i>Send';
+    }
+  }
+  // ---------- The reply on WhatsApp (the organiser, 15 Dec 2026: "build sending reply, msg through whatsapp
+  // on inqury"). The same words as the email box. From our number: typed as they are when the person wrote
+  // to us in the last 24 hours, otherwise inside our approved message "A message from our team" (WhatsApp's
+  // rule). From my own WhatsApp: wa.me with the words written in; the team member presses send.
+  function rwWords(last) {
+    if (last.status === 'failed') return 'Not delivered to ' + last.number + ': ' + (last.error || 'WhatsApp refused it') + '.';
+    var t = (last.how === 'typed' ? 'Typed reply' : 'Message') + ' to ' + last.number + ' ' + shortDateTime(last.sent_at || last.at) + (last.by ? ' by ' + last.by : '');
+    if (last.read_at) t += ', read ' + shortDateTime(last.read_at);
+    else if (last.delivered_at) t += ', delivered';
+    else if (last.status === 'sending' || last.status === 'sent') t += ', on its way';
+    return t + '.';
+  }
+  function rwHtml(r, d) {
+    var needsApproved = !d.open, can = !!(d.connected && !d.stopped && (!needsApproved || d.template === 'APPROVED'));
+    var why = !d.connected ? 'Our WhatsApp number is not connected here yet.'
+      : d.stopped ? 'This number asked us to stop WhatsApp messages. Reply by email, or call them.'
+      : !needsApproved ? ''
+      : d.template === 'REJECTED' ? 'Meta turned down our message "A message from our team". Admin, WhatsApp, Messages says why.'
+      : d.template !== 'APPROVED' ? 'They have not written to us on WhatsApp in the last 24 hours, so WhatsApp needs our message "A message from our team", and Meta has not approved it yet. Send it for approval once: Admin, WhatsApp, Messages.' : '';
+    var how = d.open ? 'They wrote to us on WhatsApp in the last 24 hours, so your words go as you typed them.'
+      : 'It reads: Hello ' + (String(r.name || '').trim().split(' ')[0] || 'there') + ', this is the Bharat AI Innovation team, writing about your enquiry BHAI-INQ-' + String(r.id).padStart(5, '0') + '. Then your words on one line (up to ' + (d.max || 850) + ' letters), then: You can reply to this message with any question.';
+    var sent = (d.sent || []).slice(0, 3).map(function (s) {
+      return '<p class="iq-msgline" style="margin:4px 0 0;color:' + (s.status === 'failed' ? 'var(--iq-hot)' : 'var(--iq-good)') + '">' + esc(rwWords(s)) + '</p>';
+    }).join('');
+    return '<div class="iq-wa">' +
+      '<p class="iq-wa-h"><i class="fas fa-comment-dots" aria-hidden="true"></i>Send this reply on WhatsApp</p>' +
+      '<label class="iq-wa-num"><span>Their WhatsApp number</span><input type="tel" inputmode="tel" autocomplete="off" data-part="rw-num" value="' + esc(d.number || r.phone || '') + '" placeholder="+91 98200 12345"></label>' +
+      '<div class="iq-wa-acts">' +
+        '<button class="iq-btn iq-btn-sm iq-btn-primary" data-act="rw-send" data-id="' + r.id + '"' + (can ? '' : ' disabled aria-disabled="true"') + '><i class="fas fa-paper-plane" aria-hidden="true"></i>Send from our WhatsApp number</button>' +
+        '<button class="iq-btn iq-btn-sm" data-act="rw-own" data-id="' + r.id + '"><i class="fas fa-mobile-alt" aria-hidden="true"></i>From my own WhatsApp</button>' +
+      '</div>' +
+      '<p class="iq-hint" style="margin:6px 0 0">' + esc(why ? why + ' Until then, "From my own WhatsApp" opens WhatsApp with your words written in; you press send.' : how + ' We see when it is delivered and read; their answer comes to Admin, WhatsApp, Replies.') + '</p>' +
+      '<p class="iq-msgline" data-part="rw-msg" aria-live="polite"></p>' + sent +
+    '</div>';
+  }
+  async function loadReplyWa(id) {
+    try {
+      var d = await api().get('/api/admin/inquiries/' + id + '/whatsapp');
+      S.rw = S.rw || {}; S.rw[id] = d;
+      var r = S.byId[id], box = part('rw-box');
+      if (S.openId === id && r && box) box.innerHTML = rwHtml(r, d);
+    } catch (e) { /* the email reply works without it */ }
+  }
+  function rwDigits() {
+    var box = part('rw-num'), d = String(box ? box.value : '').replace(/\D/g, '');
+    if (d.length === 11 && d.charAt(0) === '0') d = d.slice(1);
+    return d.length === 10 ? '91' + d : d;
+  }
+  function rwBody(id) {
+    var r = S.byId[id], body = (($('[data-f="reply-body"]') || {}).value || '').trim();
+    return r && body ? merge(body, r, ownerOf(r) || me()).trim() : '';
+  }
+  function rwSay(text, tone) { var m = part('rw-msg'); if (m) { m.textContent = text; m.style.color = tone || ''; } }
+  function rwOwn(id) {
+    var r = S.byId[id], text = rwBody(id);
+    if (!text) { rwSay('Type the reply in the box above first, or pick a saved reply.'); var b = $('[data-f="reply-body"]'); if (b) b.focus(); return; }
+    var n = rwDigits();
+    if (n.length < 11) { rwSay('Type their WhatsApp number first, with the country code.'); var nb = part('rw-num'); if (nb) nb.focus(); return; }
+    var first = String((r && r.name) || '').trim().split(' ')[0] || 'there';
+    w.open('https://wa.me/' + n + '?text=' + encodeURIComponent('Hello ' + first + ',\n\n' + text + '\n\nTeam Bharat AI Innovation'), '_blank', 'noopener');
+    api().post('/api/admin/inquiries/' + id + '/whatsapp', { own: true, number: n, message: text }).catch(function () { /* only a log line */ });
+    rwSay('WhatsApp opened with your words. Press send there. It is not tracked here, so set the status yourself once it has gone.', 'var(--iq-good)');
+  }
+  async function rwSend(id, btn) {
+    var text = rwBody(id), box = part('rw-num'), num = box ? box.value.trim() : '';
+    if (!text) { rwSay('Type the reply in the box above first, or pick a saved reply.'); var b = $('[data-f="reply-body"]'); if (b) b.focus(); return; }
+    if (rwDigits().length < 11) { rwSay('Type their WhatsApp number first, with the country code.'); if (box) box.focus(); return; }
+    if (!w.confirm('Send this reply on WhatsApp to ' + num + ' from our number?\n\n' + text)) return;
+    btn.disabled = true;
+    try {
+      var res = await api().post('/api/admin/inquiries/' + id + '/whatsapp', { number: num, message: text, template_id: S.lastTplId || '' });
+      toast('Sent on WhatsApp to ' + res.number);
+      await load(true);
+      if (S.openId === id) openDrawer(id);
+      setTimeout(function () { if (S.openId === id) loadReplyWa(id); }, 12000);
+    } catch (e) {
+      btn.disabled = false;
+      rwSay((e && e.message) || 'WhatsApp did not take it.', 'var(--iq-hot)');
     }
   }
   // ---------- A Delhi booth application (the organiser, 14 Dec 2026) ----------
@@ -1888,6 +1970,8 @@
       case 'db-copy': dbCopy(id); break;
       case 'db-wa-send': dbWaSend(id, t); break;
       case 'db-wa-own': dbWaOwn(id); break;
+      case 'rw-send': rwSend(id, t); break;
+      case 'rw-own': rwOwn(id); break;
       case 'dbw-view': dbwShow(id, t.getAttribute('data-view') || ''); break;
       case 'dbw-ins': dbwInsert(id, t.getAttribute('data-k')); break;
       case 'dbw-save': dbSaveWording(id, t); break;

@@ -164,7 +164,18 @@ export const BUILT_IN: Record<string, Tpl> = {
     image: false, imageUrl: '', button: 'Pay for my booth', buttonUrl: '', samples: ['Asha', 'Acme AI', 'Startup Booth', '₹56,640', '20 December 2026', 'BHAI-INQ-00663'],
     what: 'Sent by the team from an approved Delhi booth application (Inquiries, the Delhi booth card): the booth size, the price with GST, the pay-by day and a button to the payment page. Never the booth number.',
     lang: 'en', header: { type: 'none' }, buttons: [{ type: 'url', text: 'Pay for my booth', url: '' }], fields: [], greet: true, body: '' },
+  // A reply or a message the team types to one person (the organiser, 15 Dec 2026: "build sending reply, msg
+  // through whatsapp on inqury, delagte registraion everywhare"): from an enquiry on the Inquiries desk, or to
+  // the attendees ticked on Attendees. Within 24 hours of the person writing to us it goes as typed words instead.
+  bhai_team_message_v1: { name: 'bhai_team_message_v1', builtin: true, kind: 'auto', title: 'A message from our team', category: 'UTILITY',
+    text: 'Hello {{1}}, this is the Bharat AI Innovation team, writing about {{2}}.\n\n{{3}}\n\nYou can reply to this message with any question.',
+    image: false, imageUrl: '', button: '', buttonUrl: '', samples: ['Asha', 'your enquiry BHAI-INQ-00663', 'Thank you for your interest in a Startup Booth at Delhi 2027. Our team will call you tomorrow at 11 am to go through the sizes and the price.'],
+    what: 'Sent by the team to one person: a reply to an enquiry (Inquiries), or a message to the attendees ticked on Attendees. The team types the words.',
+    lang: 'en', header: { type: 'none' }, buttons: [], fields: [], greet: true, body: '' },
 }
+export const TEAM_TPL = 'bhai_team_message_v1'
+// Meta takes up to 1,024 letters in the whole message; the fixed words use about 130.
+export const TEAM_TEXT_MAX = 850
 export const BOOTH_TPL = 'bhai_booth_approved_v1'
 export const TEMPLATE_FOR: Record<string, string> = { photos: 'bhai_event_photos_v1', pass: 'bhai_event_pass_v1' }
 
@@ -753,6 +764,59 @@ export async function whatsappBoothMarks(c: any): Promise<Map<string, { status: 
     }
   } catch { /* no WhatsApp tables */ }
   return out
+}
+
+// ---------- a message the team types to one person (Inquiries reply, Attendees) ----------
+
+export type TeamMsg = { number: unknown; name: string; about: string; text: string; person?: string; attendeeId?: number | null; eventId?: number; kind: 'enquiry' | 'team' }
+export type TeamWaState = { connected: boolean; template: string; open: boolean; stopped: boolean; number: string }
+// The words as the person reads them when we may type freely (they wrote in the last 24 hours).
+export const teamTypedText = (name: string, text: string) => 'Hello ' + (titledName(name) || name || 'there') + ',\n\n' + String(text || '').trim() + '\n\nTeam Bharat AI Innovation'
+// Can our number send a typed message to this number now, and would the approved one go instead.
+export async function whatsappTeamState(c: any, number: unknown): Promise<TeamWaState> {
+  const n = whatsappNumber(number)
+  if (!(await ready(c))) return { connected: false, template: 'tables', open: false, stopped: false, number: n ? shownNumber(n) : '' }
+  const cfg = await loadCfg(c)
+  const got = await templateBy(c, TEAM_TPL)
+  const k = n ? await one(c, "SELECT opted_out_at, CASE WHEN last_in_at > datetime('now', '-1 day') THEN 1 ELSE 0 END AS open FROM wa_contacts WHERE wa_number = ?", n).catch(() => null) : null
+  return { connected: connected(cfg), template: String(got?.row?.status || 'draft'), open: Number(k?.open || 0) === 1, stopped: !!k?.opted_out_at, number: n ? shownNumber(n) : '' }
+}
+// Sends it now. Typed words when they wrote to us in the last 24 hours (WhatsApp's rule); otherwise the
+// approved message bhai_team_message_v1, with the words on one line (Meta refuses a new line in a blank).
+export async function whatsappTeamMessage(c: any, o: TeamMsg, by: string): Promise<{ ok: true; id: number; number: string; typed: boolean } | { ok: false; error: string; why: string }> {
+  if (!(await ready(c))) return { ok: false, why: 'tables', error: 'WhatsApp is not set up in the database yet (migration 0065).' }
+  const text = String(o.text || '').trim()
+  if (!text) return { ok: false, why: 'empty', error: 'Type the message first.' }
+  const cfg = await loadCfg(c)
+  if (!connected(cfg)) return { ok: false, why: 'connect', error: 'Our WhatsApp number is not connected yet. Admin, WhatsApp, Setup.' }
+  const wa = whatsappNumber(o.number)
+  if (!wa) return { ok: false, why: 'number', error: 'That mobile number is not complete. Type it with the country code, for example +91 98200 12345.' }
+  const k = await one(c, "SELECT opted_out_at, CASE WHEN last_in_at > datetime('now', '-1 day') THEN 1 ELSE 0 END AS open FROM wa_contacts WHERE wa_number = ?", wa).catch(() => null)
+  if (k?.opted_out_at) return { ok: false, why: 'stopped', error: 'This number asked us to stop messages on WhatsApp. Write by email, or call them.' }
+  const base = { event_id: Number(o.eventId || 1), direction: 'out', kind: o.kind, wa_number: wa, attendee_id: o.attendeeId ?? null, person: o.person || '', name: oneLine(o.name, 120), created_by: by }
+  if (Number(k?.open || 0) === 1) {
+    const sent = await sendNow(c, cfg, { ...base, template: '', payload: JSON.stringify({ text: teamTypedText(o.name, text).slice(0, 4096) }) })
+    return sent.ok ? { ok: true, id: sent.id, number: shownNumber(wa), typed: true } : { ok: false, why: 'meta', error: sent.error || 'WhatsApp did not take it.' }
+  }
+  const got = await templateBy(c, TEAM_TPL)
+  const no = refuseSend(cfg, got?.row)
+  if (no) return { ok: false, why: 'approval', error: String(got?.row?.status || '') === 'REJECTED'
+    ? 'Meta turned down the message "A message from our team". Admin, WhatsApp, Messages says why. Until then use "From my own WhatsApp".'
+    : 'They have not written to us on WhatsApp in the last 24 hours, so WhatsApp needs our approved message "A message from our team", and Meta has not approved it yet. Send it for approval once: Admin, WhatsApp, Messages. Until then use "From my own WhatsApp".' }
+  const line = oneLine(text, 100000)
+  if (line.length > TEAM_TEXT_MAX) return { ok: false, why: 'long', error: 'WhatsApp takes up to ' + TEAM_TEXT_MAX + ' letters in this message; this one has ' + line.length + '. Make it shorter, or use "From my own WhatsApp".' }
+  const params = [blank(titledName(o.name) || o.name || 'there', 60), blank(o.about || 'your registration', 80), line]
+  const sent = await sendNow(c, cfg, { ...base, template: TEAM_TPL, payload: JSON.stringify({ params, image: '', button: 0, text: fill(BUILT_IN[TEAM_TPL].text, params) }) })
+  return sent.ok ? { ok: true, id: sent.id, number: shownNumber(wa), typed: false } : { ok: false, why: 'meta', error: sent.error || 'WhatsApp did not take it.' }
+}
+// The last messages the team sent to one enquiry (person 'inq:<id>') or one attendee, newest first.
+export async function whatsappTeamSent(c: any, where: { person?: string; attendeeId?: number }): Promise<any[]> {
+  if (!(await ready(c))) return []
+  const rows = where.person
+    ? await all(c, "SELECT id, wa_number, template, status, error, created_at, sent_at, delivered_at, read_at, created_by FROM wa_messages WHERE direction = 'out' AND kind IN ('enquiry', 'booth') AND person = ? ORDER BY id DESC LIMIT 10", where.person).catch(() => [])
+    : await all(c, "SELECT id, wa_number, template, status, error, created_at, sent_at, delivered_at, read_at, created_by FROM wa_messages WHERE direction = 'out' AND attendee_id = ? ORDER BY id DESC LIMIT 10", Number(where.attendeeId)).catch(() => [])
+  return rows.map(r => ({ id: Number(r.id), number: shownNumber(String(r.wa_number || '')), how: r.template ? 'approved' : 'typed', status: String(r.status || ''), error: String(r.error || ''),
+    at: r.created_at || '', sent_at: r.sent_at || '', delivered_at: r.delivered_at || '', read_at: r.read_at || '', by: String(r.created_by || '') }))
 }
 
 // ---------- the queue ----------
