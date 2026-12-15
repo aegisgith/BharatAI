@@ -175,7 +175,7 @@ export const HOUSE_FACTS: Fact[] = [
   { id: 'H3', text: '(Emails) Emails about passes and registrations come from register@bharataiinnovation.com. If one has not arrived, look in Spam or Promotions, then ask the team, giving the email address you used.' },
   { id: 'H4', text: '(Refunds) Cancellations and refunds follow the policy at https://bharataiinnovation.com/refund' },
   { id: 'H6', text: '(Booking a Delhi 2027 booth) Booths are applied for first, then bought. Apply at https://bharataiinnovation.com/delhi-exhibit, choosing a booth size and saying what you will show. The team reviews every application within 2 working days, so the floor stays relevant for the people who come to buy AI. If it is approved, one email from register@bharataiinnovation.com gives the booth size, what it includes, the price + GST, a pay-by date 5 days later and a Pay button; after that date the link stops and the booth goes back on sale. Pay online through CCAvenue: the receipt comes straight after, then a booth page for your logo and artwork. You apply for a size, not a numbered booth.' },
-  { id: 'H5', text: '(Talking to the team) Bharti is an AI assistant. For anything it cannot answer, or to be called back, the Bharat AI Innovation team replies: use Talk to our team in this chat, carry on with us on WhatsApp, or write to info@bharataiinnovation.com. Sponsorship: partner@bharataiinnovation.com.' },
+  { id: 'H5', text: '(Talking to the team) Bharti is an AI assistant. For anything it cannot answer, or to be called back, the Bharat AI Innovation team replies: use Talk to our team in this chat, carry on with us on WhatsApp, or write to bharti@bharataiinnovation.com, which the team reads. Sponsorship: partner@bharataiinnovation.com.' },
 ]
 
 // /llms.txt, cut into one line per bullet or paragraph, each with its heading in front.
@@ -749,7 +749,7 @@ bh.post('/api/bharti/chat', async (c) => {
   const b = (await c.req.json().catch(() => ({}))) as any
   const surface = b?.surface === 'app' ? 'app' : 'site'
   const s = await loadSettings(c)
-  if (!(surface === 'app' ? s.app : s.site)) return c.json({ error: 'Bharti is resting for now. Write to info@bharataiinnovation.com and the team will answer.', off: true }, 403)
+  if (!(surface === 'app' ? s.app : s.site)) return c.json({ error: 'Bharti is resting for now. Write to bharti@bharataiinnovation.com and the team will answer.', off: true }, 403)
   const q = String(b?.q ?? '').replace(/\s+/g, ' ').trim().slice(0, 500)
   if (q.length < 2) return c.json({ error: 'Type your question in a few words.' }, 400)
   const ip = await ipHash(c)
@@ -801,7 +801,7 @@ bh.post('/api/bharti/live', async (c) => {
   const surface = b?.surface === 'app' ? 'app' : 'site'
   const s = await loadSettings(c)
   if (!s.live) return c.json({ error: 'Chatting with the team is not open right now. Tap Talk to our team and they will call or email you.', off: true }, 403)
-  if (!(await ready(c))) return c.json({ error: 'The team cannot be reached from the chat right now. Tap Talk to our team, or write to info@bharataiinnovation.com.' }, 503)
+  if (!(await ready(c))) return c.json({ error: 'The team cannot be reached from the chat right now. Tap Talk to our team, or write to bharti@bharataiinnovation.com.' }, 503)
   const own = await ownChat(c, b?.chat, b?.key)
   const chat = own.chat
   const key = await chatKey(c, chat)
@@ -880,12 +880,12 @@ bh.post('/api/bharti/lead', async (c) => {
   if (name.length < 2) return c.json({ error: 'Please write your name.', field: 'name' }, 400)
   if (!EMAIL_RE.test(email)) return c.json({ error: 'Please check your email. It should look like name@example.com.', field: 'email' }, 400)
   if (phoneDigits && (phoneDigits.length < 10 || phoneDigits.length > 13)) return c.json({ error: 'Please check the mobile number: 10 digits, or with the country code.', field: 'phone' }, 400)
-  if (!hooks.fileInquiry) return c.json({ error: 'Our team cannot be reached from here right now. Please write to info@bharataiinnovation.com.' }, 503)
+  if (!hooks.fileInquiry) return c.json({ error: 'Our team cannot be reached from here right now. Please write to bharti@bharataiinnovation.com.' }, 503)
   const ip = await ipHash(c)
-  if (!memoryLimit('lead:' + (ip || 'none'), LEADS_PER_DAY, 86400000)) return c.json({ error: 'We already have your details from today. The team will be in touch, or write to info@bharataiinnovation.com.' }, 429)
+  if (!memoryLimit('lead:' + (ip || 'none'), LEADS_PER_DAY, 86400000)) return c.json({ error: 'We already have your details from today. The team will be in touch, or write to bharti@bharataiinnovation.com.' }, 429)
   if (ip) {
     const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM bharti_messages WHERE ip_hash = ? AND intent = 'lead' AND created_at > datetime('now', '-1 day')").bind(ip).first().catch(() => null) as any
-    if (Number(n?.n || 0) >= LEADS_PER_DAY) return c.json({ error: 'We already have your details from today. The team will be in touch, or write to info@bharataiinnovation.com.' }, 429)
+    if (Number(n?.n || 0) >= LEADS_PER_DAY) return c.json({ error: 'We already have your details from today. The team will be in touch, or write to bharti@bharataiinnovation.com.' }, 429)
   }
   // The chat as kept goes with the enquiry only from the browser holding its key.
   const own = CHAT_RE.test(String(b?.chat || '')) ? await ownChat(c, b.chat, b?.key) : null
@@ -900,7 +900,7 @@ bh.post('/api/bharti/lead', async (c) => {
     id = await hooks.fileInquiry(c, { type: it.type, name, email, phone, organization: company, subject: 'Delhi 2027 · Bharti chat · ' + it.label,
       message: message || '(Left their details in the Bharti chat.)', metadata: { source: 'bharti', chat, page, interest, ...(phone ? { want: 'call_back' } : {}) } })
   } catch { id = 0 }
-  if (!id) return c.json({ error: 'That did not go through. Please try again, or write to info@bharataiinnovation.com.' }, 500)
+  if (!id) return c.json({ error: 'That did not go through. Please try again, or write to bharti@bharataiinnovation.com.' }, 500)
   const ref = 'BHAI-INQ-' + String(id).padStart(5, '0')
   const me = await netWhoAmI(c).catch(() => null)
   const kept = chat || newChat()
