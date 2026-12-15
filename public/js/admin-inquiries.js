@@ -1224,6 +1224,7 @@
       '<label class="iq-field" style="margin-top:8px"><span>Opening words, under "Hello ' + esc(d.name || 'name') + ',"</span><textarea data-f="dbw-opening" rows="4">' + esc(w0.opening || '') + '</textarea></label>' +
       '<p class="iq-hint" style="margin:6px 0">Then the app adds the booth details (booth, size, where, what it includes, price with GST, pay-by date, reference), the sample picture and the Pay button with the link. Editing the words cannot remove them.</p>' +
       '<label class="iq-field"><span>Closing words, under the Pay button</span><textarea data-f="dbw-closing" rows="6">' + esc(w0.closing || '') + '</textarea></label>' +
+      '<label class="iq-field" style="margin-top:8px"><span>Sign-off, at the end</span><textarea data-f="dbw-signoff" rows="2">' + esc(w0.signoff || '') + '</textarea></label>' +
       '<p class="iq-hint" style="margin:6px 0 8px">The app fills in ' + esc(flds) + '. A blank line starts a new paragraph.</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="iq-btn iq-btn-sm" data-act="dbw-preview" data-id="' + d.id + '"><i class="fas fa-eye" aria-hidden="true"></i>See the email</button>' +
@@ -1233,8 +1234,8 @@
       '<p class="iq-msgline" data-part="dbw-msg" aria-live="polite"></p><div data-part="dbw-preview"></div></div></details>';
   }
   function dbWording() {
-    var a = $('[data-f="dbw-subject"]'), b = $('[data-f="dbw-opening"]'), c = $('[data-f="dbw-closing"]');
-    return a && b && c ? { subject: a.value, opening: b.value, closing: c.value } : null;
+    var a = $('[data-f="dbw-subject"]'), b = $('[data-f="dbw-opening"]'), c = $('[data-f="dbw-closing"]'), s = $('[data-f="dbw-signoff"]');
+    return a && b && c ? { subject: a.value, opening: b.value, closing: c.value, signoff: s ? s.value : undefined } : null;
   }
   function dbFormHtml(d, pick, words) {
     var z0 = dbSize(d, pick);
@@ -1381,8 +1382,8 @@
   function dbStarter(id) {
     var d = S.db && S.db[id], st = d && d.wording_start, msg = part('dbw-msg');
     if (!st) return;
-    var a = $('[data-f="dbw-subject"]'), b = $('[data-f="dbw-opening"]'), c = $('[data-f="dbw-closing"]');
-    if (a) a.value = st.subject; if (b) b.value = st.opening; if (c) c.value = st.closing;
+    var a = $('[data-f="dbw-subject"]'), b = $('[data-f="dbw-opening"]'), c = $('[data-f="dbw-closing"]'), s = $('[data-f="dbw-signoff"]');
+    if (a) a.value = st.subject; if (b) b.value = st.opening; if (c) c.value = st.closing; if (s) s.value = st.signoff || '';
     if (msg) { msg.textContent = 'The starter words are back in the boxes. They go in this email; press "Use these words for every approval" to keep them for every one.'; msg.style.color = ''; }
   }
   async function dbCopy(id) {

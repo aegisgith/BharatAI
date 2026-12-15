@@ -571,7 +571,7 @@ app.get('/api/admin/delhi-booths/:id/offer', async (c) => {
 // the price or the date. The team's own default lives in app_settings 'delhi_booth_email' (Inquiries
 // desk, the Delhi booth card, "Use this wording for every approval"); words changed for one company
 // only ride on its offer (offer.wording), so "Email it again" sends the same words.
-type Wording = { subject: string; opening: string; closing: string }
+type Wording = { subject: string; opening: string; closing: string; signoff: string }
 const WORDING_KEY = 'delhi_booth_email'
 const WORDING_FIELDS = ['first_name', 'company', 'booth', 'total', 'pay_by', 'ref']
 const WORDING_START: Wording = {
@@ -579,16 +579,21 @@ const WORDING_START: Wording = {
   opening: 'Thank you for applying to exhibit at ' + EVENT_NAME + '. We are glad to confirm that {company} is approved to exhibit, with the booth below. We are holding it for you until {pay_by}.',
   closing: 'Please pay by {pay_by}. Until then the booth is kept for you alone. After that date this link stops working and the booth goes back on sale. If you need a few more days, reply to this email before {pay_by}.\n\n' +
     'You can pay by card, UPI or net banking. The booth is yours once it is paid, and you then get your receipt and your booth page: its size, and where to send your logo and artwork.',
+  // the organiser, 15 Dec 2026: "shoudlw not put team bhrata ia innovation in signature"
+  signoff: 'Warm regards,\nTeam Bharat AI Innovation',
 }
 const fieldKey = (f: string) => { const k = f.trim().toLowerCase(); return k === 'organisation' || k === 'organization' ? 'company' : k }
 function cleanWording(v: any): Wording | { error: string } {
   if (!v || typeof v !== 'object') return { error: 'The email wording is missing.' }
   const one = (x: any) => String(x ?? '').replace(/\r\n?/g, '\n').trim()
-  const w: Wording = { subject: one(v.subject).replace(/\s*\n\s*/g, ' '), opening: one(v.opening), closing: one(v.closing) }
+  // Words saved before the sign-off existed (and a desk page opened before it) bring none: they get the starter one.
+  const w: Wording = { subject: one(v.subject).replace(/\s*\n\s*/g, ' '), opening: one(v.opening), closing: one(v.closing),
+    signoff: v.signoff === undefined || v.signoff === null ? WORDING_START.signoff : one(v.signoff) }
   if (w.subject.length < 3) return { error: 'Write a subject for the email.' }
   if (w.subject.length > 200) return { error: 'Keep the subject under 200 characters.' }
   if (!w.opening && !w.closing) return { error: 'Write the opening words or the closing words.' }
-  const parts: [string, string][] = [['subject', w.subject], ['opening words', w.opening], ['closing words', w.closing]]
+  if (w.signoff.length > 300) return { error: 'Keep the sign-off under 300 characters.' }
+  const parts: [string, string][] = [['subject', w.subject], ['opening words', w.opening], ['closing words', w.closing], ['sign-off', w.signoff]]
   for (const [part, t] of parts) {
     if (t.length > 3000) return { error: 'Keep the ' + part + ' under 3,000 characters.' }
     const bad = [...t.matchAll(/\{([^{}]*)\}/g)].map((x) => x[1]).find((f) => !WORDING_FIELDS.includes(fieldKey(f)))
@@ -649,6 +654,7 @@ async function approvalEmail(c: any, r: any, booth: any, offer: any, link: strin
     sampleFigure(booth.type_key, site) +
     BTN(link, 'Pay ' + paiseWords(a.total) + ' for your booth') +
     paras(fillWords(words.closing, safe, true)) +
+    paras(fillWords(words.signoff, safe, true)) +
     `<p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;"><a href="${esc(site + '/delhi-floor')}" style="color:#C84F00;font-weight:bold;">Walk the hall in 3D</a> to see the booth sizes. For a bank transfer or a proforma invoice, reply to this email and quote ${refOf(r.id)}.</p>`)
   return { subject: fillWords(words.subject, plain, false), html }
 }

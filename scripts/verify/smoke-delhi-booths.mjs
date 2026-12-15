@@ -373,6 +373,7 @@ check('a paid booth cannot be released here', r.status === 409, r.text);
   check('desk card: the email words come with the card (the starter words, nothing saved yet, the fields)',
     !!start && JSON.stringify(r.json.wording) === JSON.stringify(start) && r.json.wording_saved === false && r.json.wording_own === false &&
     /\{pay_by\}/.test(start.subject) && (r.json.wording_fields || []).join() === 'first_name,company,booth,total,pay_by,ref', r.text.slice(-700));
+  check('the starter words end with the sign-off "Warm regards, Team Bharat AI Innovation"', !!start && start.signoff === 'Warm regards,\nTeam Bharat AI Innovation', JSON.stringify(start && start.signoff));
   const own = { subject: 'Hi {company}: your {booth}', opening: 'Custom opening for {company}, <b>bold?</b>\n\nSecond paragraph.', closing: 'Custom closing. Pay {total} by {pay_by}. Ref {ref}.' };
   const allocs = () => n("SELECT COUNT(*) FROM booth_allocations WHERE notes LIKE ? AND released_at IS NULL", '[APP-' + eId + ']%');
   const before = allocs();
@@ -390,6 +391,13 @@ check('a paid booth cannot be released here', r.status === 409, r.text);
   check('"See the email" sends nothing and holds nothing', sent.length === 0 && allocs() === before, sent.length + ' ' + allocs());
   r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/preview', { size: 'explorer', wording: { ...own, closing: 'Pay {price} now.' } }, ADMIN);
   check('a field that does not exist is refused in words', r.status === 400 && /\{price\} in the closing words is not one of the fields/.test(r.json?.error || ''), r.text);
+  // The sign-off (the organiser, 15 Dec 2026: "shoudlw not put team bhrata ia innovation in signature").
+  r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/preview', { size: 'explorer', wording: { ...own, signoff: 'Thanks,\nPuja, for {company}' } }, ADMIN);
+  const sh = (r.json && r.json.html) || '';
+  check('the sign-off goes at the end: after the closing words, before the 3D and bank transfer line, fields filled',
+    r.status === 200 && sh.includes('Thanks,<br>Puja, for <strong>Epsilon AI</strong>') && sh.indexOf('Custom closing.') < sh.indexOf('Thanks,<br>Puja') && sh.indexOf('Thanks,<br>Puja') < sh.indexOf('Walk the hall in 3D'), sh.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(-400));
+  r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/preview', { size: 'explorer', wording: { ...own, signoff: 'x'.repeat(301) } }, ADMIN);
+  check('a sign-off over 300 characters is refused in words', r.status === 400 && /sign-off/.test(r.json?.error || ''), r.text);
   r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/approve', { size: 'explorer', wording: { subject: '', opening: 'x', closing: '' } }, ADMIN);
   check('an approval with no subject is refused before any booth is held', r.status === 400 && /subject/.test(r.json?.error || '') && allocs() === before, r.text);
   sent.length = 0;
@@ -399,7 +407,8 @@ check('a paid booth cannot be released here', r.status === 409, r.text);
   const b5 = bodyOf(mail5);
   check('approved with words changed for this company: they go, and the booth, price, pay-by date and pay link are still in',
     r.status === 200 && !!mail5 && mail5.Content.Subject === 'Hi Epsilon AI: your Explorer Booth' && b5.includes('Custom opening for <strong>Epsilon AI</strong>') &&
-    b5.includes('Custom closing. Pay <strong>&#8377;') && b5.includes('Booth approved') && b5.includes('Pay by') && /\/delhi-booth\/pay\?t=/.test(b5) && !b5.includes('goes back on sale'),
+    b5.includes('Custom closing. Pay <strong>&#8377;') && b5.includes('Booth approved') && b5.includes('Pay by') && /\/delhi-booth\/pay\?t=/.test(b5) && !b5.includes('goes back on sale') &&
+    b5.includes('Warm regards,<br>Team Bharat AI Innovation'),
     mail5 ? mail5.Content.Subject + ' | ' + b5.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 500) : r.text);
   r = await hit('GET', '/api/admin/delhi-booths/' + eId + '/offer', undefined, ADMIN);
   check('desk card after: this company\'s own words are kept for "Email it again"', r.json && r.json.wording_own === true && r.json.wording.subject === own.subject, r.text.slice(-500));
