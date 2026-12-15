@@ -157,7 +157,15 @@ export const BUILT_IN: Record<string, Tpl> = {
     image: false, imageUrl: '', button: 'Answer', buttonUrl: SITE + '/app#inbox', samples: ['Asha', 'Rahul Mehta, CIO at Example Bank', 'meet you', 'Bharat AI Innovation Delhi 2027'],
     what: 'Sent by itself to someone who said yes to WhatsApp, when another attendee asks to connect with them or meet them. At most one in 12 hours to a person.',
     lang: 'en', header: { type: 'none' }, buttons: [{ type: 'url', text: 'Answer', url: SITE + '/app#inbox' }], fields: [], greet: true, body: '' },
+  // A Delhi booth approval (the organiser, 15 Dec 2026: "build option so approval can be sent with whatsapp
+  // as well"). Sent by the team from the Delhi booth card on Inquiries. The size, never the booth number.
+  bhai_booth_approved_v1: { name: 'bhai_booth_approved_v1', builtin: true, kind: 'auto', title: 'Your Delhi 2027 booth is approved', category: 'UTILITY',
+    text: 'Hello {{1}}, {{2}} is approved to exhibit at Bharat AI Innovation Delhi 2027 with a {{3}}. The price is {{4}} including GST. Please pay by {{5}} to keep it: after that day the link stops working and the booth goes back on sale. Your reference is {{6}}. Tap the button to pay by card, UPI or net banking.',
+    image: false, imageUrl: '', button: 'Pay for my booth', buttonUrl: '', samples: ['Asha', 'Acme AI', 'Startup Booth', '₹56,640', '20 December 2026', 'BHAI-INQ-00663'],
+    what: 'Sent by the team from an approved Delhi booth application (Inquiries, the Delhi booth card): the booth size, the price with GST, the pay-by day and a button to the payment page. Never the booth number.',
+    lang: 'en', header: { type: 'none' }, buttons: [{ type: 'url', text: 'Pay for my booth', url: '' }], fields: [], greet: true, body: '' },
 }
+export const BOOTH_TPL = 'bhai_booth_approved_v1'
 export const TEMPLATE_FOR: Record<string, string> = { photos: 'bhai_event_photos_v1', pass: 'bhai_event_pass_v1' }
 
 // The blanks a team member can put in a message besides the greeting, and how they read
@@ -704,6 +712,48 @@ const rowFor = (p: Person, spec: Spec, tpl: Tpl, by: string, extra: Record<strin
     ...(tpl.header && (tpl.header.type === 'video' || tpl.header.type === 'document') && tpl.header.url ? { header: { type: tpl.header.type, link: SITE + tpl.header.url, filename: tpl.header.filename || '' } } : {}),
     ...(!tpl.builtin && urlButtons(tpl).length ? { urls: urlButtons(tpl).map(u => ({ index: u.index, n: u.n, target: u.target })) } : {}) }),
   target_url: p.target, created_by: by, ...extra })
+
+// ---------- a Delhi booth approval, one person, now (routes/delhi-booths.ts) ----------
+
+export type BoothWa = { name: string; company: string; booth: string; total: string; payBy: string; ref: string; link: string }
+export const boothWaParams = (o: BoothWa) => [blank(titledName(o.name) || o.name || o.company, 60), blank(o.company || o.name, 80), blank(o.booth, 60), blank(o.total, 30), blank(o.payBy, 40), blank(o.ref, 30)]
+// Sends the approval on WhatsApp from our number. Refuses in words: not connected, Meta has not approved
+// the message yet, a number that is not complete, a number that asked us to stop.
+export async function whatsappBoothApproval(c: any, inquiryId: number, number: unknown, o: BoothWa, by: string): Promise<{ ok: true; id: number; number: string } | { ok: false; error: string; why: string }> {
+  if (!(await ready(c))) return { ok: false, why: 'tables', error: 'WhatsApp is not set up in the database yet (migration 0065).' }
+  const cfg = await loadCfg(c)
+  const got = await templateBy(c, BOOTH_TPL)
+  const no = refuseSend(cfg, got?.row)
+  if (no) return { ok: false, why: connected(cfg) ? 'approval' : 'connect', error: no }
+  const wa = whatsappNumber(number)
+  if (!wa) return { ok: false, why: 'number', error: 'That mobile number is not complete. Type it with the country code, for example +91 98200 12345.' }
+  if ((await stoppedNumbers(c)).has(wa)) return { ok: false, why: 'stopped', error: 'This number asked us to stop messages on WhatsApp. Send the link by email, or call them.' }
+  if (!/^https:\/\//.test(o.link)) return { ok: false, why: 'link', error: 'There is no payment link to send.' }
+  const params = boothWaParams(o)
+  const p: Person = { attendee_id: null, person: 'inq:' + inquiryId, name: String(o.name || o.company || ''), number: wa, params, image: '', target: o.link, text: fill(BUILT_IN[BOOTH_TPL].text, params) }
+  const sent = await sendNow(c, cfg, rowFor(p, { kind: 'booth', event: 2 }, got!.tpl, by))
+  return sent.ok ? { ok: true, id: sent.id, number: shownNumber(wa) } : { ok: false, why: 'meta', error: sent.error || 'WhatsApp did not take it.' }
+}
+export type BoothWaState = { connected: boolean; template: string; last: null | { id: number; number: string; status: string; error: string; at: string; sent_at: string; delivered_at: string; read_at: string; clicked_at: string } }
+// For the booth card: can our number send it, and the last booth message to this application.
+export async function whatsappBoothState(c: any, inquiryId: number): Promise<BoothWaState> {
+  if (!(await ready(c))) return { connected: false, template: 'tables', last: null }
+  const cfg = await loadCfg(c)
+  const got = await templateBy(c, BOOTH_TPL)
+  const r = await one(c, "SELECT id, wa_number, status, error, created_at, sent_at, delivered_at, read_at, clicked_at FROM wa_messages WHERE direction = 'out' AND kind = 'booth' AND person = ? ORDER BY id DESC LIMIT 1", 'inq:' + inquiryId).catch(() => null)
+  return { connected: connected(cfg), template: String(got?.row?.status || 'draft'),
+    last: r ? { id: Number(r.id), number: shownNumber(String(r.wa_number || '')), status: String(r.status || ''), error: String(r.error || ''), at: r.created_at || '', sent_at: r.sent_at || '', delivered_at: r.delivered_at || '', read_at: r.read_at || '', clicked_at: r.clicked_at || '' } : null }
+}
+// For the desk's rows: the last booth message to each application.
+export async function whatsappBoothMarks(c: any): Promise<Map<string, { status: string; read: boolean; clicked: boolean; at: string }>> {
+  const out = new Map<string, any>()
+  try {
+    for (const r of await all(c, "SELECT person, status, read_at, clicked_at, created_at FROM wa_messages WHERE direction = 'out' AND kind = 'booth' AND person LIKE 'inq:%' ORDER BY id")) {
+      out.set(String(r.person).slice(4), { status: String(r.status || ''), read: !!r.read_at, clicked: !!r.clicked_at, at: r.created_at || '' })
+    }
+  } catch { /* no WhatsApp tables */ }
+  return out
+}
 
 // ---------- the queue ----------
 

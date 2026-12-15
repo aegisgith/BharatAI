@@ -2,6 +2,8 @@ import { Hono } from 'hono'
 import FLOOR_RAW from '../data/delhi-booths.json'
 import { titledName } from '../lib/greet'
 import { withInquiryPixel } from './inquiry-mail'
+import { whatsappBoothApproval, whatsappBoothState, type BoothWa } from './whatsapp'
+import { whatsappNumber, shownNumber } from './team-guests'
 
 // ==================== DELHI 2027 BOOTHS: APPLY, APPROVE, PAY, BRAND (9 Dec 2026) ====================
 //
@@ -560,12 +562,49 @@ app.get('/api/admin/delhi-booths/:id/offer', async (c) => {
       until, until_words: until ? dayWords(until) : '', sent_at: m.booth_link_sent_at || '' } : null,
     pay_page: m.booth_link_n ? { first: m.booth_link_first || '', last: m.booth_link_last || '', n: Number(m.booth_link_n) || 0 } : null,
     paying: !!m.booth_order,
+    // WhatsApp (15 Dec 2026): from our number once Meta approves the message, or from the team's own phone now.
+    wa: await whatsappBoothState(c, id),
+    wa_number: (() => { const w = whatsappNumber(m.booth_wa_number || r.phone); return w ? shownNumber(w) : String(r.phone || '') })(),
+    wa_text: state === 'approved' && o ? waOwnText(waOf(r, o, until, await delhiBoothPayLink(c, id, until))) : '',
     link: state === 'approved' ? await delhiBoothPayLink(c, id, until) : '',
     paid_at: m.booth_paid_at || null, paid_paise: m.booth_paid_paise || null,
     // the email's words: the ones this application's email will use, the starter, and whether the team saved its own
     wording: await wordingOf(c, o), wording_start: WORDING_START, wording_saved: !!(await savedWording(c)), wording_own: !!(o && o.wording),
     wording_fields: WORDING_FIELDS,
   })
+})
+
+// ---------- The approval on WhatsApp (the organiser, 15 Dec 2026: "build option so approval can be sent with
+// whatsapp as well"). Two ways from the booth card: from our WhatsApp number (the Meta-approved message
+// bhai_booth_approved_v1 in routes/whatsapp.ts, with a Pay button; delivered, read and tapped come back),
+// or from the team's own WhatsApp (wa.me with the words and the link filled in). The size, never the number.
+const waOf = (r: any, o: any, until: string, link: string): BoothWa => ({
+  name: String(r.name || ''), company: String(r.organization || r.name || ''), booth: kindOf(o.type_key)?.name || String(o.name || 'booth'),
+  total: '₹' + h.rupees(amountsOf(Number(o.inr)).total), payBy: dayWords(until), ref: refOf(r.id), link,
+})
+const waOwnText = (w: BoothWa) =>
+  'Hello ' + (titledName(w.name) || w.name || w.company) + ',\n\n' + w.company + ' is approved to exhibit at Bharat AI Innovation Delhi 2027 with a ' + w.booth + '. The price is ' + w.total + ' including GST.\n\n' +
+  'Please pay by ' + w.payBy + ' to keep it. After that day the link stops working and the booth goes back on sale.\n\n' +
+  'Pay by card, UPI or net banking here:\n' + w.link + '\n\nYour reference is ' + w.ref + '.\n\nWarm regards,\nTeam Bharat AI Innovation'
+
+app.post('/api/admin/delhi-booths/:id/whatsapp', async (c) => {
+  const id = Number(c.req.param('id'))
+  const r = await application(c, id)
+  if (!r) return c.json({ error: 'That is not a Delhi booth application.' }, 404)
+  const m = parseMeta(r.metadata)
+  const o = offerOf(m)
+  if (m.booth_paid_at) return c.json({ error: 'This booth is paid for already.' }, 409)
+  const cur = o && o.alloc_id ? (await floorNow(c)).find((b) => Number(b.alloc_id) === Number(o.alloc_id)) : null
+  if (!o || stateOf(r, m, o, cur ? { status: cur.alloc_status, hold_expires_at: cur.hold_expires_at } : null) !== 'approved')
+    return c.json({ error: 'Approve a booth first. The message carries the payment link, which works only while the booth is held.' }, 409)
+  const until = cur && cur.hold_expires_at ? String(cur.hold_expires_at).slice(0, 10) : String(o.until || '')
+  const b = await c.req.json().catch(() => ({})) as any
+  const typed = String(b.number ?? '').trim() || m.booth_wa_number || r.phone
+  const res = await whatsappBoothApproval(c, id, typed, waOf(r, o, until, await delhiBoothPayLink(c, id, until)), h.adminActor(c))
+  await h.audit(c, res.ok ? 'delhi.booth.whatsapp' : 'delhi.booth.whatsapp-failed', 'inquiry', id, res.ok ? { number: res.number, wa_id: res.id } : { number: String(typed || '').slice(0, 24), why: res.why, error: res.error })
+  if (!res.ok) return c.json({ error: res.error, why: res.why }, res.why === 'meta' ? 502 : 409)
+  await setMeta(c, id, { booth_wa_number: whatsappNumber(typed), booth_wa_sent_at: new Date().toISOString().slice(0, 19).replace('T', ' ') })
+  return c.json({ ok: true, number: res.number, wa: await whatsappBoothState(c, id) })
 })
 
 // The approval email (the organiser, 14 Dec 2026): the booth approved, its size, its price with
@@ -863,7 +902,8 @@ app.get(PAY_PATH, async (c) => {
   const x = await payFromToken(c, t)
   if (!x) return linkGone(c)
   if (x.m.booth_paid_at) return paidAlready(c, x)
-  if (!(h.isAdmin && h.isAdmin(c))) await seenPayPage(c, x.r.id, x.m).catch(() => null)
+  const robot = /facebookexternalhit|WhatsApp\/|bot\b|crawler|spider|preview|Slack|Teams|Outlook-Safelinks/i.test(c.req.header('User-Agent') || '')
+  if (!robot && !(h.isAdmin && h.isAdmin(c))) await seenPayPage(c, x.r.id, x.m).catch(() => null)
   return c.html(h.payPage('Pay for your booth', payForm(t, x, {})))
 })
 

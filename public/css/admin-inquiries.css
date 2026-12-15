@@ -360,3 +360,11 @@
 .iq-st.is-good { background: var(--iq-good-bg); color: var(--iq-good); }
 .iq-st.is-warn { background: var(--iq-warm-bg); color: var(--iq-warm); }
 .iq-st.is-bad { background: var(--iq-hot-bg); color: var(--iq-hot); }
+/* The approval on WhatsApp too (15 Dec 2026), inside the Delhi booth card. */
+.iq-wa { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--iq-line); border-radius: 12px; background: var(--iq-card); }
+.iq-wa-h { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--iq-ink); display: flex; align-items: center; gap: 6px; }
+.iq-wa-h i { color: var(--iq-good); }
+.iq-wa-num { display: grid; gap: 4px; font-size: 12px; color: var(--iq-muted); font-weight: 600; max-width: 260px; }
+.iq-wa-num input { font: inherit; font-size: 14px; color: var(--iq-ink); padding: 8px 10px; border: 1px solid var(--iq-line); border-radius: 9px; background: #fff; min-height: 38px; }
+.iq-wa-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.iq-wa-acts .iq-btn[disabled] { opacity: .5; cursor: not-allowed; }

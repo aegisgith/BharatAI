@@ -165,8 +165,8 @@ check('check the connection: our number, its health, people a day from Meta, and
 
 // ---------- messages for approval ----------
 r = await as('GET', '/api/admin/whatsapp/templates');
-check('seven built-in messages (photos, pass and the five automatic ones), not yet with WhatsApp', r.json?.templates?.length === 7 && r.json.templates.every(t => t.builtin && t.status === 'draft')
-  && r.json.templates.filter(t => t.kind === 'auto').length === 5 && r.json.templates.filter(t => t.kind === 'auto').every(t => t.category === 'UTILITY'), JSON.stringify(r.json?.templates?.map(t => [t.name, t.kind])));
+check('eight built-in messages (photos, pass, the five automatic ones and the Delhi booth approval), not yet with WhatsApp', r.json?.templates?.length === 8 && r.json.templates.every(t => t.builtin && t.status === 'draft')
+  && r.json.templates.filter(t => t.kind === 'auto').length === 6 && r.json.templates.filter(t => t.kind === 'auto').every(t => t.category === 'UTILITY'), JSON.stringify(r.json?.templates?.map(t => [t.name, t.kind])));
 r = await as('POST', '/api/admin/whatsapp/templates/bhai_event_pass_v1/submit', {});
 let made = calls.filter(c => c.path === `${WABA}/message_templates` && c.method === 'POST').pop()?.body;
 const comp = (m, type) => (m?.components || []).find(x => x.type === type);
@@ -185,7 +185,7 @@ templatesAtMeta = [{ name: 'bhai_event_pass_v1', status: 'APPROVED', category: '
   { name: 'someone_elses', status: 'APPROVED', category: 'MARKETING', language: 'en', id: '3' }];
 r = await as('GET', '/api/admin/whatsapp/templates?refresh=1');
 const photosTpl = r.json?.templates.find(t => t.name === 'bhai_event_photos_v1');
-check('ask WhatsApp: both approved, and the kind Meta chose is shown (it made photos a marketing message)', r.json?.templates.length === 7 && r.json.templates.filter(t => t.status === 'APPROVED').map(t => t.name).sort().join() === 'bhai_event_pass_v1,bhai_event_photos_v1'
+check('ask WhatsApp: both approved, and the kind Meta chose is shown (it made photos a marketing message)', r.json?.templates.length === 8 && r.json.templates.filter(t => t.status === 'APPROVED').map(t => t.name).sort().join() === 'bhai_event_pass_v1,bhai_event_photos_v1'
   && photosTpl.meta_category === 'MARKETING', JSON.stringify(r.json?.templates.map(t => [t.name, t.status, t.meta_category])));
 
 // A picture or announcement the team writes.

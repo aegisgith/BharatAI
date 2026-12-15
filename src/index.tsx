@@ -28,7 +28,7 @@ import { inquiryMail, configureInquiryMail, withInquiryPixel, inquiryMailMarks }
 import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult, delhiBoothChoices, delhiBoothPayState } from './routes/delhi-booths'
 import talkSelf, { configureTalkSelf, talkDetailsLink } from './routes/talk-self'
 import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-media'
-import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
+import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes, whatsappBoothMarks } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
 import networkingPlus, { configureNetworkingPlus, netBlocked, netBlockClause, netBlockedSet, NET_BLOCKED_SENTENCE, pendingCapProblem, assignZoneTable, hereTodayClause, hostedClause, autoNetFollowups, hostedBuyerIds, setHostedBuyer } from './routes/networking-plus'
@@ -24912,6 +24912,7 @@ async function loadInquiryDesk(c: any, opts: { type?: string; status?: string; e
 
   // Who we wrote to, when, and whether it was opened (routes/inquiry-mail.ts): the desk's "We replied".
   const mailed = await inquiryMailMarks(c)
+  const waBooth = await whatsappBoothMarks(c) // a Delhi booth approval sent on WhatsApp: sent, read, tapped Pay
   const now = Date.now()
   const today = istDate()
   for (const r of rows) {
@@ -24920,6 +24921,8 @@ async function loadInquiryDesk(c: any, opts: { type?: string; status?: string; e
     // An approved Delhi booth: payment page opened? paid? (routes/delhi-booths.ts delhiBoothPayState)
     const bp = r.inquiry_type === 'booth_inquiry' ? delhiBoothPayState(r.metadata) : null
     if (bp) r.booth_pay = bp
+    const wb = waBooth.get(String(r.id))
+    if (wb) r.wa_booth = wb
     const e = String(r.email || '').toLowerCase()
     const a = people.get(e)
     if (a) {
@@ -57914,7 +57917,7 @@ function adminPageScript(): string {
     // own stylesheet, both loaded the first time Inquiries opens. The Overview
     // board's links name a type first (openEnquiriesOfType).
     let inquiryFilterType = '';
-    var INQ_DESK_VERSION = '20261215f';
+    var INQ_DESK_VERSION = '20261215g';
     var inqDeskAssets = null;
     function openEnquiriesOfType(type) {
       inquiryFilterType = type;

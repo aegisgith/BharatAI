@@ -125,6 +125,45 @@ dr = await deskRow();
 check('the desk row: they opened the payment page twice, first and last kept', dr?.booth_pay?.link_n === 2 && !!dr.booth_pay.link_first && !!dr.booth_pay.link_last && dr.booth_pay.state === 'waiting', JSON.stringify(dr?.booth_pay));
 r = await hit('GET', '/api/admin/delhi-booths/' + appId + '/offer', undefined, ADMIN);
 check('the booth card: payment page opened 2 times, not paying yet', r.json?.pay_page?.n === 2 && r.json.paying === false, JSON.stringify({ p: r.json?.pay_page, paying: r.json?.paying }));
+// ---- the approval on WhatsApp too (the organiser, 15 Dec 2026) ----
+r = await hit('POST', '/api/admin/delhi-booths/' + appId + '/whatsapp', { number: '98450 12345' });
+check('WhatsApp from the booth card needs Admin', r.status === 401 || r.status === 403, String(r.status));
+r = await hit('POST', '/api/admin/delhi-booths/' + appId + '/whatsapp', { number: '98450 12345' }, ADMIN);
+check('not connected / no tables yet: refused in words, nothing sent', r.status === 409 && /WhatsApp|migration/i.test(r.json?.error || ''), r.text);
+for (const f of ['0065_whatsapp.sql', '0066_whatsapp_template_spec.sql']) { try { db.exec(read('migrations/' + f)); } catch (e) { /* already there */ } }
+Object.assign(env, { WHATSAPP_TOKEN: 'EAAGtest', WHATSAPP_PHONE_ID: '1065400', WHATSAPP_WABA_ID: '1022900' });
+const metaSends = [];
+const beforeFetch = globalThis.fetch;
+globalThis.fetch = async (url, init = {}) => {
+  const u = String(url && url.url ? url.url : url);
+  if (u.startsWith('https://graph.facebook.com/') && /\/1065400\/messages$/.test(u)) { metaSends.push(JSON.parse(init.body)); return Response.json({ messaging_product: 'whatsapp', messages: [{ id: 'wamid.B' + metaSends.length }] }); }
+  return beforeFetch(url, init);
+};
+r = await hit('POST', '/api/admin/delhi-booths/' + appId + '/whatsapp', { number: '98450 12345' }, ADMIN);
+check('connected, but Meta has not approved the message: refused, pointing to Messages', r.status === 409 && /Meta has not approved/.test(r.json?.error || '') && metaSends.length === 0, r.text);
+let off = (await hit('GET', '/api/admin/delhi-booths/' + appId + '/offer', undefined, ADMIN)).json;
+check('the booth card offers WhatsApp: the number from the application, own-WhatsApp words with the link, no booth number',
+  off?.wa?.connected === true && off.wa.template !== 'APPROVED' && off.wa_number === '+91 98450 12345' && off.wa_text.includes('/delhi-booth/pay?t=') && off.wa_text.includes('Explorer Booth') && off.wa_text.includes('1,41,600') && !/B3-11/.test(off.wa_text), JSON.stringify({ wa: off?.wa, n: off?.wa_number, t: off?.wa_text }));
+db.run("INSERT OR REPLACE INTO wa_templates (name, builtin, title, category, status) VALUES ('bhai_booth_approved_v1', 1, 'Your Delhi 2027 booth is approved', 'UTILITY', 'APPROVED')");
+r = await hit('POST', '/api/admin/delhi-booths/' + appId + '/whatsapp', { number: '12345' }, ADMIN);
+check('a number that is not complete is refused in words', r.status === 409 && /not complete/.test(r.json?.error || ''), r.text);
+r = await hit('POST', '/api/admin/delhi-booths/' + appId + '/whatsapp', { number: '+91 98450 12345' }, ADMIN);
+const ms = metaSends[0] || {};
+const prm = (ms.template?.components || []).find((x) => x.type === 'body')?.parameters?.map((x) => x.text) || [];
+const btn = (ms.template?.components || []).find((x) => x.type === 'button');
+check('approved: one WhatsApp message from our number, the booth approval, to their number', r.status === 200 && metaSends.length === 1 && ms.to === '919845012345' && ms.template?.name === 'bhai_booth_approved_v1' && r.json.number === '+91 98450 12345', r.text);
+check('...its words: the company, the size, the price with GST, the pay-by day, the reference; never the booth number',
+  prm.length === 6 && prm[1] === 'Acme AI' && prm[2] === 'Explorer Booth' && /1,41,600/.test(prm[3]) && /BHAI-INQ-/.test(prm[5]) && !/B3-11/.test(JSON.stringify(ms)), JSON.stringify(prm));
+const wrow = q("SELECT * FROM wa_messages WHERE kind = 'booth' ORDER BY id DESC LIMIT 1")[0];
+check('...its Pay button leads to the payment page', !!btn && wrow && /\/delhi-booth\/pay\?t=/.test(wrow.target_url) && wrow.person === 'inq:' + appId && wrow.status === 'sent', JSON.stringify(wrow));
+off = (await hit('GET', '/api/admin/delhi-booths/' + appId + '/offer', undefined, ADMIN)).json;
+check('the booth card: sent to the number, and the audit row', off?.wa?.last?.status === 'sent' && off.wa.last.number === '+91 98450 12345' && n("SELECT COUNT(*) FROM admin_audit WHERE action = 'delhi.booth.whatsapp'") === 1, JSON.stringify(off?.wa));
+const code = btn.parameters[0].text;
+r = await hit('GET', '/w/' + code);
+check('tapping Pay: straight to the payment page, the tap noted', (r.status === 302) && /\/delhi-booth\/pay\?t=/.test(r.headers.get('location') || '') && !!q('SELECT clicked_at FROM wa_messages WHERE id = ?', wrow.id)[0].clicked_at, r.status + ' ' + r.headers.get('location'));
+check('the desk row: WhatsApp tapped Pay', (await deskRow())?.wa_booth?.clicked === true, JSON.stringify((await deskRow())?.wa_booth));
+globalThis.fetch = beforeFetch;
+
 r = await hit('GET', '/delhi-booth/pay?t=' + encodeURIComponent(payT));
 check('the pay page: the booth size (no number), its size in metres and feet, the sample, GST and the total', r.status === 200 && r.text.includes('Pay for your Explorer Booth') && !r.text.includes('B3-11') && /final floor layout/.test(r.text) && /sq ft/.test(r.text) && r.text.includes('/images/booths/explorer-booth-3d-600.webp') && r.text.includes('1,41,600') && r.text.includes('name="legal_name"'), r.text.slice(0, 200));
 r = await hit('GET', '/delhi-booth/pay?t=' + encodeURIComponent(payT.replace(/.$/, (c) => (c === 'a' ? 'b' : 'a'))));

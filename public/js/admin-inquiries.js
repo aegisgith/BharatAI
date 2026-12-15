@@ -722,6 +722,11 @@
       else if (bp.state === 'lapsed') chips.push(chip('bad', 'fa-triangle-exclamation', 'Not paid: the hold ran out ' + shortDate(bp.until)));
       else chips.push(chip('warn', 'fa-clock', 'Not paid yet' + (bp.until ? ', pay by ' + shortDate(bp.until) : '')));
     }
+    var wb = r.wa_booth;
+    if (wb) {
+      if (wb.status === 'failed') chips.push(chip('bad', 'fa-comment-dots', 'WhatsApp not sent'));
+      else chips.push(chip('good', 'fa-comment-dots', wb.clicked ? 'WhatsApp: tapped Pay' : wb.read ? 'WhatsApp read' : wb.status === 'delivered' ? 'WhatsApp delivered' : 'WhatsApp sent'));
+    }
     return out + (chips.length ? '<span class="iq-sts">' + chips.join('') + '</span>' : '');
   }
   function deliveryHtml(dl) {
@@ -1451,7 +1456,7 @@
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
         '<button class="iq-btn iq-btn-sm" data-act="db-copy" data-id="' + d.id + '"><i class="fas fa-link" aria-hidden="true"></i>Copy the payment link</button>' +
         '<button class="iq-btn iq-btn-sm" data-act="db-resend" data-id="' + d.id + '"><i class="fas fa-paper-plane" aria-hidden="true"></i>Email it again (pay by ' + esc(d.pay_by_words) + ')</button>' +
-      '</div>' + msg + dbWordingHtml(d) +
+      '</div>' + msg + dbWaHtml(d) + dbWordingHtml(d) +
       '<details style="margin-top:10px"><summary class="iq-hint" style="cursor:pointer">Approve another size instead</summary><div style="margin-top:10px">' +
         dbFormHtml(d, '', false) + '<p class="iq-hint" style="margin:6px 0 0">The booth held now goes back on sale. The email uses the words above.</p></div></details>';
     var before = d.state === 'lapsed' && o ? '<p class="iq-hint" style="margin:0 0 10px">Approved earlier (' + esc(o.name) + '), but it was not paid by ' + esc(o.until_words || o.until || 'the date') + ' and the hold ran out. Approving again holds a booth for ' + d.hold_days + ' more days.</p>'
@@ -1470,6 +1475,66 @@
     if (!(v >= 1000)) { out.textContent = 'The price must be at least ₹1,000.'; return; }
     if (v > z.price) { out.textContent = 'The price cannot be more than the list price, ' + rs(z.price) + '.'; return; }
     out.textContent = z.name + ', ' + z.dims + ': ' + rs(v) + ' + GST ' + d.gst_rate + '% = ' + rs(dbWithGst(d, v)) + (v < z.price ? ' (list price ' + rs(z.price) + ')' : '') + '. Pay by ' + d.pay_by_words + '.';
+  }
+  // The approval on WhatsApp too (the organiser, 15 Dec 2026: "build option so approval can be sent with
+  // whatsapp as well"): from our number once Meta approves the message, or from the team's own WhatsApp now.
+  function dbWaWords(last) {
+    if (!last) return '';
+    if (last.status === 'failed') return 'Not sent to ' + last.number + ': ' + (last.error || 'WhatsApp refused it') + '.';
+    var t = 'Sent to ' + last.number + ' ' + shortDateTime(last.sent_at || last.at);
+    if (last.read_at) t += ', read ' + shortDateTime(last.read_at);
+    else if (last.delivered_at) t += ', delivered';
+    if (last.clicked_at) t += ', tapped Pay ' + shortDateTime(last.clicked_at);
+    return t + '.';
+  }
+  function dbWaHtml(d) {
+    var wa = d.wa || {}, can = !!(wa.connected && wa.template === 'APPROVED');
+    var why = !wa.connected ? 'Our WhatsApp number is not connected here yet.'
+      : wa.template === 'PENDING' ? 'Meta is still checking the message "Your Delhi 2027 booth is approved". It usually takes a few minutes to a few hours.'
+      : wa.template === 'REJECTED' ? 'Meta turned down the message "Your Delhi 2027 booth is approved". Admin, WhatsApp, Messages says why.'
+      : wa.template !== 'APPROVED' ? 'Meta has not approved the message "Your Delhi 2027 booth is approved" yet. Send it for approval once: Admin, WhatsApp, Messages.' : '';
+    var last = wa.last;
+    return '<div class="iq-wa">' +
+      '<p class="iq-wa-h"><i class="fas fa-comment-dots" aria-hidden="true"></i>Send it on WhatsApp too</p>' +
+      '<label class="iq-wa-num"><span>Their WhatsApp number</span><input type="tel" inputmode="tel" autocomplete="off" data-part="db-wa-num" value="' + esc(d.wa_number || '') + '" placeholder="+91 98200 12345"></label>' +
+      '<div class="iq-wa-acts">' +
+        '<button class="iq-btn iq-btn-sm iq-btn-primary" data-act="db-wa-send" data-id="' + d.id + '"' + (can ? '' : ' disabled aria-disabled="true"') + '><i class="fas fa-paper-plane" aria-hidden="true"></i>' + (last && last.status !== 'failed' ? 'Send again from our number' : 'Send from our WhatsApp number') + '</button>' +
+        '<button class="iq-btn iq-btn-sm" data-act="db-wa-own" data-id="' + d.id + '"><i class="fas fa-mobile-alt" aria-hidden="true"></i>From my own WhatsApp</button>' +
+      '</div>' +
+      (why ? '<p class="iq-hint" style="margin:6px 0 0">' + esc(why) + ' Until then, "From my own WhatsApp" opens WhatsApp with the message and the payment link written in; you press send.</p>'
+        : '<p class="iq-hint" style="margin:6px 0 0">From our number: the size, the price with GST, the pay-by day and a Pay button. We see when it is delivered, read and when they tap Pay.</p>') +
+      '<p class="iq-msgline" data-part="db-wa-msg" aria-live="polite"' + (last && last.status !== 'failed' ? ' style="color:var(--iq-good)"' : '') + '>' + esc(dbWaWords(last)) + '</p>' +
+    '</div>';
+  }
+  function dbWaDigits() {
+    var box = part('db-wa-num'), d = String(box ? box.value : '').replace(/\D/g, '');
+    if (d.length === 11 && d.charAt(0) === '0') d = d.slice(1);
+    return d.length === 10 ? '91' + d : d;
+  }
+  function dbWaOwn(id) {
+    var d = S.db && S.db[id];
+    if (!d || !d.wa_text) return;
+    var n = dbWaDigits(), msg = part('db-wa-msg');
+    if (n.length < 11) { if (msg) { msg.textContent = 'Type their WhatsApp number first, with the country code.'; msg.style.color = ''; } var b = part('db-wa-num'); if (b) b.focus(); return; }
+    w.open('https://wa.me/' + n + '?text=' + encodeURIComponent(d.wa_text), '_blank', 'noopener');
+    if (msg) { msg.textContent = 'WhatsApp opened with the message and the link. Press send there. It is not tracked here; the payment page still counts their visits.'; msg.style.color = 'var(--iq-good)'; }
+  }
+  async function dbWaSend(id, btn) {
+    var d = S.db && S.db[id];
+    if (!d) return;
+    var box = part('db-wa-num'), num = box ? box.value.trim() : '', msg = part('db-wa-msg');
+    if (dbWaDigits().length < 11) { if (msg) { msg.textContent = 'Type their WhatsApp number first, with the country code.'; msg.style.color = ''; } if (box) box.focus(); return; }
+    if (!w.confirm('Send the booth approval on WhatsApp to ' + num + ' from our number?\n\nIt says the ' + ((d.offer && d.offer.name) || 'booth') + ', the price with GST, pay by ' + ((d.offer && d.offer.until_words) || d.pay_by_words) + ', and has a Pay button.')) return;
+    btn.disabled = true;
+    try {
+      var res = await api().post('/api/admin/delhi-booths/' + id + '/whatsapp', { number: num });
+      toast('Sent on WhatsApp to ' + res.number);
+      await loadDelhiBooth(id);
+      setTimeout(function () { if (S.openId === id) loadDelhiBooth(id); }, 12000);
+    } catch (e) {
+      btn.disabled = false;
+      if (msg) { msg.textContent = (e && e.message) || 'WhatsApp did not take it.'; msg.style.color = 'var(--iq-hot)'; }
+    }
   }
   async function loadDelhiBooth(id) {
     S.db = S.db || {};
@@ -1809,6 +1874,8 @@
       case 'db-approve': dbApprove(id, t, false); break;
       case 'db-resend': dbApprove(id, t, true); break;
       case 'db-copy': dbCopy(id); break;
+      case 'db-wa-send': dbWaSend(id, t); break;
+      case 'db-wa-own': dbWaOwn(id); break;
       case 'dbw-view': dbwShow(id, t.getAttribute('data-view') || ''); break;
       case 'dbw-ins': dbwInsert(id, t.getAttribute('data-k')); break;
       case 'dbw-save': dbSaveWording(id, t); break;
