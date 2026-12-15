@@ -2534,7 +2534,7 @@ async function liveStatus() {
 // ------------------------------------------------------------------ no 3D: the 2D plan alone
 // A browser with 3D off (some office PCs and remote desktops), or a graphics chip that gives up, still gets the
 // whole floor as the 2D plan, drawn from the same data, with every booth's card and Apply (9 Dec 2026).
-function siteSamples() { Object.keys(PLAN_SLUG).forEach(k => { SAMPLES[k] = (onSite || ASSET.charAt(0) === '/') ? '/images/booths/' + PLAN_SLUG[k] + '-3d-600.jpg?v=20261215' : ASSET + 'booth-' + PLAN_SLUG[k] + '.jpg'; }); }
+function siteSamples() { Object.keys(PLAN_SLUG).forEach(k => { SAMPLES[k] = (onSite || ASSET.charAt(0) === '/') ? '/images/booths/' + PLAN_SLUG[k] + '-3d-600.jpg?v=20261215b' : ASSET + 'booth-' + PLAN_SLUG[k] + '.jpg'; }); }
 async function planOnly(why) {
   if (NO3D) return; NO3D = true;
   await liveStatus().catch(() => {});

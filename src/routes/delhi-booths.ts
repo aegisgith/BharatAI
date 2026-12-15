@@ -118,7 +118,7 @@ const kindOf = (typeKey: any): Kind | null => KINDS[String(typeKey || '')] || nu
 // scripts/delhi-floor/gen-booth-samples.py): '/images/booths/startup-pod', then -3d-600.webp / .jpg, -2d.svg
 // SAMPLE_V: the pictures keep their names, so a new set (15 Dec 2026: no booth numbers on them) gets a
 // new tag here and in public/exhibition.html, public/delhi-exhibit.html and the 3D page (src/main.js).
-const SAMPLE_V = '?v=20261215'
+const SAMPLE_V = '?v=20261215b'
 const sampleOf = (typeKey: any): string => { const k = kindOf(typeKey); return k ? '/images/booths/' + k.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : '' }
 function sampleFigure(typeKey: any, site = ''): string {
   const shot = sampleOf(typeKey), k = kindOf(typeKey)
