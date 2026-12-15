@@ -40,6 +40,7 @@ import agentSummit, { SUMMIT_MAIL_MARK, summitMasterclassSeats, summitJoinOffer,
 import { signinPayIntent } from './lib/signin-pay'
 import { organiserTeam } from './lib/team'
 import { SENDER_DOMAIN, sendAs, sendersFor, pickSender } from './lib/senders'
+import { withPlace, placeLine, requestPlace } from './lib/place'
 import { ccavEncrypt, ccavDecrypt, ccavRequestBody, ccavParseResponse } from './lib/ccavenue'
 import { invoicePdf } from './lib/invoice-pdf'
 import { titledName } from './lib/greet'
@@ -918,7 +919,7 @@ configureBharti({
   fileInquiry: async (c: any, x: any) => {
     const r = await c.env.DB.prepare(
       `INSERT INTO inquiries (event_id, inquiry_type, name, email, phone, organization, subject, message, metadata) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(x.type, x.name, x.email, x.phone || '', x.organization || '', x.subject || '', x.message || '', JSON.stringify(x.metadata || {})).run()
+    ).bind(x.type, x.name, x.email, x.phone || '', x.organization || '', x.subject || '', x.message || '', JSON.stringify(withPlace(c, x.metadata || {}))).run()
     const id = Number(r.meta.last_row_id)
     let owner = ''
     try {
@@ -1754,7 +1755,7 @@ async function notifyTeamOfInquiry(c: any, row: { id: any; inquiry_type: string;
       <div style="padding:24px;">
         <table style="width:100%;border-collapse:collapse;">
           ${line('Name', row.name)}${line('Email', row.email)}${line('Phone', row.phone)}
-          ${line('Organisation', row.organization)}${line('Subject', row.subject)}${line('Owner', row.owner)}
+          ${line('Organisation', row.organization)}${line('From', placeLine((row as any).metadata?.location) || placeLine(requestPlace(c)))}${line('Subject', row.subject)}${line('Owner', row.owner)}
         </table>
         ${row.message ? `<div style="margin-top:16px;padding:14px;background:#f8f9fa;border-left:3px solid #FF9933;border-radius:0 8px 8px 0;font-size:14px;line-height:1.6;color:#333;white-space:pre-wrap;">${esc(row.message)}</div>` : ''}
         <p style="margin:18px 0 0;"><a href="https://bharataiinnovation.com/admin?inq=${encodeURIComponent(String(row.id))}#inquiries" style="display:inline-block;padding:10px 20px;background:#C84F00;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;font-size:13px;">Open in Admin to reply</a></p>
@@ -25281,7 +25282,7 @@ app.post('/api/inquiries', async (c) => {
   ).bind(
     1, inquiry_type, name.trim(), email.trim().toLowerCase(),
     phone || '', organization || '', subject || '', message || '',
-    JSON.stringify(metadata || {})
+    JSON.stringify(withPlace(c, metadata || {}))
   ).run()
   // "Send me updates on WhatsApp" ticked: kept once per number (routes/whatsapp.ts whatsappYes).
   if (body.whatsapp_yes === true && phone) await whatsappYes(c, phone, 'enquiry:' + inquiry_type, name).catch(() => false)
@@ -25442,7 +25443,7 @@ app.post('/api/booth-application', async (c) => {
   const result = await c.env.DB.prepare(
     `INSERT INTO inquiries (event_id, inquiry_type, name, email, phone, organization, subject, message, metadata)
      VALUES (1, 'booth_inquiry', ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(f.name, f.email, f.mobile, f.company, subject, f.message, JSON.stringify(meta)).run()
+  ).bind(f.name, f.email, f.mobile, f.company, subject, f.message, JSON.stringify(withPlace(c, meta))).run()
   const id = result.meta.last_row_id
   await audit(c, 'booth.apply', 'inquiry', id, { event: eventKey, booth: boothName || 'Undecided' }, { actor: 'public form', kind: 'public' })
 
@@ -26231,7 +26232,7 @@ app.post('/api/delhi/visa-letter', async (c) => {
   ].filter(Boolean).join('\n')
   const ins = await c.env.DB.prepare(
     "INSERT INTO inquiries (event_id, inquiry_type, name, email, phone, organization, subject, message, metadata, status) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, 'new')"
-  ).bind(VISA_LETTER_TYPE, name, email, mobile, company, subject, message, JSON.stringify(meta)).run()
+  ).bind(VISA_LETTER_TYPE, name, email, mobile, company, subject, message, JSON.stringify(withPlace(c, meta))).run()
   const id = ins.meta.last_row_id
   const ref = 'BHAI-INQ-' + String(id).padStart(5, '0')
   await audit(c, 'delhi.visa', 'inquiry', id, { nationality, role }, { actor: 'public form', kind: 'public' })
@@ -27069,7 +27070,7 @@ app.post('/api/delhi/register', async (c) => {
       WHERE NOT EXISTS (SELECT 1 FROM inquiries WHERE inquiry_type = ? AND email = ?)`
   ).bind(
     DELHI_PASS_TYPE, name, email, mobile, company, 'Delhi 2027 · Free Visitor Pass',
-    job_title + ', ' + city, JSON.stringify(meta), DELHI_PASS_TYPE, email
+    job_title + ', ' + city, JSON.stringify(withPlace(c, meta)), DELHI_PASS_TYPE, email
   ).run()
   if (Number(result.meta?.changes ?? 1) === 0) return c.json({ success: true, already: true })
 
@@ -27238,7 +27239,7 @@ app.post('/delhi-join', async (c) => {
        SELECT 1, ?, ?, ?, ?, ?, ?, ?, ?, 'waitlisted'
         WHERE NOT EXISTS (SELECT 1 FROM inquiries WHERE inquiry_type = ? AND lower(email) = ?)`
     ).bind(DELHI_PASS_TYPE, clip(prior.name, 120), email, mobile, clip(prior.company, 160), 'Delhi 2027 · Free Visitor Pass',
-      [meta.designation, meta.city].filter(Boolean).join(', '), JSON.stringify(meta), DELHI_PASS_TYPE, email).run()
+      [meta.designation, meta.city].filter(Boolean).join(', '), JSON.stringify(withPlace(c, meta)), DELHI_PASS_TYPE, email).run()
     if (Number(result.meta?.changes ?? 1) > 0) {
       await audit(c, 'delhi.register', 'inquiry', result.meta?.last_row_id, { source: 'join', from_attendee: prior.id, from_event: prior.event_id }, { actor: 'public registration', kind: 'public' })
       const sent = sendDelhiPassEmail(c, { name: clip(prior.name, 120), email, company: clip(prior.company, 160), job_title: meta.designation }).catch(() => null)
@@ -29731,7 +29732,7 @@ async function mediaPassApply(c: any, ed: MediaEdition) {
   } else {
     const r = await c.env.DB.prepare(
       'INSERT INTO inquiries (event_id, inquiry_type, name, email, phone, organization, subject, message, metadata) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind('media', a.name, a.email, a.mobile, a.organisation, subject, mediaPassMessage(a), JSON.stringify(meta)).run()
+    ).bind('media', a.name, a.email, a.mobile, a.organisation, subject, mediaPassMessage(a), JSON.stringify(withPlace(c, meta))).run()
     id = Number(r.meta.last_row_id)
     // The owner for media enquiries, when the organisers set one (Inquiries, Automation).
     try {
@@ -57926,7 +57927,7 @@ function adminPageScript(): string {
     // own stylesheet, both loaded the first time Inquiries opens. The Overview
     // board's links name a type first (openEnquiriesOfType).
     let inquiryFilterType = '';
-    var INQ_DESK_VERSION = '20261215g';
+    var INQ_DESK_VERSION = '20261216a';
     var inqDeskAssets = null;
     function openEnquiriesOfType(type) {
       inquiryFilterType = type;

@@ -101,8 +101,11 @@ const ctx = { waitUntil(p) { pending.push(Promise.resolve(p).catch(() => {})); }
 const settle = async () => { while (pending.length) await pending.shift(); };
 let ipN = 0;
 const hit = async (method, path, body, headers = {}) => {
-  const res = await worker.fetch(new Request(SITE + path, { method, headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': headers.ip || '203.0.113.' + (++ipN % 250), ...headers },
-    body: body === undefined ? undefined : JSON.stringify(body) }), env, ctx);
+  const { cf, ...hs } = headers; // headers.cf: the place Cloudflare would put on the request
+  const req = new Request(SITE + path, { method, headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': hs.ip || '203.0.113.' + (++ipN % 250), ...hs },
+    body: body === undefined ? undefined : JSON.stringify(body) });
+  if (cf) Object.defineProperty(req, 'cf', { value: cf });
+  const res = await worker.fetch(req, env, ctx);
   await settle();
   const text = await res.text(); let json = null; try { json = JSON.parse(text); } catch {}
   return { status: res.status, text, json, headers: res.headers };
@@ -332,6 +335,15 @@ check('...their questions with her answers, the booth steps once, the pages, the
   /Hello Rohan/.test(sumHtml) && /Show me the Accelerator Booth in 3D/.test(sumHtml) && /Booking a booth: the steps/.test(sumHtml) && (sumHtml.match(/pay-by date/g) || []).length === 1
   && /Apply for a booth/.test(sumHtml) && /exhibition#delhi"[^>]*>Booths and prices/.test(sumHtml) && /\+91 98200 12345/.test(sumHtml) && !/\[[A-Z]{1,2}\d{1,3}\]/.test(sumHtml) && /reads every reply/.test(sumHtml), sumHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 900));
 check('...and the chat record says it went', /emailed to them from bharti@/.test(rows("SELECT answer FROM bharti_messages WHERE intent = 'lead' AND chat = ?", [boothChat])[0]?.answer || ''), '');
+// Where the enquiry came from (16 Dec 2026): Cloudflare's city, region and country, never the IP.
+mail.length = 0;
+r = await hit('POST', '/api/bharti/lead', { name: 'Pune Person', email: 'pune@acme.in', phone: '9820044444', interest: 'other' }, { ip: '198.51.100.70', cf: { city: 'Pune', region: 'Maharashtra', country: 'IN', postalCode: '411001', timezone: 'Asia/Kolkata', asn: 9829 } });
+{
+  const loc = JSON.parse(rows('SELECT metadata FROM inquiries WHERE id = ?', [r.json?.id || 0])[0]?.metadata || '{}').location || {};
+  const team = mail.find(m => (m.Recipients?.To || []).some(t => /team@/.test(t)));
+  check('an enquiry keeps where it came from: city, region, country, never the IP; the team email says From', loc.city === 'Pune' && loc.region === 'Maharashtra' && loc.country === 'India' && loc.country_code === 'IN' && loc.source === 'ip'
+    && !JSON.stringify(loc).includes('198.51') && /From.{0,200}Pune, Maharashtra, India/s.test(team?.Content?.Body?.[0]?.Content || ''), JSON.stringify(loc) + ' ' + (team ? 'team mail' : 'no team mail'));
+}
 r = await hit('POST', '/api/bharti/lead', { name: 'Meera Iyer', email: 'meera@acme.in', interest: 'other' }, { ip: '198.51.100.21' });
 check('a lead needs a mobile now', r.status === 400 && r.json?.field === 'phone' && /mobile/.test(r.json.error), r.text);
 mail.length = 0;

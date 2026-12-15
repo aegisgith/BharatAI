@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { titledName } from '../lib/greet'
+import { withPlace } from '../lib/place'
 
 // ==================== AI AGENT SUMMIT 2027 (event 3), 15 Nov 2026 ====================
 //
@@ -513,7 +514,7 @@ app.post('/api/agent-summit/pass-again', async (c) => {
 async function saveInquiry(c: any, row: { type: string; name: string; email: string; phone: string; organization: string; subject: string; message: string; metadata: any }) {
   const r = await c.env.DB.prepare(
     `INSERT INTO inquiries (event_id, inquiry_type, name, email, phone, organization, subject, message, metadata) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(row.type, row.name, row.email, row.phone, row.organization, row.subject, row.message, JSON.stringify(row.metadata)).run()
+  ).bind(row.type, row.name, row.email, row.phone, row.organization, row.subject, row.message, JSON.stringify(withPlace(c, row.metadata))).run()
   const id = r.meta.last_row_id
   const saved = { id, inquiry_type: row.type, name: row.name, email: row.email, phone: row.phone, organization: row.organization, subject: row.subject, message: row.message }
   const notify = h.notifyTeam(c, saved).catch((e: any) => console.error('summit notify failed', e?.message))

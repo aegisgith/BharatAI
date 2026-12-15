@@ -773,6 +773,7 @@
       '<span class="iq-c-main"><span class="iq-subject">' + esc(r.subject || r.name || 'No subject') + '</span><span class="iq-snippet">' + snippet + '</span>' + tagsHtml(r, c) + mailLineHtml(r) + '</span>' +
       '<span class="iq-c-from iq-from"><span class="iq-from-name">' + esc(r.name) + '</span>' +
         (r.organization ? '<span class="iq-from-sub" style="display:block">' + esc(r.organization) + '</span>' : '') +
+        (placeOf(r) ? '<span class="iq-from-sub" style="display:block"><i class="fas fa-location-dot" aria-hidden="true"></i> ' + esc(placeOf(r)) + '</span>' : '') +
         '<span class="iq-from-sub" style="display:block">' + esc(r.email) + '</span>' +
         (r.phone ? '<span class="iq-from-sub" style="display:block">' + esc(r.phone) + '</span>' : '') + '</span>' +
       '<span class="iq-c-meta">' +
@@ -833,10 +834,20 @@
       (nav || '') + '<button class="iq-icon" data-act="close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button></div>' +
       '<div class="iq-drawer-body">' + body + '</div></aside>';
   }
+  // Where the enquiry came from: the city, region and country of their internet connection
+  // (Cloudflare, kept as metadata.location since 16 Dec 2026; no IP address is kept).
+  function placeOf(r) {
+    var m = {};
+    try { m = typeof r.metadata === 'object' && r.metadata ? r.metadata : JSON.parse(r.metadata || '{}') || {}; } catch (e) { m = {}; }
+    var l = m && m.location && typeof m.location === 'object' ? m.location : null;
+    if (!l) return '';
+    var parts = [l.city, l.region, l.country].filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    return parts.join(', ');
+  }
   function metaRows(r) {
     var m = {};
     try { m = typeof r.metadata === 'object' && r.metadata ? r.metadata : JSON.parse(r.metadata || '{}') || {}; } catch (e) { m = {}; }
-    var keys = Object.keys(m).filter(function (k) { return m[k] !== '' && m[k] != null && m[k] !== false; });
+    var keys = Object.keys(m).filter(function (k) { return k !== 'location' && m[k] !== '' && m[k] != null && m[k] !== false; });
     if (!keys.length) return '';
     return '<dl class="iq-kv" style="margin-top:10px">' + keys.map(function (k) {
       var v = m[k];
@@ -898,6 +909,7 @@
     var who = '<section class="iq-card"><h3><i class="fas fa-id-badge" aria-hidden="true"></i>Who they are</h3><dl class="iq-kv">' +
       '<dt>Name</dt><dd>' + esc(r.name) + '</dd>' +
       (r.organization ? '<dt>Organisation</dt><dd>' + esc(r.organization) + '</dd>' : '') +
+      (placeOf(r) ? '<dt>From</dt><dd>' + esc(placeOf(r)) + ' <span style="color:#6b7280;font-size:12px">(from their internet connection)</span></dd>' : '') +
       '<dt>Email</dt><dd><a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a></dd>' +
       (r.phone ? '<dt>Phone</dt><dd><a href="tel:' + esc(phoneDigits) + '">' + esc(r.phone) + '</a>' + (wa ? ' · <a href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '</dd>' : '') +
       '<dt>Pass</dt><dd>' + (r.pass ? esc(r.pass) + (r.known_paid ? ' · paid' : r.pass_payment === 'pending' ? ' · not paid yet' : '') : 'Not registered for the conference') + '</dd>' +
