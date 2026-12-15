@@ -120,8 +120,9 @@ export type BhartiSettings = { site: boolean; app: boolean; whatsapp: boolean; l
 // Her picture (organiser, 15 Dec 2026): the caricature in front of an LED wall that shows the
 // Bharat AI Innovation logo. The round one carries the logo's mark behind her head (the whole
 // lockup cannot be read at 38 px); the chat's welcome shows the whole lockup beside her.
-export const BHARTI_FACE = '/images/bharti/bharti-192.webp?v=20261215b'
-export const BHARTI_WELCOME = { src: '/images/bharti/bharti-welcome-640.webp?v=20261215b', x2: '/images/bharti/bharti-welcome-960.webp?v=20261215b' }
+// No headset (organiser, 15 Dec 2026: "remove head phone"): a new ?v= with every redraw.
+export const BHARTI_FACE = '/images/bharti/bharti-192.webp?v=20261215c'
+export const BHARTI_WELCOME = { src: '/images/bharti/bharti-welcome-640.webp?v=20261215c', x2: '/images/bharti/bharti-welcome-960.webp?v=20261215c' }
 const OWN_FACE_RE = /^\/images\/bharti\/bharti-\d+\.webp(\?|$)/
 export const DEFAULTS: BhartiSettings = {
   site: true,

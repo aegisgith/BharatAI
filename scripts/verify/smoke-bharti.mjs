@@ -484,12 +484,12 @@ check('"Chat with a person" switched off: not offered, and a request is turned a
   && !offAsk.json.actions.some(a => a.do === 'live') && offAsk.json.actions[0].do === 'lead' && (await hit('GET', '/api/bharti/config')).json.live === false, offLive.text);
 await admin('PUT', '/api/admin/bharti/settings', { live: true });
 r = await hit('GET', '/api/bharti/config');
-check('her picture: the caricature by default, with the wide welcome; "none" for her initial; an older copy of hers is today\'s', r.json.face === '/images/bharti/bharti-192.webp?v=20261215b'
-  && r.json.welcome_pic?.src === '/images/bharti/bharti-welcome-640.webp?v=20261215b' && r.json.welcome_pic.x2 === '/images/bharti/bharti-welcome-960.webp?v=20261215b'
-  && (await admin('PUT', '/api/admin/bharti/settings', { face: '/images/bharti/bharti-192.webp?v=20261215' })).json.settings.face === '/images/bharti/bharti-192.webp?v=20261215b'
+check('her picture: the caricature by default, with the wide welcome; "none" for her initial; an older copy of hers is today\'s', r.json.face === '/images/bharti/bharti-192.webp?v=20261215c'
+  && r.json.welcome_pic?.src === '/images/bharti/bharti-welcome-640.webp?v=20261215c' && r.json.welcome_pic.x2 === '/images/bharti/bharti-welcome-960.webp?v=20261215c'
+  && (await admin('PUT', '/api/admin/bharti/settings', { face: '/images/bharti/bharti-192.webp?v=20261215' })).json.settings.face === '/images/bharti/bharti-192.webp?v=20261215c'
   && (await admin('PUT', '/api/admin/bharti/settings', { face: '/images/speakers/x.webp' })).json.settings.face === '/images/speakers/x.webp' && (await hit('GET', '/api/bharti/config')).json.welcome_pic === null
   && (await admin('PUT', '/api/admin/bharti/settings', { face: 'none' })).json.settings.face === 'none' && (await hit('GET', '/api/bharti/config')).json.face === ''
-  && (await admin('PUT', '/api/admin/bharti/settings', { face: '' })).json.settings.face === '/images/bharti/bharti-192.webp?v=20261215b', r.text);
+  && (await admin('PUT', '/api/admin/bharti/settings', { face: '' })).json.settings.face === '/images/bharti/bharti-192.webp?v=20261215c', r.text);
 check('...and the picture files are there', ['bharti-96.webp', 'bharti-192.webp', 'bharti-384.webp', 'bharti-1024.webp', 'bharti-welcome-640.webp', 'bharti-welcome-960.webp'].every(f => { try { return readFileSync(new URL('public/images/bharti/' + f, ROOT)).length > 1000; } catch { return false; } }), '');
 let lp = null;
 for (let i = 0; i < 7; i++) { const a = await ask('hello ' + i, {}, { ip: '198.51.100.66' }); lp = await hit('POST', '/api/bharti/live', { chat: a.json.chat, key: a.json.key }, { ip: '198.51.100.66' }); }
