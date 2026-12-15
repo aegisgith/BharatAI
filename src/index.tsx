@@ -24,6 +24,7 @@ import workshopReminder, { configureWorkshopReminder, autoWorkshopReminders, not
 import teamGuests, { configureTeamGuests, isNoEmail, NO_EMAIL_SQL, NO_EMAIL_ERROR } from './routes/team-guests'
 import exhibitorMail, { configureExhibitorMail, exhibitorMailTick } from './routes/exhibitor-mail'
 import segmentsRoutes, { configureSegments } from './routes/segments'
+import { inquiryMail, configureInquiryMail, withInquiryPixel, inquiryMailMarks } from './routes/inquiry-mail'
 import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult, delhiBoothChoices } from './routes/delhi-booths'
 import talkSelf, { configureTalkSelf, talkDetailsLink } from './routes/talk-self'
 import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-media'
@@ -203,7 +204,7 @@ const SUMMIT_SENDER_NAME = 'AI Agent Summit 2027'
 const SUMMIT_SENDER_KEY = 'summit_sender_name'
 async function sendAdminEmail(c: any, to: string, subject: string, html: string,
     opts: { unsubscribe?: boolean; from?: { email: string; name: string } | null; cc?: string[] } = {}):
-    Promise<{ ok: true } | { ok: false; error: string }> {
+    Promise<{ ok: true; tid?: string } | { ok: false; error: string }> {
   // A guest registered with a mobile number only (routes/team-guests.ts) has a stand-in
   // address that can never receive mail.
   if (isNoEmail(to)) return { ok: false, error: NO_EMAIL_ERROR }
@@ -243,7 +244,8 @@ async function sendAdminEmail(c: any, to: string, subject: string, html: string,
     })
     const body = await res.json().catch(() => ({})) as any
     if (!res.ok) return { ok: false, error: body?.Error || ('Email service returned HTTP ' + res.status) }
-    return { ok: true }
+    // Elastic's id for this email, so Admin can ask later whether it was delivered (routes/inquiry-mail.ts).
+    return { ok: true, ...(body?.TransactionID ? { tid: String(body.TransactionID) } : {}) }
   } catch (e: any) {
     return { ok: false, error: e?.message || 'Could not reach the email service.' }
   }
@@ -670,6 +672,9 @@ configureDelhiBooths({
   consts: () => ({ PASS_GST_RATE, PAY_ORDERS_PER_HOUR, FREE_BADGE_RE }),
 })
 app.route('/', delhiBooths)
+// Emails to an enquiry: delivered? opened? (15 Dec 2026; routes/inquiry-mail.ts)
+configureInquiryMail({ elasticKey: (c: any) => elasticKey(c) })
+app.route('/', inquiryMail)
 
 // Who an admin email may be sent from (13 Nov 2026): the event's own address, or one of
 // the organising team (Organiser pass) on our own domain; lib/senders.ts has the rules.
@@ -24869,9 +24874,13 @@ async function loadInquiryDesk(c: any, opts: { type?: string; status?: string; e
     for (const x of d || []) dups.set(String(x.e), Number(x.n))
   } catch { /* counted as none */ }
 
+  // Who we wrote to, when, and whether it was opened (routes/inquiry-mail.ts): the desk's "We replied".
+  const mailed = await inquiryMailMarks(c)
   const now = Date.now()
   const today = istDate()
   for (const r of rows) {
+    const mk = mailed.get(String(r.id))
+    if (mk) r.mail = mk
     const e = String(r.email || '').toLowerCase()
     const a = people.get(e)
     if (a) {
@@ -24932,7 +24941,9 @@ async function sendInquiryReplyTo(c: any, inq: any, subject: string, message: st
   const owner = String(inq.assigned_to || '').trim() || me
   const text = inqMerge(message, inq, owner)
   const subj = inqMerge(subject, inq, owner) || 'Re: your enquiry - Bharat AI Innovation'
-  const sent = await sendAdminEmail(c, inq.email, subj, inquiryReplyHtml(inq, text))
+  // The open mark and Elastic's id go with the reply, so the desk can say delivered and opened (routes/inquiry-mail.ts).
+  const px = await withInquiryPixel(c, Number(inq.id), inquiryReplyHtml(inq, text))
+  const sent = await sendAdminEmail(c, inq.email, subj, px.html)
   if (!sent.ok) {
     await audit(c, 'inquiry.reply-failed', 'inquiry', inq.id, { error: sent.error, ...extra })
     return sent
@@ -24946,7 +24957,7 @@ async function sendInquiryReplyTo(c: any, inq: any, subject: string, message: st
   if (cols.has('assigned_to') && !String(inq.assigned_to || '').trim() && me) { sets.push('assigned_to = ?'); vals.push(me) }
   vals.push(inq.id)
   await c.env.DB.prepare(`UPDATE inquiries SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run()
-  await audit(c, 'inquiry.reply', 'inquiry', inq.id, { to: inq.email, subject: subj, ...extra })
+  await audit(c, 'inquiry.reply', 'inquiry', inq.id, { to: inq.email, subject: subj, ...(sent.tid ? { tid: sent.tid } : {}), ...(px.e ? { e: px.e } : {}), ...extra })
   return { ok: true }
 }
 
@@ -57864,7 +57875,7 @@ function adminPageScript(): string {
     // own stylesheet, both loaded the first time Inquiries opens. The Overview
     // board's links name a type first (openEnquiriesOfType).
     let inquiryFilterType = '';
-    var INQ_DESK_VERSION = '20261215d';
+    var INQ_DESK_VERSION = '20261215e';
     var inqDeskAssets = null;
     function openEnquiriesOfType(type) {
       inquiryFilterType = type;

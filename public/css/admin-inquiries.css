@@ -266,6 +266,22 @@
   .iq-row .iq-c-meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .iq-ins, .iq-auto { grid-template-columns: minmax(0, 1fr); }
 }
+/* Emails we sent: the row line and the drawer list (admin-inquiries.js, mailLineHtml / loadMail). */
+.iq-mailline { display: block; margin-top: 6px; font-size: 12px; line-height: 1.7; color: var(--iq-ink-2); }
+.iq-mailline > i { font-size: 10px; color: var(--iq-good); margin-right: 6px; }
+.iq-mailline .iq-mail-op { margin-left: 6px; }
+.iq-mail-op { padding: 1px 8px; border-radius: 999px; background: var(--iq-line-2); color: var(--iq-muted); font-weight: 600; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; }
+.iq-mail-op.is-yes { background: var(--iq-good-bg); color: var(--iq-good); }
+.iq-mails { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.iq-mails li { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--iq-line-2); font-size: 13px; }
+.iq-mails li:last-child { border-bottom: 0; padding-bottom: 0; }
+.iq-mail-st { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-top: 2px; }
+.iq-dl { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; background: var(--iq-line-2); color: var(--iq-ink-2); font-size: 12px; font-weight: 600; }
+.iq-dl i { font-size: 10px; }
+.iq-dl.is-good { background: var(--iq-good-bg); color: var(--iq-good); }
+.iq-dl.is-warn { background: var(--iq-warm-bg); color: var(--iq-warm); }
+.iq-dl.is-bad { background: var(--iq-hot-bg); color: var(--iq-hot); }
+.iq-dl-why { width: 100%; font-size: 12px; line-height: 1.5; color: var(--iq-ink-2); }
 /* The Delhi booth approval email, laid out like the email (admin-inquiries.js, dbWordingHtml). */
 .iq-mail { margin-top: 16px; border: 1px solid var(--iq-line); border-radius: var(--iq-radius); background: var(--iq-bg); }
 .iq-mail [hidden] { display: none !important; }

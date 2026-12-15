@@ -410,6 +410,8 @@ check('a paid booth cannot be released here', r.status === 409, r.text);
     b5.includes('Custom closing. Pay <strong>&#8377;') && b5.includes('Booth approved') && b5.includes('Pay by') && /\/delhi-booth\/pay\?t=/.test(b5) && !b5.includes('goes back on sale') &&
     b5.includes('Warm regards,<br>Team Bharat AI Innovation'),
     mail5 ? mail5.Content.Subject + ' | ' + b5.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 500) : r.text);
+  check('the approval email carries the open mark; the preview never does', /\/iq\/o\.gif\?i=\d+&e=[0-9a-z]+&s=[0-9a-f]{32}/.test(b5) && !(pv.html || '').includes('/iq/o.gif'), '');
+  check('its history row keeps the address, subject and open mark code', (() => { const d = JSON.parse(q("SELECT detail FROM admin_audit WHERE action = 'delhi.booth.approve' AND entity_id = ? ORDER BY id DESC", String(eId))[0]?.detail || '{}'); return d.to === 'arjun@epsilon.example' && d.subject === 'Hi Epsilon AI: your Explorer Booth' && /^[0-9a-z]+$/.test(d.e || ''); })(), '');
   r = await hit('GET', '/api/admin/delhi-booths/' + eId + '/offer', undefined, ADMIN);
   check('desk card after: this company\'s own words are kept for "Email it again"', r.json && r.json.wording_own === true && r.json.wording.subject === own.subject, r.text.slice(-500));
   sent.length = 0;

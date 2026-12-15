@@ -224,6 +224,8 @@
 
   var VIEWS = [
     { key: 'needs_reply', label: 'Needs a reply', test: function (r) { return (r.status || 'new') === 'new'; } },
+    // Everyone we have written to, newest email first (the organiser, 15 Dec 2026: "we need to see whom we have reloned").
+    { key: 'replied', label: 'We replied', test: function (r) { return !!(r.mail && r.mail.n); } },
     { key: 'late', label: 'Waiting too long', alert: true, test: function (r, c) { return isLate(r, c.now, c.sla); } },
     { key: 'hot', label: 'Hot', alert: true, test: function (r) { return r.band === 'hot'; } },
     { key: 'due', label: 'Follow-ups due', alert: true, needsPipeline: true, test: function (r, c) { return isDue(r, c.today); } },
@@ -690,6 +692,50 @@
     var fr = firstReplyHours(r);
     return '<span class="iq-age">' + (fr != null ? 'replied in ' + fmtHours(fr) : esc(STATUS[st] || st)) + '</span><span class="iq-age-sub">came ' + esc(shortDate(r.created_at)) + '</span>';
   }
+  // ---------- Emails we sent: delivered? opened? (15 Dec 2026; src/routes/inquiry-mail.ts) ----------
+  // The list says who we wrote to and whether it was opened; the drawer asks Elastic Email whether
+  // each email reached their mail server. "Opened" comes from a small picture in the email, so a
+  // mail app that blocks pictures shows "not opened yet" even when it was read.
+  function mailLineHtml(r) {
+    var m = r.mail;
+    if (!m || !m.n) return '';
+    var did = (m.last_kind === 'booth' ? 'Approved and emailed ' : 'Replied ') + shortDateTime(m.last_at) + (m.last_by && m.last_by !== 'unnamed operator' ? ' by ' + m.last_by : '') + (m.n > 1 ? ' (' + m.n + ' emails)' : '');
+    var op = m.opened === true ? '<span class="iq-mail-op is-yes"><i class="fas fa-envelope-open" aria-hidden="true"></i>Opened</span>'
+      : m.opened === false ? '<span class="iq-mail-op">Not opened yet</span>' : '';
+    return '<span class="iq-mailline"><i class="fas fa-paper-plane" aria-hidden="true"></i>' + esc(did) + op + '</span>';
+  }
+  function deliveryHtml(dl) {
+    var d = dl || { state: 'unknown' };
+    if (d.state === 'delivered') return '<span class="iq-dl is-good"><i class="fas fa-check" aria-hidden="true"></i>Delivered' + (d.at ? ' ' + esc(shortDateTime(d.at)) : '') + '</span>';
+    if (d.state === 'waiting') return '<span class="iq-dl is-warn"><i class="fas fa-clock" aria-hidden="true"></i>Not delivered yet</span>' +
+      '<span class="iq-dl-why">Their mail server is holding it back for now' + (d.reason ? ' ("' + esc(String(d.reason).slice(0, 140)) + '")' : '') + '. The email service tries again' + (d.next_try ? ' at ' + esc(shortDateTime(d.next_try)) : '') + (d.tries ? '; tried ' + d.tries + (d.tries === 1 ? ' time' : ' times') + ' so far' : '') + '. If it is urgent, call them or send it from your own mailbox.</span>';
+    if (d.state === 'failed') return '<span class="iq-dl is-bad"><i class="fas fa-xmark" aria-hidden="true"></i>Not delivered</span>' +
+      '<span class="iq-dl-why">' + esc(d.reason ? String(d.reason).slice(0, 200) : 'Their mail server refused it.') + ' Check the address, or call them.</span>';
+    if (d.state === 'sending') return '<span class="iq-dl"><i class="fas fa-paper-plane" aria-hidden="true"></i>Being sent</span>';
+    return '<span class="iq-dl">Delivery not known</span>';
+  }
+  function openedHtml(o) {
+    if (o === null || o === undefined) return '<span class="iq-dl">Opens not tracked (sent before 15 Dec)</span>';
+    if (!o) return '<span class="iq-dl">Not opened yet</span>';
+    return '<span class="iq-dl is-good"><i class="fas fa-envelope-open" aria-hidden="true"></i>Opened ' + esc(shortDateTime(o.first)) + (o.n > 1 ? ' · ' + o.n + ' times, last ' + esc(shortDateTime(o.last)) : '') + '</span>';
+  }
+  async function loadMail(id) {
+    var box;
+    try {
+      var a = await api().get('/api/admin/inquiries/' + id + '/mail');
+      if (S.openId !== id || !(box = part('dr-mail'))) return;
+      var ms = (a && a.mails) || [];
+      box.innerHTML = ms.length ? '<ol class="iq-mails">' + ms.map(function (m) {
+        return '<li><strong>' + esc(m.subject || (m.kind === 'booth' ? 'Booth approved' : 'Reply')) + '</strong>' +
+          '<span class="iq-hint">' + esc(shortDateTime(m.at)) + (m.by && m.by !== 'unnamed operator' ? ' · by ' + esc(m.by) : '') + ' · to ' + esc(m.to) + '</span>' +
+          '<span class="iq-mail-st">' + deliveryHtml(m.delivery) + openedHtml(m.opened) + '</span></li>';
+      }).join('') + '</ol><p class="iq-hint" style="margin:8px 0 0">"Opened" counts when their mail app shows the pictures in the email, so some people read it without it showing here.</p>'
+        : '<p class="iq-hint" style="margin:0">No email has gone to them from Admin yet.</p>';
+    } catch (e) {
+      box = part('dr-mail');
+      if (box && S.openId === id) box.innerHTML = '<p class="iq-msgline">' + esc((e && e.message) || 'Could not ask the email service.') + '</p>';
+    }
+  }
   function rowHtml(r, c) {
     var st = r.status || 'new';
     var cls = 'iq-row' + (S.sel[r.id] ? ' is-selected' : '') + (S.focusId === r.id ? ' is-focus' : '') + (!isOpen(r) && st !== 'waitlisted' ? ' is-done' : '');
@@ -697,7 +743,7 @@
     return '<div class="' + cls + '" tabindex="-1" data-row="' + r.id + '">' +
       '<span class="iq-c-chk"><input type="checkbox" class="iq-check" data-act="tick" data-id="' + r.id + '" aria-label="Tick enquiry ' + r.id + '"' + (S.sel[r.id] ? ' checked' : '') + '></span>' +
       '<span class="iq-c-band">' + bandHtml(r) + '</span>' +
-      '<span class="iq-c-main"><span class="iq-subject">' + esc(r.subject || r.name || 'No subject') + '</span><span class="iq-snippet">' + snippet + '</span>' + tagsHtml(r, c) + '</span>' +
+      '<span class="iq-c-main"><span class="iq-subject">' + esc(r.subject || r.name || 'No subject') + '</span><span class="iq-snippet">' + snippet + '</span>' + tagsHtml(r, c) + mailLineHtml(r) + '</span>' +
       '<span class="iq-c-from iq-from"><span class="iq-from-name">' + esc(r.name) + '</span>' +
         (r.organization ? '<span class="iq-from-sub" style="display:block">' + esc(r.organization) + '</span>' : '') +
         '<span class="iq-from-sub" style="display:block">' + esc(r.email) + '</span>' +
@@ -741,6 +787,7 @@
     S.openId = r.id; S.drawerMode = 'one'; S.focusId = r.id;
     part('drawer').innerHTML = drawerHtml(r);
     loadActivity(r.id);
+    if (r.mail && r.mail.n) loadMail(r.id);
     if (isDelhiBooth(r)) loadDelhiBooth(r.id);
     var target = focusReply ? $('[data-f="reply-body"]') : $('.iq-drawer [data-act="close"]');
     if (target) setTimeout(function () { try { target.focus(); } catch (e) { /* ignore */ } }, 0);
@@ -858,7 +905,8 @@
     var history = '<section class="iq-card"><h3><i class="fas fa-clock" aria-hidden="true"></i>History</h3><div data-part="dr-history"><p class="iq-hint" style="margin:0">Loading…</p></div></section>' +
       '<div style="display:flex;justify-content:flex-end"><button class="iq-btn iq-btn-sm iq-btn-danger" data-act="delete" data-id="' + r.id + '"><i class="fas fa-trash" aria-hidden="true"></i>Delete this enquiry</button></div>';
 
-    return drawerShell(r.subject || r.name || 'Enquiry', sub, decide + reply + message + who + notesHtml + history, nav);
+    var mail = r.mail && r.mail.n ? '<section class="iq-card"><h3><i class="fas fa-paper-plane" aria-hidden="true"></i>Emails we sent</h3><div data-part="dr-mail"><p class="iq-hint" style="margin:0">Asking the email service…</p></div></section>' : '';
+    return drawerShell(r.subject || r.name || 'Enquiry', sub, decide + mail + reply + message + who + notesHtml + history, nav);
   }
   function auditWords(e) {
     var d = {};

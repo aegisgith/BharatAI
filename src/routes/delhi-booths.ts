@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import FLOOR_RAW from '../data/delhi-booths.json'
 import { titledName } from '../lib/greet'
+import { withInquiryPixel } from './inquiry-mail'
 
 // ==================== DELHI 2027 BOOTHS: APPLY, APPROVE, PAY, BRAND (9 Dec 2026) ====================
 //
@@ -462,13 +463,16 @@ app.post('/api/admin/delhi-booths/:id/approve', async (c) => {
   if (['new', 'responded'].includes(String(r.status))) await c.env.DB.prepare("UPDATE inquiries SET status = 'in_progress' WHERE id = ?").bind(id).run()
   const link = await delhiBoothPayLink(c, id, until)
   let emailed = false, emailError = ''
+  const mailMeta: any = {}
   if (b.send !== false) {
-    const sent = await sendApproval(c, r, booth, offer, link, until, words)
+    const sent: any = await sendApproval(c, r, booth, offer, link, until, words)
+    Object.assign(mailMeta, { subject: sent?.subject, tid: sent?.tid, e: sent?.e })
     emailed = !!sent?.ok
     emailError = sent?.ok ? '' : String(sent?.error || 'The email did not go.')
     if (emailed) await setMeta(c, id, { booth_link_sent_at: new Date().toISOString().slice(0, 19).replace('T', ' ') })
   }
-  await h.audit(c, 'delhi.booth.approve', 'inquiry', id, { code: booth.code, size: booth.type_key, inr, list_inr: list, alloc_id: held.id, until, emailed, email_error: emailError || undefined, from: b.code ? 'delhi-booths' : 'inquiries', own_words: custom ? true : undefined })
+  await h.audit(c, 'delhi.booth.approve', 'inquiry', id, { code: booth.code, size: booth.type_key, inr, list_inr: list, alloc_id: held.id, until, emailed, email_error: emailError || undefined, from: b.code ? 'delhi-booths' : 'inquiries', own_words: custom ? true : undefined,
+    to: r.email, subject: mailMeta.subject || undefined, tid: mailMeta.tid || undefined, e: mailMeta.e || undefined })
   return c.json({ ok: true, link, emailed, email_error: emailError, email: r.email, code: booth.code, name: boothName(booth), inr, list_inr: list, until, until_words: dayWords(until) })
 })
 
@@ -660,7 +664,10 @@ async function approvalEmail(c: any, r: any, booth: any, offer: any, link: strin
 }
 async function sendApproval(c: any, r: any, booth: any, offer: any, link: string, untilDay: string, words: Wording) {
   const m = await approvalEmail(c, r, booth, offer, link, untilDay, words)
-  return await h.sendEmail(c, String(r.email), m.subject, m.html, { unsubscribe: false }).catch((e: any) => ({ ok: false, error: e?.message }))
+  // The open mark (routes/inquiry-mail.ts): the desk then says whether it was delivered and opened.
+  const px = await withInquiryPixel(c, Number(r.id), m.html)
+  const sent = await h.sendEmail(c, String(r.email), m.subject, px.html, { unsubscribe: false }).catch((e: any) => ({ ok: false, error: e?.message }))
+  return { ...(sent || {}), e: px.e, subject: m.subject }
 }
 
 // Let the booth go back on the market (an approval not taken up). Never a paid one.
