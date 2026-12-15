@@ -1887,7 +1887,7 @@ Her messages are `created_by = 'bharti'`. The hand-over link works either way.
 
 **Limits and privacy:** 40 questions an hour and 5 leads a day per connection. Emails and mobile numbers in questions are masked before they are kept. The connection is kept only as a salted hash.
 
-**Before migration 0077** she still answers and keeps nothing, and Admin shows the command. Run it once (organiser's terminal):
+**Migration 0077 is live** (run 15 Dec 2026, restore point taken first, recorded in `d1_migrations`). Before it ran she answered and kept nothing; on a fresh database Admin still shows the command:
 `npx wrangler d1 execute bharatai-production --remote --file=./migrations/0077_bharti.sql`
 
 **Tests:** `node scripts/verify/smoke-bharti.mjs` (server). For the phone: `HARNESS_PORT=9431 node scripts/verify/bharti-harness.mjs`, then `node scripts/verify/browser-bharti.cjs` (390 and 320 px).
