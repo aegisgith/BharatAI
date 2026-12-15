@@ -183,9 +183,9 @@ reply = (sys) => { const l = factWith(sys, /Explorer Booth:/); return 'The Explo
 r = await ask('What booth types do you have?');
 const bs = r.json?.booths || [];
 check('a booth question: every size as a card, each with its 3D picture, plan, size, price, passes and talk minutes, and Apply for it',
-  bs.length === 8 && bs.every(b => /^\/images\/booths\/[a-z-]+-3d-600\.webp$/.test(b.image) && /-3d-600\.jpg$/.test(b.image_jpg) && /-2d\.svg$/.test(b.plan) && /^₹[\d,]+ \+ GST$/.test(b.price)
+  bs.length === 8 && bs.every(b => /^\/images\/booths\/[a-z-]+-3d-600\.webp\?v=\w+$/.test(b.image) && /-3d-600\.jpg\?v=\w+$/.test(b.image_jpg) && /-2d\.svg$/.test(b.plan) && /^₹[\d,]+ \+ GST$/.test(b.price)
     && /\d+-minute Innovation Talk/.test(b.includes) && /^\/delhi-exhibit\?booth=/.test(b.apply)) && bs[0].name === 'Startup Pod' && bs.find(b => b.name === 'Mega Pavilion').talk === 40, JSON.stringify(bs[0]));
-check('...the pictures and plans are real files', bs.every(b => ['image', 'image_big', 'image_jpg', 'plan'].every(k => { try { readFileSync(new URL('public' + b[k], ROOT)); return true; } catch { return false; } })), '');
+check('...the pictures and plans are real files', bs.every(b => ['image', 'image_big', 'image_jpg', 'plan'].every(k => { try { readFileSync(new URL('public' + b[k].replace(/\?.*$/, ''), ROOT)); return true; } catch { return false; } })), '');
 check('...the buttons: Apply for a booth, the 3D floor, Talk to our team', r.json.intent === 'booth' && r.json.actions.map(a => a.label).join('|') === 'Apply for a booth|Walk the 3D floor|Talk to our team', JSON.stringify(r.json.actions));
 check('...sizes and prices only: never a booth number or how many are left', !/\b[A-D]\d-\d{2}\b|left|available|sold/i.test(JSON.stringify(bs)), JSON.stringify(bs).slice(0, 200));
 const boothLine = factWith(calls[calls.length - 1].sys, /Explorer Booth:/);
@@ -299,7 +299,7 @@ const before = rows("SELECT COUNT(*) AS n FROM bharti_messages WHERE surface <> 
 reply = 'NOANSWER';
 r = await admin('POST', '/api/admin/bharti/try', { q: 'Explorer Booth in 3D', surface: 'whatsapp' });
 check('Try: the answer a visitor would get, and on WhatsApp the message and the booth\'s 3D picture (JPEG)', r.status === 200 && r.json.booth === 'Explorer Booth' && /Explorer Booth, [\s\S]*Plan: https:\/\/bharataiinnovation\.com\/images\/booths\/explorer-booth-2d\.svg/.test(r.json.whatsapp)
-  && r.json.whatsapp_image === SITE + '/images/booths/explorer-booth-3d-600.jpg' && /Someone from our team will also reply to you here/.test(r.json.whatsapp), r.text);
+  && /^https:\/\/bharataiinnovation\.com\/images\/booths\/explorer-booth-3d-600\.jpg\?v=\w+$/.test(r.json.whatsapp_image || '') && /Someone from our team will also reply to you here/.test(r.json.whatsapp), r.text);
 check('...kept apart from the numbers', rows("SELECT COUNT(*) AS n FROM bharti_messages WHERE surface <> 'try'")[0].n === before && (await admin('GET', '/api/admin/bharti')).json.messages.every(m => m.surface !== 'try'), '');
 
 // ---------- WhatsApp ----------
@@ -336,7 +336,7 @@ check('...a question is answered on WhatsApp, told it is on WhatsApp, kept in th
 reply = 'NOANSWER';
 st = await hooked(inMsg('919820011111', 'Show me the Innovator Booth in 3D'));
 out = sentTo('919820011111');
-check('...a booth asked for goes as its 3D picture, with its size, price, talk and plan in the caption', out.length === 3 && out[2].body.type === 'image' && out[2].body.image.link === SITE + '/images/booths/innovator-booth-3d-600.jpg'
+check('...a booth asked for goes as its 3D picture, with its size, price, talk and plan in the caption', out.length === 3 && out[2].body.type === 'image' && /^https:\/\/bharataiinnovation\.com\/images\/booths\/innovator-booth-3d-600\.jpg\?v=\w+$/.test(out[2].body.image.link || '')
   && /Innovator Booth, .*₹[\d,]+ \+ GST\. Includes 2 exhibitor passes and a 12-minute Innovation Talk/.test(out[2].body.image.caption) && out[2].body.image.caption.length <= 1024, JSON.stringify(out[2]?.body));
 st = await hooked(inMsg('919820011111', '', 'Priya Nair', 'image'));
 check('...a picture sent to us gets no answer from her', sentTo('919820011111').length === 3, '');

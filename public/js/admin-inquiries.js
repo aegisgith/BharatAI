@@ -1211,7 +1211,32 @@
     return null;
   }
   function dbWithGst(d, v) { return v + Math.round(v * d.gst_rate / 100); }
-  function dbFormHtml(d, pick) {
+  // The email's words (the organiser, 15 Dec 2026: "can u gove option to edit the email replies if
+  // needed rther that teling you alyeas to edit"). One editor on the card; Approve, Email it again
+  // and See the email all read it. The booth details, price, pay-by date and Pay button are added by
+  // the server whatever the words say (src/routes/delhi-booths.ts, approvalEmail).
+  function dbWordingHtml(d) {
+    var w0 = d.wording || {};
+    var flds = (d.wording_fields || []).map(function (f) { return '{' + f + '}'; }).join(' ');
+    var whose = d.wording_own ? 'Words changed for this company only.' : d.wording_saved ? 'Your team\'s saved words.' : 'The starter words.';
+    return '<details data-part="dbw" style="margin:4px 0 0"' + (S.dbwOpen === d.id ? ' open' : '') + '><summary class="iq-hint" style="cursor:pointer"><i class="fas fa-pen-to-square" aria-hidden="true"></i> Change the email wording <span style="opacity:.75">(' + esc(whose) + ')</span></summary><div style="margin-top:10px">' +
+      '<label class="iq-field"><span>Subject</span><input data-f="dbw-subject" maxlength="200" value="' + esc(w0.subject || '') + '"></label>' +
+      '<label class="iq-field" style="margin-top:8px"><span>Opening words, under "Hello ' + esc(d.name || 'name') + ',"</span><textarea data-f="dbw-opening" rows="4">' + esc(w0.opening || '') + '</textarea></label>' +
+      '<p class="iq-hint" style="margin:6px 0">Then the app adds the booth details (booth, size, where, what it includes, price with GST, pay-by date, reference), the sample picture and the Pay button with the link. Editing the words cannot remove them.</p>' +
+      '<label class="iq-field"><span>Closing words, under the Pay button</span><textarea data-f="dbw-closing" rows="6">' + esc(w0.closing || '') + '</textarea></label>' +
+      '<p class="iq-hint" style="margin:6px 0 8px">The app fills in ' + esc(flds) + '. A blank line starts a new paragraph.</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="iq-btn iq-btn-sm" data-act="dbw-preview" data-id="' + d.id + '"><i class="fas fa-eye" aria-hidden="true"></i>See the email</button>' +
+        '<button class="iq-btn iq-btn-sm" data-act="dbw-save" data-id="' + d.id + '"><i class="fas fa-floppy-disk" aria-hidden="true"></i>Use these words for every approval</button>' +
+        '<button class="iq-btn iq-btn-sm iq-btn-quiet" data-act="dbw-start" data-id="' + d.id + '"><i class="fas fa-rotate-left" aria-hidden="true"></i>Starter words</button>' +
+      '</div>' +
+      '<p class="iq-msgline" data-part="dbw-msg" aria-live="polite"></p><div data-part="dbw-preview"></div></div></details>';
+  }
+  function dbWording() {
+    var a = $('[data-f="dbw-subject"]'), b = $('[data-f="dbw-opening"]'), c = $('[data-f="dbw-closing"]');
+    return a && b && c ? { subject: a.value, opening: b.value, closing: c.value } : null;
+  }
+  function dbFormHtml(d, pick, words) {
     var z0 = dbSize(d, pick);
     var opts = '<option value="">Choose a size</option>' + d.sizes.map(function (z) {
       return '<option value="' + esc(z.size) + '"' + (z0 && z.size === z0.size && z.free ? ' selected' : '') + (z.free ? '' : ' disabled') + '>' +
@@ -1222,7 +1247,8 @@
         '<label class="iq-field"><span>Price, Rs before GST (list price, or lower)</span><input data-f="db-inr" data-id="' + d.id + '" inputmode="numeric" value="' + (z0 && z0.free ? z0.price : '') + '"></label>' +
       '</div>' +
       '<p class="iq-hint" data-part="db-total" style="margin:8px 0 10px"></p>' +
-      '<button class="iq-btn iq-btn-primary" data-act="db-approve" data-id="' + d.id + '"><i class="fas fa-check" aria-hidden="true"></i>Approve and email the payment link</button>' +
+      (words ? dbWordingHtml(d) : '') +
+      '<button class="iq-btn iq-btn-primary" data-act="db-approve" data-id="' + d.id + '"' + (words ? ' style="margin-top:12px"' : '') + '><i class="fas fa-check" aria-hidden="true"></i>Approve and email the payment link</button>' +
       '<p class="iq-hint" style="margin:8px 0 0">One email to ' + esc(d.email) + ': the booth approved, its size, the price with GST, the date to pay by and the link to pay by card, UPI or net banking. The booth is held for ' + d.hold_days + ' days, then it goes back on sale.</p>';
   }
   function dbCardHtml(d) {
@@ -1242,12 +1268,12 @@
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
         '<button class="iq-btn iq-btn-sm" data-act="db-copy" data-id="' + d.id + '"><i class="fas fa-link" aria-hidden="true"></i>Copy the payment link</button>' +
         '<button class="iq-btn iq-btn-sm" data-act="db-resend" data-id="' + d.id + '"><i class="fas fa-paper-plane" aria-hidden="true"></i>Email it again (pay by ' + esc(d.pay_by_words) + ')</button>' +
-      '</div>' + msg +
+      '</div>' + msg + dbWordingHtml(d) +
       '<details style="margin-top:10px"><summary class="iq-hint" style="cursor:pointer">Approve another size instead</summary><div style="margin-top:10px">' +
-        dbFormHtml(d, '') + '<p class="iq-hint" style="margin:6px 0 0">The booth held now goes back on sale.</p></div></details>';
+        dbFormHtml(d, '', false) + '<p class="iq-hint" style="margin:6px 0 0">The booth held now goes back on sale. The email uses the words above.</p></div></details>';
     var before = d.state === 'lapsed' && o ? '<p class="iq-hint" style="margin:0 0 10px">Approved earlier (' + esc(o.name) + '), but it was not paid by ' + esc(o.until_words || o.until || 'the date') + ' and the hold ran out. Approving again holds a booth for ' + d.hold_days + ' more days.</p>'
       : d.state === 'declined' ? '<p class="iq-hint" style="margin:0 0 10px">This application is marked declined.</p>' : '';
-    return head + lead + before + dbFormHtml(d, d.state === 'lapsed' && o ? o.size : d.wanted_size) + msg;
+    return head + lead + before + dbFormHtml(d, d.state === 'lapsed' && o ? o.size : d.wanted_size, true) + msg;
   }
   // The line under the form: what the email will say, worked out as the team types.
   function dbTotals(id) {
@@ -1298,7 +1324,7 @@
     if (!w.confirm(q)) return;
     btn.disabled = true;
     try {
-      var res = await api().post('/api/admin/delhi-booths/' + id + '/approve', { size: size, inr: v });
+      var res = await api().post('/api/admin/delhi-booths/' + id + '/approve', { size: size, inr: v, wording: dbWording() });
       S.dbNote = S.dbNote || {};
       S.dbNote[id] = res.emailed
         ? { good: true, text: 'Approved: ' + res.name + ', pay by ' + res.until_words + '. The email with the payment link went to ' + res.email + '.' }
@@ -1310,6 +1336,54 @@
       say((e && e.message) || 'Could not approve.');
       btn.disabled = false;
     }
+  }
+  async function dbPreview(id, btn) {
+    var d = S.db && S.db[id];
+    if (!d) return;
+    var msg = part('dbw-msg'), box = part('dbw-preview');
+    var say = function (t) { if (msg) { msg.textContent = t; msg.style.color = ''; } };
+    var size, v;
+    var sel = $('[data-f="db-size"]'), inr = $('[data-f="db-inr"]');
+    if (d.state === 'approved' && d.offer) { size = d.offer.size; v = d.offer.inr; }
+    else {
+      size = sel ? sel.value : '';
+      if (!dbSize(d, size)) { say('Choose the booth size first.'); return; }
+      v = inr && inr.value.trim() ? inr.value : '';
+    }
+    btn.disabled = true; say('');
+    try {
+      var res = await api().post('/api/admin/delhi-booths/' + id + '/preview', { size: size, inr: v, wording: dbWording() });
+      if (box) {
+        box.innerHTML = '<p class="iq-hint" style="margin:8px 0 6px">To ' + esc(res.to) + ' · Subject: <strong>' + esc(res.subject) + '</strong><br>A preview: nothing has been sent and no booth is held.</p>';
+        var fr = document.createElement('iframe');
+        fr.setAttribute('sandbox', '');
+        fr.setAttribute('title', 'The approval email');
+        fr.style.cssText = 'width:100%;height:620px;border:1px solid rgba(0,0,0,.12);border-radius:10px;background:#fff';
+        fr.srcdoc = res.html;
+        box.appendChild(fr);
+      }
+    } catch (e) { say((e && e.message) || 'Could not show the email.'); }
+    btn.disabled = false;
+  }
+  async function dbSaveWording(id, btn) {
+    var d = S.db && S.db[id], words = dbWording(), msg = part('dbw-msg');
+    if (!d || !words) return;
+    if (!w.confirm('Use these words in every Delhi booth approval email from now on?\n\nThe booth details, price, pay-by date and Pay button are still added by the app.')) return;
+    btn.disabled = true;
+    try {
+      var res = await api().post('/api/admin/delhi-booths/email-wording', { wording: words });
+      d.wording = res.wording; d.wording_saved = true;
+      if (msg) { msg.textContent = 'Saved. Every Delhi booth approval now uses these words.'; msg.style.color = 'var(--iq-good)'; }
+      toast('Saved the approval email words');
+    } catch (e) { if (msg) { msg.textContent = (e && e.message) || 'Could not save the words.'; msg.style.color = ''; } }
+    btn.disabled = false;
+  }
+  function dbStarter(id) {
+    var d = S.db && S.db[id], st = d && d.wording_start, msg = part('dbw-msg');
+    if (!st) return;
+    var a = $('[data-f="dbw-subject"]'), b = $('[data-f="dbw-opening"]'), c = $('[data-f="dbw-closing"]');
+    if (a) a.value = st.subject; if (b) b.value = st.opening; if (c) c.value = st.closing;
+    if (msg) { msg.textContent = 'The starter words are back in the boxes. They go in this email; press "Use these words for every approval" to keep them for every one.'; msg.style.color = ''; }
   }
   async function dbCopy(id) {
     var d = S.db && S.db[id];
@@ -1536,6 +1610,9 @@
       case 'db-approve': dbApprove(id, t, false); break;
       case 'db-resend': dbApprove(id, t, true); break;
       case 'db-copy': dbCopy(id); break;
+      case 'dbw-preview': dbPreview(id, t); break;
+      case 'dbw-save': dbSaveWording(id, t); break;
+      case 'dbw-start': dbStarter(id); break;
       case 'send-bulk': sendBulk(t); break;
       case 'add-note': {
         var box = $('[data-f="note"]');

@@ -77,7 +77,7 @@ export default app
 export const DELHI_BOOTH_EVENT = 2
 const EVENT_NAME = 'Bharat AI Innovation Delhi 2027'
 const WHEN = '28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi'
-const HOLD_DAYS = 10
+const HOLD_DAYS = 5 // the organiser, 15 Dec 2026: "pay by time should be 5 days not 10 days"
 const PAGE_UNTIL = Math.floor(Date.UTC(2027, 7, 31, 18, 30) / 1000)
 const ART_BY = '30 June 2027'
 const DESIGN_BY = '15 June 2027'
@@ -116,11 +116,14 @@ const KINDS: Record<string, Kind> = {
 const kindOf = (typeKey: any): Kind | null => KINDS[String(typeKey || '')] || null
 // The sample pictures of each booth size, 3D and the plan with every size (public/images/booths,
 // scripts/delhi-floor/gen-booth-samples.py): '/images/booths/startup-pod', then -3d-600.webp / .jpg, -2d.svg
+// SAMPLE_V: the pictures keep their names, so a new set (15 Dec 2026: no booth numbers on them) gets a
+// new tag here and in public/exhibition.html, public/delhi-exhibit.html and the 3D page (src/main.js).
+const SAMPLE_V = '?v=20261215'
 const sampleOf = (typeKey: any): string => { const k = kindOf(typeKey); return k ? '/images/booths/' + k.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : '' }
 function sampleFigure(typeKey: any, site = ''): string {
   const shot = sampleOf(typeKey), k = kindOf(typeKey)
   if (!shot || !k) return ''
-  return `<figure style="margin:0 0 14px;"><img src="${site}${shot}-3d-600.${site ? 'jpg' : 'webp'}" width="600" height="450" alt="A sample ${esc(k.name)} with the event branding" style="display:block;width:100%;max-width:600px;height:auto;border-radius:12px;background:#eef1f6;">` +
+  return `<figure style="margin:0 0 14px;"><img src="${site}${shot}-3d-600.${site ? 'jpg' : 'webp'}${SAMPLE_V}" width="600" height="450" alt="A sample ${esc(k.name)} with the event branding" style="display:block;width:100%;max-width:600px;height:auto;border-radius:12px;background:#eef1f6;">` +
     `<figcaption style="font-size:13px;line-height:1.55;color:#5b6178;margin-top:6px;">A sample of this booth size with the event branding. Your own logo and artwork go on it. <a href="${site}${shot}-2d.svg" target="_blank" rel="noopener" style="color:#c84f00;font-weight:bold;">See the plan with sizes</a></figcaption></figure>`
 }
 
@@ -415,11 +418,18 @@ app.post('/api/admin/delhi-booths/:id/approve', async (c) => {
   if (m.booth_paid_at) return c.json({ error: 'This application is paid already.' }, 409)
   const b = await c.req.json().catch(() => ({})) as any
   if (!String(r.email || '').includes('@')) return c.json({ error: 'This application has no email address to send the link to.' }, 400)
-  const priceOf = (list: number): number | string => {
-    const inr = b.inr === undefined || b.inr === null || b.inr === '' ? list : Math.round(Number(String(b.inr).replace(/[^\d.]/g, '')))
-    if (!Number.isFinite(inr) || inr < 1000) return 'The price must be at least Rs 1,000.'
-    if (list && inr > list) return 'The price cannot be more than the booth\'s list price, Rs ' + list.toLocaleString('en-IN') + '.'
-    return inr
+  const priceOf = (list: number) => priceFrom(b.inr, list)
+  // The words: the ones the desk sends (checked here, before a booth is held), else this offer's, the team's, the starter.
+  let words: Wording, custom: Wording | undefined
+  if (b.wording !== undefined && b.wording !== null) {
+    const w = cleanWording(b.wording)
+    if ('error' in w) return c.json({ error: w.error }, 400)
+    words = w
+    if (JSON.stringify(w) !== JSON.stringify((await savedWording(c)) || WORDING_START)) custom = w
+  } else {
+    words = await wordingOf(c, offerOf(m))
+    const own = offerOf(m)
+    if (own && own.wording) custom = words
   }
   // Admin, Delhi booths names the booth; the enquiry desk names a size and the booth is picked.
   let candidates: any[] = []
@@ -447,19 +457,72 @@ app.post('/api/admin/delhi-booths/:id/approve', async (c) => {
   const before = offerOf(m)
   if (before && before.alloc_id && Number(before.alloc_id) !== Number(held.id)) await releaseHold(c, before.alloc_id)
   const until = holdUntil()
-  const offer = { code: booth.code, name: booth.name, type_key: booth.type_key, inr, list_inr: list, alloc_id: held.id, until, at: new Date().toISOString().slice(0, 19).replace('T', ' '), by: h.adminActor(c) }
+  const offer = { code: booth.code, name: booth.name, type_key: booth.type_key, inr, list_inr: list, alloc_id: held.id, until, at: new Date().toISOString().slice(0, 19).replace('T', ' '), by: h.adminActor(c), ...(custom ? { wording: custom } : {}) }
   await setMeta(c, id, { booth_offer: offer })
   if (['new', 'responded'].includes(String(r.status))) await c.env.DB.prepare("UPDATE inquiries SET status = 'in_progress' WHERE id = ?").bind(id).run()
   const link = await delhiBoothPayLink(c, id, until)
   let emailed = false, emailError = ''
   if (b.send !== false) {
-    const sent = await sendApproval(c, r, booth, offer, link, until)
+    const sent = await sendApproval(c, r, booth, offer, link, until, words)
     emailed = !!sent?.ok
     emailError = sent?.ok ? '' : String(sent?.error || 'The email did not go.')
     if (emailed) await setMeta(c, id, { booth_link_sent_at: new Date().toISOString().slice(0, 19).replace('T', ' ') })
   }
-  await h.audit(c, 'delhi.booth.approve', 'inquiry', id, { code: booth.code, size: booth.type_key, inr, list_inr: list, alloc_id: held.id, until, emailed, email_error: emailError || undefined, from: b.code ? 'delhi-booths' : 'inquiries' })
+  await h.audit(c, 'delhi.booth.approve', 'inquiry', id, { code: booth.code, size: booth.type_key, inr, list_inr: list, alloc_id: held.id, until, emailed, email_error: emailError || undefined, from: b.code ? 'delhi-booths' : 'inquiries', own_words: custom ? true : undefined })
   return c.json({ ok: true, link, emailed, email_error: emailError, email: r.email, code: booth.code, name: boothName(booth), inr, list_inr: list, until, until_words: dayWords(until) })
+})
+
+// The price the team typed, or the list price: at least Rs 1,000 and never above the list.
+function priceFrom(typed: any, list: number): number | string {
+  const inr = typed === undefined || typed === null || typed === '' ? list : Math.round(Number(String(typed).replace(/[^\d.]/g, '')))
+  if (!Number.isFinite(inr) || inr < 1000) return 'The price must be at least Rs 1,000.'
+  if (list && inr > list) return 'The price cannot be more than the booth\'s list price, Rs ' + list.toLocaleString('en-IN') + '.'
+  return inr
+}
+
+// The approval email as it would go, for the desk's "See the email": the booth that would be held,
+// the price and the words given. Nothing is held and nothing is sent.
+app.post('/api/admin/delhi-booths/:id/preview', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const id = Number(c.req.param('id'))
+  const r = await application(c, id)
+  if (!r) return c.json({ error: 'That is not a Delhi booth application.' }, 404)
+  const m = parseMeta(r.metadata)
+  const b = await c.req.json().catch(() => ({})) as any
+  const o = offerOf(m)
+  let words: Wording
+  if (b.wording !== undefined && b.wording !== null) {
+    const w = cleanWording(b.wording)
+    if ('error' in w) return c.json({ error: w.error }, 400)
+    words = w
+  } else words = await wordingOf(c, o)
+  const k = kindOf(b.size)
+  if (!k) return c.json({ error: 'Choose the booth size first.' }, 400)
+  const booth = boothsToOffer(await floorNow(c), String(b.size), r, m)[0]
+  if (!booth) return c.json({ error: 'Every ' + k.name + ' on the Delhi floor is sold or held for another company. Choose another size.' }, 409)
+  const list = Number(booth.list_price_inr || 0)
+  const inr = priceFrom(b.inr, list)
+  if (typeof inr === 'string') return c.json({ error: inr }, 400)
+  const link = o && o.code === booth.code ? await delhiBoothPayLink(c, id, o.until || '') : (await origin(c)) + '/delhi-booth/pay?t=preview'
+  const mm = await approvalEmail(c, r, booth, { inr, list_inr: list }, link, holdUntil(), words)
+  return c.json({ ok: true, subject: mm.subject, html: mm.html, to: r.email })
+})
+
+// The team's own wording for every approval email. The starter words saved = nothing saved.
+app.post('/api/admin/delhi-booths/email-wording', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const w = cleanWording(b.wording)
+  if ('error' in w) return c.json({ error: w.error }, 400)
+  if (JSON.stringify(w) === JSON.stringify(WORDING_START)) {
+    await c.env.DB.prepare("DELETE FROM app_settings WHERE key = ?").bind(WORDING_KEY).run()
+    await h.audit(c, 'delhi.booth.email_wording', 'setting', 0, { starter: true })
+    return c.json({ ok: true, wording: WORDING_START, saved: false })
+  }
+  await c.env.DB.prepare(
+    "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP"
+  ).bind(WORDING_KEY, JSON.stringify(w)).run()
+  await h.audit(c, 'delhi.booth.email_wording', 'setting', 0, { subject: w.subject })
+  return c.json({ ok: true, wording: w, saved: true })
 })
 
 // One application for the enquiry desk's Delhi booth card (public/js/admin-inquiries.js): the size
@@ -491,26 +554,88 @@ app.get('/api/admin/delhi-booths/:id/offer', async (c) => {
       until, until_words: until ? dayWords(until) : '', sent_at: m.booth_link_sent_at || '' } : null,
     link: state === 'approved' ? await delhiBoothPayLink(c, id, until) : '',
     paid_at: m.booth_paid_at || null, paid_paise: m.booth_paid_paise || null,
+    // the email's words: the ones this application's email will use, the starter, and whether the team saved its own
+    wording: await wordingOf(c, o), wording_start: WORDING_START, wording_saved: !!(await savedWording(c)), wording_own: !!(o && o.wording),
+    wording_fields: WORDING_FIELDS,
   })
 })
 
 // The approval email (the organiser, 14 Dec 2026): the booth approved, its size, its price with
 // GST, the date to pay by and the link to pay. One email; nobody sends a second link by hand.
-async function sendApproval(c: any, r: any, booth: any, offer: any, link: string, untilDay: string) {
+// ---------- The approval email's words, which the team can change in Admin (the organiser, 15 Dec 2026:
+// "can u gove option to edit the email replies if needed rther that teling you alyeas to edit").
+// Three parts are words: the subject, the opening above the booth details and the closing under the
+// pay button. What carries the deal is added by the app whatever the words say: the greeting, the
+// booth, its size, what it includes, the price with GST, the pay-by date, the reference, the sample
+// picture, the pay button with its link and the bank transfer line. So no edit can lose the link,
+// the price or the date. The team's own default lives in app_settings 'delhi_booth_email' (Inquiries
+// desk, the Delhi booth card, "Use this wording for every approval"); words changed for one company
+// only ride on its offer (offer.wording), so "Email it again" sends the same words.
+type Wording = { subject: string; opening: string; closing: string }
+const WORDING_KEY = 'delhi_booth_email'
+const WORDING_FIELDS = ['first_name', 'company', 'booth', 'total', 'pay_by', 'ref']
+const WORDING_START: Wording = {
+  subject: 'Approved: your {booth} at ' + EVENT_NAME + ', pay by {pay_by}',
+  opening: 'Thank you for applying to exhibit at ' + EVENT_NAME + '. We are glad to confirm that {company} is approved to exhibit, with the booth below. We are holding it for you until {pay_by}.',
+  closing: 'Please pay by {pay_by}. Until then the booth is kept for you alone. After that date this link stops working and the booth goes back on sale. If you need a few more days, reply to this email before {pay_by}.\n\n' +
+    'You can pay by card, UPI or net banking. The booth is yours once it is paid, and you then get your receipt and your booth page: its size, and where to send your logo and artwork.',
+}
+const fieldKey = (f: string) => { const k = f.trim().toLowerCase(); return k === 'organisation' || k === 'organization' ? 'company' : k }
+function cleanWording(v: any): Wording | { error: string } {
+  if (!v || typeof v !== 'object') return { error: 'The email wording is missing.' }
+  const one = (x: any) => String(x ?? '').replace(/\r\n?/g, '\n').trim()
+  const w: Wording = { subject: one(v.subject).replace(/\s*\n\s*/g, ' '), opening: one(v.opening), closing: one(v.closing) }
+  if (w.subject.length < 3) return { error: 'Write a subject for the email.' }
+  if (w.subject.length > 200) return { error: 'Keep the subject under 200 characters.' }
+  if (!w.opening && !w.closing) return { error: 'Write the opening words or the closing words.' }
+  const parts: [string, string][] = [['subject', w.subject], ['opening words', w.opening], ['closing words', w.closing]]
+  for (const [part, t] of parts) {
+    if (t.length > 3000) return { error: 'Keep the ' + part + ' under 3,000 characters.' }
+    const bad = [...t.matchAll(/\{([^{}]*)\}/g)].map((x) => x[1]).find((f) => !WORDING_FIELDS.includes(fieldKey(f)))
+    if (bad !== undefined) return { error: '{' + bad + '} in the ' + part + ' is not one of the fields. Use ' + WORDING_FIELDS.map((f) => '{' + f + '}').join(', ') + '.' }
+  }
+  return w
+}
+async function savedWording(c: any): Promise<Wording | null> {
+  const w = cleanWording(parseMeta(await h.settingValue(c, WORDING_KEY).catch(() => '')))
+  return 'error' in w ? null : w
+}
+// The words this application's email uses when the request brings none: its own, the team's, the starter.
+async function wordingOf(c: any, o: any): Promise<Wording> {
+  const own = o && o.wording ? cleanWording(o.wording) : null
+  return own && !('error' in own) ? own : (await savedWording(c)) || WORDING_START
+}
+// {field} becomes its value: plain for the subject, escaped and bold (except the name and the
+// reference) for the body. A blank line starts a new paragraph.
+const BOLD = new Set(['company', 'booth', 'total', 'pay_by'])
+function fillWords(t: string, vals: Record<string, string>, html: boolean): string {
+  return (html ? esc(t) : t).replace(/\{([^{}]*)\}/g, (all, f) => {
+    const k = fieldKey(f), v = vals[k]
+    return v === undefined ? all : html && BOLD.has(k) ? '<strong>' + v + '</strong>' : v
+  })
+}
+const paras = (t: string) => t.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).map((x) => P(x.replace(/\n/g, '<br>'))).join('')
+const paisePlain = (pz: number) => '\u20b9' + (pz % 100 === 0 ? (pz / 100).toLocaleString('en-IN') : h.rupees(pz))
+
+async function approvalEmail(c: any, r: any, booth: any, offer: any, link: string, untilDay: string, words: Wording): Promise<{ subject: string; html: string }> {
   const s = boothShape(booth.code)
   const k = kindOf(booth.type_key)
   const a = amountsOf(offer.inr)
   const payBy = dayWords(untilDay || holdUntil())
-  const floor = (await origin(c)) + '/delhi-floor'
+  const site = await origin(c)
   const name = boothName(booth)
   const wanted = String(parseMeta(r.metadata).booth_type || '')
   const asked = kindOf(wantedKey(wanted))
   const changed = !asked ? P(`You had not chosen a booth size yet, so we have approved a <strong>${esc(name)}</strong> for you.`)
     : asked.name !== name ? P(`You applied for a ${esc(asked.name)}. We have approved a <strong>${esc(name)}</strong> for you.`) : ''
   const off = offer.list_inr && offer.inr < offer.list_inr ? ' <span style="font-weight:normal;color:#777;">(list price ' + inrWords(offer.list_inr) + ')</span>' : ''
+  const plain: Record<string, string> = { first_name: titledName(r.name) || 'there', company: String(r.organization || 'your company'), booth: name, total: paisePlain(a.total), pay_by: payBy, ref: refOf(r.id) }
+  const safe: Record<string, string> = {}
+  for (const [key, v] of Object.entries(plain)) safe[key] = esc(v)
+  safe.total = paiseWords(a.total)
   const html = mail('Your booth application is approved',
     `<p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(titledName(r.name) || 'there')},</p>` +
-    P(`Thank you for applying to exhibit at ${EVENT_NAME}. We are glad to confirm that <strong>${esc(r.organization || 'your company')}</strong> is approved to exhibit, with the booth below. We are holding it for you until <strong>${esc(payBy)}</strong>.`) +
+    paras(fillWords(words.opening, safe, true)) +
     changed +
     ROWS([
       ['Booth approved', esc(name)],
@@ -521,12 +646,15 @@ async function sendApproval(c: any, r: any, booth: any, offer: any, link: string
       ['Pay by', '<span style="color:#B54800;">' + esc(payBy) + '</span>'],
       ['Reference', refOf(r.id)],
     ]) +
-    sampleFigure(booth.type_key, await origin(c)) +
+    sampleFigure(booth.type_key, site) +
     BTN(link, 'Pay ' + paiseWords(a.total) + ' for your booth') +
-    P(`Please pay by <strong>${esc(payBy)}</strong>. Until then the booth is kept for you alone. After that date this link stops working and the booth goes back on sale. If you need a few more days, reply to this email before ${esc(payBy)}.`) +
-    P(`You can pay by card, UPI or net banking. The booth is yours once it is paid, and you then get your receipt and your booth page: its size, and where to send your logo and artwork. <a href="${esc(floor)}" style="color:#C84F00;font-weight:bold;">Walk the hall in 3D</a> to see the booth sizes.`) +
-    `<p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">For a bank transfer or a proforma invoice, reply to this email and quote ${refOf(r.id)}.</p>`)
-  return await h.sendEmail(c, String(r.email), 'Approved: your ' + name + ' at ' + EVENT_NAME + ', pay by ' + payBy, html, { unsubscribe: false }).catch((e: any) => ({ ok: false, error: e?.message }))
+    paras(fillWords(words.closing, safe, true)) +
+    `<p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;"><a href="${esc(site + '/delhi-floor')}" style="color:#C84F00;font-weight:bold;">Walk the hall in 3D</a> to see the booth sizes. For a bank transfer or a proforma invoice, reply to this email and quote ${refOf(r.id)}.</p>`)
+  return { subject: fillWords(words.subject, plain, false), html }
+}
+async function sendApproval(c: any, r: any, booth: any, offer: any, link: string, untilDay: string, words: Wording) {
+  const m = await approvalEmail(c, r, booth, offer, link, untilDay, words)
+  return await h.sendEmail(c, String(r.email), m.subject, m.html, { unsubscribe: false }).catch((e: any) => ({ ok: false, error: e?.message }))
 }
 
 // Let the booth go back on the market (an approval not taken up). Never a paid one.
@@ -957,7 +1085,7 @@ export async function delhiBoothsForDashboard(c: any, exhibitorId: number, email
       code: '', name: k ? k.name : String(r.name || ''),
       size: s ? sizePlain(s) : '',
       area: '',
-      sample: sampleOf(r.type_key) ? sampleOf(r.type_key) + '-3d-600.webp' : '',
+      sample: sampleOf(r.type_key) ? sampleOf(r.type_key) + '-3d-600.webp' + SAMPLE_V : '',
       floor: '/delhi-floor?from=dashboard',
       page: page.replace(/^https?:\/\/[^/]+/, ''),
       walls: panels.length, received: states.filter(Boolean).length,
@@ -1028,7 +1156,7 @@ export function delhiBoothChoices(prices: Record<string, number>): { value: stri
     const top = [...(dims.get(k.key) || new Map()).entries()].sort((a, b) => b[1] - a[1])[0]
     const [w, d] = top ? top[0].split('x').map(Number) : [0, 0]
     const size = w && d ? `, ${m1(w)} × ${m1(d)} m (${sqft(w * d)} sq ft)${k.build === 'kiosk' ? ' open kiosk' : ''}` : ''
-    out.push({ value: k.name, label: `${k.name}${size}, ₹${Math.round(price).toLocaleString('en-IN')} + GST`, sample: sampleOf(typeKey) + '-3d-600.webp', price })
+    out.push({ value: k.name, label: `${k.name}${size}, ₹${Math.round(price).toLocaleString('en-IN')} + GST`, sample: sampleOf(typeKey) + '-3d-600.webp' + SAMPLE_V, price })
   }
   return out.sort((a, b) => a.price - b.price).map(({ value, label, sample }) => ({ value, label, sample }))
 }

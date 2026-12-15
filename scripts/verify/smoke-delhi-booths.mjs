@@ -198,7 +198,7 @@ r = await hit('GET', '/api/mp/dashboard/booth', undefined, mpAs(501));
 const dd = (r.json && r.json.delhi) || [];
 const d0 = dd[0] || {};
 check('dashboard: the buyer sees their Delhi booth by its size, in metres and feet, and the sample picture; no number, no area',
-  r.status === 200 && dd.length === 1 && !d0.code && d0.name === 'Explorer Booth' && / m \(/.test(d0.size) && /sq ft/.test(d0.size) && !d0.area && !/B3-11/.test(r.text) && d0.sample === '/images/booths/explorer-booth-3d-600.webp', r.text.slice(0, 400));
+  r.status === 200 && dd.length === 1 && !d0.code && d0.name === 'Explorer Booth' && / m \(/.test(d0.size) && /sq ft/.test(d0.size) && !d0.area && !/B3-11/.test(r.text) && /^\/images\/booths\/explorer-booth-3d-600\.webp\?v=\w+$/.test(d0.sample || ''), r.text.slice(0, 400));
 check('dashboard: the 3D link opens the hall, not a booth; Logo and artwork opens their booth page',
   d0.floor === '/delhi-floor?from=dashboard' && /^\/delhi-booth\?t=/.test(d0.page || ''), JSON.stringify(d0));
 check('dashboard: how far the artwork has got (one file in, one to change, the logo in)',
@@ -298,9 +298,9 @@ check('a paid booth cannot be released here', r.status === 409, r.text);
   check('desk card: needs Admin', r.status === 401 || r.status === 403, String(r.status));
   r = await hit('GET', '/api/admin/delhi-booths/' + dId + '/offer', undefined, ADMIN);
   const d = r.json || {};
-  const payBy = new Date(Date.now() + 5.5 * 3600e3 + 10 * 86400e3).toISOString().slice(0, 10);
+  const payBy = new Date(Date.now() + 5.5 * 3600e3 + 5 * 86400e3).toISOString().slice(0, 10);
   const sb = (d.sizes || []).find((z) => z.size === 'startup');
-  check('desk card: the size applied for, every size with its list price and how many are free, the pay-by date 10 days on',
+  check('desk card: the size applied for, every size with its list price and how many are free, the pay-by date 5 days on',
     r.status === 200 && d.state === 'new' && d.wanted === 'Startup Booth' && d.wanted_size === 'startup' && !!sb && sb.price === 48000 && sb.free > 0 && (d.sizes || []).length === 8 && d.pay_by === payBy && !d.offer && !d.link && d.gst_rate === 18,
     r.text.slice(0, 500));
   r = await hit('POST', '/api/admin/delhi-booths/' + dId + '/approve', { size: 'startup', inr: 60000 }, ADMIN);
@@ -366,6 +366,67 @@ check('a paid booth cannot be released here', r.status === 409, r.text);
   await settle(120);
   const mail4 = sent.find((p) => toOf(p) === 'arjun@epsilon.example');
   check('"Not sure yet" approved as an Explorer Booth: the email says the size was chosen for them', r.status === 200 && !!mail4 && /had not chosen a booth size yet, so we have approved a <strong>Explorer Booth<\/strong>/.test(bodyOf(mail4)), r.text);
+  // The email's words, which the team can change (the organiser, 15 Dec 2026: "can u gove option to edit
+  // the email replies if needed rther that teling you alyeas to edit"). The deal is always added by the app.
+  r = await hit('GET', '/api/admin/delhi-booths/' + eId + '/offer', undefined, ADMIN);
+  const start = r.json && r.json.wording_start;
+  check('desk card: the email words come with the card (the starter words, nothing saved yet, the fields)',
+    !!start && JSON.stringify(r.json.wording) === JSON.stringify(start) && r.json.wording_saved === false && r.json.wording_own === false &&
+    /\{pay_by\}/.test(start.subject) && (r.json.wording_fields || []).join() === 'first_name,company,booth,total,pay_by,ref', r.text.slice(-700));
+  const own = { subject: 'Hi {company}: your {booth}', opening: 'Custom opening for {company}, <b>bold?</b>\n\nSecond paragraph.', closing: 'Custom closing. Pay {total} by {pay_by}. Ref {ref}.' };
+  const allocs = () => n("SELECT COUNT(*) FROM booth_allocations WHERE notes LIKE ? AND released_at IS NULL", '[APP-' + eId + ']%');
+  const before = allocs();
+  sent.length = 0;
+  r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/preview', { size: 'explorer', wording: own });
+  check('"See the email": needs Admin', r.status === 401 || r.status === 403, String(r.status));
+  r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/preview', { size: 'explorer', wording: own }, ADMIN);
+  const pv = r.json || {};
+  check('"See the email": the words filled in, the booth details, price and Pay button still there, typed tags shown as text',
+    r.status === 200 && pv.subject === 'Hi Epsilon AI: your Explorer Booth' && pv.to === 'arjun@epsilon.example' &&
+    (pv.html || '').includes('Custom opening for <strong>Epsilon AI</strong>, &lt;b&gt;bold?&lt;/b&gt;') && (pv.html || '').includes('Second paragraph.') &&
+    (pv.html || '').includes('Booth approved') && (pv.html || '').includes('Pay by') && /for your booth/.test(pv.html || '') && /BHAI-INQ-0*\d+/.test(pv.html || ''),
+    r.text.slice(0, 400));
+  await settle(60);
+  check('"See the email" sends nothing and holds nothing', sent.length === 0 && allocs() === before, sent.length + ' ' + allocs());
+  r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/preview', { size: 'explorer', wording: { ...own, closing: 'Pay {price} now.' } }, ADMIN);
+  check('a field that does not exist is refused in words', r.status === 400 && /\{price\} in the closing words is not one of the fields/.test(r.json?.error || ''), r.text);
+  r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/approve', { size: 'explorer', wording: { subject: '', opening: 'x', closing: '' } }, ADMIN);
+  check('an approval with no subject is refused before any booth is held', r.status === 400 && /subject/.test(r.json?.error || '') && allocs() === before, r.text);
+  sent.length = 0;
+  r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/approve', { size: 'explorer', wording: own }, ADMIN);
+  await settle(120);
+  const mail5 = sent.find((p) => toOf(p) === 'arjun@epsilon.example');
+  const b5 = bodyOf(mail5);
+  check('approved with words changed for this company: they go, and the booth, price, pay-by date and pay link are still in',
+    r.status === 200 && !!mail5 && mail5.Content.Subject === 'Hi Epsilon AI: your Explorer Booth' && b5.includes('Custom opening for <strong>Epsilon AI</strong>') &&
+    b5.includes('Custom closing. Pay <strong>&#8377;') && b5.includes('Booth approved') && b5.includes('Pay by') && /\/delhi-booth\/pay\?t=/.test(b5) && !b5.includes('goes back on sale'),
+    mail5 ? mail5.Content.Subject + ' | ' + b5.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 500) : r.text);
+  r = await hit('GET', '/api/admin/delhi-booths/' + eId + '/offer', undefined, ADMIN);
+  check('desk card after: this company\'s own words are kept for "Email it again"', r.json && r.json.wording_own === true && r.json.wording.subject === own.subject, r.text.slice(-500));
+  sent.length = 0;
+  r = await hit('POST', '/api/admin/delhi-booths/' + eId + '/approve', { size: 'explorer' }, ADMIN);
+  await settle(120);
+  const mail6 = sent.find((p) => toOf(p) === 'arjun@epsilon.example');
+  check('an approval that brings no words (Admin, Delhi booths) uses this company\'s own words', r.status === 200 && !!mail6 && mail6.Content.Subject === 'Hi Epsilon AI: your Explorer Booth', mail6 ? mail6.Content.Subject : r.text);
+  // The team's own words for every approval, and back to the starter words.
+  const team = { subject: 'Your {booth} is approved, pay by {pay_by}', opening: 'Dear team at {company}, good news.', closing: 'Pay by {pay_by}, please.' };
+  r = await hit('POST', '/api/admin/delhi-booths/email-wording', { wording: team });
+  check('saving the team\'s words: needs Admin', r.status === 401 || r.status === 403, String(r.status));
+  r = await hit('POST', '/api/admin/delhi-booths/email-wording', { wording: { ...team, opening: 'Hi {nme}' } }, ADMIN);
+  check('saving the team\'s words: a wrong field is refused, nothing saved', r.status === 400 && n("SELECT COUNT(*) FROM app_settings WHERE key = 'delhi_booth_email'") === 0, r.text);
+  r = await hit('POST', '/api/admin/delhi-booths/email-wording', { wording: team }, ADMIN);
+  check('saving the team\'s words', r.status === 200 && r.json.saved === true && n("SELECT COUNT(*) FROM app_settings WHERE key = 'delhi_booth_email'") === 1, r.text);
+  r = await hit('GET', '/api/admin/delhi-booths/' + dId + '/offer', undefined, ADMIN);
+  check('another company\'s card now starts on the team\'s words', r.json && r.json.wording_saved === true && r.json.wording_own === false && r.json.wording.subject === team.subject, r.text.slice(-500));
+  sent.length = 0;
+  r = await hit('POST', '/api/admin/delhi-booths/' + dId + '/approve', { size: 'pod', wording: team }, ADMIN);
+  await settle(120);
+  const mail7 = sent.find((p) => toOf(p) === 'meera@delta.example');
+  check('approved with the team\'s words: they go, and are not kept as that company\'s own',
+    r.status === 200 && !!mail7 && /^Your Startup Pod is approved, pay by /.test(mail7.Content.Subject) && bodyOf(mail7).includes('Dear team at <strong>Delta Labs</strong>, good news.') &&
+    !JSON.parse(q('SELECT metadata FROM inquiries WHERE id = ?', dId)[0].metadata || '{}').booth_offer.wording, mail7 ? mail7.Content.Subject : r.text);
+  r = await hit('POST', '/api/admin/delhi-booths/email-wording', { wording: start }, ADMIN);
+  check('the starter words saved: the team\'s words are gone, the starter words are back', r.status === 200 && n("SELECT COUNT(*) FROM app_settings WHERE key = 'delhi_booth_email'") === 0 && JSON.stringify(r.json.wording) === JSON.stringify(start), r.text);
   // The old saved reply can no longer approve a Delhi booth.
   r = await hit('POST', '/api/admin/inquiries/' + eId + '/reply', { message: 'Approved.', subject: 'Approved', template_id: 'booth-approved-delhi' }, ADMIN);
   check('the old "approved (Delhi)" saved reply is refused, pointing to the Delhi booth card', r.status === 409 && /Delhi booth card/.test(r.json?.error || ''), r.text);

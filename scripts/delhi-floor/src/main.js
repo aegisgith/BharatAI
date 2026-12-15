@@ -752,7 +752,23 @@ function sideBox(g, b, s, t, y0, y1, col) {
 }
 function inward(s) { const n = SIDES[s]; return [-n[0], 0, -n[2]]; }
 function hashOf(s) { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
-function boothText(b) { return b.status === 'confirmed' && b.company ? b.company : b.c; }
+// ?debug&plate=<kind or booth code> is for the website's sample pictures (gen-booth-samples.py), which go in the
+// approval email, on the pay page and on the booth page. There the booth photographed reads "Your
+// company name" and every other unsold plate is blank: a buyer is never shown a booth number
+// (the organiser, 15 Dec 2026: the sample picture showed C4-01).
+const PLATE_KIND = QS.has('debug') ? QS.get('plate') : null;
+let plateBooth;
+function samplePick(k) {
+  return booths.filter(x => x.p === k && !x.col && x.status !== 'confirmed' && x.status !== 'held').sort((a, c) => (c.o - a.o) || (a.ph - c.ph))[0];
+}
+function boothText(b) {
+  const sold = b.status === 'confirmed' && b.company ? b.company : '';
+  if (PLATE_KIND) {
+    if (plateBooth === undefined) plateBooth = booths.find(x => x.c === PLATE_KIND) || samplePick(PLATE_KIND) || null;
+    return b === plateBooth ? 'Your company name' : sold;
+  }
+  return sold || b.c;
+}
 
 function counterAt(b, side, len, depth, hgt, col) {
   const [cx, cz] = edgeOf(b, side), n = inward(side);
@@ -867,7 +883,7 @@ function buildMega(b, art) {
   }
   // hanging sign with the number on four sides
   shellG.box(cx - 1.5, 4.5, cz - 1.5, cx + 1.5, 5.2, cz + 1.5, WHITE);
-  const lab = plateLabel(b, (b.status === 'confirmed' && b.company ? b.company : b.c + ' · Mega Pavilion'), 3, .62, '#ffffff', '#C84F00', 64);
+  const lab = plateLabel(b, PLATE_KIND ? boothText(b) : (b.status === 'confirmed' && b.company ? b.company : b.c + ' · Mega Pavilion'), 3, .62, '#ffffff', '#C84F00', 64);
   [['N', cx, cz - 1.5], ['S', cx, cz + 1.5], ['W', cx - 1.5, cz], ['E', cx + 1.5, cz]].forEach(f => textG.face(f[1], f[2], SIDES[f[0]], 2.9, 4.54, 5.16, lab, WHITE, .006));
   furnG.box(cx - .03, 5.2, cz - .03, cx + .03, HWALL - .4, cz + .03, C('#222'));
   // demo counters and kiosks
@@ -1946,9 +1962,7 @@ let sampleQ = [], sampleCam = null, sampleTick = 0;
 function sampleStart() {
   sampleCam = new THREE.PerspectiveCamera(46, 4 / 3, .1, 300);
   sampleQ = ['pod', 'sbo', 'exp', 'inn', 'ent', 'acc', 'flag', 'mega'].map(k => {
-    const list = booths.filter(b => b.p === k && !b.col && b.status !== 'confirmed' && b.status !== 'held');
-    list.sort((a, c) => (c.o - a.o) || (a.ph - c.ph));
-    return { k, b: list[0] || booths.find(b => b.p === k) };
+    return { k, b: samplePick(k) || booths.find(b => b.p === k) };
   }).filter(q => q.b);
 }
 function sampleStep() {
@@ -2520,7 +2534,7 @@ async function liveStatus() {
 // ------------------------------------------------------------------ no 3D: the 2D plan alone
 // A browser with 3D off (some office PCs and remote desktops), or a graphics chip that gives up, still gets the
 // whole floor as the 2D plan, drawn from the same data, with every booth's card and Apply (9 Dec 2026).
-function siteSamples() { Object.keys(PLAN_SLUG).forEach(k => { SAMPLES[k] = (onSite || ASSET.charAt(0) === '/') ? '/images/booths/' + PLAN_SLUG[k] + '-3d-600.jpg' : ASSET + 'booth-' + PLAN_SLUG[k] + '.jpg'; }); }
+function siteSamples() { Object.keys(PLAN_SLUG).forEach(k => { SAMPLES[k] = (onSite || ASSET.charAt(0) === '/') ? '/images/booths/' + PLAN_SLUG[k] + '-3d-600.jpg?v=20261215' : ASSET + 'booth-' + PLAN_SLUG[k] + '.jpg'; }); }
 async function planOnly(why) {
   if (NO3D) return; NO3D = true;
   await liveStatus().catch(() => {});
@@ -2738,7 +2752,7 @@ async function main() {
   if (location.search.includes('debug')) window.__w = { view: (c, t, W, H) => sampleShot({ view: [c, t] }, W || 1200, H || 800), goStop, setMode, flyTo, booth: c => showBooth(byCode[c], true), cam: () => [camera.position.toArray(), camTarget.toArray()], dj: () => [DJ.step, EV.beat], info: () => renderer.info.render, lite: () => PERF.on, liteNow, planOnly,
     // triangles each part of the scene asks for (people by body part), to find what makes a phone slow
     weight: () => { const r = {}; scene.traverse(o => { if (!o.isMesh || !o.visible) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = o.isInstancedMesh ? (Object.keys(BM).find(q => BM[q] === o) ? 'person:' + Object.keys(BM).find(q => BM[q] === o) : 'inst:' + o.count) : 'mesh'; r[k] = (r[k] || 0) + Math.round(n); }); return r; },
-    sample: (k, W, H, code, dk) => { const b = code ? byCode[code] : booths.filter(x => x.p === k && !x.col && x.status !== 'confirmed' && x.status !== 'held').sort((a, c) => (c.o - a.o) || (a.ph - c.ph))[0]; return b ? sampleShot({ k, b, dk }, W || 1200, H || 900, .92) : ''; } };
+    sample: (k, W, H, code, dk) => { const b = code ? byCode[code] : samplePick(k); return b ? sampleShot({ k, b, dk }, W || 1200, H || 900, .92) : ''; } };
   if (!EVE) setTimeout(sampleStart, 1800);
   requestAnimationFrame(loop);
 }

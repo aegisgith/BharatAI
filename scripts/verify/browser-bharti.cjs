@@ -74,7 +74,7 @@ const overflow = (page) => page.evaluate(() => {
     await viewer.waitFor({ state: 'visible' });
     await page.waitForTimeout(500);
     const v = await page.evaluate(() => { const r = document.getElementById('bharti').shadowRoot.querySelector('.viewer'); const img = r.querySelector('img'); return { h: r.querySelector('h3')?.textContent, img: img && img.complete && img.naturalWidth > 0, src: img?.getAttribute('src'), apply: [...r.querySelectorAll('a.go')].map(a => a.textContent) }; });
-    check(w + ' px: a card opens its 3D view, with Apply for that booth and the whole floor', /Booth|Pod|Pavilion/.test(v.h || '') && v.img && /-3d\.webp$|-3d-600\.webp$/.test(v.src || '') && v.apply.some(a => a === 'Apply for the ' + v.h) && v.apply.some(a => /whole floor/.test(a)), JSON.stringify(v));
+    check(w + ' px: a card opens its 3D view, with Apply for that booth and the whole floor', /Booth|Pod|Pavilion/.test(v.h || '') && v.img && /-3d\.webp(\?v=\w+)?$|-3d-600\.webp(\?v=\w+)?$/.test(v.src || '') && v.apply.some(a => a === 'Apply for the ' + v.h) && v.apply.some(a => /whole floor/.test(a)), JSON.stringify(v));
     if (w === 390) await shot(page, 'bharti-4-3d');
     await page.locator('#bharti [data-vtab="plan"]').click();
     await page.waitForTimeout(400);

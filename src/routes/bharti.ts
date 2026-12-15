@@ -220,8 +220,10 @@ export function boothCards(choices: { value: string; label: string; sample: stri
   for (const ch of choices || []) {
     const name = String(ch?.value || '')
     const inc = BOOTH_INCLUDES[name]
-    const base = String(ch?.sample || '').replace(/-3d-600\.webp$/, '')
-    if (!inc || !/^\/images\/booths\/[a-z0-9-]+$/.test(base)) continue
+    // '/images/booths/<size>-3d-600.webp?v=<tag>': the tag is the picture set's (SAMPLE_V in routes/delhi-booths.ts)
+    const sm = String(ch?.sample || '').match(/^(\/images\/booths\/[a-z0-9-]+)-3d-600\.webp(\?v=\w+)?$/)
+    if (!inc || !sm) continue
+    const base = sm[1], v = sm[2] || ''
     const label = String(ch.label || '')
     const at = label.indexOf(', ₹')
     const size = (at > 0 ? label.slice(name.length, at) : label.slice(name.length)).replace(/^,\s*/, '').trim()
@@ -229,7 +231,7 @@ export function boothCards(choices: { value: string; label: string; sample: stri
     out.push({ name, size, price, talk: inc.talk,
       includes: inc.passes + ' exhibitor pass' + (inc.passes === 1 ? '' : 'es') + ' and a ' + inc.talk + '-minute ' + inc.talkName,
       build: inc.build === 'kiosk' ? 'Open kiosk, no walls' : inc.build === 'space' ? 'Open space you design and build' : 'Walls with the event branding and your artwork',
-      image: base + '-3d-600.webp', image_big: base + '-3d.webp', image_jpg: base + '-3d-600.jpg', plan: base + '-2d.svg',
+      image: base + '-3d-600.webp' + v, image_big: base + '-3d.webp' + v, image_jpg: base + '-3d-600.jpg' + v, plan: base + '-2d.svg',
       apply: '/delhi-exhibit?booth=' + encodeURIComponent(name) })
   }
   return out

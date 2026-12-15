@@ -40740,7 +40740,7 @@ function mainPageScript(): string {
       } else if (a.state === 'paid') {
         line = 'Paid: the booth is yours. Send your logo and artwork from the booth page.' + place;
         if (a.page) btns = bapButton(a.page, 'Logo and artwork', 'fa-upload', true, true);
-      } else if (a.state === 'lapsed') line = 'The booth was held for 10 days and the time ran out before payment. To hold it again, write to register@bharataiinnovation.com.';
+      } else if (a.state === 'lapsed') line = 'The time to pay ran out, so the booth went back on sale. To hold it again, write to register@bharataiinnovation.com.';
       return '<div class="glass rounded-xl p-4 mb-3">'
         + '<p class="text-[11px] uppercase tracking-wide text-gray-400">' + esc(a.ref) + (BAP_STATE[a.state] ? ' · ' + esc(BAP_STATE[a.state]) : '') + '</p>'
         + '<p class="font-semibold mt-1">' + esc(head) + '</p>'
@@ -57863,7 +57863,7 @@ function adminPageScript(): string {
     // own stylesheet, both loaded the first time Inquiries opens. The Overview
     // board's links name a type first (openEnquiriesOfType).
     let inquiryFilterType = '';
-    var INQ_DESK_VERSION = '20261215a';
+    var INQ_DESK_VERSION = '20261215b';
     var inqDeskAssets = null;
     function openEnquiriesOfType(type) {
       inquiryFilterType = type;
