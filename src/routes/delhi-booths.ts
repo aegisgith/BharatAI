@@ -67,6 +67,8 @@ type Hooks = {
   lifecycle: (c: any) => Promise<boolean>
   clearLapsedHold: (c: any, eventId: number, boothId: number, live: boolean) => Promise<any>
   adminActor: (c: any) => string
+  // True for the team's own requests (the admin password, or a signed admin session): their look at a pay page is not counted.
+  isAdmin?: (c: any) => boolean
   consts: () => { PASS_GST_RATE: number; PAY_ORDERS_PER_HOUR: number; FREE_BADGE_RE: RegExp }
 }
 let h: Hooks = {} as Hooks
@@ -466,13 +468,13 @@ app.post('/api/admin/delhi-booths/:id/approve', async (c) => {
   const mailMeta: any = {}
   if (b.send !== false) {
     const sent: any = await sendApproval(c, r, booth, offer, link, until, words)
-    Object.assign(mailMeta, { subject: sent?.subject, tid: sent?.tid, e: sent?.e })
+    Object.assign(mailMeta, { subject: sent?.subject, tid: sent?.tid, e: sent?.e, via: sent?.via === 'outlook' ? 'outlook' : undefined })
     emailed = !!sent?.ok
     emailError = sent?.ok ? '' : String(sent?.error || 'The email did not go.')
     if (emailed) await setMeta(c, id, { booth_link_sent_at: new Date().toISOString().slice(0, 19).replace('T', ' ') })
   }
   await h.audit(c, 'delhi.booth.approve', 'inquiry', id, { code: booth.code, size: booth.type_key, inr, list_inr: list, alloc_id: held.id, until, emailed, email_error: emailError || undefined, from: b.code ? 'delhi-booths' : 'inquiries', own_words: custom ? true : undefined,
-    to: r.email, subject: mailMeta.subject || undefined, tid: mailMeta.tid || undefined, e: mailMeta.e || undefined })
+    to: r.email, subject: mailMeta.subject || undefined, tid: mailMeta.tid || undefined, via: mailMeta.via, e: mailMeta.e || undefined })
   return c.json({ ok: true, link, emailed, email_error: emailError, email: r.email, code: booth.code, name: boothName(booth), inr, list_inr: list, until, until_words: dayWords(until) })
 })
 
@@ -556,6 +558,8 @@ app.get('/api/admin/delhi-booths/:id/offer', async (c) => {
     sizes, hold_days: HOLD_DAYS, gst_rate: h.consts().PASS_GST_RATE, pay_by: holdUntil(), pay_by_words: dayWords(holdUntil()),
     offer: o ? { code: o.code, size: o.type_key, name: kindOf(o.type_key)?.name || o.name, inr: o.inr, list_inr: o.list_inr, at: o.at, by: o.by,
       until, until_words: until ? dayWords(until) : '', sent_at: m.booth_link_sent_at || '' } : null,
+    pay_page: m.booth_link_n ? { first: m.booth_link_first || '', last: m.booth_link_last || '', n: Number(m.booth_link_n) || 0 } : null,
+    paying: !!m.booth_order,
     link: state === 'approved' ? await delhiBoothPayLink(c, id, until) : '',
     paid_at: m.booth_paid_at || null, paid_paise: m.booth_paid_paise || null,
     // the email's words: the ones this application's email will use, the starter, and whether the team saved its own
@@ -789,6 +793,27 @@ async function payFromToken(c: any, t: unknown): Promise<{ r: any; m: any; o: an
 const linkGone = (c: any) => c.html(h.payPage('Link not valid', h.payH1('That payment link is not valid any more.') +
   h.payP('Nothing has been charged. A link works for ' + HOLD_DAYS + ' days. Write to info@bharataiinnovation.com or call +91 89765 80367 and we will send a new one.')), 404)
 
+// The payment page opened (the organiser, 15 Dec 2026: "show if email opned / clicked or not paymenet
+// made or not"): first time, last time, how many times. The email's button, the copied link and a
+// WhatsApp link all land here, so this is the "clicked". Some company mail filters open links on
+// their own before the person does; a payment is the only sure sign.
+async function seenPayPage(c: any, id: number, m: any) {
+  const at = new Date().toISOString().slice(0, 19).replace('T', ' ')
+  await setMeta(c, id, { booth_link_first: m.booth_link_first || at, booth_link_last: at, booth_link_n: (Number(m.booth_link_n) || 0) + 1 })
+}
+export type BoothPay = { state: 'paid' | 'paying' | 'waiting' | 'lapsed'; paid_at?: string; until?: string; link_first?: string; link_last?: string; link_n?: number }
+// Where an approved application stands with paying, for the desk's rows. Null when nothing was approved.
+export function delhiBoothPayState(metadata: any): BoothPay | null {
+  const m = parseMeta(metadata)
+  const o = offerOf(m)
+  if (!o && !m.booth_paid_at) return null
+  const seen = m.booth_link_n ? { link_first: String(m.booth_link_first || ''), link_last: String(m.booth_link_last || ''), link_n: Number(m.booth_link_n) || 0 } : {}
+  if (m.booth_paid_at) return { state: 'paid', paid_at: String(m.booth_paid_at), ...seen }
+  const until = String(o.until || '')
+  const today = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10)
+  return { state: until && until < today ? 'lapsed' : m.booth_order ? 'paying' : 'waiting', until, ...seen }
+}
+
 function boothSummary(booth: any, o: any): string {
   const s = boothShape(booth.code)
   const k = kindOf(booth.type_key)
@@ -838,6 +863,7 @@ app.get(PAY_PATH, async (c) => {
   const x = await payFromToken(c, t)
   if (!x) return linkGone(c)
   if (x.m.booth_paid_at) return paidAlready(c, x)
+  if (!(h.isAdmin && h.isAdmin(c))) await seenPayPage(c, x.r.id, x.m).catch(() => null)
   return c.html(h.payPage('Pay for your booth', payForm(t, x, {})))
 })
 

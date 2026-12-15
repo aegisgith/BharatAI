@@ -353,3 +353,10 @@
 @media (prefers-reduced-motion: reduce) {
   .iqd *, .iqd *::before, .iqd *::after { transition: none !important; }
 }
+/* A row's email and payment at a glance (15 Dec 2026): delivered, opened, payment page, paid. */
+.iq-sts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.iq-st { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--iq-line-2); color: var(--iq-muted); font-size: 11.5px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.iq-st i { font-size: 10px; }
+.iq-st.is-good { background: var(--iq-good-bg); color: var(--iq-good); }
+.iq-st.is-warn { background: var(--iq-warm-bg); color: var(--iq-warm); }
+.iq-st.is-bad { background: var(--iq-hot-bg); color: var(--iq-hot); }

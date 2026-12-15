@@ -11,6 +11,7 @@ const { call, insert, rows, ago } = W;
 // an older email (no tid kept) is found by its address and time and was delivered.
 const played = globalThis.fetch;
 let oldSentAt = '';
+const graph = []; let graphAnswer = 202, tokenAsks = 0;
 globalThis.fetch = async (url, init) => {
   const u = String(url);
   if (u.includes('/v4/emails/transactional')) { mail.push(JSON.parse(init.body)); return new Response(JSON.stringify({ TransactionID: 'tid-1', MessageID: 'm-1' }), { status: 200 }); }
@@ -24,6 +25,9 @@ globalThis.fetch = async (url, init) => {
     { TransactionID: 'tid-old', To: 'old@buyer.example', EventType: 'Submission', EventDate: oldSentAt.replace(' ', 'T') },
   ]);
   if (u.includes('/v4/events/tid-old')) return Response.json([{ TransactionID: 'tid-old', To: 'old@buyer.example', EventType: 'Sent', EventDate: '2026-11-12T03:00:05' }]);
+  // Our Outlook mailbox (src/lib/outlook-mail.ts), played: a token, then sendMail answers graphAnswer.
+  if (u.startsWith('https://login.microsoftonline.com/')) { tokenAsks++; return Response.json({ access_token: 'tok-1', expires_in: 3600 }); }
+  if (u.startsWith('https://graph.microsoft.com/')) { graph.push({ url: u, auth: init.headers.Authorization, body: JSON.parse(init.body) }); return new Response(graphAnswer === 202 ? null : '{"error":{"code":"ErrorServerBusy"}}', { status: graphAnswer }); }
   return played(url, init);
 };
 
@@ -74,4 +78,51 @@ row = (r.json?.inquiries || []).find((x) => x.id === old);
 check('the list: an older reply is "We replied", opened not known', row?.mail?.n === 1 && row.mail.opened === null, JSON.stringify(row?.mail));
 row = (r.json?.inquiries || []).find((x) => x.status === 'new' && x.mail);
 check('an enquiry nobody wrote to carries no mail line', !row, JSON.stringify(row));
+
+// Delivered? on the list itself (the organiser: "show if email opned / clicked or not"): the answer is
+// kept on the history row, so the list does not ask the email service again and again.
+row = (r.json?.inquiries || []).find((x) => x.id === id);
+check('the list: the reply held back by their server says so', row?.mail?.delivery?.state === 'waiting', JSON.stringify(row?.mail));
+row = (r.json?.inquiries || []).find((x) => x.id === old);
+check('the list: the older email says delivered', row?.mail?.delivery?.state === 'delivered', JSON.stringify(row?.mail));
+check('...and that answer is kept on its history row', JSON.parse(rows("SELECT detail FROM admin_audit WHERE action = 'inquiry.reply' AND entity_id = ?", [String(old)])[0].detail).dl?.state === 'delivered');
+
+// Our own Outlook mailbox first, Elastic after (the organiser, 15 Dec 2026).
+const elasticBefore = mail.length;
+Object.assign(W.env, { MS_TENANT_ID: 'tenant-1', MS_CLIENT_ID: 'client-1', MS_CLIENT_SECRET: 'secret-1' });
+const o2 = insert('inquiries', { event_id: 1, status: 'new', inquiry_type: 'sponsorship', name: 'Asha Rao', email: 'asha@buyer.example', organization: 'Buyer Co', subject: 'Booth', message: 'Price?', metadata: '{}', created_at: ago(3) });
+r = await call('/api/admin/inquiries/' + o2 + '/reply', { method: 'POST', admin: true, actor: 'Raj Kadam', body: { subject: 'Re: booth', message: 'Here it is.' } });
+const gm = graph[0];
+check('a reply goes from our Outlook mailbox, not Elastic', r.status === 200 && graph.length === 1 && mail.length === elasticBefore && /\/users\/[^/]+%40bharataiinnovation\.com\/sendMail$/.test(gm?.url || '') && gm.auth === 'Bearer tok-1', JSON.stringify({ status: r.status, url: gm?.url, el: mail.length - elasticBefore }));
+check('...to them, with the subject, the open mark, kept in Sent Items',
+  gm?.body?.message?.toRecipients?.[0]?.emailAddress?.address === 'asha@buyer.example' && gm.body.message.subject === 'Re: booth' && /\/iq\/o\.gif\?i=/.test(gm.body.message.body.content) && gm.body.saveToSentItems === true, JSON.stringify(gm?.body?.message?.toRecipients));
+check('...its history row says Outlook', JSON.parse(rows("SELECT detail FROM admin_audit WHERE action = 'inquiry.reply' AND entity_id = ?", [String(o2)])[0].detail).via === 'outlook');
+check('...and today\'s count is 1', rows("SELECT value FROM app_settings WHERE key LIKE 'outlook_sent:%'")[0]?.value === '1');
+r = await call('/api/admin/inquiries/' + o2 + '/mail', { admin: true });
+check('"Emails we sent": sent from our Outlook mailbox', r.json?.mails?.[0]?.delivery?.state === 'outlook', JSON.stringify(r.json?.mails?.[0]));
+r = await call('/api/admin/inquiries', { admin: true });
+check('the list: sent from our Outlook', (r.json?.inquiries || []).find((x) => x.id === o2)?.mail?.delivery?.state === 'outlook');
+
+const again = async (n) => { await call('/api/admin/inquiries/' + o2 + '/reply', { method: 'POST', admin: true, actor: 'Raj Kadam', body: { subject: 'Re: booth ' + n, message: 'Again.' } }); };
+graphAnswer = 503;
+let g0 = graph.length, e0 = mail.length;
+await again(2);
+check('Outlook refuses: the same email goes by Elastic, nothing lost', graph.length === g0 + 1 && mail.length === e0 + 1, JSON.stringify({ g: graph.length - g0, e: mail.length - e0 }));
+check('...and the refused one is not counted', rows("SELECT value FROM app_settings WHERE key LIKE 'outlook_sent:%'")[0]?.value === '1');
+graphAnswer = 202;
+r = await call('/api/admin/mail-route', { method: 'POST', admin: true, body: { cap: 1 } });
+g0 = graph.length; e0 = mail.length;
+await again(3);
+check('the day\'s Outlook quota used: Elastic sends', r.status === 200 && graph.length === g0 && mail.length === e0 + 1, JSON.stringify({ s: r.status, g: graph.length - g0, e: mail.length - e0 }));
+await call('/api/admin/mail-route', { method: 'POST', admin: true, body: { cap: 100, mode: 'off' } });
+g0 = graph.length; e0 = mail.length;
+await again(4);
+check('Outlook switched off in Admin: Elastic sends', graph.length === g0 && mail.length === e0 + 1);
+r = await call('/api/admin/mail-route', { method: 'POST', admin: true, body: { mode: 'personal' } });
+g0 = graph.length;
+await again(5);
+r = await call('/api/admin/mail-route', { admin: true });
+check('the mail route reads back: on, personal, 2 of 100 today', graph.length === g0 + 1 && r.json?.outlook === true && r.json.mode === 'personal' && r.json.today?.sent === 2 && r.json.today.cap === 100 && tokenAsks === 1, JSON.stringify({ ...r.json, tokenAsks }));
+check('the mail route needs Admin', [401, 403].includes((await call('/api/admin/mail-route')).status));
+check('a cap past Microsoft\'s own stop is refused', (await call('/api/admin/mail-route', { method: 'POST', admin: true, body: { cap: 20000 } })).status === 400);
 done();

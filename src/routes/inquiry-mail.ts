@@ -92,7 +92,7 @@ async function findTid(c: any, to: string, sentAt: string): Promise<string> {
   hits.sort((a: any, b: any) => Math.abs(utcMs(a.EventDate) - t) - Math.abs(utcMs(b.EventDate) - t))
   return String(hits[0].TransactionID)
 }
-export type Delivery = { state: 'delivered' | 'waiting' | 'failed' | 'sending' | 'unknown'; at?: string; next_try?: string; reason?: string; tries?: number }
+export type Delivery = { state: 'delivered' | 'waiting' | 'failed' | 'sending' | 'unknown' | 'outlook'; at?: string; next_try?: string; reason?: string; tries?: number }
 export function deliveryOf(events: any[] | null, to: string): Delivery {
   if (!Array.isArray(events)) return { state: 'unknown' }
   const mine = events.filter((x) => !x?.To || String(x.To).toLowerCase() === to.toLowerCase())
@@ -106,12 +106,28 @@ export function deliveryOf(events: any[] | null, to: string): Delivery {
   return { state: 'unknown' }
 }
 
+// A delivery answer kept on the audit row (dl), or what the row says by itself (sent from Outlook).
+function savedDelivery(d: any): Delivery | null {
+  if (d && d.via === 'outlook') return { state: 'outlook', at: '' } as any
+  return d && d.dl && d.dl.state ? { state: d.dl.state, ...(d.dl.at ? { at: d.dl.at } : {}) } : null
+}
+// Asks Elastic about one sent email and keeps the answer (and a tid found late) on its audit row.
+async function checkDelivery(c: any, L: { id: number; d: any; to: string; at: string }): Promise<Delivery | null> {
+  let tid = String(L.d.tid || '')
+  if (!tid) tid = await findTid(c, L.to, L.at)
+  const dl = tid ? deliveryOf(await ee(c, '/events/' + encodeURIComponent(tid) + '?limit=100'), L.to) : null
+  const keep = { ...L.d, ...(tid ? { tid } : {}), dl: { state: dl ? dl.state : 'unknown', ...(dl && dl.at ? { at: dl.at } : {}), checked: nowUtc() } }
+  await c.env.DB.prepare('UPDATE admin_audit SET detail = ? WHERE id = ?').bind(JSON.stringify(keep).slice(0, 2000), L.id).run().catch(() => null)
+  return dl
+}
+
 // ---- for the desk list: who we wrote to, when, and whether that email was opened ----
 export async function inquiryMailMarks(c: any): Promise<Map<string, any>> {
   const out = new Map<string, any>()
   try {
     const { results } = await c.env.DB.prepare(
-      `SELECT entity_id, action, actor, detail, created_at FROM admin_audit WHERE entity = 'inquiry' AND action IN (?, ?, ?) ORDER BY id`
+      `SELECT a.id, a.entity_id, a.action, a.actor, a.detail, a.created_at, i.email FROM admin_audit a LEFT JOIN inquiries i ON i.id = CAST(a.entity_id AS INTEGER)
+        WHERE a.entity = 'inquiry' AND a.action IN (?, ?, ?) ORDER BY a.id`
     ).bind(SENT_ACTIONS[0], SENT_ACTIONS[1], OPENED).all() as any
     const opens = new Map<string, any>()
     for (const r of results || []) {
@@ -120,8 +136,21 @@ export async function inquiryMailMarks(c: any): Promise<Map<string, any>> {
       if (r.action === 'delhi.booth.approve' && !d.emailed) continue
       const m = out.get(r.entity_id) || { n: 0 }
       m.n++; m.last_at = r.created_at; m.last_by = r.actor || ''; m.last_kind = r.action === 'inquiry.reply' ? 'reply' : 'booth'; m.last_e = d.e || ''
+      m.last_row = { id: r.id, d, to: String(d.to || r.email || ''), at: r.created_at }
       out.set(r.entity_id, m)
     }
+    // Delivered? for the last email of each: a final answer is kept on its audit row; a recent email
+    // still without one is asked of Elastic at most every 10 minutes, a few per list load.
+    const ask: any[] = []
+    for (const m of out.values()) {
+      const L = m.last_row
+      const known = savedDelivery(L.d)
+      if (known) m.delivery = known
+      if ((!known || known.state === 'waiting' || known.state === 'sending' || known.state === 'unknown') && L.d.via !== 'outlook'
+          && Date.now() - utcMs(L.at) < 14 * 86400000 && !(L.d.dl && Date.now() - utcMs(L.d.dl.checked) < 10 * 60000)) ask.push(m)
+    }
+    await Promise.all(ask.slice(0, 6).map(async (m) => { const dl = await checkDelivery(c, m.last_row); if (dl) m.delivery = dl }))
+    for (const m of out.values()) delete m.last_row
     for (const [id, m] of out) {
       const o = m.last_e ? opens.get(id + ':' + m.last_e) : null
       m.opened = m.last_e ? !!o : null // null: sent before opens were marked
@@ -168,7 +197,11 @@ inquiryMail.get('/api/admin/inquiries/:id/mail', async (c) => {
     mails.push({
       kind: r.action === 'inquiry.reply' ? 'reply' : 'booth', at: r.created_at, by: r.actor || '', to,
       subject: d.subject || (r.action === 'delhi.booth.approve' ? 'Booth approved, with the payment link' : ''),
-      delivery: tid ? deliveryOf(await ee(c, '/events/' + encodeURIComponent(tid) + '?limit=100'), to) : { state: 'unknown' },
+      delivery: await (async () => {
+        const known = savedDelivery({ ...d, tid })
+        if (known && (known.state === 'delivered' || known.state === 'failed' || (known as any).state === 'outlook')) return known
+        return (await checkDelivery(c, { id: r.id, d: { ...d, tid }, to, at: r.created_at })) || { state: 'unknown' }
+      })(),
       opened: d.e ? (o ? { first: o.first, last: o.last, n: o.n } : false) : null,
     })
   }

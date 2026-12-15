@@ -696,13 +696,33 @@
   // The list says who we wrote to and whether it was opened; the drawer asks Elastic Email whether
   // each email reached their mail server. "Opened" comes from a small picture in the email, so a
   // mail app that blocks pictures shows "not opened yet" even when it was read.
+  // One row's email and payment at a glance (the organiser, 15 Dec 2026: "show if email opned /
+  // clicked or not paymenet made or not etc"): delivered, opened, payment page opened, paid.
+  function chip(tone, icon, text, title) {
+    return '<span class="iq-st' + (tone ? ' is-' + tone : '') + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + (icon ? '<i class="fas ' + icon + '" aria-hidden="true"></i>' : '') + esc(text) + '</span>';
+  }
   function mailLineHtml(r) {
-    var m = r.mail;
-    if (!m || !m.n) return '';
-    var did = (m.last_kind === 'booth' ? 'Approved and emailed ' : 'Replied ') + shortDateTime(m.last_at) + (m.last_by && m.last_by !== 'unnamed operator' ? ' by ' + m.last_by : '') + (m.n > 1 ? ' (' + m.n + ' emails)' : '');
-    var op = m.opened === true ? '<span class="iq-mail-op is-yes"><i class="fas fa-envelope-open" aria-hidden="true"></i>Opened</span>'
-      : m.opened === false ? '<span class="iq-mail-op">Not opened yet</span>' : '';
-    return '<span class="iq-mailline"><i class="fas fa-paper-plane" aria-hidden="true"></i>' + esc(did) + op + '</span>';
+    var m = r.mail, bp = r.booth_pay, out = '', chips = [];
+    if (m && m.n) {
+      var did = (m.last_kind === 'booth' ? 'Approved and emailed ' : 'Replied ') + shortDateTime(m.last_at) + (m.last_by && m.last_by !== 'unnamed operator' ? ' by ' + m.last_by : '') + (m.n > 1 ? ' (' + m.n + ' emails)' : '');
+      out = '<span class="iq-mailline"><i class="fas fa-paper-plane" aria-hidden="true"></i>' + esc(did) + '</span>';
+      var dl = m.delivery && m.delivery.state;
+      if (dl === 'delivered') chips.push(chip('good', 'fa-check', 'Delivered'));
+      else if (dl === 'waiting') chips.push(chip('warn', 'fa-clock', 'Not delivered yet', 'Their mail server is holding it back for now. Open the enquiry for the reason.'));
+      else if (dl === 'failed') chips.push(chip('bad', 'fa-xmark', 'Not delivered', 'Their mail server refused it. Open the enquiry for the reason.'));
+      else if (dl === 'outlook') chips.push(chip('good', 'fa-check', 'Sent from our Outlook', 'Sent from our own mailbox, so it is in its Sent Items.'));
+      if (m.opened === true) chips.push(chip('good', 'fa-envelope-open', 'Opened' + (m.opens > 1 ? ' ' + m.opens + ' times' : '')));
+      else if (m.opened === false) chips.push(chip('', '', 'Not opened yet'));
+    }
+    if (bp) {
+      if (bp.link_n) chips.push(chip('good', 'fa-link', 'Opened the payment page' + (bp.link_n > 1 ? ' ' + bp.link_n + ' times' : ''), 'Last ' + shortDateTime(bp.link_last) + '. Some company mail filters open links on their own; a payment is the sure sign.'));
+      else if (bp.state !== 'paid') chips.push(chip('', '', 'Payment page not opened'));
+      if (bp.state === 'paid') chips.push(chip('good', 'fa-circle-check', 'Paid' + (bp.paid_at ? ' ' + shortDate(bp.paid_at) : '')));
+      else if (bp.state === 'paying') chips.push(chip('warn', 'fa-hourglass-half', 'Started paying, not finished', 'They reached the card / UPI page but no payment has arrived. Worth a call.'));
+      else if (bp.state === 'lapsed') chips.push(chip('bad', 'fa-triangle-exclamation', 'Not paid: the hold ran out ' + shortDate(bp.until)));
+      else chips.push(chip('warn', 'fa-clock', 'Not paid yet' + (bp.until ? ', pay by ' + shortDate(bp.until) : '')));
+    }
+    return out + (chips.length ? '<span class="iq-sts">' + chips.join('') + '</span>' : '');
   }
   function deliveryHtml(dl) {
     var d = dl || { state: 'unknown' };
@@ -711,6 +731,8 @@
       '<span class="iq-dl-why">Their mail server is holding it back for now' + (d.reason ? ' ("' + esc(String(d.reason).slice(0, 140)) + '")' : '') + '. The email service tries again' + (d.next_try ? ' at ' + esc(shortDateTime(d.next_try)) : '') + (d.tries ? '; tried ' + d.tries + (d.tries === 1 ? ' time' : ' times') + ' so far' : '') + '. If it is urgent, call them or send it from your own mailbox.</span>';
     if (d.state === 'failed') return '<span class="iq-dl is-bad"><i class="fas fa-xmark" aria-hidden="true"></i>Not delivered</span>' +
       '<span class="iq-dl-why">' + esc(d.reason ? String(d.reason).slice(0, 200) : 'Their mail server refused it.') + ' Check the address, or call them.</span>';
+    if (d.state === 'outlook') return '<span class="iq-dl is-good"><i class="fas fa-check" aria-hidden="true"></i>Sent from our Outlook mailbox</span>' +
+      '<span class="iq-dl-why">It is in the Sent Items of that mailbox. Outlook does not tell us when it reaches them; a bounce would come back to that mailbox.</span>';
     if (d.state === 'sending') return '<span class="iq-dl"><i class="fas fa-paper-plane" aria-hidden="true"></i>Being sent</span>';
     return '<span class="iq-dl">Delivery not known</span>';
   }
@@ -1423,7 +1445,9 @@
       '<dl class="iq-kv"><dt>Approved</dt><dd>' + esc(o.name) + ' · booth ' + esc(o.code) + ' <span class="iq-hint">(the number is for the team; they are not told it)</span></dd>' +
       '<dt>Price</dt><dd>' + rs(o.inr) + ' + GST = ' + rs(dbWithGst(d, o.inr)) + (o.list_inr && o.inr < o.list_inr ? ' (list price ' + rs(o.list_inr) + ')' : '') + '</dd>' +
       '<dt>Pay by</dt><dd>' + esc(o.until_words || o.until || '') + '</dd>' +
-      '<dt>Link emailed</dt><dd>' + (o.sent_at ? esc(shortDateTime(o.sent_at)) + ' to ' + esc(d.email) : 'Not yet. Press "Email it again".') + '</dd></dl>' +
+      '<dt>Link emailed</dt><dd>' + (o.sent_at ? esc(shortDateTime(o.sent_at)) + ' to ' + esc(d.email) : 'Not yet. Press "Email it again".') + '</dd>' +
+      '<dt>Payment page</dt><dd>' + (d.pay_page ? 'Opened ' + (d.pay_page.n > 1 ? d.pay_page.n + ' times, first ' + esc(shortDateTime(d.pay_page.first)) + ', last ' + esc(shortDateTime(d.pay_page.last)) : esc(shortDateTime(d.pay_page.first))) : 'Not opened yet') + '</dd>' +
+      '<dt>Paid</dt><dd>' + (d.paying ? 'Not yet: they started paying but did not finish. Worth a call.' : 'Not yet') + '</dd></dl>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
         '<button class="iq-btn iq-btn-sm" data-act="db-copy" data-id="' + d.id + '"><i class="fas fa-link" aria-hidden="true"></i>Copy the payment link</button>' +
         '<button class="iq-btn iq-btn-sm" data-act="db-resend" data-id="' + d.id + '"><i class="fas fa-paper-plane" aria-hidden="true"></i>Email it again (pay by ' + esc(d.pay_by_words) + ')</button>' +

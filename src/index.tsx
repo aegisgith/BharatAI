@@ -25,7 +25,7 @@ import teamGuests, { configureTeamGuests, isNoEmail, NO_EMAIL_SQL, NO_EMAIL_ERRO
 import exhibitorMail, { configureExhibitorMail, exhibitorMailTick } from './routes/exhibitor-mail'
 import segmentsRoutes, { configureSegments } from './routes/segments'
 import { inquiryMail, configureInquiryMail, withInquiryPixel, inquiryMailMarks } from './routes/inquiry-mail'
-import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult, delhiBoothChoices } from './routes/delhi-booths'
+import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult, delhiBoothChoices, delhiBoothPayState } from './routes/delhi-booths'
 import talkSelf, { configureTalkSelf, talkDetailsLink } from './routes/talk-self'
 import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-media'
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes } from './routes/whatsapp'
@@ -52,6 +52,7 @@ function elasticFetch(url: string, init: any): Promise<Response> {
   return fetch(url, init && typeof init.body === 'string' ? { ...init, body: elasticBodyWithPartners(init.body) } : init)
 }
 import { signInLink as mpSignInLink } from './routes/marketplace'
+import { outlookConfigured, outlookSend, outlookMode, outlookToday } from './lib/outlook-mail'
 import { marketplacePageHTML, marketplaceListingPageHTML, marketplaceDashboardPageHTML, marketplaceAdminPageHTML, marketplaceFaqPageHTML } from './routes/marketplace-pages'
 
 type Bindings = {
@@ -71,6 +72,10 @@ type Bindings = {
   // repo or the DB. Every /api/admin/* route requires it (see middleware
   // below). This replaces the old client-side-only `admin123` check.
   ADMIN_SECRET?: string
+  // Our own Outlook mailbox sends first (lib/outlook-mail.ts): a Microsoft Entra app with Mail.Send.
+  MS_TENANT_ID?: string
+  MS_CLIENT_ID?: string
+  MS_CLIENT_SECRET?: string
   // Secret used to HMAC-sign marketplace session cookies so the company id
   // can't be forged. Falls back to ADMIN_SECRET if unset.
   MP_SESSION_SECRET?: string
@@ -203,14 +208,14 @@ const UNSUB_FOOTER = (url: string) =>
 const SUMMIT_SENDER_NAME = 'AI Agent Summit 2027'
 const SUMMIT_SENDER_KEY = 'summit_sender_name'
 async function sendAdminEmail(c: any, to: string, subject: string, html: string,
-    opts: { unsubscribe?: boolean; from?: { email: string; name: string } | null; cc?: string[] } = {}):
-    Promise<{ ok: true; tid?: string } | { ok: false; error: string }> {
+    opts: { unsubscribe?: boolean; from?: { email: string; name: string } | null; cc?: string[]; personal?: boolean } = {}):
+    Promise<{ ok: true; tid?: string; via?: 'outlook' | 'elastic' } | { ok: false; error: string }> {
   // A guest registered with a mobile number only (routes/team-guests.ts) has a stand-in
   // address that can never receive mail.
   if (isNoEmail(to)) return { ok: false, error: NO_EMAIL_ERROR }
   const g = async (k: string) => ((await c.env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(k).first()) as any)?.value
   const key = await elasticKey(c)
-  if (!key) return { ok: false, error: 'Email service is not configured (no API key in Settings).' }
+  if (!key && !outlookConfigured(c)) return { ok: false, error: 'Email service is not configured (no API key in Settings).' }
   const ownEmail = senderEmailOrDefault(await g('sender_email'))
   // A summit email is from the summit (2 Dec 2026): the same address, its own name. Until
   // then the inbox showed "Bharat AI Innovation Conference & Exhibition 2026" on every one.
@@ -226,6 +231,15 @@ async function sendAdminEmail(c: any, to: string, subject: string, html: string,
   html = withPartners(html) // the partners, above the unsubscribe line (elasticFetch then leaves it)
   const body = unsub ? html.replace(/<\/body>\s*<\/html>\s*$/i, UNSUB_FOOTER(unsub) + '</body></html>') : html
   const finalHtml = unsub && body === html ? html + UNSUB_FOOTER(unsub) : body
+  // Our own Outlook mailbox first (lib/outlook-mail.ts, 15 Dec 2026): one-to-one mail, within the
+  // day's quota. Anything it does not take (bulk, quota used, a refusal) goes on to Elastic below.
+  const fm = /^(.*)<([^>]+)>\s*$/.exec(env.from)
+  const viaOutlook = await outlookSend(c, {
+    from: fm ? { name: fm[1].trim().replace(/^"|"$/g, ''), email: fm[2].trim() } : { name: '', email: env.from.trim() },
+    to, cc: opts.cc, bcc: env.bcc, subject, html: finalHtml, personal: opts.unsubscribe === false || !!opts.personal,
+  })
+  if (viaOutlook.ok) return { ok: true, via: 'outlook' }
+  if (!key) return { ok: false, error: 'Our Outlook mailbox did not take it (' + viaOutlook.why + ') and Elastic Email has no API key.' }
   try {
     const res = await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {
       method: 'POST',
@@ -245,7 +259,7 @@ async function sendAdminEmail(c: any, to: string, subject: string, html: string,
     const body = await res.json().catch(() => ({})) as any
     if (!res.ok) return { ok: false, error: body?.Error || ('Email service returned HTTP ' + res.status) }
     // Elastic's id for this email, so Admin can ask later whether it was delivered (routes/inquiry-mail.ts).
-    return { ok: true, ...(body?.TransactionID ? { tid: String(body.TransactionID) } : {}) }
+    return { ok: true, via: 'elastic', ...(body?.TransactionID ? { tid: String(body.TransactionID) } : {}) }
   } catch (e: any) {
     return { ok: false, error: e?.message || 'Could not reach the email service.' }
   }
@@ -669,12 +683,34 @@ configureDelhiBooths({
   lifecycle: (c: any) => boothLifecycleEnabled(c),
   clearLapsedHold: (c: any, e: number, b: number, live: boolean) => boothClearLapsedHold(c, e, b, live),
   adminActor: (c: any) => adminActor(c).actor,
+  isAdmin: (c: any) => isAdminRequest(c),
   consts: () => ({ PASS_GST_RATE, PAY_ORDERS_PER_HOUR, FREE_BADGE_RE }),
 })
 app.route('/', delhiBooths)
 // Emails to an enquiry: delivered? opened? (15 Dec 2026; routes/inquiry-mail.ts)
 configureInquiryMail({ elasticKey: (c: any) => elasticKey(c) })
 app.route('/', inquiryMail)
+// Which way email goes (lib/outlook-mail.ts): our Outlook mailbox first, then Elastic. Read, and set
+// the mode ('personal' | 'all' | 'off') and the day's cap.
+app.get('/api/admin/mail-route', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  return c.json({ outlook: outlookConfigured(c), mode: await outlookMode(c), today: await outlookToday(c), elastic: !!(await elasticKey(c)) })
+})
+app.post('/api/admin/mail-route', async (c) => {
+  const b: any = await c.req.json().catch(() => ({}))
+  const set = async (k: string, v: string) => c.env.DB.prepare("INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')").bind(k, v).run()
+  if (b.mode !== undefined) {
+    if (!['personal', 'all', 'off'].includes(String(b.mode))) return c.json({ error: 'mode is personal, all or off' }, 400)
+    await set('outlook_mail_mode', String(b.mode))
+  }
+  if (b.cap !== undefined) {
+    const n = Math.floor(Number(b.cap))
+    if (!(n >= 0 && n <= 9000)) return c.json({ error: 'cap is 0 to 9000 a day (Microsoft stops the mailbox at 10,000)' }, 400)
+    await set('outlook_daily_cap', String(n))
+  }
+  await audit(c, 'mail.route', 'settings', null, { mode: b.mode, cap: b.cap })
+  return c.json({ ok: true, mode: await outlookMode(c), today: await outlookToday(c) })
+})
 
 // Who an admin email may be sent from (13 Nov 2026): the event's own address, or one of
 // the organising team (Organiser pass) on our own domain; lib/senders.ts has the rules.
@@ -24881,6 +24917,9 @@ async function loadInquiryDesk(c: any, opts: { type?: string; status?: string; e
   for (const r of rows) {
     const mk = mailed.get(String(r.id))
     if (mk) r.mail = mk
+    // An approved Delhi booth: payment page opened? paid? (routes/delhi-booths.ts delhiBoothPayState)
+    const bp = r.inquiry_type === 'booth_inquiry' ? delhiBoothPayState(r.metadata) : null
+    if (bp) r.booth_pay = bp
     const e = String(r.email || '').toLowerCase()
     const a = people.get(e)
     if (a) {
@@ -24943,7 +24982,7 @@ async function sendInquiryReplyTo(c: any, inq: any, subject: string, message: st
   const subj = inqMerge(subject, inq, owner) || 'Re: your enquiry - Bharat AI Innovation'
   // The open mark and Elastic's id go with the reply, so the desk can say delivered and opened (routes/inquiry-mail.ts).
   const px = await withInquiryPixel(c, Number(inq.id), inquiryReplyHtml(inq, text))
-  const sent = await sendAdminEmail(c, inq.email, subj, px.html)
+  const sent = await sendAdminEmail(c, inq.email, subj, px.html, { personal: true }) // one-to-one: our Outlook mailbox first
   if (!sent.ok) {
     await audit(c, 'inquiry.reply-failed', 'inquiry', inq.id, { error: sent.error, ...extra })
     return sent
@@ -24957,7 +24996,7 @@ async function sendInquiryReplyTo(c: any, inq: any, subject: string, message: st
   if (cols.has('assigned_to') && !String(inq.assigned_to || '').trim() && me) { sets.push('assigned_to = ?'); vals.push(me) }
   vals.push(inq.id)
   await c.env.DB.prepare(`UPDATE inquiries SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run()
-  await audit(c, 'inquiry.reply', 'inquiry', inq.id, { to: inq.email, subject: subj, ...(sent.tid ? { tid: sent.tid } : {}), ...(px.e ? { e: px.e } : {}), ...extra })
+  await audit(c, 'inquiry.reply', 'inquiry', inq.id, { to: inq.email, subject: subj, ...(sent.tid ? { tid: sent.tid } : {}), ...(sent.via === 'outlook' ? { via: 'outlook' } : {}), ...(px.e ? { e: px.e } : {}), ...extra })
   return { ok: true }
 }
 
@@ -57875,7 +57914,7 @@ function adminPageScript(): string {
     // own stylesheet, both loaded the first time Inquiries opens. The Overview
     // board's links name a type first (openEnquiriesOfType).
     let inquiryFilterType = '';
-    var INQ_DESK_VERSION = '20261215e';
+    var INQ_DESK_VERSION = '20261215f';
     var inqDeskAssets = null;
     function openEnquiriesOfType(type) {
       inquiryFilterType = type;

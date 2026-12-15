@@ -111,8 +111,21 @@ r = await hit('POST', '/api/admin/delhi-booths/' + otherId + '/approve', { code:
 check('another company cannot be offered a booth held for someone', r.status === 409 && /held for Acme AI/.test(r.json?.error || ''), r.text);
 
 // ---- the pay page ----
+// The desk's row before anyone opens the link (the organiser, 15 Dec 2026: "show if email opned /
+// clicked or not paymenet made or not etc").
+const deskRow = async () => ((await hit('GET', '/api/admin/inquiries?event_id=2', undefined, ADMIN)).json?.inquiries || []).find((x) => Number(x.id) === appId);
+let dr = await deskRow();
+check('the desk row: approved, payment page not opened, not paid, with the pay-by day', dr?.booth_pay?.state === 'waiting' && !dr.booth_pay.link_n && /^\d{4}-\d\d-\d\d$/.test(dr.booth_pay.until || ''), JSON.stringify(dr?.booth_pay));
+await hit('GET', '/delhi-booth/pay?t=' + encodeURIComponent(payT), undefined, ADMIN);
+check('the team opening the pay link is not counted', !(await deskRow())?.booth_pay?.link_n);
 r = await hit('GET', '/delhi-booth/pay?t=' + encodeURIComponent(payT));
 dump('pay.html', r.text);
+await hit('GET', '/delhi-booth/pay?t=' + encodeURIComponent(payT));
+dr = await deskRow();
+check('the desk row: they opened the payment page twice, first and last kept', dr?.booth_pay?.link_n === 2 && !!dr.booth_pay.link_first && !!dr.booth_pay.link_last && dr.booth_pay.state === 'waiting', JSON.stringify(dr?.booth_pay));
+r = await hit('GET', '/api/admin/delhi-booths/' + appId + '/offer', undefined, ADMIN);
+check('the booth card: payment page opened 2 times, not paying yet', r.json?.pay_page?.n === 2 && r.json.paying === false, JSON.stringify({ p: r.json?.pay_page, paying: r.json?.paying }));
+r = await hit('GET', '/delhi-booth/pay?t=' + encodeURIComponent(payT));
 check('the pay page: the booth size (no number), its size in metres and feet, the sample, GST and the total', r.status === 200 && r.text.includes('Pay for your Explorer Booth') && !r.text.includes('B3-11') && /final floor layout/.test(r.text) && /sq ft/.test(r.text) && r.text.includes('/images/booths/explorer-booth-3d-600.webp') && r.text.includes('1,41,600') && r.text.includes('name="legal_name"'), r.text.slice(0, 200));
 r = await hit('GET', '/delhi-booth/pay?t=' + encodeURIComponent(payT.replace(/.$/, (c) => (c === 'a' ? 'b' : 'a'))));
 check('a forged pay link opens nothing', r.status !== 200 || !r.text.includes('name="legal_name"'), String(r.status));
@@ -122,6 +135,7 @@ check('the company name for the invoice is asked for', r.status === 400 && /regi
 r = await form({ t: payT, legal_name: 'Acme AI Private Limited', gstin: '29AAACA1234A1Z5', address: '12 Residency Road, Bengaluru 560025' });
 const order = q("SELECT * FROM payment_orders WHERE event_id = 2 ORDER BY id DESC LIMIT 1")[0];
 check('Pay goes to CCAvenue with an order for event 2 at our own price, named by its size only (the receipt and CCAvenue show it); the code stays on the application', r.status === 303 && /\/pay\/ccavenue\//.test(r.headers.get('location') || '') && !!order && order.pass_type === 'Booth: Explorer Booth' && JSON.parse(q('SELECT metadata FROM inquiries WHERE id = ?', appId)[0].metadata).booth_order_code === 'B3-11' && Number(order.amount_paise) === 14160000 && Number(order.base_paise) === 12000000, r.status + ' ' + JSON.stringify(order));
+check('the desk row: started paying, not finished', (await deskRow())?.booth_pay?.state === 'paying');
 const buyer = q('SELECT * FROM attendees WHERE id = ?', order.attendee_id)[0];
 check('the buyer is a Delhi attendee, not a Mumbai one', buyer && Number(buyer.event_id) === 2 && buyer.email === 'kavya@acme.example' && buyer.registration_source === 'delhi-booth', JSON.stringify(buyer));
 
@@ -139,6 +153,8 @@ check('the company is a Delhi exhibitor', ex && Number(ex.event_id) === 2 && /Ac
 check('the exhibitor list gets no booth number: none on the row, no mark in the description', ex && !String(ex.booth_number || '') && !/BOOTH-|B3-11/.test(String(ex.description || '')), JSON.stringify(ex));
 const inq = q('SELECT status, metadata FROM inquiries WHERE id = ?', appId)[0];
 check('the application is won, and records the payment', inq.status === 'won' && !!JSON.parse(inq.metadata).booth_paid_at, inq.status);
+dr = await deskRow();
+check('the desk row: paid, with the day', dr?.booth_pay?.state === 'paid' && !!dr.booth_pay.paid_at, JSON.stringify(dr?.booth_pay));
 if (loc) {
   const res = await raw('GET', loc.replace('https://bharataiinnovation.com', ''));
   check('the result page says the booth is theirs, by its size, not its number', res.status === 200 && /Explorer Booth/.test(res.text) && !/B3-11/.test(res.text) && /final floor layout/.test(res.text), res.status + ' ' + res.text.slice(0, 160));
