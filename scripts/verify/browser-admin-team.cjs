@@ -119,7 +119,7 @@ const lum = (rgb) => { const m = String(rgb).match(/\d+(\.\d+)?/g) || [0, 0, 0];
     await p.click('#as-pins [data-as-pins-edit]');
     await p.waitForSelector('#as-pins-sheet:not([hidden])');
     const pre = await p.evaluate(() => ({ ticked: [...document.querySelectorAll('#as-pins-sheet input:checked')].map(b => b.value), all: document.querySelectorAll('#as-pins-sheet input').length, note: document.querySelector('#as-pins-sheet .as-pin-note').textContent, groups: [...document.querySelectorAll('#as-pins-sheet .as-pin-grp')].map(g => g.textContent) }));
-    check('the box offers every screen but Overview (28), by group, the ones opened twice or more already ticked', pre.all === 28 && JSON.stringify(pre.ticked.slice().sort()) === JSON.stringify(['attendees', 'inquiries', 'payments']) && /open most/.test(pre.note) && pre.groups[0] === 'People', pre);
+    check('the box offers every screen but Overview (29 since Bharti, 15 Dec 2026), by group, the ones opened twice or more already ticked', pre.all === 29 && JSON.stringify(pre.ticked.slice().sort()) === JSON.stringify(['attendees', 'inquiries', 'payments']) && /open most/.test(pre.note) && pre.groups[0] === 'People', pre);
     await shot(p, '4-my-screens-box');
     await p.check('#as-pins-sheet input[value="segments"]');
     await p.click('#as-pins-sheet button[type=submit]');

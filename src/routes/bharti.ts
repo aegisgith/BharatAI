@@ -50,9 +50,29 @@ import { numbersIn } from './admin-assist'
 // limit. Tables: bharti_messages, bharti_knowledge (migration 0077). Until it runs Bharti
 // still answers (from the site and the house facts), keeps nothing, and Admin shows the command.
 //
+// A person from the team, live in the chat (the organiser, 15 Dec 2026: "do it"):
+//  - "Chat with a person" (under an answer, or when someone asks for one) puts the chat on
+//    Admin -> Bharti -> Live chats. A team member with that tab open is "at the desk"; when
+//    nobody is, the visitor is told so and offered the form and WhatsApp, and the request
+//    waits on the tab for whoever comes back.
+//  - What the team types appears in the visitor's chat under their first name (the widget
+//    asks every few seconds while the chat is open). While a team member is answering,
+//    Bharti stays quiet: the visitor's messages go to that person, and are kept as typed,
+//    apart from anything that looks like a card number. Bharti answers again when the team
+//    member hands the chat back, the visitor taps "Ask Bharti instead", or 30 minutes pass
+//    with no word from the team.
+//  - A team member can also join any chat that is going on now ("Chatting with Bharti now").
+//  - Each chat has a key, an HMAC of its code, given to the browser that started it: only that
+//    browser reads the team's replies or writes into the chat once it is known.
+//  Rows in bharti_messages (no new table): intent 'wait' (asked for a person), 'team' (a team
+//  member's message, the answer column, facts = {"by": name}), 'live' (the visitor's message
+//  to the team), 'handback'. None of them count as questions to Bharti.
+//
 // Public:  GET  /api/bharti/config   POST /api/bharti/chat   POST /api/bharti/lead   POST /api/bharti/feedback
+//          POST /api/bharti/live (ask for a person)   GET /api/bharti/live (the team's replies)   POST /api/bharti/live/end
 // Admin:   GET  /api/admin/bharti    GET /api/admin/bharti/chat/:chat   PUT /api/admin/bharti/settings
 //          POST /api/admin/bharti/knowledge   PUT|DELETE /api/admin/bharti/knowledge/:id   POST /api/admin/bharti/try
+//          GET  /api/admin/bharti/live   POST /api/admin/bharti/chat/:chat/reply   POST /api/admin/bharti/chat/:chat/handback
 // Test: scripts/verify/smoke-bharti.mjs (and browser-bharti.cjs on a phone).
 
 export type Lead = { type: string; name: string; email: string; phone: string; organization: string; subject: string; message: string; metadata: Record<string, any> }
@@ -66,6 +86,8 @@ type Hooks = {
   // Delhi's booth sizes as the application form lists them: delhiBoothChoices(BOOTH_APP_BOOTHS)
   // from routes/delhi-booths.ts, with the prices the form's route checks (index.tsx).
   boothChoices?: () => { value: string; label: string; sample: string }[]
+  // Who is using Admin: a named account's name, or the name typed into the panel (index.tsx adminActor).
+  actor?: (c: any) => string
 }
 let hooks: Hooks = {}
 export function configureBharti(h: Hooks) { hooks = { ...hooks, ...h } }
@@ -73,13 +95,17 @@ export function configureBharti(h: Hooks) { hooks = { ...hooks, ...h } }
 // The widget (public/js/bharti.js, its styles inside it) is asked for with this version,
 // which /api/bharti/config hands out: bump it whenever that file changes. The pages
 // themselves never name it, so a change needs no edit to every page.
-export const BHARTI_ASSET_V = '20261215c'
+export const BHARTI_ASSET_V = '20261215d'
 export const BHARTI_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct']
 export const PER_HOUR = 40          // questions from one connection in an hour
 export const LEADS_PER_DAY = 5      // "Talk to our team" from one connection in a day
 export const WA_PER_DAY = 30        // Bharti's own WhatsApp answers to one number in a day
 export const MAX_FACTS = 26
 export const MAX_FACT_CHARS = 9000
+export const TEAM_QUIET_MINUTES = 30 // after a team member's last message, Bharti leaves the chat to them this long
+export const WAIT_HOURS = 2           // "Chat with a person" stays open on the Live tab this long
+export const DESK_SECONDS = 150       // a team member who had Live chats open this recently is "at the desk"
+export const LIVE_PER_HOUR = 6        // "Chat with a person" from one connection in an hour
 export const COMMAND = 'npx wrangler d1 execute bharatai-production --remote --file=./migrations/0077_bharti.sql'
 const SITE = 'https://bharataiinnovation.com'
 const SETTINGS_KEY = 'bharti_settings'
@@ -90,20 +116,31 @@ const missing = (e: any) => /no such table|no such column/i.test(String(e?.messa
 
 // ---------- settings ----------
 
-export type BhartiSettings = { site: boolean; app: boolean; whatsapp: boolean; welcome: string; chips: string[]; wa_number: string; face: string }
+export type BhartiSettings = { site: boolean; app: boolean; whatsapp: boolean; live: boolean; welcome: string; chips: string[]; wa_number: string; face: string }
+// Her picture (organiser, 15 Dec 2026): the caricature in front of an LED wall that shows the
+// Bharat AI Innovation logo. The round one carries the logo's mark behind her head (the whole
+// lockup cannot be read at 38 px); the chat's welcome shows the whole lockup beside her.
+export const BHARTI_FACE = '/images/bharti/bharti-192.webp?v=20261215b'
+export const BHARTI_WELCOME = { src: '/images/bharti/bharti-welcome-640.webp?v=20261215b', x2: '/images/bharti/bharti-welcome-960.webp?v=20261215b' }
+const OWN_FACE_RE = /^\/images\/bharti\/bharti-\d+\.webp(\?|$)/
 export const DEFAULTS: BhartiSettings = {
   site: true,
   app: true,
   // Bharti writing on WhatsApp by itself is the organiser's switch: it is the official number.
+  // (The organiser switched it on, 15 Dec 2026: "u switch on".)
   whatsapp: false,
+  // "Chat with a person": a team member answers in the chat itself (Admin -> Bharti -> Live chats).
+  live: true,
   welcome: 'Namaste! I am Bharti, the assistant of Bharat AI Innovation. Ask me about Delhi 2027: passes, booths, sponsorship, the programme, travel, or help with something you have bought from us.',
   chips: ['Book a booth', 'Pass prices', 'Become a sponsor', 'Dates and venue', 'I paid. Where is my pass?'],
   // The event's WhatsApp Business number (Admin -> WhatsApp sends from it), digits only.
   wa_number: '919137369984',
-  // A picture for her badge, a file on this site (/images/... or /api/uploads/...). Empty: her initial.
-  face: '',
+  // Her picture, a file on this site (/images/... or /api/uploads/...): the caricature with the
+  // logo's mark behind her (organiser, 15 Dec 2026). Masters in Downloads, "Bharti caricature ...".
+  face: BHARTI_FACE,
 }
 const line = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001f<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
+const FACE_RE = /^\/(images|api\/uploads)\/[\w\-./%]+\.(jpe?g|png|webp)(\?v=[\w.-]{1,20})?$/i
 export function cleanSettings(raw: any): BhartiSettings {
   const s: any = raw && typeof raw === 'object' ? raw : {}
   const chips = Array.isArray(s.chips) ? s.chips.map((x: any) => line(x, 60)).filter((x: string) => x.length >= 2).slice(0, 6) : DEFAULTS.chips
@@ -112,10 +149,13 @@ export function cleanSettings(raw: any): BhartiSettings {
     site: s.site === undefined ? DEFAULTS.site : s.site === true,
     app: s.app === undefined ? DEFAULTS.app : s.app === true,
     whatsapp: s.whatsapp === true,
+    live: s.live === undefined ? DEFAULTS.live : s.live === true,
     welcome: line(s.welcome, 400) || DEFAULTS.welcome,
     chips: chips.length ? chips : DEFAULTS.chips,
     wa_number: /^\d{10,15}$/.test(wa) ? wa : '',
-    face: /^\/(images|api\/uploads)\/[\w\-./%]+\.(jpe?g|png|webp)(\?v=[\w.-]{1,20})?$/i.test(String(s.face || '')) ? String(s.face) : '',
+    // Empty (or never set) is her own picture; "none" is the saffron badge with her initial.
+    // An older copy of her own picture is today's.
+    face: String(s.face || '') === 'none' ? 'none' : FACE_RE.test(String(s.face || '')) && !OWN_FACE_RE.test(String(s.face)) ? String(s.face) : BHARTI_FACE,
   }
 }
 async function loadSettings(c: any): Promise<BhartiSettings> {
@@ -133,6 +173,7 @@ export const HOUSE_FACTS: Fact[] = [
   { id: 'H2', text: '(After buying a Delhi 2027 pass) An email with the payment receipt and GST invoice comes straight after paying. The entry pass with its QR code, and the event app, come closer to the event.' },
   { id: 'H3', text: '(Emails) Emails about passes and registrations come from register@bharataiinnovation.com. If one has not arrived, look in Spam or Promotions, then ask the team, giving the email address you used.' },
   { id: 'H4', text: '(Refunds) Cancellations and refunds follow the policy at https://bharataiinnovation.com/refund' },
+  { id: 'H6', text: '(Booking a Delhi 2027 booth) Booths are applied for first, then bought. Apply at https://bharataiinnovation.com/delhi-exhibit, choosing a booth size and saying what you will show. The team reviews every application within 2 working days, so the floor stays relevant for the people who come to buy AI. If it is approved, one email from register@bharataiinnovation.com gives the booth size, what it includes, the price + GST, a pay-by date 5 days later and a Pay button; after that date the link stops and the booth goes back on sale. Pay online through CCAvenue: the receipt comes straight after, then a booth page for your logo and artwork. You apply for a size, not a numbered booth.' },
   { id: 'H5', text: '(Talking to the team) Bharti is an AI assistant. For anything it cannot answer, or to be called back, the Bharat AI Innovation team replies: use Talk to our team in this chat, carry on with us on WhatsApp, or write to info@bharataiinnovation.com. Sponsorship: partner@bharataiinnovation.com.' },
 ]
 
@@ -368,10 +409,10 @@ export function intentOf(q: string): Intent {
   for (const [k, re] of INTENTS) if (re.test(q)) return k
   return 'info'
 }
-export type Action = { label: string; href?: string; do?: 'lead' | 'whatsapp' | 'signin' | 'app'; interest?: string; tab?: string }
+export type Action = { label: string; href?: string; do?: 'lead' | 'whatsapp' | 'signin' | 'app' | 'live'; interest?: string; tab?: string }
 const P = { floor: '/delhi-floor', apply: '/delhi-exhibit', boothPrices: '/exhibition#delhi', partner: '/partner#delhi', passes: '/delhi-register', speak: '/conference#speak',
   buyers: '/hosted-buyers', gov: '/government', hotels: '/delhi-accommodation', visa: '/delhi-visa', refund: '/refund' }
-export function actionsFor(intent: Intent, q: string, o: { signedIn?: boolean; answered?: boolean; surface?: string; booth?: BoothCard | null } = {}): Action[] {
+export function actionsFor(intent: Intent, q: string, o: { signedIn?: boolean; answered?: boolean; surface?: string; booth?: BoothCard | null; live?: boolean } = {}): Action[] {
   const lead = (interest: string): Action => ({ label: 'Talk to our team', do: 'lead', interest })
   const a: Action[] = []
   if (intent === 'booth') a.push(o.booth ? { label: 'Apply for the ' + o.booth.name, href: o.booth.apply } : { label: 'Apply for a booth', href: P.apply }, { label: 'Walk the 3D floor', href: P.floor }, lead('booth'))
@@ -387,6 +428,12 @@ export function actionsFor(intent: Intent, q: string, o: { signedIn?: boolean; a
     a.push(lead('help'))
   } else if (intent === 'human') a.push(lead('other'))
   if (!o.answered && !a.some(x => x.do === 'lead')) a.push(lead(intent === 'info' ? 'other' : intent))
+  // Someone asking for a person, or a question Bharti could not answer: a person, in this chat,
+  // just before the form (after the page the question is about).
+  if (o.live && o.surface !== 'whatsapp' && (intent === 'human' || !o.answered)) {
+    const at = a.findIndex(x => x.do === 'lead')
+    a.splice(at < 0 ? a.length : at, 0, { label: 'Chat with a person', do: 'live' })
+  }
   if ((intent === 'human' || intent === 'fulfil' || !o.answered) && o.surface !== 'whatsapp') a.push({ label: 'Continue on WhatsApp', do: 'whatsapp' })
   return a.slice(0, 4)
 }
@@ -405,6 +452,7 @@ export function bhartiSystem(facts: Fact[], surface: string): string {
     'Write plain, short, friendly sentences for someone reading on a phone: at most 80 words. No headings, no tables, no markdown. A short list may use up to four lines that start with "- ".',
     'After each thing you state, put the id of the fact it came from in square brackets, for example [L12].',
     'When it helps, end with one next step: the page to open (its link from the FACTS) or "tap Talk to our team".',
+    'Never tell anyone to pick or choose a numbered booth or a place on the floor plan: they apply for a booth size, and the 3D floor only shows what the sizes look like.',
     'Never ask for a password, card details, a PIN or an OTP. If asked whether you are a person, say you are an AI assistant and that the team can help.',
     '',
     'FACTS:',
@@ -439,7 +487,7 @@ const hindi = (s: string) => /[ऀ-ॿ]/.test(s)
 
 export function redact(s: string): string {
   return String(s || '')
-    .replace(/[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/gi, '[email]')
+    .replace(/[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/gi, (m) => (/@bharataiinnovation\.com$/i.test(m) ? m : '[email]'))
     .replace(/(?:\+?91[\s-]?)?(?:\d[\s-]?){9}\d\b/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '[mobile]' : m))
 }
 
@@ -466,6 +514,37 @@ async function runModel(c: any, system: string, turns: { q: string; a: string }[
 
 // ---------- the answer ----------
 
+// How a booth is bought, told by code (not the model) in every chat about booths: the organiser,
+// 15 Dec 2026, "it need to be told to every booth inquiry that they need to apply and once
+// approved they can buy". Once a chat, and again whenever the person asks about the process.
+export const BOOTH_STEPS = 'How booking a booth works:\n'
+  + '- Apply at https://bharataiinnovation.com/delhi-exhibit for the size you want, and tell us what you will show.\n'
+  + '- The team reviews every application within 2 working days.\n'
+  + '- If approved, one email gives your booth size, the price + GST, a pay-by date 5 days later and a Pay button.\n'
+  + '- Pay online. The receipt comes straight away, then your booth page for your logo and artwork.'
+export const BOOTH_STEPS_HI = 'बूथ बुक करने का तरीका:\n'
+  + '- https://bharataiinnovation.com/delhi-exhibit पर अपने साइज़ के बूथ के लिए आवेदन करें और बताएं कि आप क्या दिखाएंगे।\n'
+  + '- टीम हर आवेदन 2 कार्य दिवस में देखती है।\n'
+  + '- मंज़ूरी मिलने पर एक ईमेल में बूथ का साइज़, कीमत + GST, 5 दिन बाद की भुगतान तिथि और Pay बटन होगा।\n'
+  + '- ऑनलाइन भुगतान करें। रसीद तुरंत आएगी, फिर लोगो और आर्टवर्क के लिए आपका बूथ पेज।'
+// Whether a booth fits is the team's call, never Bharti's.
+const BOOTH_UNSURE = 'Our team reads every booth application, so the floor stays relevant for the people who come to buy AI. Tell us in the form what you will show, and they will reply within 2 working days.'
+const BOOTH_UNSURE_HI = 'हमारी टीम हर बूथ आवेदन पढ़ती है, ताकि प्रदर्शनी AI खरीदने आने वालों के काम की रहे। फ़ॉर्म में बताएं कि आप क्या दिखाएंगे, टीम 2 कार्य दिवस में जवाब देगी।'
+const STEPS_TOLD = /pay-by date|भुगतान तिथि/
+// "Can we get a booth?", "we sell shirts": whether they fit is for the team to say.
+const FITS_RE = /\b(can|could|may) (i|we)\b|\b(am i|are we|eligible|allowed|qualify|suitable|relevant)\b|\b(we|i) (sell|make|run|manufacture|deal in)\b|क्या (मैं|हम)/i
+const PROCESS_RE = /\b(process|procedure|steps?|apply(ing)?|application|book(ing)?|buy(ing)?|purchase|pay(ment|ing)?|approv\w*|how (do|can|to|does|will)|kaise|kya karna)\b|प्रक्रिया|कैसे|आवेदन/i
+// A short follow-up ("what is the process?", "how do I pay?") stays on the subject before it.
+export function intentWithHistory(q: string, history: Turn[]): Intent {
+  const direct = intentOf(q)
+  if (direct !== 'info' || !history.length || !PROCESS_RE.test(q) || q.trim().split(/\s+/).length > 8) return direct
+  for (let i = history.length - 1; i >= 0; i--) {
+    const before = intentOf(history[i].q)
+    if (before !== 'info') return before === 'human' || before === 'fulfil' ? direct : before
+  }
+  return direct
+}
+
 export type Turn = { q: string; a: string }
 export type Answer = { answer: string; answered: boolean; why: string; intent: Intent; actions: Action[]; cites: string[]; found: string[]; model: string; me: Me | null; booths: BoothCard[]; booth: string }
 type Me = { text: string; actions: Action[] }
@@ -490,8 +569,9 @@ async function meCard(c: any, surface: string): Promise<Me | null> {
   return { text: 'Hello ' + first + '. You hold a ' + pass + ' for ' + (EVENT_NAMES[ev] || 'Bharat AI Innovation') + '. ' + status, actions }
 }
 
-export async function answerQuestion(c: any, x: { q: string; history: Turn[]; page: string; surface: string; appFacts?: Fact[] }): Promise<Answer> {
-  const intent = intentOf(x.q)
+export async function answerQuestion(c: any, x: { q: string; history: Turn[]; page: string; surface: string; appFacts?: Fact[]; live?: boolean }): Promise<Answer> {
+  const direct = intentOf(x.q)
+  const intent = intentWithHistory(x.q, x.history)
   const [site, knowledge] = await Promise.all([siteFacts(c), knowledgeFacts(c)])
   const cards = boothCards(boothChoicesNow())
   const named = boothNamed(x.q, cards)
@@ -514,23 +594,40 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
   } else why = 'no_facts'
   const answered = !!answer
   // Without an answer the best lines are shown as they are on the site, when they match at all.
-  const found = !answered && (why === 'no_model' || why === 'unchecked_numbers') ? facts.filter(f => !f.id.startsWith('H')).slice(0, 3).map(f => f.text.replace(/^\([^)]*\)\s*/, '').slice(0, 260)) : []
+  let found = !answered && (why === 'no_model' || why === 'unchecked_numbers') ? facts.filter(f => !f.id.startsWith('H')).slice(0, 3).map(f => f.text.replace(/^\([^)]*\)\s*/, '').slice(0, 260)) : []
   if (!answered) {
     answer = hindi(x.q)
       ? (found.length ? 'यह जानकारी हमारी वेबसाइट पर है:' : 'इसका जवाब अभी मेरे पास नहीं है। हमारी टीम मदद करेगी: "Talk to our team" दबाइए, या WhatsApp पर बात जारी रखिए।')
       : found.length
         ? (why === 'no_model' ? 'I cannot write an answer right now, but here is what our site says:' : 'Here is what our site says about that:')
         : intent === 'human'
-          ? 'Of course. Leave your details with Talk to our team and someone from Bharat AI Innovation will get back to you, or carry on with us on WhatsApp.'
+          ? (x.live && x.surface !== 'whatsapp'
+            ? 'Of course. Tap Chat with a person and someone from our team will answer you here, or leave your details with Talk to our team.'
+            : 'Of course. Leave your details with Talk to our team and someone from Bharat AI Innovation will get back to you, or carry on with us on WhatsApp.')
           : 'I do not have that answer yet. Our team can help: tap Talk to our team and they will get back to you, or carry on with us on WhatsApp.'
+  }
+  if (intent === 'booth') {
+    const hi = hindi(x.q), asked = PROCESS_RE.test(x.q)
+    const steps = hi ? BOOTH_STEPS_HI : BOOTH_STEPS
+    if (!answered) {
+      // Nothing from the model: the cards are the answer. "Can we get a booth?": the team decides,
+      // after an application. "How do I book?": the steps alone.
+      found = []
+      answer = FITS_RE.test(x.q) ? (hi ? BOOTH_UNSURE_HI : BOOTH_UNSURE) : asked ? ''
+        : named ? (hi ? 'यह रहा ' + named.name + '।' : 'Here is the ' + named.name + '.') : (hi ? 'Delhi 2027 के बूथ साइज़ ये हैं।' : 'Here are our booth sizes for Delhi 2027.')
+    }
+    if (asked || !x.history.some(t => STEPS_TOLD.test(t.a || ''))) {
+      // Asked how: the steps first, and the model's words only when they say something else.
+      answer = asked && answered ? (/working days?|\bappl(y|ied|ication)\b|आवेदन/i.test(answer) ? steps : steps + '\n\n' + answer) : [answer, steps].filter(Boolean).join('\n\n')
+    }
   }
   // The booth cards: every size for a question about booths, the Innovation Talk or the
   // showcase, the one it names first. Their numbers are the form's, never the model's.
-  const showBooths = intent === 'booth' || (!!named && /\b(3d|picture|photo|look|show|design|walls?)\b/i.test(x.q)) || TALK_RE.test(x.q)
+  const showBooths = direct === 'booth' || (!!named && /\b(3d|picture|photo|look|show|design|walls?)\b/i.test(x.q)) || TALK_RE.test(x.q)
   let booths = showBooths ? cards.slice() : []
   if (TALK_RE.test(x.q) && !named) booths.sort((a, b) => a.talk - b.talk)
   if (named && booths.length) booths = [named, ...booths.filter(b => b !== named)]
-  return { answer, answered, why, intent, actions: actionsFor(intent, x.q, { signedIn: !!me, answered, surface: x.surface, booth: named }), cites, found, model, me,
+  return { answer, answered, why, intent, actions: actionsFor(intent, x.q, { signedIn: !!me, answered, surface: x.surface, booth: named, live: !!x.live }), cites, found, model, me,
     booths, booth: named && booths.length ? named.name : '' }
 }
 
@@ -561,7 +658,7 @@ export function newChat(): string {
 }
 async function chatTurns(c: any, chat: string): Promise<Turn[] | null> {
   try {
-    const rows = ((await c.env.DB.prepare("SELECT question, answer FROM bharti_messages WHERE chat = ? AND intent <> 'lead' AND created_at > datetime('now', '-1 day') ORDER BY id DESC LIMIT 3").bind(chat).all()).results || []) as any[]
+    const rows = ((await c.env.DB.prepare(`SELECT question, answer FROM bharti_messages WHERE chat = ? AND ${NOT_Q_SQL} AND created_at > datetime('now', '-1 day') ORDER BY id DESC LIMIT 3`).bind(chat).all()).results || []) as any[]
     return rows.reverse().map(r => ({ q: String(r.question || ''), a: String(r.answer || '') }))
   } catch { return null }
 }
@@ -571,6 +668,63 @@ async function keep(c: any, row: Record<string, any>): Promise<number> {
     const r = await c.env.DB.prepare(`INSERT INTO bharti_messages (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).bind(...cols.map(k => row[k] ?? null)).run()
     return Number(r?.meta?.last_row_id || 0)
   } catch { return 0 }
+}
+
+// ---------- a person from the team, in the chat ----------
+
+// Rows that are not a question to Bharti: they never count, and never go to the model.
+export const NOT_QUESTION = ['lead', 'wait', 'team', 'live', 'handback']
+const NOT_Q_SQL = "intent NOT IN ('lead', 'wait', 'team', 'live', 'handback')"
+const LIVE_SQL = "intent IN ('wait', 'team', 'handback')"
+const enc = (s: string) => new TextEncoder().encode(s)
+// The chat's key: only the browser that was given it reads the team's replies.
+export async function chatKey(c: any, chat: string): Promise<string> {
+  const secret = String(c.env?.SESSION_SECRET || c.env?.ADMIN_SECRET || 'bharti')
+  const k = await crypto.subtle.importKey('raw', enc('bharti-chat|' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc(chat)))
+  return btoa(String.fromCharCode(...sig.slice(0, 15))).replace(/\+/g, '-').replace(/\//g, '_')
+}
+async function keyOk(c: any, chat: string, key: unknown): Promise<boolean> {
+  const k = String(key || '')
+  if (!CHAT_RE.test(chat) || k.length !== 20) return false
+  const want = await chatKey(c, chat)
+  let diff = 0
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ k.charCodeAt(i)
+  return diff === 0
+}
+// The chat this browser may write into: its own (its key), or a code never seen before.
+// A known code without its key starts a new chat, so nobody can join someone else's.
+async function ownChat(c: any, chat: unknown, key: unknown): Promise<{ chat: string; known: boolean }> {
+  const code = String(chat || '')
+  if (!CHAT_RE.test(code)) return { chat: newChat(), known: false }
+  if (await keyOk(c, code, key)) return { chat: code, known: true }
+  const seen = await c.env.DB.prepare('SELECT 1 AS y FROM bharti_messages WHERE chat = ? LIMIT 1').bind(code).first().catch(() => null)
+  return seen ? { chat: newChat(), known: false } : { chat: code, known: false }
+}
+// "Priya" from "Priya Nair"; the team's own name when Admin was used without one.
+export function firstName(by: unknown): string {
+  const n = String(by || '').trim().split(/\s+/)[0] || ''
+  return /^[\p{L}][\p{L}.'-]{1,29}$/u.test(n) && !/^(admin|unnamed|operator|team|staff)$/i.test(n) ? n : ''
+}
+const byOf = (facts: unknown) => { try { return String(JSON.parse(String(facts || '{}'))?.by || '') } catch { return '' } }
+// The team member's full name for Admin, or '' when Admin was used without a name.
+const teamBy = (by: string) => firstName(by) ? by.trim().slice(0, 60) : ''
+// Only what looks like a card number is masked in a message to the team: they may need a mobile.
+export const maskCards = (s: string) => String(s || '').replace(/\b(?:\d[ -]?){12,18}\d\b/g, '[card number]')
+
+export type Live = { state: 'bot' | 'waiting' | 'team'; agent: string; since: string }
+export async function liveOf(c: any, chat: string): Promise<Live> {
+  const r = await c.env.DB.prepare(`SELECT intent, facts, created_at, (julianday('now') - julianday(created_at)) * 1440 AS mins FROM bharti_messages WHERE chat = ? AND ${LIVE_SQL} ORDER BY id DESC LIMIT 1`)
+    .bind(chat).first().catch(() => null) as any
+  if (r?.intent === 'team' && Number(r.mins) < TEAM_QUIET_MINUTES) return { state: 'team', agent: firstName(byOf(r.facts)), since: String(r.created_at || '') }
+  if (r?.intent === 'wait' && Number(r.mins) < WAIT_HOURS * 60) return { state: 'waiting', agent: '', since: String(r.created_at || '') }
+  return { state: 'bot', agent: '', since: '' }
+}
+// Someone on the team has Admin -> Bharti -> Live chats open (it writes this every minute).
+const DESK_KEY = 'bharti_desk'
+export async function deskOnline(c: any): Promise<boolean> {
+  const r = await c.env.DB.prepare("SELECT (julianday('now') - julianday(updated_at)) * 86400 AS secs FROM app_settings WHERE key = ?").bind(DESK_KEY).first().catch(() => null) as any
+  return !!r && Number(r.secs) < DESK_SECONDS
 }
 
 // ---------- the routes ----------
@@ -583,7 +737,7 @@ bh.get('/api/bharti/config', async (c) => {
   let signin = 1
   try { if (hooks.signinEvent) signin = (await hooks.signinEvent(c)) || 1 } catch { signin = 1 }
   c.header('Cache-Control', 'public, max-age=120')
-  return c.json({ on: surface === 'app' ? s.app : s.site, name: 'Bharti', welcome: s.welcome, chips: s.chips, wa: s.wa_number, face: s.face, v: BHARTI_ASSET_V, signin_event: signin })
+  return c.json({ on: surface === 'app' ? s.app : s.site, name: 'Bharti', welcome: s.welcome, chips: s.chips, wa: s.wa_number, face: s.face === 'none' ? '' : s.face, welcome_pic: s.face === BHARTI_FACE ? BHARTI_WELCOME : null, live: s.live, v: BHARTI_ASSET_V, signin_event: signin })
 })
 
 bh.post('/api/bharti/chat', async (c) => {
@@ -600,20 +754,28 @@ bh.post('/api/bharti/chat', async (c) => {
     const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM bharti_messages WHERE ip_hash = ? AND created_at > datetime('now', '-1 hour')").bind(ip).first().catch(() => null) as any
     if (Number(n?.n || 0) >= PER_HOUR) return c.json({ error: 'That is a lot of questions in an hour. Please try again a little later, or tap Talk to our team.' }, 429)
   }
-  const chat = CHAT_RE.test(String(b?.chat || '')) ? String(b.chat) : newChat()
+  const own = await ownChat(c, b?.chat, b?.key)
+  const chat = own.chat
+  const key = await chatKey(c, chat)
   const page = line(b?.page, 160).replace(/[^\w\-./#?=&%]/g, '') || '/'
+  const me = await netWhoAmI(c).catch(() => null)
+  // A team member is answering this chat: the message goes to them, and Bharti stays quiet.
+  const live = own.known ? await liveOf(c, chat) : { state: 'bot', agent: '', since: '' } as Live
+  if (live.state === 'team') {
+    const id = await keep(c, { chat, surface, page, attendee_id: me?.id ?? null, question: maskCards(q), answer: null, answered: 0, intent: 'live', ip_hash: ip || null })
+    return c.json({ id, chat, key, held: true, live: live.state, agent: live.agent })
+  }
   // The chat as we kept it; the page's own copy only when nothing was kept (before 0077),
   // and then only the person's questions and short answers.
-  let history = await chatTurns(c, chat)
+  let history = own.known ? await chatTurns(c, chat) : []
   if (!history || !history.length) {
     history = (Array.isArray(b?.history) ? b.history : []).slice(-3).map((t: any) => ({ q: line(t?.q, 300), a: line(t?.a, 500) })).filter((t: Turn) => t.q.length >= 2)
   }
   const appFacts = surface === 'app' ? cleanAppFacts(b?.facts) : []
-  const me = await netWhoAmI(c).catch(() => null)
-  const r = await answerQuestion(c, { q, history: history || [], page, surface, appFacts })
+  const r = await answerQuestion(c, { q, history: history || [], page, surface, appFacts, live: s.live })
   const id = await keep(c, { chat, surface, page, attendee_id: me?.id ?? null, question: redact(q), answer: redact(r.answer).slice(0, 2000), answered: r.answered ? 1 : 0,
     intent: r.intent, facts: JSON.stringify(r.cites.length ? r.cites : r.why ? [r.why] : []), ip_hash: ip || null })
-  return c.json({ id, chat, answer: r.answer, answered: r.answered, intent: r.intent, actions: r.actions, found: r.found, me: r.me, booths: r.booths, booth: r.booth })
+  return c.json({ id, chat, key, live: live.state, answer: r.answer, answered: r.answered, intent: r.intent, actions: r.actions, found: r.found, me: r.me, booths: r.booths, booth: r.booth })
 })
 
 bh.post('/api/bharti/feedback', async (c) => {
@@ -623,6 +785,69 @@ bh.post('/api/bharti/feedback', async (c) => {
   if (!id || !CHAT_RE.test(chat) || v === null) return c.json({ error: 'Nothing to mark.' }, 400)
   try { await c.env.DB.prepare('UPDATE bharti_messages SET helpful = ? WHERE id = ? AND chat = ?').bind(v, id, chat).run() } catch { /* before 0077 nothing is kept */ }
   return c.json({ success: true })
+})
+
+// ---------- "Chat with a person" ----------
+
+// The visitor asks for someone from the team. The chat goes on Admin -> Bharti -> Live chats;
+// whether anyone is at the desk decides what the widget tells them.
+bh.post('/api/bharti/live', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const b = (await c.req.json().catch(() => ({}))) as any
+  const surface = b?.surface === 'app' ? 'app' : 'site'
+  const s = await loadSettings(c)
+  if (!s.live) return c.json({ error: 'Chatting with the team is not open right now. Tap Talk to our team and they will call or email you.', off: true }, 403)
+  if (!(await ready(c))) return c.json({ error: 'The team cannot be reached from the chat right now. Tap Talk to our team, or write to info@bharataiinnovation.com.' }, 503)
+  const own = await ownChat(c, b?.chat, b?.key)
+  const chat = own.chat
+  const key = await chatKey(c, chat)
+  const live = own.known ? await liveOf(c, chat) : { state: 'bot', agent: '', since: '' } as Live
+  const online = await deskOnline(c)
+  if (live.state === 'bot') {
+    const ip = await ipHash(c)
+    const tooMany = 'You have asked for the team a few times already. They will answer here, or tap Talk to our team.'
+    if (!memoryLimit('live:' + (ip || 'none'), LIVE_PER_HOUR, 3600000)) return c.json({ error: tooMany }, 429)
+    if (ip) {
+      const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM bharti_messages WHERE ip_hash = ? AND intent = 'wait' AND created_at > datetime('now', '-1 hour')").bind(ip).first().catch(() => null) as any
+      if (Number(n?.n || 0) >= LIVE_PER_HOUR) return c.json({ error: tooMany }, 429)
+    }
+    const page = line(b?.page, 160).replace(/[^\w\-./#?=&%]/g, '') || '/'
+    const me = await netWhoAmI(c).catch(() => null)
+    const id = await keep(c, { chat, surface, page, attendee_id: me?.id ?? null, question: '[Asked for a person]', answer: online ? 'Someone was at the desk.' : 'Nobody was at the desk.', answered: 1, intent: 'wait', ip_hash: ip || null })
+    if (!id) return c.json({ error: 'That did not go through. Please try again, or tap Talk to our team.' }, 500)
+    try { await hooks.audit?.(c, 'bharti.live.ask', 'bharti_chat', chat, { online, surface }) } catch { /* asked either way */ }
+  }
+  return c.json({ chat, key, state: live.state === 'bot' ? 'waiting' : live.state, agent: live.agent, online })
+})
+
+// The team's replies since the last one this browser has, and where the chat stands.
+bh.get('/api/bharti/live', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const chat = String(c.req.query('chat') || '').toUpperCase()
+  if (!(await keyOk(c, chat, c.req.query('key')))) return c.json({ error: 'That chat is not this browser\'s.' }, 403)
+  const ip = await ipHash(c)
+  if (!memoryLimit('poll:' + (ip || 'none'), 3000, 3600000)) return c.json({ error: 'Please wait a moment.', slow: true }, 429)
+  const after = Math.max(0, Math.floor(Number(c.req.query('after') || 0) || 0))
+  let rows: any[] = []
+  try {
+    rows = ((await c.env.DB.prepare("SELECT id, intent, answer, facts, created_at FROM bharti_messages WHERE chat = ? AND id > ? AND intent IN ('team', 'handback') ORDER BY id LIMIT 20").bind(chat, after).all()).results || []) as any[]
+  } catch (e) { if (missing(e)) return c.json({ state: 'bot', agent: '', messages: [] }); throw e }
+  const live = await liveOf(c, chat)
+  return c.json({ state: live.state, agent: live.agent, messages: rows.map(r => {
+    const by = byOf(r.facts)
+    return { id: Number(r.id), kind: r.intent === 'team' ? 'team' : 'back', text: String(r.answer || ''), by: firstName(by), mine: by === 'visitor', at: String(r.created_at || '') }
+  }) })
+})
+
+// The visitor would rather ask Bharti: she answers again at once.
+bh.post('/api/bharti/live/end', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const b = (await c.req.json().catch(() => ({}))) as any
+  const chat = String(b?.chat || '').toUpperCase()
+  if (!(await keyOk(c, chat, b?.key))) return c.json({ error: 'That chat is not this browser\'s.' }, 403)
+  const live = await liveOf(c, chat)
+  if (live.state !== 'bot') await keep(c, { chat, surface: b?.surface === 'app' ? 'app' : 'site', question: '[Went back to Bharti]', answer: 'The visitor chose to ask Bharti instead.', answered: 1, intent: 'handback', facts: JSON.stringify({ by: 'visitor' }) })
+  return c.json({ success: true, state: 'bot' })
 })
 
 export const INTERESTS: Record<string, { label: string; type: string }> = {
@@ -658,8 +883,10 @@ bh.post('/api/bharti/lead', async (c) => {
     const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM bharti_messages WHERE ip_hash = ? AND intent = 'lead' AND created_at > datetime('now', '-1 day')").bind(ip).first().catch(() => null) as any
     if (Number(n?.n || 0) >= LEADS_PER_DAY) return c.json({ error: 'We already have your details from today. The team will be in touch, or write to info@bharataiinnovation.com.' }, 429)
   }
-  const chat = CHAT_RE.test(String(b?.chat || '')) ? String(b.chat) : ''
-  let turns: Turn[] = chat ? ((await chatTurns(c, chat)) || []) : []
+  // The chat as kept goes with the enquiry only from the browser holding its key.
+  const own = CHAT_RE.test(String(b?.chat || '')) ? await ownChat(c, b.chat, b?.key) : null
+  const chat = own ? own.chat : ''
+  let turns: Turn[] = own?.known ? ((await chatTurns(c, chat)) || []) : []
   if (!turns.length) turns = (Array.isArray(b?.history) ? b.history : []).slice(-6).map((t: any) => ({ q: line(t?.q, 300), a: line(t?.a, 400) })).filter((t: Turn) => t.q.length >= 2)
   const page = line(b?.page, 160).replace(/[^\w\-./#?=&%]/g, '')
   const it = INTERESTS[interest]
@@ -672,10 +899,11 @@ bh.post('/api/bharti/lead', async (c) => {
   if (!id) return c.json({ error: 'That did not go through. Please try again, or write to info@bharataiinnovation.com.' }, 500)
   const ref = 'BHAI-INQ-' + String(id).padStart(5, '0')
   const me = await netWhoAmI(c).catch(() => null)
-  await keep(c, { chat: chat || newChat(), surface: b?.surface === 'app' ? 'app' : 'site', page: page || null, attendee_id: me?.id ?? null, question: '[Talk to our team: ' + it.label + ']',
+  const kept = chat || newChat()
+  await keep(c, { chat: kept, surface: b?.surface === 'app' ? 'app' : 'site', page: page || null, attendee_id: me?.id ?? null, question: '[Talk to our team: ' + it.label + ']',
     answer: 'Filed as ' + ref, answered: 1, intent: 'lead', inquiry_id: id, ip_hash: ip || null })
   try { await hooks.audit?.(c, 'bharti.lead', 'inquiry', id, { interest, chat }) } catch { /* the lead stands */ }
-  return c.json({ success: true, id, ref }, 201)
+  return c.json({ success: true, id, ref, chat: kept, key: await chatKey(c, kept) }, 201)
 })
 
 // ---------- WhatsApp: carrying the chat over, and Bharti answering there ----------
@@ -695,7 +923,7 @@ export function waText(r: Answer): string {
   const links = r.actions.filter(a => a.href).map(a => a.label + ': ' + SITE + a.href)
   if (links.length) parts.push(links.join('\n'))
   if (!r.answered || r.intent === 'human') parts.push('Someone from our team will also reply to you here.')
-  return parts.join('\n\n').replace(/Talk to our team/g, 'our team').slice(0, 1500)
+  return parts.join('\n\n').replace(/Talk to our team/g, 'our team').slice(0, 3000) // a WhatsApp text holds 4,096
 }
 // The 3D picture of the booth a WhatsApp question names (WhatsApp takes JPEG, not WebP).
 export function waImage(r: Answer): string { return r.booth && r.booths[0] ? SITE + r.booths[0].image_jpg : '' }
@@ -742,7 +970,7 @@ export async function bhartiWhatsapp(c: any, x: WaIn): Promise<{ linked: string;
   }
   let turns: Turn[] = []
   try {
-    const rows = ((await c.env.DB.prepare("SELECT question, answer FROM bharti_messages WHERE (chat = ? OR wa_number = ?) AND intent <> 'lead' AND created_at > datetime('now', '-1 day') ORDER BY id DESC LIMIT 3").bind(chat, from).all()).results || []) as any[]
+    const rows = ((await c.env.DB.prepare(`SELECT question, answer FROM bharti_messages WHERE (chat = ? OR wa_number = ?) AND ${NOT_Q_SQL} AND created_at > datetime('now', '-1 day') ORDER BY id DESC LIMIT 3`).bind(chat, from).all()).results || []) as any[]
     turns = rows.reverse().map(r => ({ q: String(r.question || ''), a: String(r.answer || '') }))
   } catch { turns = [] }
   const r = await answerQuestion(c, { q: q.slice(0, 500), history: turns, page: 'whatsapp', surface: 'whatsapp' })
@@ -762,7 +990,7 @@ export async function bhartiWhatsapp(c: any, x: WaIn): Promise<{ linked: string;
 
 // ---------- Admin -> Bharti ----------
 
-const actorOf = (c: any) => line(c.req.header('X-Admin-Actor'), 80) || 'admin'
+const actorOf = (c: any) => line(hooks.actor ? hooks.actor(c) : c.req.header('X-Admin-Actor'), 80) || 'admin'
 async function ready(c: any): Promise<boolean> {
   try { await c.env.DB.prepare('SELECT 1 FROM bharti_messages LIMIT 1').first(); await c.env.DB.prepare('SELECT 1 FROM bharti_knowledge LIMIT 1').first(); return true } catch { return false }
 }
@@ -782,21 +1010,23 @@ bh.get('/api/admin/bharti', async (c) => {
   if (!(await ready(c))) return c.json({ ready: false, command: COMMAND, settings, stats: null, messages: [], knowledge: [], ai: !!c.env?.AI })
   const view = VIEWS[String(c.req.query('view') || 'all')] ? String(c.req.query('view') || 'all') : 'all'
   const qq = line(c.req.query('q'), 80)
-  const where = ["surface <> 'try'", VIEWS[view]]
+  const where = ["surface NOT IN ('try', 'team')", "intent NOT IN ('wait', 'team', 'live', 'handback')", VIEWS[view]]
   const binds: any[] = []
   if (qq) { where.push('(question LIKE ? OR answer LIKE ? OR chat = ?)'); binds.push('%' + qq + '%', '%' + qq + '%', qq.toUpperCase()) }
   const st = await c.env.DB.prepare(`SELECT
-      COALESCE(SUM(CASE WHEN created_at > datetime('now', '-1 day') AND intent <> 'lead' THEN 1 ELSE 0 END), 0) AS today,
-      COALESCE(SUM(CASE WHEN intent <> 'lead' THEN 1 ELSE 0 END), 0) AS week,
-      COALESCE(SUM(CASE WHEN intent <> 'lead' AND answered = 1 THEN 1 ELSE 0 END), 0) AS answered,
-      COALESCE(SUM(CASE WHEN intent <> 'lead' AND answered = 0 THEN 1 ELSE 0 END), 0) AS unanswered,
+      COALESCE(SUM(CASE WHEN created_at > datetime('now', '-1 day') AND ${NOT_Q_SQL} THEN 1 ELSE 0 END), 0) AS today,
+      COALESCE(SUM(CASE WHEN ${NOT_Q_SQL} THEN 1 ELSE 0 END), 0) AS week,
+      COALESCE(SUM(CASE WHEN ${NOT_Q_SQL} AND answered = 1 THEN 1 ELSE 0 END), 0) AS answered,
+      COALESCE(SUM(CASE WHEN ${NOT_Q_SQL} AND answered = 0 THEN 1 ELSE 0 END), 0) AS unanswered,
       COALESCE(SUM(CASE WHEN intent = 'lead' THEN 1 ELSE 0 END), 0) AS leads,
       COALESCE(SUM(CASE WHEN helpful = 1 THEN 1 ELSE 0 END), 0) AS up,
       COALESCE(SUM(CASE WHEN helpful = -1 THEN 1 ELSE 0 END), 0) AS down,
       COUNT(DISTINCT chat) AS chats,
-      COUNT(DISTINCT CASE WHEN surface = 'whatsapp' OR wa_number IS NOT NULL THEN chat END) AS whatsapp
+      COUNT(DISTINCT CASE WHEN surface = 'whatsapp' OR wa_number IS NOT NULL THEN chat END) AS whatsapp,
+      COUNT(DISTINCT CASE WHEN intent = 'wait' THEN chat END) AS asked_person,
+      COUNT(DISTINCT CASE WHEN intent = 'team' THEN chat END) AS team_chats
     FROM bharti_messages WHERE surface <> 'try' AND created_at > datetime('now', '-7 days')`).first() as any
-  const topics = ((await c.env.DB.prepare(`SELECT intent, COUNT(*) AS n FROM bharti_messages WHERE surface <> 'try' AND intent <> 'lead' AND created_at > datetime('now', '-7 days') GROUP BY intent ORDER BY n DESC`).all()).results || []) as any[]
+  const topics = ((await c.env.DB.prepare(`SELECT intent, COUNT(*) AS n FROM bharti_messages WHERE surface <> 'try' AND ${NOT_Q_SQL} AND created_at > datetime('now', '-7 days') GROUP BY intent ORDER BY n DESC`).all()).results || []) as any[]
   const messages = ((await c.env.DB.prepare(`SELECT m.id, m.chat, m.surface, m.page, m.attendee_id, m.wa_number, m.question, m.answer, m.answered, m.intent, m.helpful, m.inquiry_id, m.created_at,
       i.name AS lead_name, i.organization AS lead_company, i.status AS lead_status, i.inquiry_type AS lead_type
     FROM bharti_messages m LEFT JOIN inquiries i ON i.id = m.inquiry_id
@@ -811,9 +1041,15 @@ bh.get('/api/admin/bharti/chat/:chat', async (c) => {
   if (!(await ready(c))) return notReady(c)
   const chat = String(c.req.param('chat') || '').toUpperCase()
   if (!CHAT_RE.test(chat)) return c.json({ error: 'That is not a chat code.' }, 400)
-  const rows = ((await c.env.DB.prepare('SELECT id, surface, page, attendee_id, wa_number, question, answer, answered, intent, helpful, inquiry_id, created_at FROM bharti_messages WHERE chat = ? ORDER BY id').bind(chat).all()).results || []) as any[]
+  const rows = ((await c.env.DB.prepare('SELECT id, surface, page, attendee_id, wa_number, question, answer, answered, intent, helpful, inquiry_id, facts, created_at FROM bharti_messages WHERE chat = ? ORDER BY id').bind(chat).all()).results || []) as any[]
   const wa = rows.find(r => r.wa_number)?.wa_number || ''
-  return c.json({ chat, wa_linked: !!wa, wa_number: wa ? '+' + String(wa) : '', messages: rows })
+  const live = await liveOf(c, chat)
+  const web = rows.some(r => r.surface === 'site' || r.surface === 'app')
+  return c.json({ chat, wa_linked: !!wa, wa_number: wa ? '+' + String(wa) : '', live, can_reply: web,
+    messages: rows.map(r => {
+      const team = r.intent === 'team' || r.intent === 'handback'
+      return { ...r, facts: undefined, by: team ? (byOf(r.facts) === 'visitor' ? 'visitor' : teamBy(byOf(r.facts)) || 'The team') : '' }
+    }) })
 })
 
 bh.put('/api/admin/bharti/settings', async (c) => {
@@ -821,7 +1057,8 @@ bh.put('/api/admin/bharti/settings', async (c) => {
   const now = await loadSettings(c)
   const next = cleanSettings({ ...now, ...b })
   if (b.wa_number !== undefined && String(b.wa_number).replace(/\D/g, '') && !next.wa_number) return c.json({ error: 'The WhatsApp number needs the country code and the number, 10 to 15 digits, for example 919137369984.', field: 'wa_number' }, 400)
-  if (b.face !== undefined && String(b.face || '').trim() && !next.face) return c.json({ error: 'The picture should be a file on this site, for example /images/bharti-128.jpg (JPG, PNG or WebP).', field: 'face' }, 400)
+  const faceIn = String(b.face ?? '').trim()
+  if (b.face !== undefined && faceIn && faceIn !== 'none' && !FACE_RE.test(faceIn)) return c.json({ error: 'The picture should be a file on this site, for example /images/bharti/bharti-192.webp (JPG, PNG or WebP), or the word none for her initial.', field: 'face' }, 400)
   try {
     await c.env.DB.prepare("INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(SETTINGS_KEY, JSON.stringify(next)).run()
   } catch { return c.json({ error: 'The settings could not be saved. Please try again.' }, 500) }
@@ -886,10 +1123,95 @@ bh.post('/api/admin/bharti/try', async (c) => {
   if (q.length < 2) return c.json({ error: 'Type a question first.' }, 400)
   const history = (Array.isArray(b?.history) ? b.history : []).slice(-3).map((t: any) => ({ q: line(t?.q, 300), a: line(t?.a, 500) })).filter((t: Turn) => t.q.length >= 2)
   const surface = b?.surface === 'whatsapp' ? 'whatsapp' : 'site'
-  const r = await answerQuestion(c, { q, history, page: line(b?.page, 160) || '/', surface })
+  const s = await loadSettings(c)
+  const r = await answerQuestion(c, { q, history, page: line(b?.page, 160) || '/', surface, live: s.live })
   await keep(c, { chat: CHAT_RE.test(String(b?.chat || '')) ? String(b.chat) : newChat(), surface: 'try', page: 'admin', question: redact(q), answer: redact(r.answer).slice(0, 2000), answered: r.answered ? 1 : 0, intent: r.intent })
   return c.json({ answer: r.answer, answered: r.answered, why: r.why, intent: r.intent, actions: r.actions, found: r.found, cites: r.cites, model: r.model, ai: !!c.env?.AI,
     booths: r.booths, booth: r.booth, whatsapp: surface === 'whatsapp' ? waText(r) : '', whatsapp_image: surface === 'whatsapp' ? waImage(r) : '' })
+})
+
+// ---------- Admin -> Bharti -> Live chats ----------
+
+async function rowsByIds(c: any, ids: number[]): Promise<any[]> {
+  const out: any[] = []
+  const list = Array.from(new Set(ids.filter(n => Number.isFinite(n) && n > 0)))
+  // D1 takes 100 values a query.
+  for (let i = 0; i < list.length; i += 90) {
+    const part = list.slice(i, i + 90)
+    const r = await c.env.DB.prepare(`SELECT id, chat, surface, page, attendee_id, question, answer, intent, facts, created_at, (julianday('now') - julianday(created_at)) * 1440 AS mins FROM bharti_messages WHERE id IN (${part.map(() => '?').join(', ')})`).bind(...part).all()
+    out.push(...((r.results || []) as any[]))
+  }
+  return out
+}
+// Who asked for a person, who the team is answering, and who is talking to Bharti right now.
+// Asking for it marks this team member as at the desk (once a minute at most).
+bh.get('/api/admin/bharti/live', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  if (!(await ready(c))) return notReady(c)
+  const by = actorOf(c)
+  if (c.req.query('away') !== '1') {
+    await c.env.DB.prepare(`INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at WHERE (julianday('now') - julianday(app_settings.updated_at)) * 86400 >= 60`)
+      .bind(DESK_KEY, JSON.stringify({ by })).run().catch(() => null)
+  }
+  const groups = ((await c.env.DB.prepare(`SELECT chat,
+      MAX(id) AS last_id,
+      MAX(CASE WHEN ${LIVE_SQL} THEN id END) AS live_id,
+      MAX(CASE WHEN intent = 'team' THEN id END) AS team_id,
+      MAX(CASE WHEN surface IN ('site', 'app') AND intent NOT IN ('wait', 'handback', 'lead') THEN id END) AS them_id,
+      SUM(CASE WHEN surface IN ('site', 'app') AND intent NOT IN ('wait', 'handback', 'lead') THEN 1 ELSE 0 END) AS said,
+      MAX(CASE WHEN wa_number IS NOT NULL THEN 1 ELSE 0 END) AS wa,
+      MAX(created_at) AS last_at
+    FROM bharti_messages WHERE surface IN ('site', 'app', 'team') AND created_at > datetime('now', '-1 day')
+    GROUP BY chat
+    HAVING live_id IS NOT NULL OR MAX(created_at) > datetime('now', '-20 minutes')
+    ORDER BY last_id DESC LIMIT 60`).all()).results || []) as any[]
+  const rows = await rowsByIds(c, groups.flatMap(g => [Number(g.live_id), Number(g.them_id)]))
+  const byId = new Map(rows.map(r => [Number(r.id), r]))
+  const chats = groups.map(g => {
+    const lv = byId.get(Number(g.live_id))
+    const them = byId.get(Number(g.them_id))
+    let state: Live['state'] = 'bot', agent = '', waited = 0
+    if (lv?.intent === 'team' && Number(lv.mins) < TEAM_QUIET_MINUTES) { state = 'team'; agent = teamBy(byOf(lv.facts)) }
+    else if (lv?.intent === 'wait' && Number(lv.mins) < WAIT_HOURS * 60) { state = 'waiting'; waited = Math.max(0, Math.round(Number(lv.mins))) }
+    const unread = state === 'waiting' || (state === 'team' && Number(g.them_id || 0) > Number(g.team_id || 0))
+    return { chat: g.chat, state, agent, waited_minutes: waited, unread, said: Number(g.said || 0), wa_linked: !!Number(g.wa),
+      // The page they are on now: where they asked for a person, or their last question.
+      surface: them?.surface || lv?.surface || 'site', page: (lv?.page && (!them || Number(lv.id) > Number(them.id)) ? lv.page : them?.page || lv?.page) || '', attendee_id: them?.attendee_id ?? null,
+      last_text: them ? String(them.question || '').slice(0, 200) : '', last_at: String(g.last_at || '') }
+  }).filter(x => x.state !== 'bot' || x.said > 0)
+  const rank = (x: any) => x.state === 'waiting' ? 0 : x.unread ? 1 : x.state === 'team' ? 2 : 3
+  chats.sort((a, b) => rank(a) - rank(b) || (a.state === 'waiting' ? b.waited_minutes - a.waited_minutes : 0))
+  return c.json({ chats, waiting: chats.filter(x => x.state === 'waiting').length, unread: chats.filter(x => x.unread).length, me: firstName(by) })
+})
+
+// A team member writes into the visitor's chat. Bharti stays quiet in it for 30 minutes.
+bh.post('/api/admin/bharti/chat/:chat/reply', async (c) => {
+  if (!(await ready(c))) return notReady(c)
+  const chat = String(c.req.param('chat') || '').toUpperCase()
+  if (!CHAT_RE.test(chat)) return c.json({ error: 'That is not a chat code.' }, 400)
+  const b = (await c.req.json().catch(() => ({}))) as any
+  const text = String(b?.text ?? '').replace(/\r/g, '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 1000)
+  if (!text) return c.json({ error: 'Write the message first.', field: 'text' }, 400)
+  const web = await c.env.DB.prepare("SELECT 1 AS y FROM bharti_messages WHERE chat = ? AND surface IN ('site', 'app') LIMIT 1").bind(chat).first().catch(() => null)
+  if (!web) return c.json({ error: 'This chat is not on the website or in the app, so a reply cannot reach it here. If it carried on to WhatsApp, answer in Admin → WhatsApp.' }, 404)
+  const by = actorOf(c)
+  const id = await keep(c, { chat, surface: 'team', question: '', answer: text, answered: 1, intent: 'team', facts: JSON.stringify({ by }) })
+  if (!id) return c.json({ error: 'That was not sent. Please try again.' }, 500)
+  try { await hooks.audit?.(c, 'bharti.live.reply', 'bharti_chat', chat, { by, id }) } catch { /* sent either way */ }
+  return c.json({ success: true, id, as: firstName(by) || 'Our team' }, 201)
+})
+
+// The team member is done: Bharti answers the visitor again.
+bh.post('/api/admin/bharti/chat/:chat/handback', async (c) => {
+  if (!(await ready(c))) return notReady(c)
+  const chat = String(c.req.param('chat') || '').toUpperCase()
+  if (!CHAT_RE.test(chat)) return c.json({ error: 'That is not a chat code.' }, 400)
+  const by = actorOf(c)
+  const name = firstName(by) || 'Our team'
+  const id = await keep(c, { chat, surface: 'team', question: '', answer: name + ' handed the chat back to Bharti. Ask her anything, or tap Chat with a person to reach the team again.', answered: 1, intent: 'handback', facts: JSON.stringify({ by }) })
+  try { await hooks.audit?.(c, 'bharti.live.handback', 'bharti_chat', chat, { by }) } catch { /* done either way */ }
+  return c.json({ success: true, id })
 })
 
 export default bh

@@ -26,7 +26,8 @@
   var KEY = 'bharti-chat-1';
   var WEEK = 7 * 864e5;
   var SITE = 'https://bharataiinnovation.com';
-  var cfg = null, root = null, el = {}, sending = false, opened = false, appOpts = {};
+  var cfg = null, root = null, el = {}, sending = false, opened = false, appOpts = {}, pollTimer = 0, polling = false;
+  var HALF_DAY = 12 * 36e5, JOIN_WINDOW = 20 * 6e4;
   var store = read();
 
   function read() {
@@ -95,6 +96,7 @@
     wa: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>',
     up: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6c-.4.4-.6.9-.6 1.4V19a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z"/></svg>',
     down: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M22 3h-4v12h4V3zM2 14a2 2 0 0 0 2 2h6.3l-1 4.6v.3c0 .4.2.8.4 1.1l1.1 1 6.6-6.6c.4-.4.6-.9.6-1.4V5a2 2 0 0 0-2-2H7c-.8 0-1.5.5-1.8 1.2l-3 7.1c-.1.2-.2.5-.2.7v2z"/></svg>',
+    person: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>',
     cube: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2 3 7v10l9 5 9-5V7l-9-5zm0 2.3L18.6 8 12 11.7 5.4 8 12 4.3zM5 9.7l6 3.3v6.6l-6-3.3V9.7zm8 9.9V13l6-3.3v6.6l-6 3.3z"/></svg>'
   };
   // Bharti's mark: a saffron disc with her initial, or the picture Admin gives her.
@@ -137,6 +139,23 @@
     '.bh{align-self:flex-start;background:#fff;border:1px solid #E6E2DA;border-bottom-left-radius:5px}',
     '.bh.wide{max-width:100%;align-self:stretch}',
     '.note{align-self:center;max-width:94%;text-align:center;font-size:13.5px;color:#5B6178}',
+    /* A person from the team: their name over the message, a cooler paper than Bharti's. */
+    '.tm{align-self:flex-start;background:#EEF1F8;border:1px solid #D5DBEA;border-bottom-left-radius:5px}',
+    '.tm .by{display:block;font-size:12px;font-weight:800;color:#1E2140;margin-bottom:3px}',
+    '.sent{align-self:flex-end;margin-top:-6px;font-size:12px;color:#5B6178}',
+    '.intro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:4px 0 6px}',
+    '.intro img{width:84px;height:84px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #fff,0 0 0 4px #E6E2DA;margin-bottom:6px}',
+    '.intro.wide img{width:100%;max-width:340px;height:auto;aspect-ratio:8/5;border-radius:14px;box-shadow:0 1px 0 #E6E2DA,0 6px 18px rgba(11,16,32,.14);margin-bottom:8px}',
+    '.intro b{font:800 16px/1.2 ' + FONT + '}.intro span{font-size:12.5px;color:#5B6178}',
+    '.livebar{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:7px 8px 7px 11px;border-radius:10px;background:#EEF1F8;border:1px solid #D5DBEA;font-size:13px;color:#1E2140}',
+    '.livebar[hidden]{display:none}',
+    '.livebar span{flex:1;min-width:0}',
+    '.livebar i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#12B76A;margin-right:6px;vertical-align:1px}',
+    '.livebar.wait i{background:#F79009;animation:blink 1.6s infinite}',
+    '.livebar button{border:1px solid #C9CFDF;background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;min-height:32px;white-space:nowrap}',
+    '.count{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#D92D20;color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center;box-shadow:0 0 0 2px #fff}',
+    '.count[hidden]{display:none}',
+    '.launch{position:relative}',
     '.msg p{margin:0}.msg p+p,.msg p+ul,.msg ul+p{margin-top:8px}',
     '.msg ul{margin:6px 0 0;padding-left:20px}.msg li{margin:3px 0}.msg li::marker{color:#C84F00}',
     '.found{margin:8px 0 0;padding:8px 10px;border:1px solid #F3D3BD;background:#FBF6F2;border-radius:8px;font-size:13.5px;color:#3B3F5C}',
@@ -220,13 +239,13 @@
     root.innerHTML = '<style>' + CSS + '</style>'
       + '<div class="w">'
       + '<div class="tease" hidden role="status"><span>Namaste! I am Bharti, the AI assistant of Bharat AI Innovation. Questions about Delhi 2027, passes, booths or sponsorship? Ask me.</span><br><button type="button" class="go">Ask Bharti</button><button type="button" class="x" aria-label="Close">' + I.close + '</button></div>'
-      + '<button type="button" class="launch" aria-expanded="false" aria-controls="bharti-panel"><span class="badge">' + face(38) + '</span><span class="label">Ask Bharti</span></button>'
+      + '<button type="button" class="launch" aria-expanded="false" aria-controls="bharti-panel"><span class="badge">' + face(38) + '</span><span class="label">Ask Bharti</span><span class="count" hidden></span></button>'
       + '<section class="panel" id="bharti-panel" role="dialog" aria-label="Bharti, the AI assistant of Bharat AI Innovation" hidden>'
       + '<header><span class="badge" aria-hidden="true">' + face(38) + '</span><div class="who"><h2>Bharti</h2><p>AI assistant &middot; Bharat AI Innovation</p></div>'
       + '<a class="wa-top" target="_blank" rel="noopener" hidden>' + I.wa + '<span>WhatsApp</span></a>'
       + '<button type="button" class="icon close" aria-label="Close the chat">' + I.close + '</button></header>'
       + '<div class="log" role="log" aria-live="polite" aria-relevant="additions"></div>'
-      + '<footer><form class="ask"><label class="sr" for="bharti-q">Your question</label><textarea id="bharti-q" rows="1" maxlength="500" placeholder="' + hint + '"></textarea>'
+      + '<footer><div class="livebar" hidden role="status"></div><form class="ask"><label class="sr" for="bharti-q">Your question</label><textarea id="bharti-q" rows="1" maxlength="500" placeholder="' + hint + '"></textarea>'
       + '<button type="submit" aria-label="Send">' + I.send + '</button></form>'
       + '<p class="fine">Bharti is an AI and can be wrong. Never share card details here.</p></footer>'
       + '<div class="viewer" hidden role="dialog" aria-label="Booth in 3D"></div>'
@@ -234,7 +253,8 @@
     el = {
       launch: root.querySelector('.launch'), panel: root.querySelector('.panel'), log: root.querySelector('.log'), viewer: root.querySelector('.viewer'),
       form: root.querySelector('form.ask'), q: root.querySelector('textarea'), send: root.querySelector('form.ask button'),
-      waTop: root.querySelector('.wa-top'), tease: root.querySelector('.tease'), host: host, lift: 0
+      waTop: root.querySelector('.wa-top'), tease: root.querySelector('.tease'), host: host, lift: 0,
+      bar: root.querySelector('.livebar'), count: root.querySelector('.count'), sub: root.querySelector('header p'), fine: root.querySelector('footer .fine')
     };
     el.launch.addEventListener('click', function () { el.panel.hidden ? show(true) : hide(); });
     document.addEventListener('click', function (e) {
@@ -262,6 +282,8 @@
     // A message about a box goes once they type in it.
     el.log.addEventListener('input', function (e) { var f = e.target.form, x = f && f.querySelector('.err'); if (x) x.remove(); });
     el.viewer.addEventListener('click', onViewer);
+    el.bar.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-back]')) backToBharti(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) pollSoon(300); });
     if (cfg.wa) { el.waTop.hidden = false; el.waTop.setAttribute('aria-label', 'Continue on WhatsApp'); el.waTop.addEventListener('click', function () { el.waTop.href = waUrl(); mark('whatsapp'); }); }
     el.waTop.href = waUrl();
     if (MODE === 'site') watchBars();
@@ -315,6 +337,9 @@
     store.open = MODE === 'site' ? 1 : 0; store.teased = 1; save();
     if (!opened) { opened = true; draw(); }
     el.log.scrollTop = el.log.scrollHeight;
+    if (store.unread) { store.unread = 0; save(); }
+    liveUi();
+    pollSoon(200);
     if (focus) setTimeout(function () { el.q.focus(); }, 30);
   }
   function hide() {
@@ -327,7 +352,12 @@
 
   // ---------- drawing the chat ----------
   function draw() {
-    var html = '<div class="msg bh">' + words(cfg.welcome) + '</div>';
+    var pic = cfg && cfg.face ? safeHref(cfg.face) : '';
+    // Her own picture: the wide one, the whole logo on the LED wall beside her. A picture the team set: round.
+    var wide = cfg && cfg.welcome_pic && cfg.welcome_pic.src ? cfg.welcome_pic : null;
+    var html = (wide ? '<div class="intro wide"><img src="' + esc(safeHref(wide.src)) + '"' + (wide.x2 ? ' srcset="' + esc(safeHref(wide.src)) + ' 1x, ' + esc(safeHref(wide.x2)) + ' 2x"' : '') + ' alt="Bharti in front of a screen showing the Bharat AI Innovation logo" width="320" height="200" decoding="async"><b>Bharti</b><span>AI assistant of Bharat AI Innovation</span></div>'
+      : pic ? '<div class="intro"><img src="' + esc(pic) + '" alt="Bharti" width="84" height="84" decoding="async"><b>Bharti</b><span>AI assistant of Bharat AI Innovation</span></div>' : '')
+      + '<div class="msg bh">' + words(cfg.welcome) + '</div>';
     var msgs = store.msgs, last = msgs.length - 1;
     if (!msgs.length) html += chips(cfg.chips || []);
     msgs.forEach(function (m, i) { html += one(m, i, i === last); });
@@ -335,6 +365,7 @@
     el.log.innerHTML = html;
     el.log.scrollTop = el.log.scrollHeight;
     el.waTop.href = waUrl();
+    liveUi();
   }
   function chips(list) {
     if (!list || !list.length) return '';
@@ -347,6 +378,7 @@
       return h ? '<a class="go' + (i ? ' alt' : '') + '" href="' + esc(h) + '"' + (MODE === 'app' ? ' target="_blank" rel="noopener"' : '') + ' data-mark="link">' + esc(a.label) + '</a>' : '';
     }
     if (a.do === 'whatsapp') return waUrl() ? '<a class="go wa" target="_blank" rel="noopener" href="' + esc(waUrl()) + '" data-mark="whatsapp">' + I.wa + esc(a.label) + '</a>' : '';
+    if (a.do === 'live') return cfg.live && !withTeam() ? '<button type="button" class="go' + (i ? ' alt' : '') + '" data-live="1">' + I.person + esc(a.label) + '</button>' : '';
     if (a.do === 'lead') return '<button type="button" class="go alt" data-lead="' + esc(a.interest || 'other') + '">' + esc(a.label) + '</button>';
     if (a.do === 'signin') return '<button type="button" class="go alt" data-signin="1">' + esc(a.label) + '</button>';
     if (a.do === 'app') return '<button type="button" class="go" data-tab="' + esc(a.tab || 'home') + '">' + esc(a.label) + '</button>';
@@ -369,7 +401,8 @@
     }).join('') + '</div>';
   }
   function one(m, mi, newest) {
-    if (m.who === 'me') return '<div class="msg mine">' + esc(m.text).replace(/\n/g, '<br>') + '</div>';
+    if (m.who === 'me') return '<div class="msg mine">' + esc(m.text).replace(/\n/g, '<br>') + '</div>' + (m.held ? '<div class="sent">Sent to ' + esc(m.held) + '</div>' : '');
+    if (m.who === 'team') return '<div class="msg tm"><span class="by">' + esc(m.by ? m.by + ', Bharat AI Innovation team' : 'Bharat AI Innovation team') + '</span>' + words(m.text) + '</div>';
     if (m.who === 'note') return '<div class="note">' + esc(m.text) + (m.wa && waUrl() ? ' <div class="acts" style="justify-content:center"><a class="go wa" target="_blank" rel="noopener" href="' + esc(waUrl()) + '">' + I.wa + 'Continue on WhatsApp</a></div>' : '') + '</div>';
     if (m.who === 'form') return newest || m.kind ? formCard(m, mi) : '';
     var out = '<div class="msg bh">' + words(m.text);
@@ -448,9 +481,10 @@
 
   // ---------- taps in the chat ----------
   function onLog(e) {
-    var t = e.target.closest ? e.target.closest('[data-ask],[data-lead],[data-signin],[data-rate],[data-view],[data-tab],[data-mark]') : null;
+    var t = e.target.closest ? e.target.closest('[data-ask],[data-lead],[data-signin],[data-rate],[data-view],[data-tab],[data-mark],[data-live]') : null;
     if (!t) return;
     if (t.hasAttribute('data-ask')) { ask(t.getAttribute('data-ask')); return; }
+    if (t.hasAttribute('data-live')) { askPerson(); return; }
     if (t.hasAttribute('data-lead')) { openForm('lead', t.getAttribute('data-lead')); return; }
     if (t.hasAttribute('data-signin')) { openForm('signin'); return; }
     if (t.hasAttribute('data-view')) { var p = t.getAttribute('data-view').split(':'); openViewer(Number(p[0]), Number(p[1])); return; }
@@ -500,18 +534,133 @@
     var facts = [];
     if (MODE === 'app' && typeof appOpts.facts === 'function') { try { facts = (await appOpts.facts(text)) || []; } catch (e) { facts = []; } }
     var r = null;
-    try { r = await post('/api/bharti/chat', { chat: store.chat, q: text, history: hist, page: (location.pathname + location.hash).slice(0, 160), surface: MODE, facts: facts }); } catch (e) { r = null; }
+    store.askedAt = Date.now();
+    try { r = await post('/api/bharti/chat', { chat: store.chat, key: store.key || '', q: text, history: hist, page: (location.pathname + location.hash).slice(0, 160), surface: MODE, facts: facts }); } catch (e) { r = null; }
     sending = false; el.send.disabled = false;
     if (r && r.ok) {
       var d = r.data;
-      if (d.chat) store.chat = d.chat;
-      store.msgs.push({ who: 'bh', id: d.id || 0, text: d.answer || '', actions: d.actions || [], found: d.found || [], me: d.me || null, booths: d.booths || [], booth: d.booth || '' });
+      adopt(d);
+      if (d.held) {
+        // A person from the team is answering: the message went to them.
+        for (var k = store.msgs.length - 1; k >= 0; k--) if (store.msgs[k].who === 'me') { store.msgs[k].held = d.agent || 'our team'; break; }
+        setLive('team', d.agent);
+      } else {
+        if (d.live === 'waiting' || d.live === 'team') setLive(d.live, d.agent);
+        store.msgs.push({ who: 'bh', id: d.id || 0, text: d.answer || '', actions: d.actions || [], found: d.found || [], me: d.me || null, booths: d.booths || [], booth: d.booth || '' });
+      }
     } else {
       var why = r && r.data && r.data.error ? r.data.error : 'Sorry, I could not reach Bharti just now. Please try again, or carry on with us on WhatsApp.';
       store.msgs.push({ who: 'note', text: why, wa: true });
     }
     save(); draw();
+    pollSoon(1500);
     if (!el.panel.hidden) el.q.focus();
+  }
+
+  // ---------- a person from the team, in the chat ----------
+  function adopt(d) {
+    if (!d) return;
+    if (d.chat && /^BH-[A-HJ-NP-Z2-9]{6}$/.test(d.chat)) store.chat = d.chat;
+    if (d.key && /^[\w-]{20}$/.test(d.key)) store.key = d.key;
+  }
+  function withTeam() { return !!(store.live && (store.live.state === 'team' || store.live.state === 'waiting')); }
+  function setLive(state, agent) {
+    store.live = store.live || { after: 0 };
+    store.live.state = state;
+    if (agent !== undefined) store.live.agent = agent || '';
+    store.live.at = Date.now();
+    save(); liveUi();
+  }
+  function liveUi() {
+    if (!el.bar) return;
+    var lv = store.live || {}, name = lv.agent || '';
+    var team = lv.state === 'team', wait = lv.state === 'waiting';
+    el.bar.hidden = !(team || wait);
+    el.bar.className = 'livebar' + (wait ? ' wait' : '');
+    if (team || wait) el.bar.innerHTML = '<span><i aria-hidden="true"></i>' + (team ? esc(name ? name + ' from our team is in this chat.' : 'Our team is in this chat.') : 'Waiting for someone from our team...') + '</span><button type="button" data-back="1">Ask Bharti instead</button>';
+    el.sub.textContent = team ? (name ? name + ', Bharat AI Innovation team' : 'Bharat AI Innovation team') : 'AI assistant \u00b7 Bharat AI Innovation';
+    el.fine.textContent = team ? 'You are writing to a person from our team. Never share card details here.' : 'Bharti is an AI and can be wrong. Never share card details here.';
+    el.count.hidden = !store.unread;
+    el.count.textContent = store.unread ? String(Math.min(9, store.unread)) : '';
+    el.launch.setAttribute('aria-label', store.unread ? 'Ask Bharti, ' + store.unread + ' new message' + (store.unread === 1 ? '' : 's') + ' from our team' : 'Ask Bharti');
+  }
+  async function askPerson() {
+    if (sending || withTeam()) return;
+    closeViewer();
+    sending = true; draw();
+    var r = null;
+    try { r = await post('/api/bharti/live', { chat: store.chat, key: store.key || '', page: (location.pathname + location.hash).slice(0, 160), surface: MODE }); } catch (e) { r = null; }
+    sending = false;
+    if (r && r.ok) {
+      adopt(r.data);
+      var d = r.data;
+      setLive(d.state || 'waiting', d.agent);
+      if (d.state === 'team') store.msgs.push({ who: 'note', text: (d.agent || 'Someone from our team') + ' is already in this chat. Write your message below.' });
+      else if (d.online) store.msgs.push({ who: 'note', text: 'I have asked the team. Someone will reply here in a few minutes. Ask me anything in the meantime.' });
+      else store.msgs.push({ who: 'bh', text: 'Nobody from the team is at the desk right now. Your request is waiting for them, and they will reply here when they are back. You can also leave your details, or carry on with us on WhatsApp.',
+        actions: [{ label: 'Talk to our team', do: 'lead', interest: 'other' }, { label: 'Continue on WhatsApp', do: 'whatsapp' }] });
+    } else {
+      store.msgs.push({ who: 'note', text: r && r.data && r.data.error ? r.data.error : 'That did not go through. Please try again, or tap Talk to our team.', wa: true });
+    }
+    save(); draw();
+    pollSoon(3000);
+  }
+  async function backToBharti() {
+    var was = store.live && store.live.state;
+    setLive('bot', '');
+    store.msgs.push({ who: 'note', text: 'Bharti is answering again. Tap Chat with a person whenever you want the team.' });
+    save(); draw();
+    if (was) post('/api/bharti/live/end', { chat: store.chat, key: store.key || '', surface: MODE }).catch(function () {});
+    if (!el.panel.hidden) el.q.focus();
+  }
+  // The team's replies: every few seconds while they are in the chat and it is open, less
+  // often otherwise. A chat with a question in the last 20 minutes is checked too, so someone
+  // from the team can join it.
+  function liveActive() {
+    if (!store.key) return false;
+    if (withTeam()) return true;
+    if (store.live && store.live.at && Date.now() - store.live.at < HALF_DAY) return true;
+    return !!(store.askedAt && Date.now() - store.askedAt < JOIN_WINDOW);
+  }
+  function pollSoon(ms) {
+    clearTimeout(pollTimer);
+    if (!liveActive()) return;
+    pollTimer = setTimeout(poll, ms);
+  }
+  function nextPoll() {
+    var open = el.panel && !el.panel.hidden && !document.hidden;
+    if (withTeam()) return open ? 4000 : 20000;
+    return open ? 15000 : 60000;
+  }
+  async function poll() {
+    if (polling || !liveActive()) return;
+    polling = true;
+    var j = null;
+    try {
+      var after = store.live && store.live.after ? store.live.after : 0;
+      var res = await fetch('/api/bharti/live?chat=' + encodeURIComponent(store.chat) + '&key=' + encodeURIComponent(store.key) + '&after=' + after, { credentials: 'same-origin', cache: 'no-store' });
+      j = res.ok ? await res.json() : null;
+      if (res.status === 403) store.key = '';
+    } catch (e) { j = null; }
+    polling = false;
+    if (j) {
+      var fresh = 0, lv = store.live || (store.live = { after: 0 });
+      (j.messages || []).forEach(function (m) {
+        if (!m || !m.id || m.id <= (lv.after || 0)) return;
+        lv.after = m.id;
+        if (m.kind === 'team') { store.msgs.push({ who: 'team', id: m.id, text: m.text, by: m.by || '' }); fresh++; }
+        else if (!m.mine) store.msgs.push({ who: 'note', text: m.text });
+      });
+      var was = lv.state;
+      lv.state = j.state || 'bot';
+      if (j.agent) lv.agent = j.agent;
+      if (fresh || lv.state !== was) lv.at = Date.now();
+      if (fresh && (el.panel.hidden || document.hidden)) store.unread = (store.unread || 0) + fresh;
+      save();
+      if (fresh || lv.state !== was) { if (opened) draw(); else liveUi(); }
+      if (fresh && el.panel.hidden && el.tease) el.tease.hidden = true;
+    }
+    pollSoon(nextPoll());
   }
 
   async function onForm(e) {
@@ -537,9 +686,10 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m.f.email)) { m.f.err = 'Please check your email. It should look like name@example.com.'; save(); draw(); return; }
     m.f.busy = true; draw();
     var r = null;
-    try { r = await post('/api/bharti/lead', { chat: store.chat, page: (location.pathname + location.hash).slice(0, 160), surface: MODE, history: history(), website: val('website'),
+    try { r = await post('/api/bharti/lead', { chat: store.chat, key: store.key || '', page: (location.pathname + location.hash).slice(0, 160), surface: MODE, history: history(), website: val('website'),
       interest: m.f.interest, name: m.f.name, email: m.f.email, phone: m.f.phone, company: m.f.company, note: m.f.note }); } catch (err) { r = null; }
     if (r && r.ok) {
+      adopt(r.data);
       var first = m.f.name.split(/\s+/)[0];
       m.done = 'Thank you, ' + first + '. The Bharat AI Innovation team has your details' + (r.data.ref ? ' (reference ' + r.data.ref + ')' : '') + ' and will be in touch soon.';
       m.f = {};
@@ -570,6 +720,8 @@
         if (!cfg || !cfg.on) return false;
         build();
         if (MODE === 'site') { if (store.open) show(false); else tease(); }
+        liveUi();
+        pollSoon(1200);
         return true;
       })
       .catch(function () { return false; });

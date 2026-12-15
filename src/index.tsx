@@ -869,6 +869,7 @@ configureBharti({
   audit: (c: any, action: string, entity?: string, id?: any, detail?: any) => audit(c, action, entity, id, detail),
   signinEvent: async (c: any) => ((await delhiAppOpen(c)) ? DELHI_EVENT_ID : 1),
   boothChoices: () => delhiBoothChoices(BOOTH_APP_BOOTHS), // a function: BOOTH_APP_BOOTHS is declared further down
+  actor: (c: any) => adminActor(c).actor, // a named account's name, or the name typed into the panel
   fileInquiry: async (c: any, x: any) => {
     const r = await c.env.DB.prepare(
       `INSERT INTO inquiries (event_id, inquiry_type, name, email, phone, organization, subject, message, metadata) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -46872,7 +46873,7 @@ function adminPageScript(): string {
     // Bharti, the AI assistant: her screen lives in /js/admin-bharti.js (one global, BhartiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump
     // BHARTI_DESK_VERSION on any change to either.
-    var BHARTI_DESK_VERSION = '20261215a';
+    var BHARTI_DESK_VERSION = '20261215b';
     var bhartiDeskAssets = null;
     function bhartiDeskLoadAssets() {
       if (window.BhartiDesk) return Promise.resolve();

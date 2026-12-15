@@ -1872,10 +1872,10 @@ The organiser, 11 Dec 2026, overnight: the site should come up on Google, Bing, 
 The organiser asked for an assistant like Eva Watson in the AGBA app (`bellawardapp/public/js/watson.js`): it should help with sales, enquiries and help after buying, and a chat should carry on to our WhatsApp. Booth types, their Innovation Talk and showcase minutes, and the 3D booths show in the chat.
 
 **Where she is**
-- **Website:** a bubble on every page that loads `/js/main.js`, and on the worker's `/passes`, `/group` and `/c/...` pages (`siteHeaderHTML()`). Not on `/delhi-floor`, `/admin`, `/staff`, `/verify`. The pages `/delhi-register`, `/delhi-exhibit`, `/delhi-visa`, `/live`, `/feedback` do not load main.js, so she is not there.
+- **Website:** a bubble on every page that loads `/js/main.js`, and on the worker's `/passes`, `/group` and `/c/...` pages (`siteHeaderHTML()`). `/delhi-register`, `/delhi-exhibit` and `/delhi-visa` do not load main.js, so each carries a copy of main.js's small loader just before `</body>`. Not on `/delhi-floor`, `/admin`, `/staff`, `/verify`, `/live`, `/feedback`.
 - **App:** the Home tile **Ask Bharti** opens her (`data-mode="app"`) and sends the programme lines the person can already see, as Ask anything did. If she is switched off for the app, the old Ask sheet answers.
 - **WhatsApp:** "Continue on WhatsApp" opens our number (`wa_number`, 919137369984) with "My chat code is BH-XXXXXX" typed in. The webhook passes every text (not STOP or START) to `bhartiWhatsapp()`. The code joins the WhatsApp number to the website chat, so the team sees both in Admin → Bharti → WhatsApp.
-- **Admin → Bharti:** the switches, the week's numbers, every question (Could not answer, Thumbs down, Sales, Help after buying, Leads, WhatsApp), the whole chat, **What Bharti knows** (the team's notes), **Try Bharti** (also as a WhatsApp message) and Settings (welcome, chips, WhatsApp number, a picture).
+- **Admin → Bharti:** **Live chats** (first tab), the switches, the week's numbers, every question (Could not answer, Thumbs down, Sales, Help after buying, Leads, WhatsApp), the whole chat, **What Bharti knows** (the team's notes), **Try Bharti** (also as a WhatsApp message) and Settings (welcome, chips, WhatsApp number, a picture).
 
 **What she answers from, and nothing else**
 - The team's notes (`bharti_knowledge`) count double. Then `/llms.txt` cut into lines, five house facts (CCAvenue only, the receipt and GST invoice, email from register@, /refund, she is an AI) and the booth sizes from `delhiBoothChoices()`.
@@ -1885,20 +1885,47 @@ The organiser asked for an assistant like Eva Watson in the AGBA app (`bellaward
 
 **Booth cards:** a booth, Innovation Talk or showcase question brings all eight sizes in a swipe row: the 3D picture, size, price + GST, passes and talk minutes, Apply, and "3D and plan" (3D and Plan tabs). The one named comes first. On WhatsApp she lists the sizes, and a named booth goes as its 3D JPEG with the details. What each size includes is a copy of `KINDS` in `routes/delhi-booths.ts` (`BOOTH_INCLUDES`); `smoke-bharti.mjs` fails if the two differ. Sizes only, never a booth number or how many are left.
 
+**How a booth is bought, in every booth chat** (organiser, 15 Dec 2026, after their test chat BH-D8TTHS got a price list for "how can i buy booth" and "pick a booth" for "whats process": "it need to be told to every booth inquiry that they need to apply and once approved they can buy"):
+- Code, not the model, adds `BOOTH_STEPS`: apply for a size at /delhi-exhibit, saying what you will show; the team reviews within 2 working days; if approved, one email with the size, price + GST, a pay-by date 5 days later and a Pay button; pay online, then the receipt and the booth page. Hindi questions get `BOOTH_STEPS_HI`.
+- The steps come once a chat (spotted by "pay-by date"), and again whenever the question asks about the process (`PROCESS_RE`). For a "how do I…" question they come first, and a model answer that only says the same again is dropped.
+- A short follow-up ("whats process") keeps the subject of the question before it (`intentWithHistory`); the booth cards show only when the question itself is about booths.
+- "We sell shirts, can I get a booth?": she never says yes or no. The team reads every application (`BOOTH_UNSURE`), then the steps. It still counts as Could not answer, so the team can add a note.
+- The same steps are house fact H6, and the model is told never to send anyone to a numbered booth. /llms.txt says "apply for a booth size", never "pick a booth".
+- WhatsApp replies can be 3,000 characters now (a WhatsApp text holds 4,096), so the steps never cut the list of sizes.
+- What is kept masks the visitor's email and mobile, but not our own @bharataiinnovation.com addresses.
+
 **Leads:** "Talk to our team" files an enquiry exactly as `/api/inquiries` does (owner routing, the team's email, the acknowledgement). Subject "Delhi 2027 · Bharti chat · <topic>"; the type by topic (exhibition, sponsorship, group_registration, speaking, hosted_buyer, government, media, general); the chat in the message; `metadata.want = call_back` when a mobile is given. Reference `BHAI-INQ-00012`.
 
-**WhatsApp answers by herself: OFF until the organiser switches them on** (Admin → Bharti; she writes from the official number). When on, she:
+**WhatsApp answers by herself: ON since 15 Dec 2026** (the organiser said "u switch on"; it was switched on by SQL in `app_settings.bharti_settings`, so Admin's audit log has no entry). She writes from the official number, +91 91373 69984. She:
 - replies only to text;
 - stays quiet for 12 hours after a team member replies by hand;
 - sends at most 30 replies a number a day;
 - never writes to anyone who said STOP.
 Her messages are `created_by = 'bharti'`. The hand-over link works either way.
 
+**A person from the team, live in the chat** (setting "Chat with a person", on by default). No new table: the rows are in `bharti_messages`, by intent:
+- `wait`: the visitor tapped **Chat with a person**. The request stays open 2 hours.
+- `team`: a team member's message (surface `team`, the words in `answer`, `facts.by` = their name). Bharti stays quiet in that chat for 30 minutes after it.
+- `live`: what the visitor writes while the team is in the chat. It goes to the team, not to the model.
+- `handback`: the team member (or the visitor, with "Ask Bharti instead") hands the chat back.
+- None of these count as questions in the numbers.
+
+How it works:
+- "Chat with a person" shows for a human request or a question she could not answer, never on WhatsApp.
+- **At the desk** = someone has Admin → Bharti → **Live chats** open (`app_settings.bharti_desk`, written at most once a minute, counts for 150 s). At the desk, the visitor is told a person will reply in a few minutes. With nobody there, they are offered the form and WhatsApp, and the request still waits in Live chats.
+- Live chats lists who is waiting first (with minutes waited, page and last words), then new messages. There is a count on the tab and in the browser title, and a notice on the computer if allowed. Enter sends; Shift+Enter is a new line; what is being typed survives the refresh every 4 seconds.
+- The visitor sees the team member's first name only ("Asha, Bharat AI Innovation team"). The team member's name comes from Admin's name box; without one the reply shows as "Bharat AI Innovation team".
+- The widget asks for replies every 4 s while the team is in the chat and it is open (20 s when closed, with a red count on the bubble), otherwise every 15 s or 60 s. It asks only for 12 hours after live activity, or 20 minutes after a question.
+- A chat is held by its code **and** a key (an HMAC of the code, 20 characters) that only that browser has. A code without its key starts a new chat, so a guessed code shows nobody's chat.
+- Limits: 6 requests for a person an hour a connection. Card-number-like digits are masked in messages to the team.
+
+**Her picture:** a caricature in front of an LED wall that shows the Bharat AI Innovation logo (organiser, 15 Dec 2026: "bharat ai logo on led screen behind"). Made with Workers AI FLUX.2 klein, cut out, and put on the wall by `led2.py`, using the real `lockup-dark.png`, never a redrawn logo. The round picture (`bharti-96/192/384.webp`, the bubble, header and Admin; default `BHARTI_FACE`) has the logo's mark lit behind her head, because the whole lockup cannot be read at 38 px. The chat's welcome (`bharti-welcome-640/960.webp`, config `welcome_pic`) shows the whole lockup beside her. `bharti-1024.webp` has the lockup above her. A picture the team sets in Settings shows round in both places. Settings → picture: empty = hers, `none` = her initial, or a path under /images or /api/uploads. Masters are in Downloads: `Bharti on the LED wall with the logo (1024).png`, `Bharti welcome picture, LED wall (1280x800).png`, `Bharti round picture, LED wall (384).png` and the cut-out `Bharti caricature cut-out (transparent).png`.
+
 **Limits and privacy:** 40 questions an hour and 5 leads a day per connection. Emails and mobile numbers in questions are masked before they are kept. The connection is kept only as a salted hash.
 
 **Migration 0077 is live** (run 15 Dec 2026, restore point taken first, recorded in `d1_migrations`). Before it ran she answered and kept nothing; on a fresh database Admin still shows the command:
 `npx wrangler d1 execute bharatai-production --remote --file=./migrations/0077_bharti.sql`
 
-**Tests:** `node scripts/verify/smoke-bharti.mjs` (server). For the phone: `HARNESS_PORT=9431 node scripts/verify/bharti-harness.mjs`, then `node scripts/verify/browser-bharti.cjs` (390 and 320 px).
+**Tests:** `node scripts/verify/smoke-bharti.mjs` (server, including the live chat). For the phone: `HARNESS_PORT=9431 node scripts/verify/bharti-harness.mjs`, then `node scripts/verify/browser-bharti.cjs` (390 and 320 px: the picture, Chat with a person, a team reply, the count on the closed bubble, and the three pages).
 
-**Not built:** a team member typing live into the website chat (the team answers on WhatsApp or by the enquiry); Bharti's photo (a monogram until a picture is set in Settings).
+**Versions:** a change to `public/js/bharti.js` needs `BHARTI_ASSET_V` bumped in `routes/bharti.ts`; a change to `admin-bharti.js` or `admin-bharti.css` needs `BHARTI_DESK_VERSION` bumped in index.tsx.

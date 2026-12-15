@@ -12,7 +12,12 @@
 //    the honeypot, the checks, 5 a day; the hourly limit; thumbs;
 //  - Admin: the list and its views, a chat, settings, what Bharti knows (a note wins), Try;
 //  - WhatsApp: the chat code joins the website chat; off by default; on: a hello, an answer,
-//    a booth's 3D picture; the team answering by hand quiets her; STOP is never answered.
+//    a booth's 3D picture; the team answering by hand quiets her; STOP is never answered;
+//  - a person from the team, in the chat: each chat's key (nobody joins another's chat),
+//    "Chat with a person" with nobody at the desk and with someone there, Live chats in Admin,
+//    a reply reaching the visitor under the first name, Bharti quiet while the team answers
+//    (the visitor's words kept as typed, a card number masked), handing back either way,
+//    30 minutes of quiet, joining a chat going on now, the switch, none of it counted.
 // Run after `npm run build`:  node scripts/verify/smoke-bharti.mjs
 import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
@@ -141,7 +146,9 @@ check('an answer from the site\'s lines: markdown and the ids taken out, kept wi
 check('the model is told: facts only, NOANSWER, no discounts, no government backing, prices as written, the person\'s language', /Answer ONLY from the FACTS/.test(c1.sys) && /NOANSWER/.test(c1.sys)
   && /Never offer, mention or promise a discount/.test(c1.sys) && /MeitY/.test(c1.sys) && /Copy prices exactly/.test(c1.sys) && /Hindi or Hinglish/.test(c1.sys) && c1.model.includes('llama-3.3-70b'), c1.sys.slice(0, 300));
 check('...and gets the event\'s dates and venue lines, at most 26 lines', /Dates:.*July 2027/.test(c1.sys) && /Venue:.*Bharat Mandapam/.test(c1.sys) && c1.sys.split('\n').filter(l => /^\[[A-Z]\d+\] /.test(l)).length <= 26, '');
-const chat1 = r.json.chat;
+const chat1 = r.json.chat, key1 = r.json.key;
+const keyFor = (chat) => createHmac('sha256', 'bharti-chat|bh-session').update(chat).digest().subarray(0, 15).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
+check('each chat has its key, an HMAC of its code, for the browser that started it', key1 === keyFor(chat1) && key1.length === 20, key1);
 reply = (sys) => 'You pay online through CCAvenue [' + idOf(factWith(sys, /CCAvenue/)) + '].';
 r = await ask('How do I pay?');
 check('the house facts come when they fit: paying is through CCAvenue, and nobody asks for card details', r.json?.answered === true && /^\[H1\] \(Paying\)/.test(factWith(calls.at(-1).sys, /CCAvenue, the only way/)), r.text);
@@ -155,7 +162,7 @@ await ask('Which companies exhibited at Mumbai 2026?');
 fl = factLines(calls.at(-1).sys);
 check('...Mumbai\'s exhibitors, speakers and Innovation Talks are marked as the last edition, and come when asked about', fl.some(l => /^\[L\d+\] \(Mumbai 2026, the last edition \/ Exhibitors\)/.test(l)), fl.slice(0, 3).join('\n'));
 reply = (sys, q) => 'It runs both days [' + idOf(factWith(sys, /July 2027/)) + '].';
-r = await ask('And the timings?', { chat: chat1 });
+r = await ask('And the timings?', { chat: chat1, key: key1 });
 const c2 = calls[calls.length - 1];
 check('the same chat carries on: the model sees the last question and answer', r.json?.chat === chat1 && c2.messages.some(m => m.role === 'user' && /When and where is Delhi 2027/.test(m.content)) && c2.messages.some(m => m.role === 'assistant'), JSON.stringify(c2.messages.map(m => m.role)));
 reply = 'NOANSWER';
@@ -201,6 +208,40 @@ check('"startup pod" picks the pod, not the Startup Booth', r.json?.booth === 'S
 r = await ask('Sponsorship packages please');
 check('sponsorship: the packages page and Talk to our team, no booth cards', r.json?.intent === 'sponsor' && r.json.booths.length === 0 && r.json.actions[0].href === '/partner#delhi' && r.json.actions.some(a => a.do === 'lead' && a.interest === 'sponsor'), JSON.stringify(r.json?.actions));
 
+// ---------- the booking steps (organiser, 15 Dec 2026: every booth enquiry is told to apply first, then buy once approved) ----------
+const STEPS = /How booking a booth works:\n- Apply at https:\/\/bharataiinnovation\.com\/delhi-exhibit for the size you want, and tell us what you will show\.\n- The team reviews every application within 2 working days\.\n- If approved, one email gives your booth size, the price \+ GST, a pay-by date 5 days later and a Pay button\.\n- Pay online\./;
+const stepsCount = (t) => (String(t || '').match(/How booking a booth works:/g) || []).length;
+reply = (sys) => { const l = factWith(sys, /Explorer Booth:/); return 'The Explorer Booth includes a 10-minute Innovation Talk [' + idOf(l) + '].'; };
+r = await ask('What booth types do you have?');
+let sc = { chat: r.json?.chat, key: r.json?.key };
+check('a booth question: the answer, then how booking works (apply, 2 working days, the approval email with a pay-by date 5 days later, pay online), worded by code',
+  /^The Explorer Booth includes a 10-minute Innovation Talk\.\n\nHow booking a booth works:/.test(r.json?.answer || '') && STEPS.test(r.json.answer) && r.json.answered === true, r.json?.answer);
+check('...the model has the same steps as a house fact, and is told never to send anyone to a numbered booth',
+  /Booths are applied for first, then bought\..*2 working days.*pay-by date 5 days later.*not a numbered booth/.test(factWith(calls[calls.length - 1].sys, /Booking a Delhi 2027 booth/))
+  && /Never tell anyone to pick or choose a numbered booth/.test(calls[calls.length - 1].sys), factWith(calls[calls.length - 1].sys, /Booking/));
+r = await ask('Which booth is the biggest?', sc);
+check('...the next booth question in the same chat does not say the steps again', stepsCount(r.json?.answer) === 0 && r.json.intent === 'booth' && r.json.booths.length === 8, r.json?.answer);
+r = await ask('whats process', sc);
+check('..."whats process" after it stays on booths: the steps (first), Apply, no second row of cards', r.json?.intent === 'booth' && /^How booking a booth works:/.test(r.json.answer) && stepsCount(r.json.answer) === 1
+  && r.json.booths.length === 0 && r.json.actions[0].label === 'Apply for a booth', JSON.stringify({ a: r.json?.answer, i: r.json?.intent, b: r.json?.booths?.length }));
+reply = (sys) => 'Apply at https://bharataiinnovation.com/delhi-exhibit; every application is reviewed within 2 working days [H6].';
+r = await ask('how can i buy a booth');
+check('"how can I buy a booth": the steps, and the model saying the same again is left out', /^How booking a booth works:/.test(r.json?.answer || '') && stepsCount(r.json.answer) === 1 && !/reviewed within/.test(r.json.answer) && r.json.booths.length === 8, r.json?.answer);
+reply = 'NOANSWER';
+r = await ask('we sell shirts can i get a booth');
+check('"we sell shirts, can I get a booth?": never a yes or no from her; the team reads every application, then the steps', r.json?.intent === 'booth' && r.json.answered === false
+  && /^Our team reads every booth application, so the floor stays relevant for the people who come to buy AI\./.test(r.json.answer) && STEPS.test(r.json.answer)
+  && !/do not have that answer/.test(r.json.answer) && r.json.found.length === 0, r.json?.answer);
+r = await ask('बूथ कैसे बुक करें?');
+check('..."how do I book a booth?" in Hindi: the steps alone, in Hindi', /^बूथ बुक करने का तरीका:/.test(r.json?.answer || '') && /2 कार्य दिवस/.test(r.json.answer) && r.json.intent === 'booth', r.json?.answer);
+r = await ask('Show me the Innovator Booth');
+check('...a booth named, nothing from the model: "Here is the Innovator Booth.", then the steps, never "our team reads every application"', /^Here is the Innovator Booth\.\n\nHow booking a booth works:/.test(r.json?.answer || '') && !/reads every/.test(r.json.answer), r.json?.answer);
+check('llms.txt no longer tells anyone to pick a booth', !/pick a booth/i.test(LLMS) && /apply for a booth size/i.test(LLMS), '');
+reply = 'Write to info@bharataiinnovation.com and the team will help [H5].';
+r = await ask('i want to talk to some human, I am at priya@acme.in');
+const keptOurs = rows('SELECT question, answer FROM bharti_messages WHERE id = ?', [r.json?.id])[0] || {};
+check('what is kept masks their email but not ours', /\[email\]/.test(keptOurs.question || '') && !/priya@/.test(keptOurs.question || '') && /info@bharataiinnovation\.com/.test(keptOurs.answer || ''), JSON.stringify(keptOurs));
+
 // ---------- fulfilment: my pass ----------
 r = await ask('I paid but where is my pass?', { surface: 'site' });
 check('help after buying, not signed in: Email me my sign-in link is offered only when it fits, Talk to our team and WhatsApp', r.json?.intent === 'fulfil' && r.json.me === null
@@ -215,7 +256,7 @@ r = await ask('my payment is stuck', { surface: 'app' }, { Cookie: sessionCookie
 check('...a paid pass not paid yet: "not finished yet" and Finish paying', /VIP Pass .* The payment is not finished yet\./.test(r.json?.me?.text || '') && r.json.me.actions[0].label === 'Finish paying', JSON.stringify(r.json?.me));
 r = await ask('Call me, my number is 98765 43210 and mail asha@corp.in', {});
 const kept = rows('SELECT question FROM bharti_messages WHERE id = ?', [r.json.id])[0]?.question || '';
-check('a person asking for a human gets Talk to our team; their email and mobile are masked in what is kept', r.json?.intent === 'human' && r.json.actions[0].do === 'lead' && kept.includes('[mobile]') && kept.includes('[email]') && !/98765|asha@/.test(kept), kept);
+check('a person asking for a human gets Chat with a person first, then Talk to our team; their email and mobile are masked in what is kept', r.json?.intent === 'human' && r.json.actions[0].do === 'live' && r.json.actions[1].do === 'lead' && /Chat with a person/.test(r.json.answer) && kept.includes('[mobile]') && kept.includes('[email]') && !/98765|asha@/.test(kept), kept);
 check('the connection is never kept, only a hash of it', !rows("SELECT * FROM bharti_messages").some(x => /203\.0\.113/.test(JSON.stringify(x))) && rows('SELECT ip_hash FROM bharti_messages WHERE ip_hash IS NOT NULL').every(x => /^[0-9a-f]{20}$/.test(x.ip_hash)), '');
 
 // ---------- thumbs ----------
@@ -237,8 +278,11 @@ check('...a mobile of 10 digits or with the country code', r.status === 400 && r
 r = await hit('POST', '/api/bharti/lead', { name: 'Bot', email: 'bot@spam.io', website: 'http://spam', interest: 'booth' });
 check('a bot filling the hidden box is told yes and nothing is filed', r.json?.success === true && rows("SELECT id FROM inquiries WHERE email = 'bot@spam.io'").length === 0, r.text);
 const boothChat = rows("SELECT chat FROM bharti_messages WHERE question LIKE 'Show me the Accelerator%'")[0].chat;
+r = await hit('POST', '/api/bharti/lead', { chat: boothChat, page: '/exhibition', name: 'Not Them', email: 'other@acme.in', interest: 'booth' });
+check('a lead from a browser without the chat\'s key does not get, or join, that chat', r.status === 201 && r.json.chat !== boothChat
+  && !/Accelerator/.test(rows('SELECT message FROM inquiries WHERE id = ?', [r.json.id])[0]?.message || ''), r.text);
 mail.length = 0;
-r = await hit('POST', '/api/bharti/lead', { chat: boothChat, page: '/exhibition', name: 'Rohan Shah', email: 'Rohan@Acme.in', phone: '+91 98200 12345', company: 'Acme AI', interest: 'booth', note: 'We want a corner.' });
+r = await hit('POST', '/api/bharti/lead', { chat: boothChat, key: keyFor(boothChat), page: '/exhibition', name: 'Rohan Shah', email: 'Rohan@Acme.in', phone: '+91 98200 12345', company: 'Acme AI', interest: 'booth', note: 'We want a corner.' });
 const inq = rows('SELECT * FROM inquiries WHERE id = ?', [r.json?.id || 0])[0];
 const md = JSON.parse(inq?.metadata || '{}');
 check('a lead is an enquiry on Admin -> Inquiries: type exhibition, the subject says Bharti, their note and the chat in it, a call back asked for',
@@ -300,6 +344,7 @@ reply = 'NOANSWER';
 r = await admin('POST', '/api/admin/bharti/try', { q: 'Explorer Booth in 3D', surface: 'whatsapp' });
 check('Try: the answer a visitor would get, and on WhatsApp the message and the booth\'s 3D picture (JPEG)', r.status === 200 && r.json.booth === 'Explorer Booth' && /Explorer Booth, [\s\S]*Plan: https:\/\/bharataiinnovation\.com\/images\/booths\/explorer-booth-2d\.svg/.test(r.json.whatsapp)
   && /^https:\/\/bharataiinnovation\.com\/images\/booths\/explorer-booth-3d-600\.jpg\?v=\w+$/.test(r.json.whatsapp_image || '') && /Someone from our team will also reply to you here/.test(r.json.whatsapp), r.text);
+check('...the WhatsApp message carries the booking steps too, and nothing after them is cut off', /How booking a booth works:[\s\S]*pay-by date 5 days later/.test(r.json.whatsapp || '') && /Someone from our team will also reply to you here\.$/.test(r.json.whatsapp), r.json?.whatsapp);
 check('...kept apart from the numbers', rows("SELECT COUNT(*) AS n FROM bharti_messages WHERE surface <> 'try'")[0].n === before && (await admin('GET', '/api/admin/bharti')).json.messages.every(m => m.surface !== 'try'), '');
 
 // ---------- WhatsApp ----------
@@ -352,6 +397,102 @@ st = await hooked(inMsg('919820033333', 'When is the event?'));
 check('thirty answers a day to one number, then the team takes it', sentTo('919820033333').length === 0, '');
 r = await admin('GET', '/api/admin/bharti');
 check('Admin counts the chats that went to WhatsApp', r.json.stats.whatsapp >= 1, JSON.stringify(r.json.stats));
+
+// ---------- a person from the team, in the chat ----------
+await admin('PUT', '/api/admin/bharti/settings', { whatsapp: false });
+reply = (sys) => 'Delhi 2027 is on 28 and 29 July 2027 [' + idOf(factWith(sys, /July 2027/)) + '].';
+r = await ask('When is Delhi 2027 on?', {}, { ip: '192.0.2.10' });
+const vChat = r.json.chat, vKey = r.json.key;
+r = await ask('And where?', { chat: vChat }, { ip: '192.0.2.11' });
+check('a known chat code without its key starts a new chat: nobody joins someone else\'s', r.status === 200 && r.json.chat !== vChat && r.json.key === keyFor(r.json.chat), r.text);
+const deskRow = () => rows("SELECT value, updated_at FROM app_settings WHERE key = 'bharti_desk'")[0];
+r = await hit('POST', '/api/bharti/live', { chat: vChat, key: vKey, page: '/exhibition' }, { ip: '192.0.2.10' });
+check('Chat with a person, nobody at the desk: waiting, told nobody is there, the request kept for the team', r.status === 200 && r.json.state === 'waiting' && r.json.online === false && r.json.chat === vChat
+  && rows("SELECT COUNT(*) AS n FROM bharti_messages WHERE chat = ? AND intent = 'wait'", [vChat])[0].n === 1 && !deskRow(), r.text);
+r = await hit('POST', '/api/bharti/live', { chat: vChat, key: vKey }, { ip: '192.0.2.10' });
+check('...asking again while waiting adds nothing', r.json?.state === 'waiting' && rows("SELECT COUNT(*) AS n FROM bharti_messages WHERE chat = ? AND intent = 'wait'", [vChat])[0].n === 1, r.text);
+check('the team\'s replies are read only with the chat\'s key', (await hit('GET', '/api/bharti/live?chat=' + vChat + '&key=AAAAAAAAAAAAAAAAAAAA')).status === 403
+  && (await hit('GET', '/api/bharti/live?chat=' + vChat)).status === 403, '');
+r = await hit('GET', '/api/bharti/live?chat=' + vChat + '&key=' + vKey + '&after=0');
+check('...with it: waiting, nothing yet, never cached', r.status === 200 && r.json.state === 'waiting' && r.json.messages.length === 0 && /no-store/.test(r.headers.get('Cache-Control') || ''), r.text);
+await admin('GET', '/api/admin/bharti/live?away=1');
+check('Admin -> Bharti open on another tab does not count as at the desk', !deskRow(), JSON.stringify(deskRow()));
+check('Live chats is for the team only', (await hit('GET', '/api/admin/bharti/live')).status === 401, '');
+r = await admin('GET', '/api/admin/bharti/live');
+const lv0 = (r.json?.chats || []).find(x => x.chat === vChat);
+check('Live chats: the waiting chat first, its page and last words; opening the tab marks the desk', r.status === 200 && r.json.chats[0].chat === vChat && lv0.state === 'waiting' && lv0.page === '/exhibition'
+  && lv0.last_text === 'When is Delhi 2027 on?' && r.json.waiting >= 1 && r.json.me === 'Asha' && /Asha/.test(deskRow()?.value || ''), r.text.slice(0, 400));
+r = await ask('I need a person', {}, { ip: '192.0.2.12' });
+const v2 = r.json.chat, k2 = r.json.key;
+r = await hit('POST', '/api/bharti/live', { chat: v2, key: k2 }, { ip: '192.0.2.12' });
+check('...with someone at the desk the visitor is told so', r.json?.online === true && r.json.state === 'waiting', r.text);
+r = await ask('How big is the Startup Pod?', { chat: vChat, key: vKey }, { ip: '192.0.2.10' });
+check('while waiting, Bharti still answers, and says the chat is waiting', r.status === 200 && r.json.live === 'waiting' && !r.json.held && r.json.answer.length > 5, r.text);
+check('a reply needs words', (await admin('POST', '/api/admin/bharti/chat/' + vChat + '/reply', { text: '  ' })).status === 400, '');
+check('...and a chat on the website or in the app', (await admin('POST', '/api/admin/bharti/chat/BH-ZZZZZZ/reply', { text: 'Hi' })).status === 404, '');
+r = await admin('POST', '/api/admin/bharti/chat/' + vChat + '/reply', { text: 'Hello, Asha here from Bharat AI Innovation. Which booth size are you looking at?' });
+check('a team member replies in the chat, shown under their first name, in the audit log', r.status === 201 && r.json.as === 'Asha' && rows("SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'bharti.live.reply'")[0].n === 1, r.text);
+r = await hit('GET', '/api/bharti/live?chat=' + vChat + '&key=' + vKey + '&after=0');
+const tm = r.json?.messages?.[0];
+check('...the visitor\'s chat gets it: the team is in the chat now', r.json?.state === 'team' && r.json.agent === 'Asha' && tm?.kind === 'team' && tm.by === 'Asha' && /Which booth size/.test(tm.text), r.text);
+const callsBefore = calls.length;
+r = await ask('A corner one. Call me on 98200 12345. My card is 4111 1111 1111 1111', { chat: vChat, key: vKey }, { ip: '192.0.2.10' });
+const heldRow = rows('SELECT question, intent, answered FROM bharti_messages WHERE id = ?', [r.json?.id || 0])[0] || {};
+check('while the team answers, Bharti is quiet: the message goes to them, the mobile kept for a call back, a card number masked', r.json?.held === true && r.json.agent === 'Asha' && calls.length === callsBefore
+  && heldRow.intent === 'live' && heldRow.question.includes('98200 12345') && heldRow.question.includes('[card number]') && !heldRow.question.includes('4111'), JSON.stringify(heldRow));
+r = await admin('GET', '/api/admin/bharti/live');
+const lv1 = r.json.chats.find(x => x.chat === vChat);
+check('...Live chats shows it with the team, a new message to read', lv1.state === 'team' && lv1.agent.startsWith('Asha') && lv1.unread === true && /A corner one/.test(lv1.last_text), JSON.stringify(lv1));
+r = await admin('GET', '/api/admin/bharti/chat/' + vChat);
+check('...the whole chat: asked for a person, Bharti, the team member by name, the message to the team', r.json?.live?.state === 'team' && r.json.can_reply === true
+  && r.json.messages.some(m => m.intent === 'wait') && r.json.messages.some(m => m.intent === 'team' && /^Asha/.test(m.by)) && r.json.messages.some(m => m.intent === 'live') && r.json.messages.every(m => m.facts === undefined), r.text.slice(0, 300));
+r = await admin('GET', '/api/admin/bharti');
+check('...none of it counts as a question to Bharti, or shows in Questions', r.json.messages.every(m => !['wait', 'team', 'live', 'handback'].includes(m.intent) && m.surface !== 'team')
+  && r.json.stats.asked_person >= 2 && r.json.stats.team_chats >= 1, JSON.stringify(r.json.stats));
+r = await admin('POST', '/api/admin/bharti/chat/' + vChat + '/handback', {});
+const lastTeam = tm.id;
+r = await hit('GET', '/api/bharti/live?chat=' + vChat + '&key=' + vKey + '&after=' + lastTeam);
+check('handed back to Bharti: the visitor is told, and she answers again', r.json?.state === 'bot' && r.json.messages[0]?.kind === 'back' && /handed the chat back to Bharti/.test(r.json.messages[0].text) && !r.json.messages[0].mine
+  && (await ask('What about the Explorer Booth?', { chat: vChat, key: vKey }, { ip: '192.0.2.10' })).json?.held !== true, r.text);
+await admin('POST', '/api/admin/bharti/chat/' + vChat + '/reply', { text: 'One more thing from me.' });
+check('the team can write again at any time', (await ask('Thanks', { chat: vChat, key: vKey }, { ip: '192.0.2.10' })).json?.held === true, '');
+check('"Ask Bharti instead" needs the key', (await hit('POST', '/api/bharti/live/end', { chat: vChat })).status === 403, '');
+r = await hit('POST', '/api/bharti/live/end', { chat: vChat, key: vKey });
+const after2 = rows("SELECT MAX(id) AS id FROM bharti_messages WHERE chat = ? AND intent = 'team'", [vChat])[0].id;
+const back2 = (await hit('GET', '/api/bharti/live?chat=' + vChat + '&key=' + vKey + '&after=' + after2)).json;
+check('"Ask Bharti instead": she answers again at once, and the visitor\'s own choice is not shown back to them', r.json?.state === 'bot' && back2.state === 'bot' && back2.messages[0]?.mine === true
+  && (await ask('And the dates?', { chat: vChat, key: vKey }, { ip: '192.0.2.10' })).json?.held !== true, JSON.stringify(back2));
+await admin('POST', '/api/admin/bharti/chat/' + vChat + '/reply', { text: 'Still here.' });
+db.run("UPDATE bharti_messages SET created_at = datetime('now', '-31 minutes') WHERE chat = ? AND intent = 'team'", [vChat]);
+check('30 minutes with no word from the team: Bharti answers again by herself', (await ask('Hello?', { chat: vChat, key: vKey }, { ip: '192.0.2.10' })).json?.held !== true
+  && (await hit('GET', '/api/bharti/live?chat=' + vChat + '&key=' + vKey)).json.state === 'bot', '');
+r = await ask('Do you have parking at the venue?', {}, { ip: '192.0.2.13' });
+const v3 = r.json.chat;
+r = await admin('GET', '/api/admin/bharti/live');
+check('a chat with Bharti going on now is on Live chats for the team to join', r.json.chats.some(x => x.chat === v3 && x.state === 'bot' && x.said === 1), JSON.stringify(r.json.chats.map(x => [x.chat, x.state])));
+r = await admin('POST', '/api/admin/bharti/chat/' + v3 + '/reply', { text: 'Hi, Asha from the team. Yes, there is parking.' });
+check('...and joining it reaches that visitor', r.status === 201 && (await hit('GET', '/api/bharti/live?chat=' + v3 + '&key=' + keyFor(v3))).json.messages[0]?.text === 'Hi, Asha from the team. Yes, there is parking.', r.text);
+r = await admin('PUT', '/api/admin/bharti/settings', { live: false });
+const offLive = await hit('POST', '/api/bharti/live', { chat: v2, key: k2 });
+reply = 'NOANSWER';
+const offAsk = await ask('Can I talk to a person?');
+check('"Chat with a person" switched off: not offered, and a request is turned away kindly', r.json?.settings?.live === false && offLive.status === 403 && offLive.json.off === true
+  && !offAsk.json.actions.some(a => a.do === 'live') && offAsk.json.actions[0].do === 'lead' && (await hit('GET', '/api/bharti/config')).json.live === false, offLive.text);
+await admin('PUT', '/api/admin/bharti/settings', { live: true });
+r = await hit('GET', '/api/bharti/config');
+check('her picture: the caricature by default, with the wide welcome; "none" for her initial; an older copy of hers is today\'s', r.json.face === '/images/bharti/bharti-192.webp?v=20261215b'
+  && r.json.welcome_pic?.src === '/images/bharti/bharti-welcome-640.webp?v=20261215b' && r.json.welcome_pic.x2 === '/images/bharti/bharti-welcome-960.webp?v=20261215b'
+  && (await admin('PUT', '/api/admin/bharti/settings', { face: '/images/bharti/bharti-192.webp?v=20261215' })).json.settings.face === '/images/bharti/bharti-192.webp?v=20261215b'
+  && (await admin('PUT', '/api/admin/bharti/settings', { face: '/images/speakers/x.webp' })).json.settings.face === '/images/speakers/x.webp' && (await hit('GET', '/api/bharti/config')).json.welcome_pic === null
+  && (await admin('PUT', '/api/admin/bharti/settings', { face: 'none' })).json.settings.face === 'none' && (await hit('GET', '/api/bharti/config')).json.face === ''
+  && (await admin('PUT', '/api/admin/bharti/settings', { face: '' })).json.settings.face === '/images/bharti/bharti-192.webp?v=20261215b', r.text);
+check('...and the picture files are there', ['bharti-96.webp', 'bharti-192.webp', 'bharti-384.webp', 'bharti-1024.webp', 'bharti-welcome-640.webp', 'bharti-welcome-960.webp'].every(f => { try { return readFileSync(new URL('public/images/bharti/' + f, ROOT)).length > 1000; } catch { return false; } }), '');
+let lp = null;
+for (let i = 0; i < 7; i++) { const a = await ask('hello ' + i, {}, { ip: '198.51.100.66' }); lp = await hit('POST', '/api/bharti/live', { chat: a.json.chat, key: a.json.key }, { ip: '198.51.100.66' }); }
+check('six requests for a person an hour from one connection, then a plain no', lp.status === 429 && /asked for the team a few times/.test(lp.json?.error || ''), lp.text);
+check('the pass, booth and visa pages load Bharti too, through /js/bharti-loader.js (main.js\'s loader, never an inline copy: the pass page\'s own scripts are counted)',
+  ['delhi-register', 'delhi-exhibit', 'delhi-visa'].every(p => /<script src="\/js\/bharti-loader\.js\?v=\w+" defer><\/script>/.test(read('public/' + p + '.html')) && !/\/api\/bharti\/config/.test(read('public/' + p + '.html')))
+  && /\/api\/bharti\/config[\s\S]*\/js\/bharti\.js\?v=/.test(read('public/js/bharti-loader.js')), '');
 
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

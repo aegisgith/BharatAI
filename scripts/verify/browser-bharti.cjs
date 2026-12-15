@@ -6,7 +6,11 @@
 //    cards in a swipe row, each picture loaded; a card opens the 3D view, its Plan tab, Back;
 //  - Talk to our team: the form, its checks, then an enquiry filed with the chat in it;
 //  - Continue on WhatsApp opens our number with the chat code typed in;
-//  - Escape closes it and gives the focus back; the chat is there again after a reload.
+//  - Escape closes it and gives the focus back; the chat is there again after a reload;
+//  - her picture; Chat with a person (nobody at the desk yet), a team member's reply appearing
+//    under their first name, "Sent to Asha", Ask Bharti instead, and a reply while the chat is
+//    closed showing as a count on the bubble;
+//  - the pass, booth and visa pages, which do not load main.js, show the bubble too.
 // Screenshots go to the scratch folder given as SHOTS (none without it).
 // Run: node scripts/verify/bharti-harness.mjs (HARNESS_PORT=9431), then node scripts/verify/browser-bharti.cjs
 const { chromium } = require('./playwright.cjs');
@@ -115,7 +119,70 @@ const overflow = (page) => page.evaluate(() => {
     await page.locator('#bharti .launch').click();
     const kept = await page.locator('#bharti .bc').count();
     check(w + ' px: after a reload the chat is still there', kept === 8, kept);
+
+    // ---------- a person from the team, in the chat ----------
+    const pic = await page.evaluate(() => { const r = document.getElementById('bharti').shadowRoot; const ok = (i) => !!i && i.complete && i.naturalWidth > 0; return { intro: ok(r.querySelector('.intro img')), badge: ok(r.querySelector('header .badge img')) }; });
+    check(w + ' px: her picture at the top of the chat and in the header', pic.intro && pic.badge, JSON.stringify(pic));
+    await page.locator('#bharti textarea').fill('Can I talk to a person please?');
+    await page.locator('#bharti form.ask button').click();
+    const liveBtn = page.locator('#bharti [data-live]').last();
+    await liveBtn.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+    check(w + ' px: asking for a person offers Chat with a person', await liveBtn.isVisible(), '');
+    await liveBtn.click();
+    await page.locator('#bharti .livebar:not([hidden])').waitFor({ timeout: 8000 }).catch(() => {});
+    const bar1 = await page.locator('#bharti .livebar').innerText().catch(() => '');
+    check(w + ' px: ...tapped: waiting for the team, Ask Bharti instead, and told nobody is at the desk yet', /Waiting for someone from our team/.test(bar1) && /Ask Bharti instead/.test(bar1)
+      && (await page.locator('#bharti .msg.bh', { hasText: 'Nobody from the team is at the desk' }).count()) === 1, bar1);
+    o = await overflow(page);
+    check(w + ' px: ...nothing past the edge', !o.page && !o.wide.length, JSON.stringify(o));
+    const chat = await page.evaluate(() => window.Bharti._t.store().chat);
+    const ADMIN = { 'Authorization': 'Bearer bh-admin', 'X-Admin-Actor': 'Asha Rao', 'Content-Type': 'application/json' };
+    let rr = await page.request.post(BASE + '/api/admin/bharti/chat/' + chat + '/reply', { headers: ADMIN, data: { text: 'Hello, Asha here. How can I help?' } });
+    const tm = page.locator('#bharti .msg.tm').last();
+    await tm.waitFor({ state: 'visible', timeout: 12000 }).catch(() => {});
+    const tmText = await tm.innerText().catch(() => '');
+    const bar2 = await page.locator('#bharti .livebar').innerText().catch(() => '');
+    const sub = await page.locator('#bharti header p').innerText().catch(() => '');
+    check(w + ' px: a team member\'s reply appears in the chat under their first name, and the chat says who is here', rr.status() === 201 && /Asha, Bharat AI Innovation team/.test(tmText) && /How can I help/.test(tmText)
+      && /Asha from our team is in this chat/.test(bar2) && /Asha/.test(sub), JSON.stringify({ s: rr.status(), tmText, bar2, sub }));
+    o = await overflow(page);
+    check(w + ' px: ...nothing past the edge', !o.page && !o.wide.length, JSON.stringify(o));
+    if (w === 390) await shot(page, 'bharti-8-team');
+    const bhBefore = await page.locator('#bharti .msg.bh').count();
+    await page.locator('#bharti textarea').fill('A corner booth, please call me');
+    await page.locator('#bharti form.ask button').click();
+    await page.locator('#bharti .sent').last().waitFor({ timeout: 8000 }).catch(() => {});
+    const sent = await page.locator('#bharti .sent').last().innerText().catch(() => '');
+    check(w + ' px: ...the visitor\'s message goes to them ("Sent to Asha"), and Bharti stays quiet', /Sent to Asha/.test(sent) && (await page.locator('#bharti .msg.bh').count()) === bhBefore, sent);
+    await page.locator('#bharti .livebar [data-back]').click();
+    await page.waitForTimeout(300);
+    check(w + ' px: Ask Bharti instead: the bar goes and Bharti answers again', await page.locator('#bharti .livebar').isHidden() && (await page.locator('#bharti .note', { hasText: 'Bharti is answering again' }).count()) === 1, '');
+    await page.keyboard.press('Escape');
+    rr = await page.request.post(BASE + '/api/admin/bharti/chat/' + chat + '/reply', { headers: ADMIN, data: { text: 'Asha again: we have a corner booth for you.' } });
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    const count = page.locator('#bharti .launch .count');
+    await page.locator('#bharti .launch .count:not([hidden])').waitFor({ timeout: 15000 }).catch(() => {});
+    check(w + ' px: a reply while the chat is closed shows as a count on the bubble', (await count.isVisible()) && (await count.innerText()) === '1', await count.innerText().catch(() => ''));
+    if (w === 390) await shot(page, 'bharti-9-count');
+    await page.locator('#bharti .launch').click();
+    check(w + ' px: ...opened: the count goes and the reply is in the chat', await count.isHidden() && /corner booth for you/.test(await page.locator('#bharti .msg.tm').last().innerText()), '');
     check(w + ' px: no script errors', !errors.length, errors.join(' | '));
+
+    // ---------- the pages that do not load main.js ----------
+    await page.keyboard.press('Escape'); // closed, so the next page shows the bubble, not the open chat
+    for (const p of ['/delhi-register', '/delhi-exhibit', '/delhi-visa']) {
+      const pg = await ctx.newPage();
+      const errs = [];
+      pg.on('pageerror', e => errs.push(e.message));
+      await pg.goto(BASE + p, { waitUntil: 'load' });
+      const l = pg.locator('#bharti .launch');
+      await l.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+      const box = await l.boundingBox();
+      const ov = await overflow(pg);
+      check(w + ' px: ' + p + ' shows Bharti too, inside the screen, no script errors', !!box && box.x >= 0 && box.x + box.width <= w + 1 && !ov.page && !errs.length, JSON.stringify({ box, ov, errs }));
+      if (w === 390 && p === '/delhi-register') await shot(pg, 'bharti-10-register');
+      await pg.close();
+    }
     await ctx.close();
   }
   await browser.close();
