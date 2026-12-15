@@ -284,10 +284,24 @@ await hit('POST', '/api/bharti/feedback', { id: last.id, chat: last.chat, helpfu
 check('...its own chat can', rows('SELECT helpful FROM bharti_messages WHERE id = ?', [last.id])[0].helpful === -1, '');
 
 // ---------- Talk to our team: an enquiry ----------
+// "email me" / "send me chat over email" (organiser, 15 Dec 2026): the form, never our addresses.
+{
+  const calls0 = calls.length;
+  const hist = { history: [{ q: 'How do I book a booth?', a: 'Apply first.' }] };
+  const asks = await Promise.all(['email me', 'send me chat ove remail', 'Can you email this chat to me?', 'chat ko ईमेल कर दो'].map(q => ask(q, hist)));
+  check('asking for the chat by email gets the Email me this chat form, worded by code, under the chat\'s topic', asks.every(x => x.status === 200 && x.json.answered === true
+    && /Email me this chat/.test(x.json.answer) && x.json.actions.length === 1 && x.json.actions[0].do === 'lead' && x.json.actions[0].label === 'Email me this chat' && x.json.actions[0].interest === 'booth')
+    && calls.length === calls0, asks.map(x => x.text.slice(0, 160)).join(' | '));
+  reply = 'Write to bharti@bharataiinnovation.com [H5].';
+  const not = await Promise.all(['email me my sign-in link', 'what is your email address?'].map(q => ask(q)));
+  check('...but not a sign-in link, nor a question about our address', not.every(x => !(x.json.actions || []).some(a => a.label === 'Email me this chat')), not.map(x => x.text.slice(0, 160)).join(' | '));
+}
 r = await hit('POST', '/api/bharti/lead', { name: 'R', email: 'x@y.co', interest: 'booth' });
 check('a lead needs a name', r.status === 400 && r.json?.field === 'name', r.text);
 r = await hit('POST', '/api/bharti/lead', { name: 'Rohan Shah', email: 'rohan', interest: 'booth' });
 check('...a real email', r.status === 400 && r.json?.field === 'email', r.text);
+r = await hit('POST', '/api/bharti/lead', { name: 'Rohan Shah', email: 'rohan@acme.edu,in', phone: '9820012345', interest: 'booth' });
+check('...a comma where a dot should be is caught and named (15 Dec 2026: Outlook refused name@aegis.edu,in)', r.status === 400 && r.json?.field === 'email' && /comma where a dot should be/.test(r.json.error) && rows("SELECT id FROM inquiries WHERE email LIKE '%,in'").length === 0, r.text);
 r = await hit('POST', '/api/bharti/lead', { name: 'Rohan Shah', email: 'rohan@acme.in', phone: '12345', interest: 'booth' });
 check('...a mobile of 10 digits or with the country code', r.status === 400 && r.json?.field === 'phone', r.text);
 r = await hit('POST', '/api/bharti/lead', { name: 'Bot', email: 'bot@spam.io', website: 'http://spam', interest: 'booth' });

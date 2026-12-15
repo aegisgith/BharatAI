@@ -100,7 +100,7 @@ export function configureBharti(h: Hooks) { hooks = { ...hooks, ...h } }
 // The widget (public/js/bharti.js, its styles inside it) is asked for with this version,
 // which /api/bharti/config hands out: bump it whenever that file changes. The pages
 // themselves never name it, so a change needs no edit to every page.
-export const BHARTI_ASSET_V = '20261216a'
+export const BHARTI_ASSET_V = '20261216c'
 export const BHARTI_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct']
 export const PER_HOUR = 40          // questions from one connection in an hour
 export const LEADS_PER_DAY = 5      // "Talk to our team" from one connection in a day
@@ -116,7 +116,10 @@ const SITE = 'https://bharataiinnovation.com'
 const SETTINGS_KEY = 'bharti_settings'
 const CHAT_RE = /^BH-[A-HJ-NP-Z2-9]{6}$/
 const CHAT_IN_TEXT = /\bBH-[A-HJ-NP-Z2-9]{6}\b/i
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+// Letters, digits and . _ % + ' - before the @; dot-separated names after it. A comma or a space
+// ("name@aegis.edu,in", 15 Dec 2026) is refused here, before Outlook refuses the email.
+const EMAIL_RE = /^[A-Za-z0-9._%+'-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/
+export const emailProblem = (e: string) => /,/.test(e) ? 'Please check your email: it has a comma where a dot should be. It should look like name@example.com.' : 'Please check your email. It should look like name@example.com.'
 const missing = (e: any) => /no such table|no such column/i.test(String(e?.message || e))
 
 // ---------- settings ----------
@@ -575,7 +578,23 @@ async function meCard(c: any, surface: string): Promise<Me | null> {
   return { text: 'Hello ' + first + '. You hold a ' + pass + ' for ' + (EVENT_NAMES[ev] || 'Bharat AI Innovation') + '. ' + status, actions }
 }
 
+// "email me", "send me the chat over email" (the organiser, 15 Dec 2026: she gave our addresses
+// instead): the chat-by-email form, worded by code. Not a sign-in link, a pass or a receipt.
+export const MAILME_RE = /\b(e-?mail|mail) (me|us)\b|\b(send|share|forward|give)\b.{0,30}\b(chat|conversation|answers?|summary|transcript|this)\b.{0,30}mail|\be-?mail\b.{0,30}\b(chat|conversation|answers?|summary|transcript)\b|(चैट|बातचीत).{0,20}(ईमेल|मेल)|(ईमेल|मेल) (कर|भेज)/i
+const NOT_MAILME_RE = /\b(sign ?in|log ?in|login|link|pass(es)?|tickets?|receipts?|invoices?|certificates?|badge|qr)\b|लिंक|पास|रसीद/i
+export const wantsChatEmail = (q: string) => MAILME_RE.test(q) && !NOT_MAILME_RE.test(q)
+const LEAD_OF: Partial<Record<Intent, string>> = { booth: 'booth', sponsor: 'sponsor', pass: 'pass', speak: 'speak', buyer: 'buyer', gov: 'gov', fulfil: 'help' }
+export function chatEmailAnswer(q: string, history: Turn[]): Answer {
+  let interest = 'other', intent: Intent = 'info'
+  for (let i = history.length - 1; i >= 0; i--) { const k = intentOf(history[i].q); if (k !== 'info' && k !== 'human') { intent = k; interest = LEAD_OF[k] || 'other'; break } }
+  const answer = hindi(q)
+    ? 'मैं यह पूरी चैट, हर जवाब और लिंक के साथ, bharti@bharataiinnovation.com से आपको ईमेल कर सकती हूँ। नीचे Email me this chat दबाएं और अपना नाम, ईमेल और मोबाइल लिखें।'
+    : 'I can email you this whole chat, with every answer and link, from bharti@bharataiinnovation.com. Tap Email me this chat and give your name, email and mobile.'
+  return { answer, answered: true, why: 'chat_email', intent, actions: [{ label: 'Email me this chat', do: 'lead', interest }], cites: [], found: [], model: '', me: null, booths: [], booth: '' }
+}
+
 export async function answerQuestion(c: any, x: { q: string; history: Turn[]; page: string; surface: string; appFacts?: Fact[]; live?: boolean }): Promise<Answer> {
+  if (x.surface !== 'whatsapp' && wantsChatEmail(x.q)) return chatEmailAnswer(x.q, x.history)
   const direct = intentOf(x.q)
   const intent = intentWithHistory(x.q, x.history)
   const [site, knowledge] = await Promise.all([siteFacts(c), knowledgeFacts(c)])
@@ -984,7 +1003,7 @@ bh.post('/api/bharti/lead', async (c) => {
   const interest = INTERESTS[String(b?.interest || '')] ? String(b.interest) : 'other'
   const note = String(b?.note ?? '').replace(/\r/g, '').trim().slice(0, 1500)
   if (name.length < 2) return c.json({ error: 'Please write your name.', field: 'name' }, 400)
-  if (!EMAIL_RE.test(email)) return c.json({ error: 'Please check your email. It should look like name@example.com.', field: 'email' }, 400)
+  if (!EMAIL_RE.test(email)) return c.json({ error: emailProblem(email), field: 'email' }, 400)
   // A mobile is needed (16 Dec 2026): the team calls or WhatsApps everyone who leaves details.
   if (!phoneDigits) return c.json({ error: 'Please write your mobile number, so the team can call or WhatsApp you.', field: 'phone' }, 400)
   if (phoneDigits.length < 10 || phoneDigits.length > 13) return c.json({ error: 'Please check the mobile number: 10 digits, or with the country code.', field: 'phone' }, 400)

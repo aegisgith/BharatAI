@@ -417,7 +417,7 @@
         + '<button type="button" data-rate="1" aria-label="Yes, it helped" aria-pressed="' + (m.voted === 1) + '">' + I.up + '</button>'
         + '<button type="button" data-rate="-1" aria-label="No, it did not help" aria-pressed="' + (m.voted === -1) + '">' + I.down + '</button></div>';
       // The chat by email from bharti@, until they have left their details once.
-      if (!store.called) out += '<button type="button" class="mailme" data-lead="mail">' + I.mail + 'Email me this chat</button>';
+      if (!store.mailed) out += '<button type="button" class="mailme" data-lead="mail">' + I.mail + 'Email me this chat</button>';
     }
     out += '</div>';
     if (m.me && m.me.text) {
@@ -498,6 +498,9 @@
     if (t.hasAttribute('data-mark')) mark(t.getAttribute('data-mark'));
   }
   function mark() { /* links are plain links; nothing is counted on a tap */ }
+  // The same check as the server: a comma or a space (name@aegis.edu,in) is caught here.
+  var EMAIL_OK = /^[A-Za-z0-9._%+'-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/;
+  function emailProblem(e) { return /,/.test(e) ? 'Please check your email: it has a comma where a dot should be. It should look like name@example.com.' : 'Please check your email. It should look like name@example.com.'; }
   // What "Email me this chat" files it under: a booth chat is a booth enquiry.
   function chatInterest() {
     for (var i = store.msgs.length - 1; i >= 0; i--) {
@@ -509,7 +512,9 @@
   function openForm(kind, interest) {
     // One form at a time, at the end of the chat.
     store.msgs = store.msgs.filter(function (m) { return !(m.who === 'form' && !m.done); });
-    store.msgs.push({ who: 'form', kind: kind, interest: interest || 'other', f: {} });
+    // The details they gave before, to check or correct (a typo in the email, 15 Dec 2026).
+    var was = kind === 'lead' && store.lastLead ? store.lastLead : {};
+    store.msgs.push({ who: 'form', kind: kind, interest: interest || 'other', f: { name: was.name || '', email: was.email || '', phone: was.phone || '', company: was.company || '' } });
     save(); draw();
     var first = el.log.querySelector('form.f:last-of-type input:not([tabindex="-1"]), form.f select');
     if (first) first.focus();
@@ -685,7 +690,7 @@
     var val = function (k) { var x = f.elements.namedItem(k); return x && x.value ? String(x.value).trim() : ''; };
     if (m.kind === 'signin') {
       m.f = { email: val('email') };
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m.f.email)) { m.f.err = 'Please check your email. It should look like name@example.com.'; save(); draw(); return; }
+      if (!EMAIL_OK.test(m.f.email)) { m.f.err = emailProblem(m.f.email); save(); draw(); return; }
       m.f.busy = true; draw();
       var rs = null;
       try { rs = await post('/api/events/' + (Number(cfg.signin_event) || 1) + '/attendees/send-magic-link', { email: m.f.email }); } catch (err) { rs = null; }
@@ -696,10 +701,11 @@
     }
     m.f = { interest: val('interest'), name: val('name'), email: val('email'), phone: val('phone'), company: val('company'), note: val('note') };
     if (m.f.name.length < 2) { m.f.err = 'Please write your name.'; save(); draw(); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m.f.email)) { m.f.err = 'Please check your email. It should look like name@example.com.'; save(); draw(); return; }
+    if (!EMAIL_OK.test(m.f.email)) { m.f.err = emailProblem(m.f.email); save(); draw(); return; }
     var pd = m.f.phone.replace(/\D/g, '');
     if (!pd) { m.f.err = 'Please write your mobile number, so the team can call or WhatsApp you.'; save(); draw(); return; }
     if (pd.length < 10 || pd.length > 13) { m.f.err = 'Please check the mobile number: 10 digits, or with the country code.'; save(); draw(); return; }
+    store.lastLead = { name: m.f.name, email: m.f.email, phone: m.f.phone, company: m.f.company };
     m.f.busy = true; draw();
     var r = null;
     try { r = await post('/api/bharti/lead', { chat: store.chat, key: store.key || '', page: (location.pathname + location.hash).slice(0, 160), surface: MODE, history: history(), website: val('website'),
@@ -707,10 +713,11 @@
     if (r && r.ok) {
       adopt(r.data);
       var first = m.f.name.split(/\s+/)[0];
-      m.done = 'Thank you, ' + first + '. ' + (r.data.emailed ? 'Bharti has emailed this chat to ' + m.f.email + ' from bharti@bharataiinnovation.com. If it is not there in a few minutes, look in Spam or Promotions. ' : '')
+      m.done = 'Thank you, ' + first + '. ' + (r.data.emailed ? 'Bharti has emailed this chat to ' + m.f.email + ' from bharti@bharataiinnovation.com. If it is not there in a few minutes, look in Spam or Promotions. ' : 'The email with this chat did not go just now; tap Email me this chat to try again. ')
         + 'The Bharat AI Innovation team has your details' + (r.data.ref ? ' (reference ' + r.data.ref + ')' : '') + ' and will call or WhatsApp you soon.';
       m.f = {};
       store.called = 1;
+      if (r.data.emailed) store.mailed = 1;
     } else {
       m.f.busy = false;
       m.f.err = r && r.data && r.data.error ? r.data.error : 'That did not go through. Please try again.';

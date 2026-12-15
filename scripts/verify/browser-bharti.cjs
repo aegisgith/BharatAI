@@ -110,6 +110,16 @@ const overflow = (page) => page.evaluate(() => {
     check(w + ' px: ...filled in: told the chat is emailed from bharti@, thanked with the reference, and an enquiry is filed with the chat in it', /Thank you, Rohan\. Bharti has emailed this chat to rohan\d+@acme\.in from bharti@bharataiinnovation\.com.*BHAI-INQ-\d{5}/.test(done)
       && await page.locator('#bharti .mailme').count() === 0 && inq && inq.inquiry_type === 'exhibition' && /Bharti chat/.test(inq.subject) && /From the Bharti chat BH-/.test(inq.message), done + ' ' + JSON.stringify(inq || {}).slice(0, 200));
     if (w === 390) await shot(page, 'bharti-7-filed');
+    // "email me" again (15 Dec 2026): the form opens with what they gave before, to check or correct.
+    await page.locator('#bharti #bharti-q').fill('email me');
+    await page.locator('#bharti form.ask button').click();
+    const again = page.locator('#bharti .msg.bh').last().locator('[data-lead]', { hasText: 'Email me this chat' });
+    await again.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+    check(w + ' px: typing "email me" offers Email me this chat', await again.isVisible().catch(() => false), '');
+    await again.click().catch(() => {});
+    const form2 = page.locator('#bharti form[data-form="lead"]').last();
+    const pre = { email: await form2.locator('input[name="email"]').inputValue().catch(() => ''), phone: await form2.locator('input[name="phone"]').inputValue().catch(() => '') };
+    check(w + ' px: ...and its form has their email and mobile from before, ready to correct', pre.email === 'rohan' + w + '@acme.in' && pre.phone === '98200 12345', JSON.stringify(pre));
 
     const wa = await page.locator('#bharti .wa-top').getAttribute('href');
     const waText = decodeURIComponent((wa || '').split('?text=')[1] || '');
@@ -128,7 +138,7 @@ const overflow = (page) => page.evaluate(() => {
     // ---------- a person from the team, in the chat ----------
     const pic = await page.evaluate(() => { const r = document.getElementById('bharti').shadowRoot; const ok = (i) => !!i && i.complete && i.naturalWidth > 0; return { intro: ok(r.querySelector('.intro img')), badge: ok(r.querySelector('header .badge img')) }; });
     check(w + ' px: her picture at the top of the chat and in the header', pic.intro && pic.badge, JSON.stringify(pic));
-    await page.locator('#bharti textarea').fill('Can I talk to a person please?');
+    await page.locator('#bharti #bharti-q').fill('Can I talk to a person please?');
     await page.locator('#bharti form.ask button').click();
     const liveBtn = page.locator('#bharti [data-live]').last();
     await liveBtn.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
@@ -154,7 +164,7 @@ const overflow = (page) => page.evaluate(() => {
     check(w + ' px: ...nothing past the edge', !o.page && !o.wide.length, JSON.stringify(o));
     if (w === 390) await shot(page, 'bharti-8-team');
     const bhBefore = await page.locator('#bharti .msg.bh').count();
-    await page.locator('#bharti textarea').fill('A corner booth, please call me');
+    await page.locator('#bharti #bharti-q').fill('A corner booth, please call me');
     await page.locator('#bharti form.ask button').click();
     await page.locator('#bharti .sent').last().waitFor({ timeout: 8000 }).catch(() => {});
     const sent = await page.locator('#bharti .sent').last().innerText().catch(() => '');
