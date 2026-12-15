@@ -123,6 +123,8 @@ g0 = graph.length;
 await again(5);
 r = await call('/api/admin/mail-route', { admin: true });
 check('the mail route reads back: on, personal, 2 of 100 today', graph.length === g0 + 1 && r.json?.outlook === true && r.json.mode === 'personal' && r.json.today?.sent === 2 && r.json.today.cap === 100 && tokenAsks === 1, JSON.stringify({ ...r.json, tokenAsks }));
+r = await call('/api/admin/mail-route?check=1', { admin: true });
+check('the token check: Microsoft gives a token, nothing is sent', r.json?.check?.ok === true, JSON.stringify(r.json?.check));
 check('the mail route needs Admin', [401, 403].includes((await call('/api/admin/mail-route')).status));
 check('a cap past Microsoft\'s own stop is refused', (await call('/api/admin/mail-route', { method: 'POST', admin: true, body: { cap: 20000 } })).status === 400);
 done();

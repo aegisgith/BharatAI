@@ -86,11 +86,20 @@ async function token(c: any): Promise<string> {
       body: new URLSearchParams({ grant_type: 'client_credentials', client_id: k.id, client_secret: k.s, scope: 'https://graph.microsoft.com/.default' }).toString(),
     })
     const j: any = await r.json().catch(() => ({}))
-    if (!r.ok || !j.access_token) { console.error('outlook token refused', r.status, String(j.error || ''), String(j.error_description || '').slice(0, 200)); return '' }
+    if (!r.ok || !j.access_token) { lastTokenError = (String(j.error || 'HTTP ' + r.status) + ': ' + String(j.error_description || '').split('\r')[0]).slice(0, 220); console.error('outlook token refused', r.status, lastTokenError); return '' }
     cached = { key, token: String(j.access_token), until: Date.now() + (Number(j.expires_in) || 3000) * 1000 }
     return cached.token
   } catch (e: any) { console.error('outlook token failed', e?.message); return '' }
 }
+
+// For Admin: can we get a token from Microsoft? Sends nothing. The words of Microsoft's refusal, never the secret.
+export async function outlookCheck(c: any): Promise<{ ok: boolean; error?: string }> {
+  if (!creds(c)) return { ok: false, error: 'The three MS_* secrets are not set.' }
+  cached = null
+  const t = await token(c)
+  return t ? { ok: true } : { ok: false, error: lastTokenError || 'Microsoft did not give a token.' }
+}
+let lastTokenError = ''
 
 export type OutlookMail = { from: { email: string; name: string }; to: string; cc?: string[]; bcc?: string[]; subject: string; html: string; personal: boolean }
 // Sends through our Outlook mailbox when it may; { ok: false } means "use Elastic", never "lost".

@@ -52,7 +52,7 @@ function elasticFetch(url: string, init: any): Promise<Response> {
   return fetch(url, init && typeof init.body === 'string' ? { ...init, body: elasticBodyWithPartners(init.body) } : init)
 }
 import { signInLink as mpSignInLink } from './routes/marketplace'
-import { outlookConfigured, outlookSend, outlookMode, outlookToday } from './lib/outlook-mail'
+import { outlookConfigured, outlookSend, outlookMode, outlookToday, outlookCheck } from './lib/outlook-mail'
 import { marketplacePageHTML, marketplaceListingPageHTML, marketplaceDashboardPageHTML, marketplaceAdminPageHTML, marketplaceFaqPageHTML } from './routes/marketplace-pages'
 
 type Bindings = {
@@ -694,7 +694,8 @@ app.route('/', inquiryMail)
 // the mode ('personal' | 'all' | 'off') and the day's cap.
 app.get('/api/admin/mail-route', async (c) => {
   c.header('Cache-Control', 'no-store')
-  return c.json({ outlook: outlookConfigured(c), mode: await outlookMode(c), today: await outlookToday(c), elastic: !!(await elasticKey(c)) })
+  return c.json({ outlook: outlookConfigured(c), mode: await outlookMode(c), today: await outlookToday(c), elastic: !!(await elasticKey(c)),
+    ...(c.req.query('check') ? { check: await outlookCheck(c) } : {}) })
 })
 app.post('/api/admin/mail-route', async (c) => {
   const b: any = await c.req.json().catch(() => ({}))
