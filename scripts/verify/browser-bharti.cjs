@@ -120,6 +120,27 @@ const overflow = (page) => page.evaluate(() => {
     const form2 = page.locator('#bharti form[data-form="lead"]').last();
     const pre = { email: await form2.locator('input[name="email"]').inputValue().catch(() => ''), phone: await form2.locator('input[name="phone"]').inputValue().catch(() => '') };
     check(w + ' px: ...and its form has their email and mobile from before, ready to correct', pre.email === 'rohan' + w + '@acme.in' && pre.phone === '98200 12345', JSON.stringify(pre));
+    // Buy a pass in the chat (16 Dec 2026): the chat's own form, the checkout's prices, then /api/delhi/pay.
+    await page.locator('#bharti #bharti-q').fill('How much is the VIP pass?');
+    await page.locator('#bharti form.ask button').click();
+    const buy = page.locator('#bharti .msg.bh').last().locator('[data-buy]');
+    await buy.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+    check(w + ' px: a pass question offers Buy a pass here', await buy.isVisible().catch(() => false), '');
+    await buy.click().catch(() => {});
+    const bf = page.locator('#bharti form[data-form="buy"]').last();
+    await bf.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    const b1 = { pass: await bf.locator('select[name="pass"]').inputValue().catch(() => ''), btn: await bf.locator('button[type="submit"]').innerText().catch(() => ''), email: await bf.locator('input[name="email"]').inputValue().catch(() => '') };
+    check(w + ' px: ...its form opens on the VIP Pass, the full price with GST on the button, their details from before', b1.pass === 'vip' && /Pay ₹23,598\.82 securely/.test(b1.btn) && b1.email === 'rohan' + w + '@acme.in', JSON.stringify(b1));
+    await bf.locator('select[name="pass"]').selectOption('academic');
+    const bf2 = page.locator('#bharti form[data-form="buy"]').last();
+    const b2 = { btn: await bf2.locator('button[type="submit"]').innerText().catch(() => ''), job: await bf2.locator('input[name="job"]').count(), email: await bf2.locator('input[name="email"]').inputValue().catch(() => '') };
+    check(w + ' px: ...choosing the Academic Pass changes the price and drops Designation, keeping what was typed', /Pay ₹1,178\.82 securely/.test(b2.btn) && b2.job === 0 && b2.email === 'rohan' + w + '@acme.in', JSON.stringify(b2));
+    const box = await bf2.locator('button[type="submit"]').boundingBox().catch(() => null);
+    check(w + ' px: ...the pay button fits the phone and is big enough to tap', !!box && box.height >= 40 && box.x >= 0 && box.x + box.width <= w, JSON.stringify(box));
+    await bf2.locator('button[type="submit"]').click();
+    const be = await page.locator('#bharti form[data-form="buy"]').last().locator('.err').innerText().catch(() => '');
+    check(w + ' px: ...sent without a city, it says what is missing', /college|city|industry/i.test(be), be);
+    if (w === 390) await shot(page, 'bharti-8-buy');
 
     const wa = await page.locator('#bharti .wa-top').getAttribute('href');
     const waText = decodeURIComponent((wa || '').split('?text=')[1] || '');

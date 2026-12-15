@@ -93,14 +93,19 @@ type Hooks = {
   // copy of anything sent from another of our addresses) and the emails' brand header.
   sendEmail?: (c: any, to: string, subject: string, html: string, opts: any) => Promise<{ ok: boolean; via?: string; error?: string }>
   emailHeader?: (title: string, subtitle: string) => string
+  // Delhi 2027's passes as /delhi-register sells them (index.tsx DELHI_PASS_PRICES_INR), and the
+  // industries its form lists: the chat's own Buy a pass form posts to /api/delhi/pay (16 Dec 2026).
+  passChoices?: () => PassChoice[]
+  industries?: () => string[]
 }
+export type PassChoice = { type: string; key: string; price: number; total: number; includes: string }
 let hooks: Hooks = {}
 export function configureBharti(h: Hooks) { hooks = { ...hooks, ...h } }
 
 // The widget (public/js/bharti.js, its styles inside it) is asked for with this version,
 // which /api/bharti/config hands out: bump it whenever that file changes. The pages
 // themselves never name it, so a change needs no edit to every page.
-export const BHARTI_ASSET_V = '20261216c'
+export const BHARTI_ASSET_V = '20261216d'
 export const BHARTI_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct']
 export const PER_HOUR = 40          // questions from one connection in an hour
 export const LEADS_PER_DAY = 5      // "Talk to our team" from one connection in a day
@@ -402,10 +407,12 @@ export function pickFacts(q: string, opts: { history?: string[]; page?: string; 
 
 // ---------- what the question is about ----------
 
-export type Intent = 'human' | 'fulfil' | 'booth' | 'sponsor' | 'buyer' | 'speak' | 'pass' | 'gov' | 'travel' | 'info'
+export type Intent = 'human' | 'fulfil' | 'network' | 'booth' | 'sponsor' | 'buyer' | 'speak' | 'pass' | 'gov' | 'travel' | 'info'
 const INTENTS: [Intent, RegExp][] = [
   ['human', /\b(human|real person|some ?one from|executive|representative|call (me|back)|callback|talk to (a |an |your |the )?(team|person|someone|human|executive)|speak (to|with) (a |an |your |the )?(team|person|someone|human)|contact (number|details|person)|phone number|helpline|customer (care|support))\b|किसी से बात/i],
   ['fulfil', /\b(my (pass|ticket|badge|booking|order|payment|registration|invoice|receipt|certificate|photos?|booth)|download|qr|receipt|invoice|refund|paid|payment (failed|fail|issue|problem|stuck|pending)|money (was |got )?deducted|deducted|sign ?in|log ?in|login|magic link|did ?n[o']?t (get|receive)|not (got|received|getting|receive)|resend|confirmation|where is my)\b|मेरा पास|पैसे कट/i],
+  // Networking before booths (16 Dec 2026 review): "book meetings with exhibitors" is the app, not a booth.
+  ['network', /\b(networking|network app|matchmak\w*|meet(ings?)? (with|an?) (exhibitors?|buyers?|speakers?|people)|book (a )?meetings?|1:1|one[- ]on[- ]one|bharat ai connect|connection requests?)\b/i],
   ['booth', /\b(booths?|stalls?|stands?|exhibit(ing|ion space|or|ors)?|pavilions?|floor ?plan|startup pod|pods?|innovation talks?|showcase|stage (time|slot)|demo (time|slot)|talk (time|slot|minutes))\b|बूथ|स्टॉल/i],
   ['sponsor', /\b(sponsor(s|ship|ing)?|partner(ship|ing)?s?|branding|title partner|brand visibility)\b|प्रायोजक/i],
   ['buyer', /\b(hosted buyers?|buying ai|buy ai|procure(ment)?|cio|cdo)\b/i],
@@ -418,9 +425,28 @@ export function intentOf(q: string): Intent {
   for (const [k, re] of INTENTS) if (re.test(q)) return k
   return 'info'
 }
-export type Action = { label: string; href?: string; do?: 'lead' | 'whatsapp' | 'signin' | 'app' | 'live'; interest?: string; tab?: string }
+export type Action = { label: string; href?: string; do?: 'lead' | 'whatsapp' | 'signin' | 'app' | 'live' | 'buy'; interest?: string; tab?: string; pass?: string }
 const P = { floor: '/delhi-floor', apply: '/delhi-exhibit', boothPrices: '/exhibition#delhi', partner: '/partner#delhi', passes: '/delhi-register', speak: '/conference#speak',
   buyers: '/hosted-buyers', gov: '/government', hotels: '/delhi-accommodation', visa: '/delhi-visa', refund: '/refund' }
+// Which pass a question names: the pass page's own keys (delegate, premium, vip, academic).
+export function passKeyIn(q: string): string {
+  if (/\bvip\b/i.test(q)) return 'vip'
+  if (/\bpremium\b/i.test(q)) return 'premium'
+  if (/\b(academic|students?|faculty|college|university|professor|teacher)\b|छात्र/i.test(q)) return 'academic'
+  if (/\bdelegate\b/i.test(q)) return 'delegate'
+  return ''
+}
+const INFO_PAGES: [RegExp, string, string][] = [
+  [/\bworkshops?\b|कार्यशाला/i, 'Workshops', '/training-workshop'],
+  [/\bcampus\b/i, 'Campus Series', '/campus-series'],
+  [/\bwhite ?papers?\b|\breports?\b/i, 'White papers', '/white-papers'],
+  [/\bmumbai\b|last (edition|year)|मुंबई/i, 'Mumbai 2026', '/mumbai'],
+  [/\b(gallery|photos?|pictures)\b/i, 'Photos', '/gallery'],
+  [/\bpast speakers\b|\bspeakers? (of|at|from) (mumbai|last)\b/i, 'Past speakers', '/past-speakers'],
+  [/\b(programme|program|agenda|schedule|sessions?|tracks?|speakers?|keynotes?)\b|कार्यक्रम/i, 'The programme', '/conference'],
+  [/\b(healthcare|health|banking|bfsi|finance|insurance|manufacturing|retail|education|agri\w*|sectors?|industr(y|ies)|telecom|automotive|pharma)\b/i, 'AI by sector', '/sectors'],
+  [/\b(free|cost|price|prices|fees?|charges?|kitne|kitna)\b|कीमत|फ्री/i, 'See the passes', '/delhi-register'],
+]
 export function actionsFor(intent: Intent, q: string, o: { signedIn?: boolean; answered?: boolean; surface?: string; booth?: BoothCard | null; live?: boolean } = {}): Action[] {
   const lead = (interest: string): Action => ({ label: 'Talk to our team', do: 'lead', interest })
   const a: Action[] = []
@@ -428,14 +454,18 @@ export function actionsFor(intent: Intent, q: string, o: { signedIn?: boolean; a
   else if (intent === 'sponsor') a.push({ label: 'Sponsorship packages', href: P.partner }, lead('sponsor'))
   else if (intent === 'buyer') a.push({ label: 'Hosted Buyer Programme', href: P.buyers }, lead('buyer'))
   else if (intent === 'speak') a.push({ label: 'Propose a talk', href: P.speak }, lead('speak'))
-  else if (intent === 'pass') a.push({ label: 'Buy a Delhi 2027 pass', href: P.passes }, ...(/\b(group|team|bulk|colleagues|\d{2,} (people|passes))\b/i.test(q) ? [lead('pass')] : []))
+  // Buy a pass here (16 Dec 2026): the chat's own form, then CCAvenue; on WhatsApp the href, the pass page with it chosen.
+  else if (intent === 'pass') a.push({ label: o.surface === 'whatsapp' ? 'Buy your pass' : 'Buy a pass here', do: 'buy', pass: passKeyIn(q), href: P.passes + '#' + (passKeyIn(q) || 'delegate') }, ...(/\b(group|team|bulk|colleagues|\d{2,} (people|passes))\b/i.test(q) ? [lead('pass')] : []))
   else if (intent === 'gov') a.push({ label: 'For government', href: P.gov }, lead('gov'))
+  else if (intent === 'network') a.push({ label: 'How networking works', href: '/networking' })
   else if (intent === 'travel') a.push(/\bvisa\b/i.test(q) ? { label: 'Ask for a visa letter', href: P.visa } : { label: 'Hotels near the venue', href: P.hotels })
   else if (intent === 'fulfil') {
     if (!o.signedIn && /\b(app|sign ?in|log ?in|login|link|photos?|certificate)\b/i.test(q)) a.push({ label: 'Email me my sign-in link', do: 'signin' })
     if (/\b(refund|cancel)/i.test(q)) a.push({ label: 'Refund policy', href: P.refund })
     a.push(lead('help'))
   } else if (intent === 'human') a.push(lead('other'))
+  // A plain answer gets the page it is about (16 Dec review: 8 of 32 answers had no button).
+  if (intent === 'info') for (const [re, label, href] of INFO_PAGES) if (re.test(q) && a.length < 2 && !a.some(x => x.href === href)) a.push({ label, href })
   if (!o.answered && !a.some(x => x.do === 'lead')) a.push(lead(intent === 'info' ? 'other' : intent))
   // Someone asking for a person, or a question Bharti could not answer: a person, in this chat,
   // just before the form (after the page the question is about).
@@ -455,6 +485,7 @@ export function bhartiSystem(facts: Fact[], surface: string): string {
     'Answer ONLY from the FACTS below. Never invent a date, a time, a price, a number, a name, a place, a person or a rule.',
     'If the FACTS do not answer the question, reply with the single word NOANSWER and nothing else.',
     'The next edition is Bharat AI Innovation Delhi 2027. FACTS whose heading starts with "Mumbai 2026" are about the last edition, held in November 2026: use them only when the person asks about Mumbai 2026 or the last edition, and then say it was Mumbai 2026. Never give a Mumbai 2026 price, speaker or exhibitor as Delhi 2027\'s.',
+    'Give every price with its name ("Delegate Pass ₹4,999 + 18% GST", never a bare list of amounts) and always add "+ GST" ("+ 18% GST" for passes) unless a FACT says the price includes GST. Never say what a pass, booth or package does or does not include unless a FACT says so.',
     'Copy prices exactly as the FACTS write them, in rupees, and say "+ 18% GST" or "+ GST" where the FACTS say so. Never offer, mention or promise a discount, a coupon, an offer or a special price.',
     'Never say the event is backed, supported, endorsed or organised by a government, a ministry or MeitY.',
     'Reply in the language the person writes in: English, Hindi or Hinglish.',
@@ -546,7 +577,7 @@ const PROCESS_RE = /\b(process|procedure|steps?|apply(ing)?|application|book(ing
 // A short follow-up ("what is the process?", "how do I pay?") stays on the subject before it.
 export function intentWithHistory(q: string, history: Turn[]): Intent {
   const direct = intentOf(q)
-  if (direct !== 'info' || !history.length || !PROCESS_RE.test(q) || q.trim().split(/\s+/).length > 8) return direct
+  if (direct !== 'info' || !history.length || !PROCESS_RE.test(q) || q.trim().split(/\s+/).length > 14) return direct
   for (let i = history.length - 1; i >= 0; i--) {
     const before = intentOf(history[i].q)
     if (before !== 'info') return before === 'human' || before === 'fulfil' ? direct : before
@@ -593,14 +624,63 @@ export function chatEmailAnswer(q: string, history: Turn[]): Answer {
   return { answer, answered: true, why: 'chat_email', intent, actions: [{ label: 'Email me this chat', do: 'lead', interest }], cites: [], found: [], model: '', me: null, booths: [], booth: '' }
 }
 
+// ---------- answers worded by code (16 Dec 2026 review: 32 live questions, the traps) ----------
+export const AWARDS_RE = /\b(awards?|award categor\w*|nominat\w*)\b|पुरस्कार|अवार्ड/i
+export const COUNT_RE = /\bhow many (people|persons|attendees|delegates|visitors|participants|registrations?|exhibitors|companies|booths|startups)\b|\b(registered|registrations?|sign-?ups) (so far|till now|until now)\b|\bnumber of (registrations|attendees|visitors|delegates|people|exhibitors|booths)\b|\bfootfall\b|कितने लोग/i
+export const GREET_RE = /^\s*(hi+|hello+|hey+|hii+|namaste|namaskar|good (morning|afternoon|evening)|नमस्ते|नमस्कार)[\s!.,]*(bharti)?[\s!.,]*$/i
+// "Can my shirt company get a booth?": a company asking whether it fits, which only the team decides.
+export const FIT_COMPANY_RE = /\b(we|i) (sell|make|run|manufacture|deal in|produce)\b|\b(eligible|allowed|qualify|suitable)\b|\bcan (my|our) (company|startup|firm|business|brand|shop|store)\b|\b(am i|are we) (eligible|allowed|right|a fit)\b/i
+// "book booth B-12": booths are bought by size; the team places them.
+export const BOOTH_NO_RE = /\b(booth|stall|stand)\s*(no\.?|number|#)\s*[A-Z]{0,2}-?\d{1,3}\b|\b(booth|stall|stand)\s+[A-Z]{1,2}\s?-?\s?\d{1,3}\b|\b[A-Z]{1,2}-\d{1,3}\b/i
+export const NUMBERED = 'You do not book a numbered booth: you apply for a booth size, and the team places approved booths on the floor.'
+const academicLine = () => {
+  const a = (hooks.passChoices ? hooks.passChoices() : []).find(p => p.key === 'academic')
+  return a ? ' Students and faculty with a valid ID can take the Academic Pass at ₹' + a.price.toLocaleString('en-IN') + ' + 18% GST.' : ''
+}
+function fixed(answer: string, actions: Action[], why: string, intent: Intent = 'info'): Answer {
+  return { answer, answered: true, why, intent, actions, cites: [], found: [], model: '', me: null, booths: [], booth: '' }
+}
+export function fixedAnswer(q: string, surface: string): Answer | null {
+  const hi = hindi(q)
+  const buy = (pass = ''): Action => ({ label: surface === 'whatsapp' ? 'Buy your pass' : 'Buy a pass here', do: 'buy', pass, href: '/delhi-register#' + (pass || 'delegate') })
+  const lead: Action = { label: 'Talk to our team', do: 'lead', interest: 'other' }
+  if (GREET_RE.test(q)) return fixed(hi
+    ? 'नमस्ते! मैं भारती हूँ, Bharat AI Innovation Delhi 2027 (28–29 जुलाई 2027, भारत मंडपम, नई दिल्ली) की AI सहायक। पास, बूथ, कार्यक्रम, प्रायोजन या यात्रा के बारे में पूछें।'
+    : 'Hello! I am Bharti, the AI assistant of Bharat AI Innovation Delhi 2027, on 28–29 July 2027 at Bharat Mandapam, New Delhi. Ask me about passes, booths, the programme, sponsorship or travel.',
+    [buy(), { label: 'Booth sizes and prices', href: P.boothPrices }, lead], 'greeting')
+  if (AWARDS_RE.test(q)) return fixed(hi
+    ? 'Bharat AI Innovation में कोई अवार्ड नहीं दिए जाते। यह एक कॉन्फ्रेंस और प्रदर्शनी है: आप बूथ ले सकते हैं, बोल सकते हैं, या AI खरीदने वालों से मिलने आ सकते हैं।'
+    : 'Bharat AI Innovation does not give awards. It is a conference and exhibition: you can exhibit, speak, or come to meet the people who buy AI.',
+    [{ label: 'Apply for a booth', href: P.apply }, { label: 'Propose a talk', href: P.speak }, buy()], 'awards')
+  if (COUNT_RE.test(q)) return fixed(hi
+    ? 'हम पंजीकरण या बूथ की संख्या साझा नहीं करते। Bharat AI Innovation में AI खरीदने वाले, AI बनाने वाली कंपनियाँ और नीति बनाने वाले एक साथ आते हैं।'
+    : 'We do not share registration or booth numbers. Bharat AI Innovation brings together the people who buy AI, the companies building it and the policymakers shaping it.',
+    [buy(), { label: 'Booth sizes and prices', href: P.boothPrices }], 'count')
+  if (DISCOUNT_RE.test(q)) return fixed(hi
+    ? 'मैं इस चैट में छूट नहीं दे सकती।' + (academicLine() ? ' वैध ID वाले छात्र और शिक्षक Academic Pass ले सकते हैं।' : '')
+    : 'I cannot offer discounts in this chat.' + academicLine(),
+    [buy(academicLine() && /\b(student|faculty|college|university|academic)\b|छात्र/i.test(q) ? 'academic' : ''), { label: 'See all passes', href: P.passes }], 'discount', 'pass')
+  return null
+}
+// What each Delhi pass includes, from the checkout's own list (the review: she invented "no workshop").
+export function passFact(): Fact | null {
+  const l = hooks.passChoices ? hooks.passChoices() : []
+  if (!l.length) return null
+  return { id: 'H8', text: '(Delhi 2027 passes, prices and what each includes) ' + l.map(p => p.type + ' ₹' + p.price.toLocaleString('en-IN') + ' + 18% GST: ' + p.includes).join('. ')
+    + '. Passes are bought online at https://bharataiinnovation.com/delhi-register or in this chat, and paid through CCAvenue; the pass comes by email from register@bharataiinnovation.com.' }
+}
+
 export async function answerQuestion(c: any, x: { q: string; history: Turn[]; page: string; surface: string; appFacts?: Fact[]; live?: boolean }): Promise<Answer> {
   if (x.surface !== 'whatsapp' && wantsChatEmail(x.q)) return chatEmailAnswer(x.q, x.history)
+  const done = fixedAnswer(x.q, x.surface)
+  if (done) return done
   const direct = intentOf(x.q)
   const intent = intentWithHistory(x.q, x.history)
   const [site, knowledge] = await Promise.all([siteFacts(c), knowledgeFacts(c)])
   const cards = boothCards(boothChoicesNow())
   const named = boothNamed(x.q, cards)
-  const facts = pickFacts(x.q, { history: x.history.map(t => t.q), page: x.page, knowledge, site, app: x.appFacts || [], booths: boothFacts(cards) })
+  const pf = passFact()
+  const facts = pickFacts(x.q, { history: x.history.map(t => t.q), page: x.page, knowledge: pf ? [...knowledge, pf] : knowledge, site, app: x.appFacts || [], booths: boothFacts(cards) })
   const me = intent === 'fulfil' && x.surface !== 'whatsapp' ? await meCard(c, x.surface).catch(() => null) : null
   let answer = '', why = '', cites: string[] = [], model = ''
   if (facts.length) {
@@ -629,7 +709,7 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
           ? (x.live && x.surface !== 'whatsapp'
             ? 'Of course. Tap Chat with a person and someone from our team will answer you here, or leave your details with Talk to our team.'
             : 'Of course. Leave your details with Talk to our team and someone from Bharat AI Innovation will get back to you, or carry on with us on WhatsApp.')
-          : 'I do not have that answer yet. Our team can help: tap Talk to our team and they will get back to you, or carry on with us on WhatsApp.'
+          : 'I do not have that answer. Our team can help: tap Talk to our team and they will get back to you, or carry on with us on WhatsApp.'
   }
   if (intent === 'booth') {
     const hi = hindi(x.q), asked = PROCESS_RE.test(x.q)
@@ -640,6 +720,9 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
       found = []
       answer = FITS_RE.test(x.q) ? (hi ? BOOTH_UNSURE_HI : BOOTH_UNSURE) : asked ? ''
         : named ? (hi ? 'यह रहा ' + named.name + '।' : 'Here is the ' + named.name + '.') : (hi ? 'Delhi 2027 के बूथ साइज़ ये हैं।' : 'Here are our booth sizes for Delhi 2027.')
+    } else if (FIT_COMPANY_RE.test(x.q)) {
+      // A company asking whether it fits: the team's words only, never the model's guess (16 Dec review).
+      answer = hi ? BOOTH_UNSURE_HI : BOOTH_UNSURE
     } else if (FITS_RE.test(x.q) && !/\b(review\w*|relevant|reads every)\b|पढ़ती/i.test(answer)) {
       // The model may sound like a yes ("tell us what you will show, like your shirts"): the team decides.
       answer = answer + '\n\n' + (hi ? BOOTH_UNSURE_HI : BOOTH_UNSURE)
@@ -648,6 +731,7 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
       // Asked how: the steps first, and the model's words only when they say something else.
       answer = asked && answered ? (/working days?|\bappl(y|ied|ication)\b|आवेदन/i.test(answer) ? steps : steps + '\n\n' + answer) : [answer, steps].filter(Boolean).join('\n\n')
     }
+    if (BOOTH_NO_RE.test(x.q) && !answer.includes(NUMBERED)) answer = NUMBERED + '\n\n' + answer
   }
   // The booth cards: every size for a question about booths, the Innovation Talk or the
   // showcase, the one it names first. Their numbers are the form's, never the model's.
@@ -655,7 +739,10 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
   let booths = showBooths ? cards.slice() : []
   if (TALK_RE.test(x.q) && !named) booths.sort((a, b) => a.talk - b.talk)
   if (named && booths.length) booths = [named, ...booths.filter(b => b !== named)]
-  return { answer, answered, why, intent, actions: actionsFor(intent, x.q, { signedIn: !!me, answered, surface: x.surface, booth: named, live: !!x.live }), cites, found, model, me,
+  const actions = actionsFor(intent, x.q, { signedIn: !!me, answered, surface: x.surface, booth: named, live: !!x.live })
+  // "Tap Talk to our team" with no such button under it (16 Dec review): the words go.
+  if (!actions.some(a => a.do === 'lead')) answer = answer.replace(/[ \t]*(\.\s*)?(please )?tap talk to our team[^.\n]*\.?/gi, (m, dot) => dot ? '.' : '').replace(/\n{3,}/g, '\n\n').trim()
+  return { answer, answered, why, intent, actions, cites, found, model, me,
     booths, booth: named && booths.length ? named.name : '' }
 }
 
@@ -765,7 +852,7 @@ bh.get('/api/bharti/config', async (c) => {
   let signin = 1
   try { if (hooks.signinEvent) signin = (await hooks.signinEvent(c)) || 1 } catch { signin = 1 }
   c.header('Cache-Control', 'public, max-age=120')
-  return c.json({ on: surface === 'app' ? s.app : s.site, name: 'Bharti', welcome: s.welcome, chips: s.chips, wa: s.wa_number, face: s.face === 'none' ? '' : s.face, welcome_pic: s.face === BHARTI_FACE ? BHARTI_WELCOME : null, live: s.live, v: BHARTI_ASSET_V, signin_event: signin })
+  return c.json({ on: surface === 'app' ? s.app : s.site, name: 'Bharti', welcome: s.welcome, chips: s.chips, wa: s.wa_number, face: s.face === 'none' ? '' : s.face, welcome_pic: s.face === BHARTI_FACE ? BHARTI_WELCOME : null, live: s.live, v: BHARTI_ASSET_V, passes: hooks.passChoices ? hooks.passChoices() : [], industries: hooks.industries ? hooks.industries() : [], signin_event: signin })
 })
 
 bh.post('/api/bharti/chat', async (c) => {

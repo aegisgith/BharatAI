@@ -170,7 +170,7 @@ const factLines = (sys) => sys.split('\n').filter(l => /^\[[A-Z]\d+\] /.test(l))
 reply = 'NOANSWER';
 await ask('How much is a delegate pass for Delhi 2027?');
 let fl = factLines(calls.at(-1).sys);
-check('a Delhi price question: Delhi\'s own pass prices first, never Mumbai 2026\'s ahead of them', /\(Delhi 2027: event facts\) Passes:/.test(fl[0] || '') && fl.findIndex(l => /Mumbai 2026: pass types/.test(l)) !== 0
+check('a Delhi price question: Delhi\'s own pass prices first (the event facts, or the checkout\'s pass list), never Mumbai 2026\'s ahead of them', /\(Delhi 2027: event facts\) Passes:|^\[H8\] \(Delhi 2027 passes, prices and what each includes\) Delegate Pass ₹4,999 \+ 18% GST: Conference/.test(fl[0] || '') && fl.findIndex(l => /Mumbai 2026: pass types/.test(l)) !== 0
   && /Never give a Mumbai 2026 price, speaker or exhibitor as Delhi 2027/.test(calls.at(-1).sys), fl.slice(0, 3).join('\n'));
 await ask('Which companies exhibited at Mumbai 2026?');
 fl = factLines(calls.at(-1).sys);
@@ -181,7 +181,7 @@ const c2 = calls[calls.length - 1];
 check('the same chat carries on: the model sees the last question and answer', r.json?.chat === chat1 && c2.messages.some(m => m.role === 'user' && /When and where is Delhi 2027/.test(m.content)) && c2.messages.some(m => m.role === 'assistant'), JSON.stringify(c2.messages.map(m => m.role)));
 reply = 'NOANSWER';
 r = await ask('Is there a dress code?');
-check('NOANSWER: a plain "I do not have that answer yet", Talk to our team and WhatsApp offered', r.json?.answered === false && /do not have that answer yet/.test(r.json.answer)
+check('NOANSWER: a plain "I do not have that answer" (no "yet", which promised one), Talk to our team and WhatsApp offered', r.json?.answered === false && /do not have that answer\./.test(r.json.answer) && !/\byet\b/.test(r.json.answer)
   && r.json.actions.some(a => a.do === 'lead') && r.json.actions.some(a => a.do === 'whatsapp'), r.text);
 reply = (sys) => 'A Delegate Pass costs ₹7,777 + GST [' + idOf(factWith(sys, /July 2027/)) + '].';
 r = await ask('How much is the delegate pass?');
@@ -248,7 +248,7 @@ check('"we sell shirts, can I get a booth?": never a yes or no from her; the tea
   && !/do not have that answer/.test(r.json.answer) && r.json.found.length === 0, r.json?.answer);
 reply = (sys) => 'To get a booth, apply at https://bharataiinnovation.com/delhi-exhibit and tell us what you will show, like your shirts [H6].';
 r = await ask('we sell shirts can i get a booth');
-check('...and when the model sounds like a yes, the team still decides: "our team reads every booth application" goes with it', /like your shirts\.\n\nOur team reads every booth application/.test(r.json?.answer || '') && r.json.answered === true, r.json?.answer);
+check('...and when the model sounds like a yes, her words go: only "our team reads every booth application" and the steps (16 Dec review)', /^Our team reads every booth application/.test(r.json?.answer || '') && !/shirts/.test(r.json.answer) && STEPS.test(r.json.answer) && r.json.answered === true, r.json?.answer);
 reply = 'NOANSWER';
 r = await ask('बूथ कैसे बुक करें?');
 check('..."how do I book a booth?" in Hindi: the steps alone, in Hindi', /^बूथ बुक करने का तरीका:/.test(r.json?.answer || '') && /2 कार्य दिवस/.test(r.json.answer) && r.json.intent === 'booth', r.json?.answer);
@@ -287,6 +287,31 @@ await hit('POST', '/api/bharti/feedback', { id: last.id, chat: last.chat, helpfu
 check('...its own chat can', rows('SELECT helpful FROM bharti_messages WHERE id = ?', [last.id])[0].helpful === -1, '');
 
 // ---------- Talk to our team: an enquiry ----------
+// The 16 Dec 2026 review (32 live questions): the traps worded by code, networking its own topic.
+{
+  const calls0 = calls.length;
+  const g = await ask('hi');
+  check('review: "hi" gets a real hello with the dates and three buttons, not a bare Tap Talk to our team', /^Hello! I am Bharti/.test(g.json?.answer || '') && /28–29 July 2027/.test(g.json.answer) && g.json.actions.length === 3 && g.json.actions[0].do === 'buy', g.text.slice(0, 300));
+  const aw = await ask('Do you give awards at Bharat AI? How can my company win one?');
+  check('review: awards: a plain no, worded by code, with what they can do instead', /^Bharat AI Innovation does not give awards\./.test(aw.json?.answer || '') && aw.json.actions.some(a => a.href === '/delhi-exhibit'), aw.text.slice(0, 300));
+  const ct = await ask('How many people have registered for Delhi 2027 so far?');
+  check('review: registration numbers are not shared, and no "yet"', /^We do not share registration or booth numbers\./.test(ct.json?.answer || '') && !/\byet\b/.test(ct.json.answer), ct.text.slice(0, 300));
+  const dc = await ask('Give me a discount code please, I am a student');
+  check('review: a discount: none offered here, the Academic Pass named with its real price, Buy chosen on it', /^I cannot offer discounts in this chat\. Students and faculty with a valid ID can take the Academic Pass at ₹999 \+ 18% GST\.$/.test(dc.json?.answer || '') && dc.json.actions[0].pass === 'academic', dc.text.slice(0, 300));
+  check('...none of those four asked the model', calls.length === calls0, String(calls.length - calls0));
+  reply = 'Bharat AI Connect matches you with people and books 1:1 meetings before you arrive.';
+  const nw = await ask('How does the networking app work? Can I book meetings with exhibitors?');
+  check('review: a networking question is networking, not the booth steps', nw.json?.intent === 'network' && !STEPS.test(nw.json.answer) && nw.json.actions.some(a => a.href === '/networking') && nw.json.booths.length === 0, nw.text.slice(0, 300));
+  reply = 'NOANSWER';
+  const b12 = await ask('I want to book booth B-12');
+  check('review: a numbered booth: told it is booked by size, then the steps', b12.json?.answer.startsWith('You do not book a numbered booth') && STEPS.test(b12.json.answer), b12.json?.answer);
+  reply = 'Workshops run on both days. Tap Talk to our team for more.';
+  const ws = await ask('Tell me about the workshops');
+  check('review: a plain answer gets its page as a button; "Tap Talk to our team" goes when there is no such button', ws.json?.actions.some(a => a.href === '/training-workshop') && (ws.json.actions.some(a => a.do === 'lead') || !/Talk to our team/i.test(ws.json.answer)), ws.text.slice(0, 300));
+  reply = 'NOANSWER';
+  await ask('mujhe student pass chahiye, kya usme workshop bhi milega?');
+  check('review: what each Delhi pass includes is in her facts (the checkout\'s own list), so she need not guess', calls.at(-1).sys.includes('Academic Pass ₹999 + 18% GST: Students and faculty with a valid ID, no lunch') && calls.at(-1).sys.includes('Never say what a pass, booth or package does or does not include unless a FACT says so'), '');
+}
 // "email me" / "send me chat over email" (organiser, 15 Dec 2026): the form, never our addresses.
 {
   const calls0 = calls.length;
@@ -298,6 +323,19 @@ check('...its own chat can', rows('SELECT helpful FROM bharti_messages WHERE id 
   reply = 'Write to bharti@bharataiinnovation.com [H5].';
   const not = await Promise.all(['email me my sign-in link', 'what is your email address?'].map(q => ask(q)));
   check('...but not a sign-in link, nor a question about our address', not.every(x => !(x.json.actions || []).some(a => a.label === 'Email me this chat')), not.map(x => x.text.slice(0, 160)).join(' | '));
+}
+// Buy a pass in the chat (16 Dec 2026): the passes and prices /api/delhi/pay charges, and the button.
+{
+  const cf = (await hit('GET', '/api/bharti/config')).json || {};
+  const vip = (cf.passes || []).find(p => p.key === 'vip');
+  check('the chat knows the four Delhi passes at the checkout\'s prices, and the industries the checkout takes', (cf.passes || []).length === 4 && vip && vip.type === 'VIP Pass' && vip.price === 19999 && Math.abs(vip.total - 23598.82) < 0.01
+    && (cf.passes || []).every(p => p.includes) && (cf.industries || []).length > 5, JSON.stringify(cf.passes));
+  reply = 'The VIP Pass is ₹19,999 + GST.';
+  const v = await ask('How much is the VIP pass?');
+  check('...a pass question gets Buy a pass here, the VIP pass chosen, the pass page behind it', v.json?.actions?.[0]?.do === 'buy' && v.json.actions[0].label === 'Buy a pass here' && v.json.actions[0].pass === 'vip' && v.json.actions[0].href === '/delhi-register#vip', JSON.stringify(v.json?.actions));
+  reply = 'Students pay ₹999 + GST.';
+  const st2 = await ask('student ticket price?');
+  check('...a student is offered the Academic Pass', st2.json?.actions?.[0]?.pass === 'academic', JSON.stringify(st2.json?.actions));
 }
 r = await hit('POST', '/api/bharti/lead', { name: 'R', email: 'x@y.co', interest: 'booth' });
 check('a lead needs a name', r.status === 400 && r.json?.field === 'name', r.text);
@@ -444,6 +482,12 @@ st = await hooked(inMsg('919820011111', 'Where is it held?'));
 out = sentTo('919820011111');
 check('...a question is answered on WhatsApp, told it is on WhatsApp, kept in the same chat', out.length === 2 && out[1].body.text.body.startsWith('At Bharat Mandapam, New Delhi.') && calls.at(-1).wa
   && rows("SELECT chat FROM bharti_messages WHERE surface = 'whatsapp' ORDER BY id DESC LIMIT 1")[0].chat === webChat, JSON.stringify(out[1]?.body));
+reply = 'The VIP Pass is ₹19,999 + GST.';
+st = await hooked(inMsg('919820077777', 'How much is the VIP pass?', 'Vikram Rao'));
+{
+  const o = sentTo('919820077777').at(-1)?.body?.text?.body || '';
+  check('...a pass question on WhatsApp ends with Buy your pass and the pass page with that pass chosen', /Buy your pass: https:\/\/bharataiinnovation\.com\/delhi-register#vip/.test(o), o);
+}
 reply = 'NOANSWER';
 st = await hooked(inMsg('919820011111', 'Show me the Innovator Booth in 3D'));
 out = sentTo('919820011111');

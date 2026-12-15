@@ -938,7 +938,19 @@ configureBharti({
   // BCCs register@). Outlook first; Elastic when Outlook does not take it.
   sendEmail: (c: any, to: string, subject: string, html: string, opts: any) => sendAdminEmail(c, to, subject, html, opts),
   emailHeader: (t: string, s: string) => emailBrandHeader(t, s),
+  // The chat's Buy a pass form (16 Dec 2026): Delhi's passes at the prices /api/delhi/pay charges,
+  // in the words /delhi-register prints. Functions: these constants are declared further down.
+  passChoices: () => Object.keys(DELHI_PASS_PRICES_INR).map((type) => ({ type, key: BHARTI_PASS_KEYS[type] || 'delegate',
+    price: DELHI_PASS_PRICES_INR[type], total: (delhiPassAmounts(type)?.total || 0) / 100, includes: BHARTI_PASS_INCLUDES[type] || '' })),
+  industries: () => INDUSTRIES.slice(),
 })
+const BHARTI_PASS_KEYS: Record<string, string> = { 'Delegate Pass': 'delegate', 'Premium Delegate Pass': 'premium', 'VIP Pass': 'vip', 'Academic Pass': 'academic' }
+const BHARTI_PASS_INCLUDES: Record<string, string> = {
+  'Delegate Pass': 'Conference, exhibition, lunch and kit, both days',
+  'Premium Delegate Pass': 'A Delegate Pass with one hands-on workshop',
+  'VIP Pass': 'Premium Delegate, Leaders’ Evening, VIP lounge',
+  'Academic Pass': 'Students and faculty with a valid ID, no lunch',
+}
 // Each WhatsApp text (not STOP or START) goes to Bharti: a chat carried over from the website is
 // joined to it, and she answers there once Admin -> Bharti says so.
 configureWhatsapp({ inbound: (c: any, x: any) => bhartiWhatsapp(c, x) })

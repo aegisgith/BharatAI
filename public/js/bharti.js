@@ -282,6 +282,7 @@
     el.q.addEventListener('input', grow);
     el.log.addEventListener('click', onLog);
     el.log.addEventListener('submit', onForm);
+    el.log.addEventListener('change', onBuyChange);
     // A message about a box goes once they type in it.
     el.log.addEventListener('input', function (e) { var f = e.target.form, x = f && f.querySelector('.err'); if (x) x.remove(); });
     el.viewer.addEventListener('click', onViewer);
@@ -376,6 +377,8 @@
   }
   function actionBtn(a, i, mi) {
     if (!a || !a.label) return '';
+    // Buy a pass here (16 Dec 2026): the chat's own form, when the server sent the passes; else the page.
+    if (a.do === 'buy' && cfg && cfg.passes && cfg.passes.length) return '<button type="button" class="go' + (i ? ' alt' : '') + '" data-buy="' + esc(a.pass || '') + '">' + esc(a.label) + '</button>';
     if (a.href) {
       var h = safeHref(a.href);
       return h ? '<a class="go' + (i ? ' alt' : '') + '" href="' + esc(h) + '"' + (MODE === 'app' ? ' target="_blank" rel="noopener"' : '') + ' data-mark="link">' + esc(a.label) + '</a>' : '';
@@ -438,6 +441,7 @@
         + (f.err ? '<p class="err" role="alert">' + esc(f.err) + '</p>' : '')
         + '<button type="submit"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? 'Sending...' : 'Email me the link') + '</button></form></div>';
     }
+    if (m.kind === 'buy') return buyCard(m, mi);
     if (m.done) return '<div class="note">' + esc(m.done) + '</div>';
     return '<div class="card"><p>Leave your name, email and mobile. Bharti will email you this chat with every answer and link, and the Bharat AI Innovation team will call or WhatsApp you.</p>'
       + '<form class="f" data-form="lead" data-mi="' + mi + '" novalidate>'
@@ -451,6 +455,68 @@
       + '<p class="fine">Only the Bharat AI Innovation team sees these, to call or email you. Our chat goes with them, so you need not repeat yourself. The email comes from bharti@bharataiinnovation.com.</p>'
       + (f.err ? '<p class="err" role="alert">' + esc(f.err) + '</p>' : '')
       + '<button type="submit"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? 'Sending...' : 'Email me and tell the team') + '</button></form></div>';
+  }
+
+  // ---------- Buy a pass, in the chat (16 Dec 2026) ----------
+  // The organiser: "make sure users can buy passes from the Bharti chat on mobile or desktop, with
+  // the CCAvenue payment gateway". The same checkout as /delhi-register: POST /api/delhi/pay with the
+  // same boxes, then its secure payment page. Prices come from the server (cfg.passes), never typed here.
+  function rupees(n) { return Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: Number(n) % 1 ? 2 : 0 }); }
+  function passOf(key) { var l = (cfg && cfg.passes) || []; for (var i = 0; i < l.length; i++) if (l[i].key === key) return l[i]; return l[0] || null; }
+  function buyCard(m, mi) {
+    var f = m.f || {};
+    if (m.done) return '<div class="note">' + esc(m.done) + '</div>';
+    var p = passOf(f.pass), academic = p && p.key === 'academic';
+    var inds = (cfg && cfg.industries) || [];
+    return '<div class="card"><p>Buy your Delhi 2027 pass here. You pay on CCAvenue, our secure payment page, and your pass comes by email from register@bharataiinnovation.com straight after.</p>'
+      + '<form class="f" data-form="buy" data-mi="' + mi + '" novalidate>'
+      + '<label>Pass<select name="pass">' + ((cfg && cfg.passes) || []).map(function (x) { return '<option value="' + esc(x.key) + '"' + (p && p.key === x.key ? ' selected' : '') + '>' + esc(x.type + ': ₹' + rupees(x.price) + ' + GST') + '</option>'; }).join('') + '</select></label>'
+      + (p ? '<p class="fine" style="text-align:left">' + esc(p.includes) + '. ₹' + esc(rupees(p.total)) + ' with 18% GST.</p>' : '')
+      + '<label>Your name<input name="name" autocomplete="name" required value="' + esc(f.name || '') + '"></label>'
+      + '<label>Email<input name="email" type="email" autocomplete="email" inputmode="email" required value="' + esc(f.email || '') + '"></label>'
+      + '<label>Mobile (WhatsApp)<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required value="' + esc(f.phone || '') + '"></label>'
+      + '<label>' + (academic ? 'College or university' : 'Organisation') + '<input name="company" autocomplete="organization" required value="' + esc(f.company || '') + '"></label>'
+      + (academic ? '' : '<label>Designation<input name="job" autocomplete="organization-title" required value="' + esc(f.job || '') + '"></label>')
+      + '<label>City<input name="city" autocomplete="address-level2" required value="' + esc(f.city || '') + '"></label>'
+      + '<label>Industry<select name="industry"><option value="">Choose your industry</option>' + inds.map(function (x) { return '<option' + (f.industry === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>'
+      + '<p class="fine">Have a code from us? Use it on <a href="/delhi-register#' + esc(p ? p.key : 'delegate') + '">the pass page</a>.</p>'
+      + (f.err ? '<p class="err" role="alert">' + esc(f.err) + '</p>' : '')
+      + '<button type="submit"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? 'Opening secure payment...' : 'Pay ₹' + esc(p ? rupees(p.total) : '') + ' securely') + '</button></form></div>';
+  }
+  function buyFields(f) {
+    var v = function (k) { var x = f.elements.namedItem(k); return x && x.value ? String(x.value).trim() : ''; };
+    return { pass: v('pass'), name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), job: v('job'), city: v('city'), industry: v('industry') };
+  }
+  // A new pass changes the price, the button and (Academic) the boxes: redraw, keeping what is typed.
+  function onBuyChange(e) {
+    var f = e.target && e.target.form;
+    if (!f || f.getAttribute('data-form') !== 'buy' || e.target.name !== 'pass') return;
+    var m = store.msgs[Number(f.getAttribute('data-mi'))];
+    if (!m) return;
+    m.f = buyFields(f); save(); draw();
+  }
+  async function sendBuy(m, f) {
+    m.f = buyFields(f);
+    var p = passOf(m.f.pass), academic = p && p.key === 'academic', d = m.f.phone.replace(/\D/g, '');
+    var miss = !m.f.name ? 'Please write your name.' : !EMAIL_OK.test(m.f.email) ? emailProblem(m.f.email) : !d ? 'Please write your mobile number.'
+      : (d.length < 10 || d.length > 13) ? 'Please check the mobile number: 10 digits, or with the country code.' : !m.f.company ? (academic ? 'Please add your college name.' : 'Please add your organisation.')
+      : (!academic && !m.f.job) ? 'Please add your designation.' : !m.f.city ? 'Please add your city.' : !m.f.industry ? 'Please choose your industry.' : '';
+    if (miss) { m.f.err = miss; save(); draw(); return; }
+    store.lastLead = { name: m.f.name, email: m.f.email, phone: m.f.phone, company: m.f.company, job: m.f.job, city: m.f.city, industry: m.f.industry };
+    m.f.busy = true; m.f.err = ''; save(); draw();
+    var r = null;
+    try { r = await post('/api/delhi/pay', { pass_type: p.type, name: m.f.name, email: m.f.email, mobile: m.f.phone, company: m.f.company, job_title: academic ? '' : m.f.job,
+      city: m.f.city, industry: m.f.industry, registration_source: MODE === 'app' ? 'delhi-bharti-app' : 'delhi-bharti', billing: { legal_name: '', gstin: '', address: '' }, code: '' }); } catch (err) { r = null; }
+    if (r && r.ok && r.data && r.data.pay_url && /^\/pay\//.test(r.data.pay_url)) {
+      m.done = 'Opening the secure payment page for your ' + p.type + '. Your pass comes by email from register@bharataiinnovation.com as soon as you have paid.';
+      save(); draw();
+      location.href = r.data.pay_url;
+      return;
+    }
+    m.f.busy = false;
+    var dd = (r && r.data) || {};
+    m.f.err = dd.code === 'email_typo' && dd.suggestion ? dd.error + ' Did you mean ' + dd.suggestion + '?' : (dd.error || 'We could not open the payment. Nothing was charged. Please try again.');
+    save(); draw();
   }
 
   // ---------- the 3D view of a booth ----------
@@ -486,11 +552,12 @@
 
   // ---------- taps in the chat ----------
   function onLog(e) {
-    var t = e.target.closest ? e.target.closest('[data-ask],[data-lead],[data-signin],[data-rate],[data-view],[data-tab],[data-mark],[data-live]') : null;
+    var t = e.target.closest ? e.target.closest('[data-ask],[data-lead],[data-buy],[data-signin],[data-rate],[data-view],[data-tab],[data-mark],[data-live]') : null;
     if (!t) return;
     if (t.hasAttribute('data-ask')) { ask(t.getAttribute('data-ask')); return; }
     if (t.hasAttribute('data-live')) { askPerson(); return; }
     if (t.hasAttribute('data-lead')) { var li = t.getAttribute('data-lead'); openForm('lead', li === 'mail' ? chatInterest() : li); return; }
+    if (t.hasAttribute('data-buy')) { openForm('buy', t.getAttribute('data-buy') || 'delegate'); return; }
     if (t.hasAttribute('data-signin')) { openForm('signin'); return; }
     if (t.hasAttribute('data-view')) { var p = t.getAttribute('data-view').split(':'); openViewer(Number(p[0]), Number(p[1])); return; }
     if (t.hasAttribute('data-tab')) { hide(); try { if (typeof window.switchTab === 'function') window.switchTab(t.getAttribute('data-tab')); } catch (err) { /* the app redraws itself */ } return; }
@@ -513,8 +580,8 @@
     // One form at a time, at the end of the chat.
     store.msgs = store.msgs.filter(function (m) { return !(m.who === 'form' && !m.done); });
     // The details they gave before, to check or correct (a typo in the email, 15 Dec 2026).
-    var was = kind === 'lead' && store.lastLead ? store.lastLead : {};
-    store.msgs.push({ who: 'form', kind: kind, interest: interest || 'other', f: { name: was.name || '', email: was.email || '', phone: was.phone || '', company: was.company || '' } });
+    var was = (kind === 'lead' || kind === 'buy') && store.lastLead ? store.lastLead : {};
+    store.msgs.push({ who: 'form', kind: kind, interest: interest || 'other', f: { name: was.name || '', email: was.email || '', phone: was.phone || '', company: was.company || '', job: was.job || '', city: was.city || '', industry: was.industry || '', pass: kind === 'buy' ? (interest || 'delegate') : '' } });
     save(); draw();
     var first = el.log.querySelector('form.f:last-of-type input:not([tabindex="-1"]), form.f select');
     if (first) first.focus();
@@ -688,6 +755,7 @@
     var m = store.msgs[Number(f.getAttribute('data-mi'))];
     if (!m || m.who !== 'form') return;
     var val = function (k) { var x = f.elements.namedItem(k); return x && x.value ? String(x.value).trim() : ''; };
+    if (m.kind === 'buy') { await sendBuy(m, f); return; }
     if (m.kind === 'signin') {
       m.f = { email: val('email') };
       if (!EMAIL_OK.test(m.f.email)) { m.f.err = emailProblem(m.f.email); save(); draw(); return; }
