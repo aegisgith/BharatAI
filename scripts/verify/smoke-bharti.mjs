@@ -232,6 +232,10 @@ r = await ask('we sell shirts can i get a booth');
 check('"we sell shirts, can I get a booth?": never a yes or no from her; the team reads every application, then the steps', r.json?.intent === 'booth' && r.json.answered === false
   && /^Our team reads every booth application, so the floor stays relevant for the people who come to buy AI\./.test(r.json.answer) && STEPS.test(r.json.answer)
   && !/do not have that answer/.test(r.json.answer) && r.json.found.length === 0, r.json?.answer);
+reply = (sys) => 'To get a booth, apply at https://bharataiinnovation.com/delhi-exhibit and tell us what you will show, like your shirts [H6].';
+r = await ask('we sell shirts can i get a booth');
+check('...and when the model sounds like a yes, the team still decides: "our team reads every booth application" goes with it', /like your shirts\.\n\nOur team reads every booth application/.test(r.json?.answer || '') && r.json.answered === true, r.json?.answer);
+reply = 'NOANSWER';
 r = await ask('बूथ कैसे बुक करें?');
 check('..."how do I book a booth?" in Hindi: the steps alone, in Hindi', /^बूथ बुक करने का तरीका:/.test(r.json?.answer || '') && /2 कार्य दिवस/.test(r.json.answer) && r.json.intent === 'booth', r.json?.answer);
 r = await ask('Show me the Innovator Booth');

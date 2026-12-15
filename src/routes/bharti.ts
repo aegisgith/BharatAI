@@ -615,6 +615,9 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
       found = []
       answer = FITS_RE.test(x.q) ? (hi ? BOOTH_UNSURE_HI : BOOTH_UNSURE) : asked ? ''
         : named ? (hi ? 'यह रहा ' + named.name + '।' : 'Here is the ' + named.name + '.') : (hi ? 'Delhi 2027 के बूथ साइज़ ये हैं।' : 'Here are our booth sizes for Delhi 2027.')
+    } else if (FITS_RE.test(x.q) && !/\b(review\w*|relevant|reads every)\b|पढ़ती/i.test(answer)) {
+      // The model may sound like a yes ("tell us what you will show, like your shirts"): the team decides.
+      answer = answer + '\n\n' + (hi ? BOOTH_UNSURE_HI : BOOTH_UNSURE)
     }
     if (asked || !x.history.some(t => STEPS_TOLD.test(t.a || ''))) {
       // Asked how: the steps first, and the model's words only when they say something else.
