@@ -1969,3 +1969,10 @@ The organiser: "add how to participate so it becomes easier for new user coming 
 **How to participate** (home page, right under the hero, `#how-to-participate`): 3 steps, then 8 cards, each saying what it is, how to do it and one button: Visit the exhibition, Attend the conference, Students and faculty, Speak on stage, Exhibit with a booth, Startup Pod and Pitch, Partner or sponsor, Government AI work. No prices. The hero's second link goes there. Hindi text is in `gen-delhi-hi.mjs`.
 
 **Tests:** `unit-delhi.mjs` (the section, six groups in order, every old link still in the menu, the Hindi menu, the script once per page), `unit-government.mjs` (Government its own tab), `browser-delhi.cjs` (phone menu groups, laptop hover, pin, Escape, outside click), `prod-sweep.mjs`.
+
+## 24. /delhi-floor: a booth tapped on the 2D plan shows its picture, size and price (16 Dec 2026)
+
+The organiser asked for it to work like bellaward's walkthrough: tap a booth on the 2D booth layout and see its picture, its size and its price. Size and price were already on the booth card. The picture was not: the card used only the pictures the 3D model takes of itself, and it starts taking them 1.8 s after load and only while the camera is still. So a booth tapped on the 2D plan soon after opening, or during the tour, had no picture.
+
+- Now `siteSamples()` runs in daytime too (it already ran in the cocktail evening and when the browser cannot show 3D): every card starts with the website's picture of that size, `/images/booths/<size>-3d-600.jpg`, the same files /exhibition shows. The model's own shots still replace them as they are taken (the card picture now carries `data-smp`, like the chips). One change in `scripts/delhi-floor/src/main.js`; walk.js rebuilt with `build.py` and `site.py`. Building the unchanged source first gave the live walk.js byte for byte.
+- **Test:** `browser-delhi-floor-panel.cjs` (laptop and phone, one booth of each of the eight sizes: the card names the booth tapped, shows that size's picture, the size in metres and the price + GST).

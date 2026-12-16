@@ -132,6 +132,7 @@ const SUITES = [
   { name: 'Powered by IDFC FIRST Bank and the partners on every email (elasticFetch), every Mumbai page, the app and the exhibitor dashboard (unit-partners, gen-partners-strip --check)', args: ['unit-partners.mjs'] },
   { name: 'the partners through the worker: an admin preview and the sent email carry the block once, the album page, /contact and /inquiry show it, the app gets the seven with Powered by', args: ['smoke-partners.mjs'] },
   { name: 'browser: Delhi 2027 on a phone and a laptop, the form on the real worker, the menu on every page, the home page\'s heading font', args: ['browser-delhi.cjs'], harness: 'delhi-harness.mjs', port: 8786, portEnv: true },
+  { name: 'browser: Delhi floor, a booth tapped on the 2D plan shows its picture, size and price (laptop and phone)', args: ['browser-delhi-floor-panel.cjs'], harness: 'delhi-harness.mjs', port: 8913, portEnv: true },
   { name: 'unit: the Government page (the rules of the nomination form, its words, the people it names, the Govt tab on every page), each alone', args: ['unit-government.mjs'] },
   { name: 'system: a nomination from a Ministry, from the link in a letter to Admin Enquiries (the script of the page, real worker, real SQLite, team email, the build)', args: ['smoke-government.mjs'] },
   { name: 'browser: the Government page on a phone and a laptop, the nomination on the real worker, the Govt tab', args: ['browser-government.cjs'], harness: 'delhi-harness.mjs', port: 8788, portEnv: true },

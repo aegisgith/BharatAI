@@ -2210,7 +2210,7 @@ function showBooth(b, fly) {
   const pk = PK[b.p], booked = b.status === 'confirmed', held = b.status === 'held';
   const st = booked ? 'Booked' + (b.company ? ' by ' + b.company : '') : held ? 'Not available just now' : 'Available';
   pbody.innerHTML = '<div class="p-code">' + esc(b.c) + '</div><div class="p-kind"><i style="background:' + pk.color + '"></i>' + esc(pk.name) + '</div>' +
-    (SAMPLES[b.p] ? '<img class="p-img" width="560" height="420" alt="A sample ' + esc(pk.name) + ' as built in the 3D model" src="' + SAMPLES[b.p] + '">' : '') +
+    (SAMPLES[b.p] ? '<img class="p-img" data-smp="' + b.p + '" width="560" height="420" alt="A sample ' + esc(pk.name) + ' as built in the 3D model" src="' + SAMPLES[b.p] + '">' : '') +
     '<dl><dt>Size</dt><dd>' + sizeLine(...frontDepth(b)) + '</dd>' +
     '<dt>Frontage</dt><dd>' + sidesText(b) + '</dd><dt>Area</dt><dd>' + esc(b.pv) + '</dd>' +
     '<dt>Includes</dt><dd>' + (pk.kit ? esc(pk.kit) + ', ' : '') + pk.passes + ' exhibitor pass' + (pk.passes > 1 ? 'es' : '') + (pk.tk ? ', ' + esc(pk.tk) : pk.talk ? ', a ' + pk.talk + '-minute Innovation Talk' : '') + '</dd>' +
@@ -2719,8 +2719,10 @@ async function main() {
   scene.add(glowG.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
   buildChairs();
   progress('Bringing in the visitors', 82); await frame();
-  // in the evening the booth pictures are the website's daytime samples (packed beside the page as booth-<kind>.jpg), not night shots
-  if (EVE) siteSamples();
+  // The booth pictures start as the website's daytime samples (packed beside the page as booth-<kind>.jpg), so a booth tapped
+  // on the 2D plan or during the tour has its picture at once (the organiser, 16 Dec 2026: picture, size and price on a tap,
+  // as on bellaward's walkthrough). In daytime the model's own shots replace them as they are taken; in the evening they stay.
+  siteSamples();
   buildObstacles(); buildDecor(); buildPeople(); buildPicks(); buildBanners(); buildSelection(); buildChips();
   if (EVE) el('chips').querySelectorAll('img').forEach(im => im.addEventListener('error', () => { im.style.visibility = 'hidden'; }));
 
