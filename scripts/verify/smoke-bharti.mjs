@@ -262,8 +262,8 @@ check('what is kept masks their email but not ours', /\[email\]/.test(keptOurs.q
 
 // ---------- fulfilment: my pass ----------
 r = await ask('I paid but where is my pass?', { surface: 'site' });
-check('help after buying, not signed in: Email me my sign-in link is offered only when it fits, Talk to our team and WhatsApp', r.json?.intent === 'fulfil' && r.json.me === null
-  && r.json.actions.some(a => a.do === 'lead' && a.interest === 'help') && r.json.actions.some(a => a.do === 'whatsapp'), JSON.stringify(r.json?.actions));
+check('help after buying, not signed in: Email me my pass (16 Dec 2026), Talk to our team, and no Buy a pass for someone who paid', r.json?.intent === 'fulfil' && r.json.me === null
+  && r.json.actions[0]?.do === 'mypass' && r.json.actions.some(a => a.do === 'lead' && a.interest === 'help') && !r.json.actions.some(a => a.do === 'buy'), JSON.stringify(r.json?.actions));
 r = await ask('How do I log in to the app?');
 check('...a sign-in question offers the sign-in link', r.json.actions.some(a => a.do === 'signin'), JSON.stringify(r.json.actions));
 reply = (sys) => { calls.at(-1).leak = /meera|Delegate Pass for Bharat/.test(sys); return 'NOANSWER'; };
@@ -603,6 +603,85 @@ check('six requests for a person an hour from one connection, then a plain no', 
 check('the pass, booth and visa pages load Bharti too, through /js/bharti-loader.js (main.js\'s loader, never an inline copy: the pass page\'s own scripts are counted)',
   ['delhi-register', 'delhi-exhibit', 'delhi-visa'].every(p => /<script src="\/js\/bharti-loader\.js\?v=\w+" defer><\/script>/.test(read('public/' + p + '.html')) && !/\/api\/bharti\/config/.test(read('public/' + p + '.html')))
   && /\/api\/bharti\/config[\s\S]*\/js\/bharti\.js\?v=/.test(read('public/js/bharti-loader.js')), '');
+
+// ---------- "show my pass" and the post picture (16 Dec 2026) ----------
+// A pass only to its owner: signed in (drawn in the chat), the email it was registered with
+// (sent there, the chat says the same either way), or the WhatsApp number it was registered with.
+db.run("INSERT INTO events (id, title, start_date, end_date) VALUES (2, 'Bharat AI Innovation Delhi 2027', '2027-07-28', '2027-07-29')");
+db.run("INSERT INTO attendees (id, event_id, name, email, mobile, company, job_title, badge_type, payment_status, main_event) VALUES (20, 2, 'Asha Delhi', 'asha@example.com', '9820044444', 'Rao Labs', 'CEO', 'VIP Pass', 'paid', 1)");
+db.run("INSERT INTO attendees (id, event_id, name, email, mobile, company, job_title, badge_type, payment_status, main_event) VALUES (21, 2, 'Ravi Unpaid', 'ravi@example.com', '9820055555', 'Co', 'CTO', 'Delegate Pass', 'pending', 1)");
+db.run("INSERT INTO attendees (id, event_id, name, email, mobile, company, job_title, badge_type, payment_status, main_event) VALUES (22, 2, 'Neha Wait', 'neha@example.com', '9820066666', 'Co', 'Analyst', 'Visitor Pass', '', 1)");
+db.run("INSERT INTO attendees (id, event_id, name, email, company, job_title, badge_type, payment_status, main_event) VALUES (23, 1, 'Asha Delhi', 'asha@example.com', 'Rao Labs', 'CEO', 'Visitor Pass', '', 1)");
+reply = 'NOANSWER';
+let callsAt = calls.length;
+r = await ask('Please send my pass', { surface: 'site' });
+check('my pass, not signed in: worded by code (no model), a pass goes only to the email it was registered with, Email me my pass; nothing drawn',
+  r.json?.intent === 'fulfil' && /only to the email it was registered with/.test(r.json.answer) && r.json.actions[0]?.do === 'mypass' && r.json.mypass === null && calls.length === callsAt, r.text);
+r = await ask('show my pass', { surface: 'site' }, { Cookie: sessionCookie('bh-session', 23) });
+const mp = r.json?.mypass;
+check('...signed in (a Mumbai row with the same email): the Delhi VIP Pass is drawn in the chat, its signed QR token and pass page, Open my pass page + Make my post picture',
+  /^Here is your Delhi 2027 VIP Pass, Asha\. Save the picture/.test(r.json?.answer || '') && mp?.pass?.name === 'Asha Delhi' && mp.pass.event_id === 2 && /^20\.[0-9a-f]{24}$/.test(mp.token)
+  && /^\/delhi-pass\/20\.\d{10}\.[0-9a-f]{32}$/.test(mp.path) && r.json.actions[0].href === mp.path && r.json.actions[1].href === mp.path + '#post' && calls.length === callsAt, r.text);
+check('...the token and the link are never kept with the chat', !rows('SELECT answer FROM bharti_messages WHERE id = ?', [r.json.id])[0].answer.includes('delhi-pass'), '');
+r = await hit('GET', mp.path);
+check('...the pass page has the post picture (#post: sizes, choose your photo, the words, Copy) and loads social-card.js + delhi-pass-post.js',
+  r.status === 200 && /id="post"/.test(r.text) && /data-size="story"/.test(r.text) && /id="pp-photo"/.test(r.text) && /id="pp-cap"/.test(r.text)
+  && /\/js\/social-card\.js\?v=/.test(r.text) && /\/js\/delhi-pass-post\.js\?v=/.test(r.text) && /\/css\/delhi-pass-post\.css\?v=/.test(r.text), r.status);
+r = await hit('GET', '/delhi-pass/20.1900000000.' + '0'.repeat(32));
+check('...a link that does not open has no post picture', r.status === 404 && !/id="post"/.test(r.text), r.status);
+r = await ask('can I get my linkedin post picture?', { surface: 'site' }, { Cookie: sessionCookie('bh-session', 20) });
+check('...the post picture asked for: Make my post picture first, to the pass page #post', /post picture/.test(r.json?.answer || '') && /#post$/.test(r.json.actions[0]?.href || '') && r.json.actions[0].label === 'Make my post picture', r.text);
+r = await ask('where is my pass?', { surface: 'app' }, { Cookie: sessionCookie('bh-session', 21) });
+check('...a paid pass not paid yet: no pass, why, and Buy a pass here with that pass', /Delegate Pass is not paid for yet/.test(r.json?.answer || '') && r.json.mypass === null && r.json.actions[0].do === 'buy' && r.json.actions[0].pass === 'delegate', r.text);
+r = await ask('send my pass', { surface: 'site' }, { Cookie: sessionCookie('bh-session', 22) });
+check('...a free pass not confirmed: the waiting list', /waiting list for a free Visitor Pass/.test(r.json?.answer || '') && r.json.mypass === null, r.text);
+r = await ask('Where is my pass?', { surface: 'app' }, { Cookie: sessionCookie('bh-session', 7) });
+check('...signed in with only a Mumbai pass: no Delhi pass under that email (masked), Email me my pass, and the Mumbai pass card', /cannot find a Delhi 2027 pass under the email you signed in with \(.*•.*\)/.test(r.json?.answer || '')
+  && r.json.actions[0].do === 'mypass' && /Delegate Pass for Bharat AI Innovation 2026, Mumbai/.test(r.json.me?.text || ''), r.text);
+for (const q of ['Do sponsors get social media posts?', 'How do I get a VIP pass?', 'What does the exhibitor pass include?']) {
+  r = await ask(q, { surface: 'site' });
+  check('not a my-pass question: "' + q + '"', !/^mypass/.test(String(rows('SELECT facts FROM bharti_messages WHERE id = ?', [r.json.id])[0]?.facts || '')) && !r.json.actions.some(a => a.do === 'mypass'), r.text);
+}
+let mailAt = mail.length;
+r = await hit('POST', '/api/bharti/my-pass', { email: 'ASHA@example.com', chat: '', page: '/' });
+let m1 = mail.slice(mailAt);
+check('Email me my pass: the pass goes to that inbox, from register@ (Outlook), with the signed pass link; the chat says "If a Delhi 2027 pass is registered to ..."',
+  r.status === 200 && /^If a Delhi 2027 pass is registered to asha@example\.com, it is on its way/.test(r.json.said) && m1.length === 1 && m1[0].Recipients.To[0] === 'asha@example.com'
+  && /Your entry pass/.test(m1[0].Content.Subject) && /\/delhi-pass\/20\.\d{10}\.[0-9a-f]{32}/.test(m1[0].Content.Body[0].Content) && m1[0].via === 'outlook'
+  && rows("SELECT detail FROM admin_audit WHERE action = 'delhi.pass_sent' AND entity_id = '20'").some(x => /bharti/.test(x.detail)), JSON.stringify({ r: r.json, m1: m1.map(x => [x.Recipients, x.Content.Subject]) }));
+mailAt = mail.length;
+const nobody = await hit('POST', '/api/bharti/my-pass', { email: 'nobody@example.com' });
+check('...an email with no pass: the same words, and nothing is sent', nobody.status === 200 && nobody.json.said === r.json.said.replace('asha@example.com', 'nobody@example.com') && mail.length === mailAt, nobody.text);
+mailAt = mail.length;
+r = await hit('POST', '/api/bharti/my-pass', { email: 'ravi@example.com' });
+m1 = mail.slice(mailAt);
+check('...not paid yet: one email saying so, with Finish buying my pass', m1.length === 1 && /payment not finished/.test(m1[0].Content.Subject) && /not paid for yet/.test(m1[0].Content.Body[0].Content) && /delhi-register#delegate/.test(m1[0].Content.Body[0].Content) && !/delhi-pass\//.test(m1[0].Content.Body[0].Content), JSON.stringify(m1.map(x => x.Content.Subject)));
+mailAt = mail.length;
+for (let i = 0; i < 3; i++) await hit('POST', '/api/bharti/my-pass', { email: 'asha@example.com' });
+check('...three a day to one address, then the same words and nothing more', mail.length - mailAt === 2, mail.length - mailAt);
+r = await hit('POST', '/api/bharti/my-pass', { email: 'asha@example,com' });
+check('...a comma in the email is caught', r.status === 400 && /comma/.test(r.json.error), r.text);
+mailAt = mail.length;
+r = await hit('POST', '/api/bharti/my-pass', { email: 'asha@example.com', website: 'x' });
+check('...the hidden box filled (a bot): nothing sent, nothing said', r.status === 200 && !r.json.said && mail.length === mailAt, r.text);
+await admin('PUT', '/api/admin/bharti/settings', { whatsapp: true });
+st = await hooked(inMsg('919820044444', 'send my pass please', 'Asha'));
+{
+  const o = sentTo('919820044444').at(-1)?.body?.text?.body || '';
+  check('WhatsApp, the number the pass was registered with: the pass link and the post picture link', /^Here is your Delhi 2027 VIP Pass, Asha\./.test(o)
+    && /Your pass: https:\/\/bharataiinnovation\.com\/delhi-pass\/20\.\d{10}\.[0-9a-f]{32}\n/.test(o) && /Your post picture: https:\/\/bharataiinnovation\.com\/delhi-pass\/20\.[\d.a-f]+#post/.test(o), o);
+}
+st = await hooked(inMsg('919820099999', 'where is my pass', 'Someone'));
+{
+  const o = sentTo('919820099999').at(-1)?.body?.text?.body || '';
+  check('...another number: no pass, ask in the website chat (by email), Buy your pass; never a link', /cannot find a Delhi 2027 pass registered to this WhatsApp number/.test(o) && !/delhi-pass\//.test(o) && /Buy your pass: /.test(o), o);
+}
+await admin('PUT', '/api/admin/bharti/settings', { whatsapp: false });
+{
+  const w = read('public/js/bharti.js');
+  check('the widget: Email me my pass form, the pass drawn by pass-render.js in memory only (never in the saved chat)', /data-mypass/.test(w) && /\/api\/bharti\/my-pass/.test(w) && /\/js\/pass-render\.js\?v=/.test(w)
+    && /var pics = \{\}/.test(w) && !/pic: pk, ?url/.test(w), '');
+}
 
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

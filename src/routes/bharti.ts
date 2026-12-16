@@ -97,7 +97,13 @@ type Hooks = {
   // industries its form lists: the chat's own Buy a pass form posts to /api/delhi/pay (16 Dec 2026).
   passChoices?: () => PassChoice[]
   industries?: () => string[]
+  // "Show my pass" (16 Dec 2026, index.tsx bhartiDelhiPass): where a Delhi 2027 pass stands, found by
+  // the signed-in row's email or the WhatsApp number it was registered with; and the pass emailed to an
+  // address typed into the chat (only ever to that address).
+  myDelhiPass?: (c: any, by: { attendeeId?: number; email?: string; mobile?: string }) => Promise<MyPass>
+  emailDelhiPass?: (c: any, email: string) => Promise<{ state: string; sent: boolean }>
 }
+export type MyPass = { state: 'ready' | 'unpaid' | 'waitlisted' | 'refunded' | 'none'; id?: number; first?: string; badge?: string; key?: string; path?: string; token?: string; photo?: boolean; pass?: any; email?: string }
 export type PassChoice = { type: string; key: string; price: number; total: number; includes: string }
 let hooks: Hooks = {}
 export function configureBharti(h: Hooks) { hooks = { ...hooks, ...h } }
@@ -105,7 +111,7 @@ export function configureBharti(h: Hooks) { hooks = { ...hooks, ...h } }
 // The widget (public/js/bharti.js, its styles inside it) is asked for with this version,
 // which /api/bharti/config hands out: bump it whenever that file changes. The pages
 // themselves never name it, so a change needs no edit to every page.
-export const BHARTI_ASSET_V = '20261216d'
+export const BHARTI_ASSET_V = '20261216e'
 export const BHARTI_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct']
 export const PER_HOUR = 40          // questions from one connection in an hour
 export const LEADS_PER_DAY = 5      // "Talk to our team" from one connection in a day
@@ -425,7 +431,7 @@ export function intentOf(q: string): Intent {
   for (const [k, re] of INTENTS) if (re.test(q)) return k
   return 'info'
 }
-export type Action = { label: string; href?: string; do?: 'lead' | 'whatsapp' | 'signin' | 'app' | 'live' | 'buy'; interest?: string; tab?: string; pass?: string }
+export type Action = { label: string; href?: string; do?: 'lead' | 'whatsapp' | 'signin' | 'app' | 'live' | 'buy' | 'mypass'; interest?: string; tab?: string; pass?: string }
 const P = { floor: '/delhi-floor', apply: '/delhi-exhibit', boothPrices: '/exhibition#delhi', partner: '/partner#delhi', passes: '/delhi-register', speak: '/conference#speak',
   buyers: '/hosted-buyers', gov: '/government', hotels: '/delhi-accommodation', visa: '/delhi-visa', refund: '/refund' }
 // Which pass a question names: the pass page's own keys (delegate, premium, vip, academic).
@@ -586,7 +592,7 @@ export function intentWithHistory(q: string, history: Turn[]): Intent {
 }
 
 export type Turn = { q: string; a: string }
-export type Answer = { answer: string; answered: boolean; why: string; intent: Intent; actions: Action[]; cites: string[]; found: string[]; model: string; me: Me | null; booths: BoothCard[]; booth: string }
+export type Answer = { answer: string; answered: boolean; why: string; intent: Intent; actions: Action[]; cites: string[]; found: string[]; model: string; me: Me | null; booths: BoothCard[]; booth: string; mypass?: { pass: any; token: string; path: string; photo: boolean } | null }
 type Me = { text: string; actions: Action[] }
 const EVENT_NAMES: Record<number, string> = { 1: 'Bharat AI Innovation 2026, Mumbai', 2: 'Bharat AI Innovation Delhi 2027', 3: 'AI Agent Summit 2027' }
 const PAID_TIERS = /^(delegate|premium|vip|academic|student|exhibitor|speaker|organiser|media|buyer|investor)/i
@@ -622,6 +628,68 @@ export function chatEmailAnswer(q: string, history: Turn[]): Answer {
     ? 'मैं यह पूरी चैट, हर जवाब और लिंक के साथ, bharti@bharataiinnovation.com से आपको ईमेल कर सकती हूँ। नीचे Email me this chat दबाएं और अपना नाम, ईमेल और मोबाइल लिखें।'
     : 'I can email you this whole chat, with every answer and link, from bharti@bharataiinnovation.com. Tap Email me this chat and give your name, email and mobile.'
   return { answer, answered: true, why: 'chat_email', intent, actions: [{ label: 'Email me this chat', do: 'lead', interest }], cites: [], found: [], model: '', me: null, booths: [], booth: '' }
+}
+
+// ---------- "show my pass" and the post picture (16 Dec 2026) ----------
+// The organiser: Bharti gives someone their pass, paid or free, and their social media picture, in the
+// chat. A pass goes only to its owner: signed in (the pass is drawn in the chat), the email it was
+// registered with (the pass goes to that inbox), or on WhatsApp the number it was registered with.
+export const MYPASS_RE = /\b(my|our) (entry |event |delhi |e-?)?(pass(es)?|tickets?|badges?|qr( code)?|e-?pass)\b|\b(send|show|give|download|resend|share|open|forward|e-?mail|mail|where is|where's|wheres)\b( me)? (my|the|our) (entry |event |delhi )?(pass|ticket|badge|qr)\b|\b(did ?n[o']?t|not|never) (get|got|receive[d]?|come)\b.{0,24}\b(pass|ticket|badge)\b|मेरा पास|पास (भेज|दिखा)/i
+export const CREATIVE_RE = /\b(creatives?|posters?|banners?)\b|\b(social media|linkedin|instagram|facebook|whatsapp status|insta)\b.{0,30}\b(posts?|pictures?|images?|cards?|creatives?|graphics?|photos?)\b|\b(post|picture|image|card) (for|on) (linkedin|instagram|facebook|social media|whatsapp status)\b|\b(i'?m|i am) attending (cards?|posts?|pictures?|posters?|images?)\b/i
+const NOT_MYPASS_RE = /\b(sponsor\w*|exhibitor\w*|booths?|stalls?|branding|brand visibility|partners?|packages?|price|prices|cost|how much|buy|purchase|deliverables?)\b/i
+export const wantsMyPass = (q: string) => (MYPASS_RE.test(q) || CREATIVE_RE.test(q)) && !(NOT_MYPASS_RE.test(q) && !/\b(my|our)\b|मेरा/i.test(q))
+export async function myPassAnswer(c: any, q: string, surface: string, wa = ''): Promise<Answer | null> {
+  if (!hooks.myDelhiPass) return null
+  const hi = hindi(q), art = CREATIVE_RE.test(q)
+  const buy = (pass = ''): Action => ({ label: surface === 'whatsapp' ? 'Buy your pass' : 'Buy a pass here', do: 'buy', pass, href: '/delhi-register#' + (pass || 'delegate') })
+  const lead: Action = { label: 'Talk to our team', do: 'lead', interest: 'help' }
+  let p: MyPass | null = null
+  let signedIn = false
+  if (surface === 'whatsapp') { if (wa) p = await hooks.myDelhiPass(c, { mobile: wa }).catch(() => null) }
+  else {
+    const me = await netWhoAmI(c).catch(() => null)
+    if (me?.id) { signedIn = true; p = await hooks.myDelhiPass(c, { attendeeId: Number(me.id) }).catch(() => null) }
+  }
+  const out = (answer: string, actions: Action[], why: string, mypass: Answer['mypass'] = null): Answer =>
+    ({ ...fixed(answer, actions, why, 'fulfil'), mypass })
+  const name = p?.first && /^[\p{L}.'-]{2,30}$/u.test(p.first) ? ', ' + p.first : ''
+  const where = surface === 'whatsapp' ? 'this WhatsApp number' : 'the email you signed in with'
+  if (p && p.state === 'ready' && p.path) {
+    const post = 'Your post picture for LinkedIn, Instagram and WhatsApp Status is on the same page: your photo, your name and your pass, with the words to post.'
+    if (surface === 'whatsapp') return out(hi
+      ? 'यह रहा आपका Delhi 2027 ' + p.badge + name + '। लिंक खोलें, तस्वीर फ़ोन में सेव करें, और एंट्री डेस्क पर सरकारी फ़ोटो ID के साथ दिखाएँ। उसी पेज पर आपकी सोशल मीडिया तस्वीर भी है।'
+      : 'Here is your Delhi 2027 ' + p.badge + name + '. Open the link, save the picture to your phone, and show it with a government photo ID at the entry desk on 28 or 29 July 2027. ' + post,
+      [{ label: 'Your pass', href: p.path }, { label: 'Your post picture', href: p.path + '#post' }], 'mypass_ready')
+    return out(hi
+      ? 'यह रहा आपका Delhi 2027 ' + p.badge + name + '। तस्वीर फ़ोन में सेव करें और एंट्री डेस्क पर सरकारी फ़ोटो ID के साथ दिखाएँ।'
+      : (art ? 'Here is your post picture, made from your Delhi 2027 ' + p.badge + name + '. ' : 'Here is your Delhi 2027 ' + p.badge + name + '. Save the picture to your phone and show it with a government photo ID at the entry desk on 28 or 29 July 2027. ') + (art ? 'Open it, pick the size, and copy the words to post with it.' : post),
+      art ? [{ label: 'Make my post picture', href: p.path + '#post' }, { label: 'Open my pass page', href: p.path }]
+        : [{ label: 'Open my pass page', href: p.path }, { label: 'Make my post picture', href: p.path + '#post' }],
+      'mypass_ready', art ? null : { pass: p.pass, token: p.token || '', path: p.path, photo: !!p.photo })
+  }
+  if (p && p.state === 'unpaid') return out(hi
+    ? 'आपका ' + p.badge + ' अभी भुगतान नहीं हुआ है, इसलिए दिखाने को कोई पास नहीं है। भुगतान होते ही पास ईमेल पर आ जाता है।'
+    : 'Your ' + p.badge + ' is not paid for yet, so there is no pass to show. The pass comes by email the moment the payment goes through' + (art ? ', and your post picture with it.' : '.'),
+    [buy(p.key || ''), lead], 'mypass_unpaid')
+  if (p && p.state === 'waitlisted') return out(hi
+    ? 'आप Delhi 2027 के मुफ़्त ' + p.badge + ' की प्रतीक्षा सूची में हैं। जगह पक्की होने पर टीम आपको ईमेल करेगी।'
+    : 'You are on the waiting list for a free ' + p.badge + ' for Delhi 2027, so there is no pass to show yet. The team emails you when your place is confirmed. To be sure of a place now, you can take a paid pass.',
+    [buy(), { label: 'See all passes', href: P.passes }], 'mypass_waitlisted')
+  if (p && p.state === 'refunded') return out('This pass was refunded, so there is no pass to show. Our team can help if that is not right.', [lead], 'mypass_refunded')
+  // Nothing under this number or this sign-in: the email it was registered with.
+  if (surface === 'whatsapp') return out(hi
+    ? 'इस WhatsApp नंबर पर Delhi 2027 का कोई पास नहीं मिला। अगर आपने किसी दूसरे नंबर या केवल ईमेल से रजिस्टर किया है, तो bharataiinnovation.com की चैट में अपना पास माँगें, मैं उसे आपके ईमेल पर भेज दूँगी।'
+    : 'I cannot find a Delhi 2027 pass registered to this WhatsApp number. If you registered with another number, or with an email only, ask for your pass in the chat on bharataiinnovation.com and I will email it to you.' + (art ? ' Your post picture comes with your pass.' : ''),
+    [buy()], 'mypass_none')
+  const r = out(hi
+    ? 'पास सुरक्षित रहें, इसलिए मैं पास केवल उसी ईमेल पर भेजती हूँ जिससे रजिस्टर किया गया था। Email me my pass दबाएँ और वह ईमेल लिखें।'
+    : (signedIn ? 'I cannot find a Delhi 2027 pass under ' + where + (p?.email ? ' (' + p.email + ')' : '') + '. If you registered with another email, tap Email me my pass and type it.'
+      : 'To keep passes safe, I send a pass only to the email it was registered with. Tap Email me my pass and type that email: your pass arrives there in a minute.')
+      + (art ? ' Your post picture is made from your pass, with your photo and name, so it comes with it.' : ''),
+    [{ label: 'Email me my pass', do: 'mypass' }, /\b(paid|bought|purchased|payment|deducted|registered)\b|भुगतान/i.test(q) ? lead : buy()], signedIn ? 'mypass_none' : 'mypass_ask')
+  // Signed in with another event's pass (Mumbai 2026): that pass's own card, as before.
+  if (signedIn) { const me = await meCard(c, surface).catch(() => null); if (me) r.me = me }
+  return r
 }
 
 // ---------- answers worded by code (16 Dec 2026 review: 32 live questions, the traps) ----------
@@ -670,8 +738,9 @@ export function passFact(): Fact | null {
     + '. Passes are bought online at https://bharataiinnovation.com/delhi-register or in this chat, and paid through CCAvenue; the pass comes by email from register@bharataiinnovation.com.' }
 }
 
-export async function answerQuestion(c: any, x: { q: string; history: Turn[]; page: string; surface: string; appFacts?: Fact[]; live?: boolean }): Promise<Answer> {
+export async function answerQuestion(c: any, x: { q: string; history: Turn[]; page: string; surface: string; appFacts?: Fact[]; live?: boolean; wa?: string }): Promise<Answer> {
   if (x.surface !== 'whatsapp' && wantsChatEmail(x.q)) return chatEmailAnswer(x.q, x.history)
+  if (wantsMyPass(x.q)) { const m = await myPassAnswer(c, x.q, x.surface, x.wa || '').catch(() => null); if (m) return m }
   const done = fixedAnswer(x.q, x.surface)
   if (done) return done
   const direct = intentOf(x.q)
@@ -890,7 +959,7 @@ bh.post('/api/bharti/chat', async (c) => {
   const r = await answerQuestion(c, { q, history: history || [], page, surface, appFacts, live: s.live })
   const id = await keep(c, { chat, surface, page, attendee_id: me?.id ?? null, question: redact(q), answer: redact(r.answer).slice(0, 2000), answered: r.answered ? 1 : 0,
     intent: r.intent, facts: JSON.stringify(r.cites.length ? r.cites : r.why ? [r.why] : []), ip_hash: ip || null })
-  return c.json({ id, chat, key, live: live.state, answer: r.answer, answered: r.answered, intent: r.intent, actions: r.actions, found: r.found, me: r.me, booths: r.booths, booth: r.booth })
+  return c.json({ id, chat, key, live: live.state, answer: r.answer, answered: r.answered, intent: r.intent, actions: r.actions, found: r.found, me: r.me, booths: r.booths, booth: r.booth, mypass: r.mypass || null })
 })
 
 bh.post('/api/bharti/feedback', async (c) => {
@@ -1140,6 +1209,33 @@ bh.post('/api/bharti/lead', async (c) => {
   return c.json({ success: true, id, ref, emailed, chat: kept, key: await chatKey(c, kept) }, 201)
 })
 
+// "Email me my pass": the pass goes to the address typed, and only when a Delhi 2027 pass was
+// registered with it. The answer is the same either way, so the chat tells nobody who is registered.
+export const PASS_EMAILS_PER_DAY = 3   // to one address
+export const PASS_ASKS_PER_HOUR = 6    // from one connection
+bh.post('/api/bharti/my-pass', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const b = (await c.req.json().catch(() => ({}))) as any
+  if (String(b?.website || '').trim()) return c.json({ success: true })
+  const email = String(b?.email || '').trim().toLowerCase().slice(0, 160)
+  if (!EMAIL_RE.test(email)) return c.json({ error: emailProblem(email), field: 'email' }, 400)
+  const ip = await ipHash(c)
+  if (!memoryLimit('pass:' + (ip || 'none'), PASS_ASKS_PER_HOUR, 3600000)) return c.json({ error: 'You have asked for a pass a few times already. Please check your inbox, or tap Talk to our team.' }, 429)
+  const said = 'If a Delhi 2027 pass is registered to ' + email + ', it is on its way there now, from register@bharataiinnovation.com. Check your spam folder too. Nothing in 10 minutes? Your pass may be under another email: tap Talk to our team.'
+  let state = 'none', sent = false
+  const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'bharti.pass_email' AND entity_id = ? AND created_at > datetime('now', '-1 day')").bind(email).first().catch(() => null) as any
+  if (Number(n?.n || 0) < PASS_EMAILS_PER_DAY && hooks.emailDelhiPass) {
+    try { const r = await hooks.emailDelhiPass(c, email); state = r.state; sent = r.sent } catch { sent = false }
+  }
+  try { await hooks.audit?.(c, 'bharti.pass_email', 'email', email, { state, sent }) } catch { /* the answer stands */ }
+  const own = CHAT_RE.test(String(b?.chat || '')) ? await ownChat(c, b.chat, b?.key) : null
+  const chat = own ? own.chat : newChat()
+  const me = await netWhoAmI(c).catch(() => null)
+  await keep(c, { chat, surface: b?.surface === 'app' ? 'app' : 'site', page: line(b?.page, 160).replace(/[^\w\-./#?=&%]/g, '') || null, attendee_id: me?.id ?? null,
+    question: '[Email me my pass]', answer: said.replace(email, '(their email)'), answered: 1, intent: 'fulfil', facts: JSON.stringify(['mypass_' + state + (sent ? '_sent' : '')]), ip_hash: ip || null })
+  return c.json({ success: true, said, chat, key: await chatKey(c, chat) })
+})
+
 // ---------- WhatsApp: carrying the chat over, and Bharti answering there ----------
 
 // The words the widget types into WhatsApp for the person ("Continue on WhatsApp").
@@ -1207,7 +1303,7 @@ export async function bhartiWhatsapp(c: any, x: WaIn): Promise<{ linked: string;
     const rows = ((await c.env.DB.prepare(`SELECT question, answer FROM bharti_messages WHERE (chat = ? OR wa_number = ?) AND ${NOT_Q_SQL} AND created_at > datetime('now', '-1 day') ORDER BY id DESC LIMIT 3`).bind(chat, from).all()).results || []) as any[]
     turns = rows.reverse().map(r => ({ q: String(r.question || ''), a: String(r.answer || '') }))
   } catch { turns = [] }
-  const r = await answerQuestion(c, { q: q.slice(0, 500), history: turns, page: 'whatsapp', surface: 'whatsapp' })
+  const r = await answerQuestion(c, { q: q.slice(0, 500), history: turns, page: 'whatsapp', surface: 'whatsapp', wa: from })
   const words = waText(r)
   const img = waImage(r)
   // A picture's caption holds 1,024 characters: a longer answer goes first, the picture after it.

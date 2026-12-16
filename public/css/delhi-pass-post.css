@@ -1,0 +1,17 @@
+/* The post picture on a Delhi 2027 pass page (16 Dec 2026), under the pass. Uses guest-pass.css's
+   colours (--gp-*); phone first, one column. */
+.pp { margin: 28px 0 0; padding: 22px 0 0; border-top: 1px solid var(--gp-line); scroll-margin-top: 12px; }
+.pp-title { font-family: Montserrat, Inter, Arial, sans-serif; font-size: 20px; line-height: 1.25; margin: 0 0 4px; text-align: center; }
+.pp-lead { margin: 0 0 14px; text-align: center; color: var(--gp-muted); font-size: 14px; }
+.pp-sizes { display: flex; gap: 8px; justify-content: center; margin: 0 0 12px; }
+.pp-sizes button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--gp-line); background: #fff; color: var(--gp-ink); border-radius: 999px; font: 600 14px Inter, Arial, sans-serif; cursor: pointer; }
+.pp-sizes button[aria-pressed="true"] { border-color: var(--gp-act); color: var(--gp-act); background: #FFF6EF; }
+.pp-photo { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 12px 0 6px; border: 1px dashed var(--gp-act); border-radius: 12px; color: var(--gp-act); font-weight: 600; font-size: 15px; cursor: pointer; }
+.pp-photo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pp-photo:focus-within { outline: 2px solid var(--gp-act); outline-offset: 2px; }
+.pp-note { margin: 0 0 12px; text-align: center; color: var(--gp-muted); font-size: 13px; }
+.pp-sub { font-size: 15px; margin: 20px 0 6px; }
+.pp-cap { display: block; width: 100%; padding: 10px 12px; border: 1px solid var(--gp-line); border-radius: 12px; background: #fff; color: var(--gp-ink); font: 14px/1.5 Inter, Arial, sans-serif; resize: vertical; }
+.pp-row { display: flex; gap: 8px; margin: 10px 0 0; flex-wrap: wrap; }
+.pp-btn { flex: 1 1 140px; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 14px; border: 1px solid var(--gp-line); border-radius: 12px; background: #fff; color: var(--gp-ink); font: 600 14px Inter, Arial, sans-serif; text-decoration: none; cursor: pointer; }
+.pp-btn:hover { border-color: var(--gp-act); }

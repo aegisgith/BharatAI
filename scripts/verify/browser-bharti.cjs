@@ -221,6 +221,72 @@ const overflow = (page) => page.evaluate(() => {
     }
     await ctx.close();
   }
+  // ---------- "Show my pass" and the post picture (16 Dec 2026) ----------
+  for (const w of [390, 320]) {
+    const ctx = await browser.newContext(PHONE(w));
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(BASE + '/__signin?id=23');
+    await page.goto(BASE + '/exhibition', { waitUntil: 'load' });
+    await page.locator('#bharti .launch').click();
+    await page.locator('#bharti #bharti-q').fill('show my pass');
+    await page.keyboard.press('Enter');
+    const pic = page.locator('#bharti .card.pass img');
+    await pic.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
+    const pb = await pic.boundingBox().catch(() => null);
+    const nat = await pic.evaluate(i => [i.naturalWidth, i.naturalHeight]).catch(() => [0, 0]);
+    const saveA = page.locator('#bharti .card.pass a[download]');
+    check(w + ' px: signed in, "show my pass": the pass is drawn in the chat, inside the screen, with Save my pass and Make my post picture',
+      !!pb && pb.x >= 0 && pb.x + pb.width <= w + 1 && nat[0] > 300 && (await saveA.count()) === 1 && /\.png$/.test(await saveA.getAttribute('download') || '')
+      && (await page.locator('#bharti .card.pass a', { hasText: 'Make my post picture' }).count()) === 1, JSON.stringify({ pb, nat }));
+    if (w === 390) await shot(page, 'bharti-11-mypass');
+    const href = await page.locator('#bharti .card.pass a', { hasText: 'Make my post picture' }).getAttribute('href');
+    check(w + ' px: ...no script errors', !errors.length, errors.join(' | '));
+
+    // The pass page's post picture: no photo on the pass, so they choose one (never uploaded).
+    const pg = await ctx.newPage();
+    const errs = [], ups = [];
+    pg.on('pageerror', e => errs.push(e.message));
+    pg.on('request', r => { if (r.method() === 'POST') ups.push(r.url()); });
+    await pg.goto(BASE + href, { waitUntil: 'load' });
+    await pg.locator('#gp-img').waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
+    check(w + ' px: the pass page: the pass, then the post picture asking for a photo, and the words to post', await pg.locator('#gp-img').isVisible()
+      && /Choose a photo of yourself/.test(await pg.locator('#pp-wait').innerText()) && /Delhi/.test(await pg.locator('#pp-cap').inputValue()) && /#BharatAIInnovation/.test(await pg.locator('#pp-cap').inputValue()), await pg.locator('#pp-wait').innerText().catch(() => ''));
+    await pg.locator('#pp-photo').setInputFiles(path.join(__dirname, '..', '..', 'public', 'images', 'bharti', 'bharti-1024.webp'));
+    const pp = pg.locator('#pp-img');
+    await pp.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
+    let pn = await pp.evaluate(i => [i.naturalWidth, i.naturalHeight]).catch(() => [0, 0]);
+    const ov = await overflow(pg);
+    check(w + ' px: ...a photo chosen: the square picture (1080 x 1080), Save the picture, nothing uploaded, nothing wider than the screen',
+      pn[0] === 1080 && pn[1] === 1080 && await pg.locator('#pp-save').isVisible() && !ups.length && !ov.page && /Use another photo/.test(await pg.locator('#pp-photo-t').innerText()), JSON.stringify({ pn, ups, ov }));
+    if (w === 390) { await pg.locator('#post').scrollIntoViewIfNeeded(); await shot(pg, 'bharti-12-post'); }
+    await pg.locator('[data-size="story"]').click();
+    await pg.waitForFunction(() => { const i = document.getElementById('pp-img'); return i && !i.hidden && i.naturalHeight === 1920; }, null, { timeout: 20000 }).catch(() => {});
+    pn = await pp.evaluate(i => [i.naturalWidth, i.naturalHeight]).catch(() => [0, 0]);
+    const tap = await pg.locator('[data-size="story"]').boundingBox();
+    check(w + ' px: ...Status, tall: 1080 x 1920; the size buttons are at least 44 px high', pn[0] === 1080 && pn[1] === 1920 && tap && tap.height >= 44, JSON.stringify({ pn, tap }));
+    check(w + ' px: ...no script errors on the pass page', !errs.length, errs.join(' | '));
+    await pg.close();
+
+    // Signed out: Email me my pass, with the email typed.
+    const c2 = await browser.newContext(PHONE(w));
+    const p2 = await c2.newPage();
+    await p2.goto(BASE + '/exhibition', { waitUntil: 'load' });
+    await p2.locator('#bharti .launch').click();
+    await p2.locator('#bharti #bharti-q').fill('please send my pass');
+    await p2.keyboard.press('Enter');
+    const btn = p2.locator('#bharti button[data-mypass]').last();
+    await btn.waitFor({ timeout: 15000 }).catch(() => {});
+    await btn.click();
+    await p2.locator('#bharti form[data-form="mypass"] input[name="email"]').fill('asha@example.com');
+    await p2.locator('#bharti form[data-form="mypass"] button[type="submit"]').click();
+    const done = p2.locator('#bharti .note', { hasText: 'If a Delhi 2027 pass is registered to asha@example.com' });
+    await done.waitFor({ timeout: 15000 }).catch(() => {});
+    check(w + ' px: signed out: Email me my pass opens the email form, and sending says where it went (the same words for anyone)', await done.isVisible(), '');
+    await c2.close();
+    await ctx.close();
+  }
   await browser.close();
   console.log(fails ? `\n${fails} failed` : '\nall passed');
   process.exit(fails ? 1 : 0);

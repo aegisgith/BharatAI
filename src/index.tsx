@@ -943,7 +943,75 @@ configureBharti({
   passChoices: () => Object.keys(DELHI_PASS_PRICES_INR).map((type) => ({ type, key: BHARTI_PASS_KEYS[type] || 'delegate',
     price: DELHI_PASS_PRICES_INR[type], total: (delhiPassAmounts(type)?.total || 0) / 100, includes: BHARTI_PASS_INCLUDES[type] || '' })),
   industries: () => INDUSTRIES.slice(),
+  // "Show my pass" in the chat (16 Dec 2026): a Delhi 2027 pass, found only by the email the
+  // person signed in with or the WhatsApp number it was registered with. An email typed into
+  // the chat gets the pass sent to that inbox, never shown.
+  myDelhiPass: (c: any, by: any) => bhartiDelhiPass(c, by),
+  emailDelhiPass: (c: any, email: string) => bhartiEmailDelhiPass(c, email),
 })
+// Where someone's Delhi 2027 pass stands, worded by bharti.ts. by.attendeeId: the signed-in row
+// (any event; its email finds the Delhi row). by.email, by.mobile: as registered.
+async function bhartiDelhiPass(c: any, by: { attendeeId?: number; email?: string; mobile?: string }): Promise<any> {
+  let rows: any[] = []
+  let email = String(by.email || '').trim().toLowerCase()
+  if (by.attendeeId) {
+    const me = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(by.attendeeId).first().catch(() => null) as any
+    if (me && Number(me.event_id) === DELHI_EVENT_ID) rows = [me]
+    else if (me?.email) email = String(me.email).trim().toLowerCase()
+    if (!email && me?.email) email = String(me.email).trim().toLowerCase()
+  }
+  if (!rows.length && email && !isNoEmail(email)) {
+    rows = ((await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND LOWER(TRIM(email)) = ? ORDER BY id').bind(DELHI_EVENT_ID, email).all().catch(() => ({ results: [] })) as any).results || [])
+  }
+  if (!rows.length && by.mobile) {
+    const h = await mobileHolder(c, DELHI_EVENT_ID, by.mobile).catch(() => null)
+    if (h) { const r = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(h.id).first().catch(() => null); if (r) rows = [r] }
+  }
+  if (!rows.length) return { state: 'none', email: email ? maskEmail(email) : '' }
+  const a = rows.find(delhiPassSettled) || rows[0]
+  const base = { id: Number(a.id), first: String(a.name || '').trim().split(/\s+/)[0] || '', badge: String(a.badge_type || 'Visitor Pass'), key: BHARTI_PASS_KEYS[String(a.badge_type || '')] || '' }
+  if (delhiPassSettled(a)) {
+    const link = await delhiPassLink(c, Number(a.id))
+    return { ...base, state: 'ready', path: link.replace(DELHI_PASS_ORIGIN, ''), token: await signPassToken(c, a.id), photo: !!a.avatar_url,
+      pass: { id: Number(a.id), event_id: DELHI_EVENT_ID, name: a.name, company: a.company || '', job_title: a.job_title || '', badge_type: a.badge_type || 'Visitor Pass', role: a.role || 'attendee', avatar_url: a.avatar_url || '', payment_status: a.payment_status || '' } }
+  }
+  const st = String(a.payment_status || '').trim().toLowerCase()
+  if (Number(a.main_event ?? 1) === 0) return { ...base, state: 'none' }
+  if (st === 'refunded') return { ...base, state: 'refunded' }
+  if (FREE_BADGE_RE.test(base.badge)) return { ...base, state: 'waitlisted' }
+  return { ...base, state: 'unpaid' }
+}
+// An email typed into the chat: the pass goes to that inbox when it has one, or one line on where
+// it stands (not paid yet, on the waiting list). The chat itself never says which.
+async function bhartiEmailDelhiPass(c: any, email: string): Promise<{ state: string; sent: boolean }> {
+  const p = await bhartiDelhiPass(c, { email })
+  if (p.state === 'none') return { state: 'none', sent: false }
+  const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(p.id).first().catch(() => null) as any
+  if (!a) return { state: 'none', sent: false }
+  if (p.state === 'ready') {
+    const r = await sendAdminEmail(c, email, `Your entry pass: ${DELHI_EVENT_NAME}, 28 and 29 July 2027`, delhiPassMailHTML(a, DELHI_PASS_ORIGIN + p.path), { unsubscribe: false }).catch(() => null) as any
+    if (r?.ok) await audit(c, 'delhi.pass_sent', 'attendee', a.id, { badge: a.badge_type, via: 'bharti' })
+    return { state: 'ready', sent: !!r?.ok }
+  }
+  const line = p.state === 'unpaid'
+    ? `Your ${payEsc(p.badge)} is not paid for yet, so there is no entry pass to send. The pass comes by email the moment the payment goes through.`
+    : p.state === 'waitlisted'
+      ? `You are on the waiting list for a free ${payEsc(p.badge)}. The team emails you when your place is confirmed. To be sure of a place now, you can take a paid pass.`
+      : `This pass was refunded, so there is no entry pass to send. Write to info@bharataiinnovation.com if that is not right.`
+  const btn = p.state === 'refunded' ? '' : `<div style="text-align:center;margin:0 0 20px;"><a href="${DELHI_PASS_ORIGIN}/delhi-register${p.key ? '#' + p.key : ''}" style="display:inline-block;padding:13px 28px;background:#C84F00;color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:14px;">${p.state === 'unpaid' ? 'Finish buying my pass' : 'See the passes'}</a></div>`
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+    <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
+      ${emailBrandHeader('Your Delhi 2027 pass', DELHI_WHEN)}
+      <div style="padding:26px 24px;">
+        <p style="margin:0 0 10px;font-size:15px;color:#333;">Hi <strong>${payEsc(titledName(a.name) || 'there')}</strong>,</p>
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;">You asked Bharti for your pass. ${line}</p>
+        ${btn}
+        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>.</p>
+      </div>
+    </div></body></html>`
+  const r = await sendAdminEmail(c, email, `Your Delhi 2027 pass: ${p.state === 'unpaid' ? 'payment not finished' : p.state === 'waitlisted' ? 'on the waiting list' : 'refunded'}`, html, { unsubscribe: false }).catch(() => null) as any
+  return { state: p.state, sent: !!r?.ok }
+}
 const BHARTI_PASS_KEYS: Record<string, string> = { 'Delegate Pass': 'delegate', 'Premium Delegate Pass': 'premium', 'VIP Pass': 'vip', 'Academic Pass': 'academic' }
 const BHARTI_PASS_INCLUDES: Record<string, string> = {
   'Delegate Pass': 'Conference, exhibition, lunch and kit, both days',
@@ -27475,6 +27543,7 @@ function delhiPassPageHTML(p: any | null, qrToken: string): string {
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/css/fonts-app.css?v=1">
 <link rel="stylesheet" href="/static/guest-pass.css?v=20261116">
+${p ? '<link rel="stylesheet" href="/css/delhi-pass-post.css?v=20261216a">' : ''}
 </head><body>
 <main class="gp">
   <header class="gp-head"><img src="/images/Bharat%20AI%20Innovation%20Logo.png?v=20261208" alt="Bharat AI Innovation" class="gp-logo" width="132" height="40"></header>
@@ -27492,11 +27561,34 @@ function delhiPassPageHTML(p: any | null, qrToken: string): string {
     <li>At the entry desk, show this pass and a government photo ID with this name.</li>
     <li>The pass is for you only and works on 28 and 29 July 2027.</li>
   </ol>
+  <section class="pp" id="post" aria-labelledby="pp-h">
+    <h2 id="pp-h" class="pp-title">Your post picture</h2>
+    <p class="pp-lead">Tell your network you are coming: post it on LinkedIn, Instagram or your WhatsApp Status.</p>
+    <div class="pp-sizes" role="group" aria-label="Picture size">
+      <button type="button" data-size="square" aria-pressed="true">Feed, square</button>
+      <button type="button" data-size="story" aria-pressed="false">Status, tall</button>
+    </div>
+    <div class="gp-card" aria-live="polite">
+      <p class="gp-wait" id="pp-wait">Making your picture&hellip;</p>
+      <img id="pp-img" class="gp-img" alt="Your post picture: your photo, your name and Bharat AI Innovation Delhi 2027" hidden>
+    </div>
+    <label class="pp-photo"><input type="file" id="pp-photo" accept="image/*"><span id="pp-photo-t">Choose your photo</span></label>
+    <p class="pp-note" id="pp-note">Your photo stays on this phone. It is not uploaded.</p>
+    <button type="button" id="pp-save" class="gp-btn" hidden>Save the picture</button>
+    <h3 class="pp-sub">Words to post with it</h3>
+    <textarea id="pp-cap" class="pp-cap" rows="8" readonly aria-label="Words to post with your picture"></textarea>
+    <div class="pp-row">
+      <button type="button" id="pp-copy" class="pp-btn">Copy the words</button>
+      <a class="pp-btn" href="https://www.linkedin.com/feed/?shareActive=true" target="_blank" rel="noopener">Open LinkedIn</a>
+    </div>
+  </section>
   <p class="gp-foot">Questions? Write to info@bharataiinnovation.com.</p>
   <script type="application/json" id="gp-data">${data}</script>
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
   <script src="/js/pass-render.js?v=20261202d"></script>
-  <script src="/static/guest-pass.js?v=20261116"></script>` : `
+  <script src="/static/guest-pass.js?v=20261116"></script>
+  <script src="/js/social-card.js?v=20261202d"></script>
+  <script src="/js/delhi-pass-post.js?v=20261216a"></script>` : `
   <h1 class="gp-title">This pass link does not open</h1>
   <p class="gp-when">Check that the whole link was copied. If your pass is not paid for yet, it opens once it is. Write to info@bharataiinnovation.com for help.</p>`}
 </main>

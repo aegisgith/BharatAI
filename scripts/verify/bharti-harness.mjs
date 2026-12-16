@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { sessionCookie } from './pay-db.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const PORT = Number(process.env.HARNESS_PORT || 9431);
@@ -22,6 +23,11 @@ db.exec(readFileSync(join(ROOT, 'scripts', 'verify', 'prod-schema.sql'), 'utf8')
 db.exec(readFileSync(join(ROOT, 'migrations', '0077_bharti.sql'), 'utf8'));
 db.run("INSERT INTO events (id, title, start_date, end_date) VALUES (1, 'Bharat AI Innovation 2026', '2026-11-20', '2026-11-21')");
 db.run("INSERT INTO app_settings (key, value) VALUES ('inquiry_notify_email', 'team@bharataiinnovation.com')");
+// "Show my pass" (16 Dec 2026): a Delhi VIP Pass, paid, with no photo; and the same person's Mumbai row,
+// which /__signin?id=23 signs this browser in as.
+db.run("INSERT INTO events (id, title, start_date, end_date) VALUES (2, 'Bharat AI Innovation Delhi 2027', '2027-07-28', '2027-07-29')");
+db.run("INSERT INTO attendees (id, event_id, name, email, mobile, company, job_title, badge_type, payment_status, main_event) VALUES (20, 2, 'Asha Rao', 'asha@example.com', '9820044444', 'Rao Labs', 'Chief Executive Officer', 'VIP Pass', 'paid', 1)");
+db.run("INSERT INTO attendees (id, event_id, name, email, company, job_title, badge_type, payment_status, main_event) VALUES (23, 1, 'Asha Rao', 'asha@example.com', 'Rao Labs', 'Chief Executive Officer', 'Visitor Pass', '', 1)");
 
 const clean = (a) => a.map(v => (v === undefined ? null : typeof v === 'boolean' ? Number(v) : v));
 const rows = (sql, args = []) => { const st = db.prepare(sql); st.bind(clean(args)); const out = []; while (st.step()) out.push(st.getAsObject()); st.free(); return out; };
@@ -62,6 +68,7 @@ globalThis.fetch = async (url, init) => {
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost:' + PORT);
+  if (url.pathname === '/__signin') { res.writeHead(200, { 'Set-Cookie': sessionCookie('bh', Number(url.searchParams.get('id') || 0)) + '; Path=/', 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (url.pathname === '/__inquiries') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(rows('SELECT * FROM inquiries ORDER BY id'))); }
   const p = decodeURIComponent(url.pathname);
   const base = join(ROOT, 'public', p);

@@ -176,6 +176,10 @@
     '.card{align-self:stretch;background:#fff;border:1px solid #E6E2DA;border-radius:14px;padding:12px 13px}',
     '.card p{margin:0 0 9px;font-size:14px}',
     '.card.me{border-color:#F3D3BD;background:#FFF9F4}',
+    '.card.pass{padding:10px;text-align:center}',
+    '.card.pass img{display:block;width:100%;max-width:340px;height:auto;margin:0 auto 10px;border-radius:12px}',
+    '.card.pass .wait{margin:18px 0;color:#5C5650;font-size:14px}',
+    '.card.pass .acts{justify-content:center}',
     '.row{display:flex;flex-wrap:wrap;gap:8px}',
     'form.f{display:grid;gap:9px;margin-top:6px}',
     'form.f label{display:grid;gap:3px;font-size:12.5px;font-weight:700;color:#3B3F5C}',
@@ -386,6 +390,7 @@
     if (a.do === 'whatsapp') return waUrl() ? '<a class="go wa" target="_blank" rel="noopener" href="' + esc(waUrl()) + '" data-mark="whatsapp">' + I.wa + esc(a.label) + '</a>' : '';
     if (a.do === 'live') return cfg.live && !withTeam() ? '<button type="button" class="go' + (i ? ' alt' : '') + '" data-live="1">' + I.person + esc(a.label) + '</button>' : '';
     if (a.do === 'lead') return '<button type="button" class="go alt" data-lead="' + esc(a.interest || 'other') + '">' + esc(a.label) + '</button>';
+    if (a.do === 'mypass') return '<button type="button" class="go' + (i ? ' alt' : '') + '" data-mypass="1">' + I.mail + esc(a.label) + '</button>';
     if (a.do === 'signin') return '<button type="button" class="go alt" data-signin="1">' + esc(a.label) + '</button>';
     if (a.do === 'app') return '<button type="button" class="go" data-tab="' + esc(a.tab || 'home') + '">' + esc(a.label) + '</button>';
     return '';
@@ -426,8 +431,46 @@
     if (m.me && m.me.text) {
       out += '<div class="card me"><p>' + esc(m.me.text) + '</p>' + ((m.me.actions || []).length ? '<div class="row">' + m.me.actions.map(function (a, i) { return actionBtn(a, i, mi); }).join('') + '</div>' : '') + '</div>';
     }
+    if (m.pic) out += passPic(m.pic);
     out += boothRow(m, mi);
     return out;
+  }
+
+  // ---------- "Show my pass" (16 Dec 2026) ----------
+  // The signed-in person's own Delhi pass, drawn here by /js/pass-render.js, the file the pass page,
+  // the app and the badge desk use. The picture (and the token in its QR) stay in this page's memory,
+  // never in the chat's saved copy: after a reload the answer keeps its Open my pass page button.
+  var pics = {};
+  function passPic(key) {
+    var p = pics[key];
+    if (!p) return '';
+    if (p.fail) return '<div class="card pass"><p class="wait">Your pass could not be drawn here. Tap Open my pass page.</p></div>';
+    if (!p.url) return '<div class="card pass" aria-live="polite"><p class="wait">Drawing your pass&hellip;</p></div>';
+    return '<div class="card pass"><img src="' + esc(p.url) + '" alt="' + esc(p.alt) + '" width="400" height="640">'
+      + '<div class="acts"><a class="go" href="' + esc(p.url) + '" download="' + esc(p.name) + '">Save my pass</a>'
+      + (p.post ? '<a class="go alt" href="' + esc(p.post) + '"' + (MODE === 'app' ? ' target="_blank" rel="noopener"' : '') + '>Make my post picture</a>' : '') + '</div></div>';
+  }
+  var loaded = {};
+  function loadJs(src) {
+    if (loaded[src]) return loaded[src];
+    loaded[src] = new Promise(function (ok, no) {
+      var s = document.createElement('script'); s.src = src; s.async = true;
+      s.onload = function () { ok(true); }; s.onerror = function () { delete loaded[src]; no(new Error('load')); };
+      document.head.appendChild(s);
+    });
+    return loaded[src];
+  }
+  async function drawPass(key, mp) {
+    pics[key] = { alt: 'Your ' + ((mp.pass && mp.pass.badge_type) || 'pass') + ' for ' + ((mp.pass && mp.pass.name) || 'you') + ', with the QR code the entry desk scans', post: safeHref(mp.path + '#post') };
+    draw();
+    try {
+      if (!window.qrcode) await loadJs('/js/vendor/qrcode-generator.js?v=20261029');
+      if (!window.BhaiPass) await loadJs('/js/pass-render.js?v=20261202d');
+      var res = await window.BhaiPass.render(mp.pass, { token: mp.token });
+      if (!res || res.qrFailed || !res.dataUrl) throw new Error('draw');
+      pics[key].url = res.dataUrl; pics[key].name = res.filename || 'BharatAI-Delhi-2027-pass.png';
+    } catch (e) { pics[key].fail = 1; }
+    draw();
   }
 
   var INTERESTS = [['booth', 'A booth'], ['sponsor', 'Sponsorship'], ['pass', 'Passes for a group'], ['speak', 'Speaking'], ['buyer', 'Buying AI (Hosted Buyer)'],
@@ -442,6 +485,14 @@
         + '<button type="submit"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? 'Sending...' : 'Email me the link') + '</button></form></div>';
     }
     if (m.kind === 'buy') return buyCard(m, mi);
+    if (m.kind === 'mypass') {
+      if (m.done) return '<div class="note">' + esc(m.done) + '</div>';
+      return '<div class="card"><p>Type the email your Delhi 2027 pass was registered with. If a pass is registered to it, it goes there in a minute, from register@bharataiinnovation.com, with your post picture on the same page.</p>'
+        + '<form class="f" data-form="mypass" data-mi="' + mi + '" novalidate><label>Your email<input name="email" type="email" autocomplete="email" inputmode="email" required value="' + esc(f.email || '') + '"></label>'
+        + '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
+        + (f.err ? '<p class="err" role="alert">' + esc(f.err) + '</p>' : '')
+        + '<button type="submit"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? 'Sending...' : 'Email me my pass') + '</button></form></div>';
+    }
     if (m.done) return '<div class="note">' + esc(m.done) + '</div>';
     return '<div class="card"><p>Leave your name, email and mobile. Bharti will email you this chat with every answer and link, and the Bharat AI Innovation team will call or WhatsApp you.</p>'
       + '<form class="f" data-form="lead" data-mi="' + mi + '" novalidate>'
@@ -552,8 +603,9 @@
 
   // ---------- taps in the chat ----------
   function onLog(e) {
-    var t = e.target.closest ? e.target.closest('[data-ask],[data-lead],[data-buy],[data-signin],[data-rate],[data-view],[data-tab],[data-mark],[data-live]') : null;
+    var t = e.target.closest ? e.target.closest('[data-ask],[data-lead],[data-buy],[data-mypass],[data-signin],[data-rate],[data-view],[data-tab],[data-mark],[data-live]') : null;
     if (!t) return;
+    if (t.hasAttribute('data-mypass')) { openForm('mypass'); return; }
     if (t.hasAttribute('data-ask')) { ask(t.getAttribute('data-ask')); return; }
     if (t.hasAttribute('data-live')) { askPerson(); return; }
     if (t.hasAttribute('data-lead')) { var li = t.getAttribute('data-lead'); openForm('lead', li === 'mail' ? chatInterest() : li); return; }
@@ -580,7 +632,7 @@
     // One form at a time, at the end of the chat.
     store.msgs = store.msgs.filter(function (m) { return !(m.who === 'form' && !m.done); });
     // The details they gave before, to check or correct (a typo in the email, 15 Dec 2026).
-    var was = (kind === 'lead' || kind === 'buy') && store.lastLead ? store.lastLead : {};
+    var was = (kind === 'lead' || kind === 'buy' || kind === 'mypass') && store.lastLead ? store.lastLead : {};
     store.msgs.push({ who: 'form', kind: kind, interest: interest || 'other', f: { name: was.name || '', email: was.email || '', phone: was.phone || '', company: was.company || '', job: was.job || '', city: was.city || '', industry: was.industry || '', pass: kind === 'buy' ? (interest || 'delegate') : '' } });
     save(); draw();
     var first = el.log.querySelector('form.f:last-of-type input:not([tabindex="-1"]), form.f select');
@@ -631,7 +683,9 @@
         setLive('team', d.agent);
       } else {
         if (d.live === 'waiting' || d.live === 'team') setLive(d.live, d.agent);
-        store.msgs.push({ who: 'bh', id: d.id || 0, text: d.answer || '', actions: d.actions || [], found: d.found || [], me: d.me || null, booths: d.booths || [], booth: d.booth || '' });
+        var pk = d.mypass && d.mypass.pass && d.mypass.token ? 'p' + Date.now() : '';
+        store.msgs.push({ who: 'bh', id: d.id || 0, text: d.answer || '', actions: d.actions || [], found: d.found || [], me: d.me || null, booths: d.booths || [], booth: d.booth || '', pic: pk });
+        if (pk) drawPass(pk, d.mypass);
       }
     } else {
       var why = r && r.data && r.data.error ? r.data.error : 'Sorry, I could not reach Bharti just now. Please try again, or carry on with us on WhatsApp.';
@@ -756,6 +810,17 @@
     if (!m || m.who !== 'form') return;
     var val = function (k) { var x = f.elements.namedItem(k); return x && x.value ? String(x.value).trim() : ''; };
     if (m.kind === 'buy') { await sendBuy(m, f); return; }
+    if (m.kind === 'mypass') {
+      m.f = { email: val('email') };
+      if (!EMAIL_OK.test(m.f.email)) { m.f.err = emailProblem(m.f.email); save(); draw(); return; }
+      m.f.busy = true; draw();
+      var rp = null;
+      try { rp = await post('/api/bharti/my-pass', { email: m.f.email, chat: store.chat, key: store.key || '', page: (location.pathname + location.hash).slice(0, 160), surface: MODE, website: val('website') }); } catch (err) { rp = null; }
+      if (rp && rp.ok) { adopt(rp.data); m.done = rp.data.said || 'If a Delhi 2027 pass is registered to that email, it is on its way there now.'; store.lastLead = Object.assign({}, store.lastLead || {}, { email: m.f.email }); m.f = {}; }
+      else { m.f.busy = false; m.f.err = rp && rp.data && rp.data.error ? rp.data.error : 'That did not go through. Please try again.'; }
+      save(); draw();
+      return;
+    }
     if (m.kind === 'signin') {
       m.f = { email: val('email') };
       if (!EMAIL_OK.test(m.f.email)) { m.f.err = emailProblem(m.f.email); save(); draw(); return; }
