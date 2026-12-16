@@ -108,8 +108,26 @@ check('the closing line is the organiser\'s, word for word', has('Whether your M
 for (const a of ['grievance redressal', 'weather forecasting', 'disability inclusion', 'Indian languages', 'pharmaceuticals', 'smart cities', 'compute infrastructure', 'e-Courts', 'land records', 'AYUSH', 'atomic energy', 'MSMEs', 'renewable energy', 'responsible AI']) check(`keeps the organiser's detail: ${a}`, has(a));
 check('the mail-merge placeholder from the letter did not come along', !/\{\{|\}\}|company\}/.test(body));
 check('says plainly it is not a government event, and who runs it', has('Is this a government event?') && has('No. Bharat AI Innovation is organised by Aegis Knowledge Trust'));
-for (const [what, re] of [['no government backing claim', /supported by|in association with|backed by|government partner|endorsed by|under the aegis/i], ['no price', /₹|\bINR\b|\bRs\b/], ['no "RSVP"', /RSVP/i], ['no "largest"', /largest/i], ['no attendance figure', /\d,\d{3}\+?|\d+\+ (attendees|delegates|visitors)/i], ['no long dash in the words', /—/]]) {
-  check(what, !re.test(body), (body.match(re) || [])[0]);
+// 16 Dec 2026, the organiser: government booths at the same sizes and prices as company booths.
+// The only prices on the page are booth prices, and each matches /delhi-exhibit's form.
+const dx = read('public/delhi-exhibit.html');
+const sizes = [...html.matchAll(/<li><b>([^<]+)<\/b><span>([^<]+)<\/span><em>(₹[0-9,]+)<\/em><\/li>/g)].map((m) => m.slice(1));
+check('the Government Pavilion lists five booth sizes', sizes.length === 5, sizes.map((s) => s[0]).join(', '));
+for (const [name, dims, price] of sizes) check(`${name} is ${dims} at ${price} + GST, as on /delhi-exhibit`, dx.includes('>' + name + ', ' + dims + ' (') && dx.includes(name + ', ' + dims) && new RegExp(name + ', ' + dims.replace(/ /g, ' ') + ' \\([^)]*\\)[^,<]*, ' + price + ' \\+ GST').test(dx));
+check('the startup booth price is /delhi-exhibit\'s', has('Startup Booth (1.5 × 1.5 m, ₹48,000 + GST)') && dx.includes('Startup Booth, 1.5 × 1.5 m (24 sq ft), ₹48,000 + GST'));
+check('says the prices are plus GST', has('All prices are plus GST'));
+const amounts = (body.match(/₹[0-9,]+/g) || []);
+check('every price on the page is a booth price', amounts.every((a) => sizes.some((s) => s[2] === a) || a === '₹48,000'), amounts.join(' '));
+const bodyNoPrices = body.replace(/₹[0-9,]+/g, '₹');
+// Workshops for officers and state delegations (16 Dec 2026).
+check('six workshops for government officers, and the form can ask for them', (html.split('<ul class="gv-ws">')[1] || '').split('</ul>')[0].split('<h3>').length - 1 === 6 && formats.includes('Workshops for Officers'));
+check('names the four states that sent delegations to Mumbai 2026, and sends to the group form', ['Madhya Pradesh', 'Gujarat', 'Bihar', 'Maharashtra'].every((s) => has('Government of ' + s)) && html.includes('href="/conference#delegations"') && read('public/conference.html').includes('id="delegations"'));
+const find = (html.split('<!-- gov-sectors:start -->')[1] || '').split('<!-- gov-sectors:end -->')[0];
+check('Find your sector is drawn from Admin -> Segments, with examples', (find.match(/id="gov-sector-/g) || []).length >= 10 && (find.match(/class="gv-find-uses"/g) || []).length >= 10);
+check('the sector examples name no Ministry', !/Ministry|Department of/i.test(find));
+check('each sector nominates with its name', (find.match(/data-sector="/g) || []).length === (find.match(/id="gov-sector-/g) || []).length && html.includes('id="gv-sector"'));
+for (const [what, re] of [['no government backing claim', /supported by|in association with|backed by|government partner|endorsed by|under the aegis/i], ['no price outside the booths', /\bINR\b|\bRs\b/], ['no "RSVP"', /RSVP/i], ['no "largest"', /largest/i], ['no attendance figure', /\d,\d{3}\+?|\d+\+ (attendees|delegates|visitors)/i], ['no long dash in the words', /—/]]) {
+  check(what, !re.test(bodyNoPrices), (bodyNoPrices.match(re) || [])[0]);
 }
 const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
 const faq = graph.find((g) => g['@type'] === 'FAQPage').mainEntity;

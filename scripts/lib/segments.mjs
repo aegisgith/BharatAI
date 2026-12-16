@@ -246,6 +246,59 @@ export function fillSegments(src, block) {
   return head + '\n' + block + '\n' + src.slice(lineStart)
 }
 
+// /government's "Find your sector" (16 Dec 2026, the organiser: "on govt tab and page should we
+// mention the sector/ departments/ ministery", then "mention some use cases of govt as
+// example"). The same sector segments as /exhibition, government side first. The use cases
+// are examples of what AI can do in that area of government, not work any Ministry has
+// agreed to show: no Ministry is named (see the note at the top of this file). A segment
+// added in Admin that has no examples here still shows, with its government line.
+export const GOV_USES = {
+  'health': ['Outbreak alerts from hospital and lab data', 'X-ray and TB screening at primary health centres', 'Faster claim checks in public health insurance'],
+  'banking-finance': ['Spotting fake invoices and tax evasion', 'Fraud alerts in payments and public sector banks', 'Answering taxpayers’ questions in Indian languages'],
+  'agriculture-rural': ['Crop advice and pest alerts on farmers’ phones, in their language', 'Crop loss estimates from satellite images', 'Tracking rural works and wage payments'],
+  'manufacturing': ['Matching MSMEs with buyers and credit', 'Quality checks on factory lines', 'Faster clearances for new units'],
+  'energy-climate': ['Forecasting power demand and solar and wind output', 'Finding power theft and line losses', 'Air quality and pollution forecasts'],
+  'mobility-logistics': ['Predicting track, signal and engine faults', 'Finding road accident hotspots', 'Faster cargo clearance at ports'],
+  'defence-security': ['Watching borders and coasts from drone and camera feeds', 'Crime pattern analysis for police', 'Early warnings for floods and cyclones'],
+  'education-skills': ['Teaching help in every Indian language', 'Finding students at risk of dropping out', 'Matching job seekers with jobs and training'],
+  'digital-india': ['Stopping cyber attacks on government systems', 'Blocking spam calls and phone fraud', 'Help desks that answer citizens day and night'],
+  'retail-consumer': ['Watching stocks and supply in ration shops', 'Sorting and answering consumer complaints', 'Spotting misleading online ads'],
+  'media-tourism': ['Public information in every Indian language', 'Spotting fake news and deepfakes', 'Help for tourists in their own language'],
+  'cities-infrastructure': ['Finding water leaks and watching supply', 'Smarter traffic signals and waste collection', 'Faster checks of building plans'],
+  'science-space': ['Monsoon and weather forecasts', 'Reading satellite images of land, water and crops', 'Faster, cleaner survey data'],
+  'inclusion-justice': ['Getting welfare benefits to the right people', 'Searching judgments in Indian languages', 'Voice and sign language tools for people with disabilities'],
+  'governance-states': ['Routing and answering public grievances', 'Drafting notes, letters and replies', 'Planning from district-level data'],
+  'infra-cloud': ['AI compute for departments, on Indian soil', 'Keeping citizens’ data safe and in India', 'Shared datasets for Indian AI models'],
+  'gcc': ['Bringing global capability centres to a state', 'Skills plans for the jobs they create', 'Single-window approvals for new centres'],
+}
+
+export function renderGovSectors(pub) {
+  const delays = ['', ' reveal-delay-1', ' reveal-delay-2']
+  const out = ['                <ul class="gv-find">']
+  pub.filter((s) => s.group === 'sector').forEach((s, i) => {
+    const uses = GOV_USES[s.id] || []
+    const chairs = (s.chairs || []).map((p) => '<li><b>' + esc(p.role) + ':</b> ' + esc(p.name) + (p.title || p.org ? ', ' + esc([p.title, p.org].filter(Boolean).join(', ')) : '') + '</li>').join('')
+    out.push('                <li class="reveal' + delays[i % 3] + '" id="gov-sector-' + esc(s.id) + '"><h3>' + esc(s.name) + '</h3>' +
+      (s.gov ? '<p class="gv-find-gov">' + esc(s.gov) + '</p>' : '') +
+      (uses.length ? '<p class="gv-find-eg">For example</p><ul class="gv-find-uses">' + uses.map((u) => '<li>' + esc(u) + '</li>').join('') + '</ul>' : '') +
+      (chairs ? '<ul class="seg-chairs">' + chairs + '</ul>' : '') +
+      '<div class="gv-find-links"><a href="#nominate" data-sector="' + esc(s.name) + '">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a>' +
+      (SECTOR_PAGES[s.id] ? '<a class="gv-find-more" href="' + SECTOR_PAGES[s.id].href + '">' + esc(SECTOR_PAGES[s.id].label) + '</a>' : '') +
+      '</div></li>')
+  })
+  out.push('                </ul>')
+  return out.join('\n')
+}
+
+export function fillGovSectors(src, block) {
+  const a = src.indexOf('<!-- gov-sectors:start -->')
+  const b = src.indexOf('<!-- gov-sectors:end -->')
+  if (a < 0 || b < a) return src
+  const head = src.slice(0, a + '<!-- gov-sectors:start -->'.length)
+  const lineStart = src.lastIndexOf('\n', b) + 1
+  return head + '\n' + block + '\n' + src.slice(lineStart)
+}
+
 // The invitation, as words a team member copies into an email from their own address on
 // our domain (not from register@, which stays in BCC: the organiser, 9 Dec 2026). Nothing here claims anyone has agreed or that any body backs it.
 // What each kind of partner is asked to do (9 Dec 2026).

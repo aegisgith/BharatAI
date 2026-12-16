@@ -67,7 +67,7 @@
             {
               "@type": "Question",
               "name": "Is there a charge for Ministries and Departments?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Keynote and panel participation for Secretary-level officers is complimentary, and so are closed-door roundtables. For the other formats, our team will share the details with your nodal officer." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Booths in the Government Pavilion are at the same prices as company booths, plus GST, from ₹1,29,000 for a 2 × 2 m Explorer Booth. Keynote and panel participation for Secretary-level officers is complimentary, and so are closed-door roundtables. For the other formats, including the workshops for officers, our team will share the details with your nodal officer." }
             },
             {
               "@type": "Question",
@@ -408,6 +408,64 @@
     @media (min-width: 640px) { .gv-ph-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gv-ph--wide { grid-column: 1 / -1; } }
     @media (min-width: 1000px) { .gv-ph-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } .gv-ph--wide { grid-column: span 2; } }
 
+    /* --- Booths in the Government Pavilion (16 Dec 2026, the organiser: "also booths for govt",
+       at the same sizes and prices as company booths; the prices must match /delhi-exhibit) --- */
+    .gv-prices { margin: 1.75rem 0 0; padding: 1.4rem 1.2rem; background: #fff; border: 1px solid #E3E6F6; border-radius: 18px; box-shadow: 0 14px 34px rgba(13,15,30,0.06); }
+    .gv-prices h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; color: var(--charcoal); }
+    .gv-prices-say { margin: 0.45rem 0 1rem; color: var(--dark-grey); line-height: 1.55; text-wrap: pretty; }
+    .gv-sizes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+    .gv-sizes li { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.8rem 0.9rem; border: 1px solid #E3E6F6; border-radius: 12px; background: var(--off-white); }
+    .gv-sizes b { font-weight: 800; color: var(--charcoal); font-size: 0.98rem; }
+    .gv-sizes span { color: var(--dark-grey); font-size: 0.88rem; }
+    .gv-sizes em { font-style: normal; font-weight: 800; color: var(--ink-orange); font-size: 1.05rem; }
+    .gv-prices-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.25rem; margin-top: 1rem; }
+    .gv-prices-foot p { margin: 0; flex: 1 1 18rem; color: var(--mid-grey); font-size: 0.88rem; line-height: 1.5; }
+    .gv-prices-foot p a { color: var(--ink-orange); font-weight: 700; }
+    @media (min-width: 700px) { .gv-sizes { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    @media (min-width: 900px) { .gv-prices { padding: 2rem; } }
+
+    /* --- Workshops for government officers (16 Dec 2026, the organiser: "we should also create
+       some workshops for govt officals") --- */
+    .gv-wsec { background: var(--paper); }
+    .gv-ws { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
+    .gv-ws > li { display: flex; flex-direction: column; padding: 1.2rem; background: #fff; border: 1px solid #E3E6F6; border-top: 4px solid var(--gv-green); border-radius: 16px; }
+    .gv-ws .for { margin: 0; font-size: 0.8rem; font-weight: 800; color: #0F6E07; }
+    .gv-ws h3 { margin: 0.3rem 0 0; font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; line-height: 1.25; color: var(--charcoal); }
+    .gv-ws p.say { margin: 0.4rem 0 0; color: var(--dark-grey); line-height: 1.55; font-size: 0.95rem; text-wrap: pretty; }
+    .gv-ws-cta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.75rem 1.25rem; margin-top: 1.5rem; text-align: center; }
+    .gv-ws-cta p { margin: 0; color: var(--dark-grey); max-width: 52ch; line-height: 1.55; }
+    @media (min-width: 700px) { .gv-ws { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1000px) { .gv-ws { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } }
+
+    /* --- Send a delegation (16 Dec 2026, the organiser: "we had delgation fro mp govt, gujrat govt,
+       bihar govt, mahasrta govt should also add send govt degation"). The form is /conference's
+       group form (an enquiry of type group_registration), not a second one here. --- */
+    .gv-dele { background: var(--grad-hero); color: #fff; text-align: center; }
+    .gv-dele h2 { font-family: var(--font-display); font-size: clamp(1.7rem, 3.6vw, 2.6rem); font-weight: 800; letter-spacing: -0.02em; color: #fff; line-height: 1.15; margin: 0 0 0.9rem; text-wrap: balance; }
+    .gv-dele h2 .accent { color: var(--saffron-light); }
+    .gv-dele p { margin: 0 auto; max-width: 60ch; color: rgba(255,255,255,0.86); line-height: 1.6; text-wrap: pretty; }
+    .gv-dele .gv-dele-was { margin: 1.4rem auto 0.6rem; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--saffron-light); }
+    .gv-dele .gv-chips { margin-bottom: 1.5rem; }
+    .gv-dele .btn { margin-top: 0.4rem; }
+
+    /* --- Find your sector: drawn from Admin -> Segments (scripts/lib/segments.mjs renderGovSectors;
+       the worker redraws it on every visit, scripts/gen-segments.mjs writes this copy) --- */
+    .gv-findsec { background: var(--off-white); }
+    .gv-find { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
+    .gv-find > li { display: flex; flex-direction: column; padding: 1.2rem; background: #fff; border: 1px solid #E3E6F6; border-radius: 16px; }
+    .gv-find h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.12rem; line-height: 1.25; color: var(--charcoal); }
+    .gv-find-gov { margin: 0.35rem 0 0; color: var(--dark-grey); font-size: 0.92rem; line-height: 1.5; }
+    .gv-find-eg { margin: 0.8rem 0 0.3rem; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--saffron); }
+    .gv-find-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+    .gv-find-uses li { position: relative; padding-left: 1rem; color: var(--charcoal); font-size: 0.93rem; line-height: 1.45; }
+    .gv-find-uses li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 6px; height: 6px; border-radius: 50%; background: #FF9933; }
+    .gv-find .seg-chairs { list-style: none; margin: 0.7rem 0 0; padding: 0; font-size: 0.86rem; color: var(--dark-grey); }
+    .gv-find-links { display: flex; flex-direction: column; align-items: flex-start; margin-top: auto; padding-top: 0.6rem; }
+    .gv-find-links a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; font-weight: 800; font-size: 0.92rem; color: var(--ink-orange); }
+    .gv-find-links a.gv-find-more { font-weight: 700; color: var(--dark-grey); text-decoration: underline; text-underline-offset: 3px; }
+    @media (min-width: 700px) { .gv-find { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1000px) { .gv-find { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } }
+
     /* --- Phones (11 Dec 2026): short lines, rows that swipe, small faces. A .gv-m line shows
        on a phone only and its longer .gv-d twin on a laptop only. Nothing is cut: every card
        is still there, one swipe away. --- */
@@ -419,10 +477,10 @@
         .gv-figure figcaption, .gv-ph-kind { font-size: 0.75rem; }
         .gv-desc { margin: 0.7rem 0 1.1rem; }
         /* a row that swipes, edge to edge, each card snapping to the gutter */
-        .gv-talks, .gv-ph-grid, .gv-secs { --gv-gut: 2rem; display: flex; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.75rem; margin-inline: calc(-1 * var(--gv-gut)); padding: 0.15rem var(--gv-gut) 0.6rem; scroll-padding-inline: var(--gv-gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-        .gv-talks::-webkit-scrollbar, .gv-ph-grid::-webkit-scrollbar, .gv-secs::-webkit-scrollbar { display: none; }
-        .gv-talks > *, .gv-ph-grid > *, .gv-secs > li { flex: 0 0 min(80vw, 330px); min-width: 0; scroll-snap-align: start; }
-        @media (max-width: 480px) { .gv-talks, .gv-ph-grid, .gv-secs { --gv-gut: 1rem; } }
+        .gv-talks, .gv-ph-grid, .gv-secs, .gv-ws, .gv-find { --gv-gut: 2rem; display: flex; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.75rem; margin-inline: calc(-1 * var(--gv-gut)); padding: 0.15rem var(--gv-gut) 0.6rem; scroll-padding-inline: var(--gv-gut); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .gv-talks::-webkit-scrollbar, .gv-ph-grid::-webkit-scrollbar, .gv-secs::-webkit-scrollbar, .gv-ws::-webkit-scrollbar, .gv-find::-webkit-scrollbar { display: none; }
+        .gv-talks > *, .gv-ph-grid > *, .gv-secs > li, .gv-ws > li, .gv-find > li { flex: 0 0 min(80vw, 330px); min-width: 0; scroll-snap-align: start; }
+        @media (max-width: 480px) { .gv-talks, .gv-ph-grid, .gv-secs, .gv-ws, .gv-find { --gv-gut: 1rem; } }
         .gv-swipe-hint { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0 0; font-size: 0.8rem; font-weight: 700; color: var(--mid-grey); }
         /* what AI does for citizens: seven names, two to a row */
         .gv-why-grid { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
@@ -480,6 +538,15 @@
         .gv-secs h3 { font-size: 1.05rem; }
         .gv-secs p { font-size: 0.9rem; line-height: 1.5; }
         .gv-welcome { display: none; }
+        /* booths: the five sizes two to a row; workshops and sectors one card at a time */
+        .gv-prices { margin-top: 0.9rem; padding: 1rem 0.95rem; }
+        .gv-prices h3 { font-size: 1.15rem; }
+        .gv-prices-say { font-size: 0.9rem; margin-bottom: 0.75rem; }
+        .gv-sizes li { padding: 0.6rem 0.7rem; }
+        .gv-sizes li:last-child { grid-column: 1 / -1; }
+        .gv-ws > li, .gv-find > li { padding: 1rem; }
+        .gv-ws p.say { font-size: 0.9rem; }
+        .gv-ws-cta p { display: none; }
         .gv-meet p { font-size: 0.92rem; }
         .gv-chips li { font-size: 0.85rem; padding: 0.38rem 0.75rem; }
         .pstrip .pstrip-role { font-size: 12px; letter-spacing: 0.04em; }
@@ -734,16 +801,31 @@
                     <span class="ic"><i class="fas fa-building-columns" aria-hidden="true"></i></span>
                     <p class="for">For Ministries and Departments</p>
                     <h3>Government Pavilion</h3>
-                    <p class="say">A dedicated space in the exhibition area during both days. Show your AI initiatives, technology platforms and achievements to delegates.</p>
-                    <a href="#nominate" data-format="Government Pavilion">Ask for a place in the pavilion <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    <p class="say">A dedicated space in the exhibition area during both days. Show your AI initiatives, technology platforms and achievements to delegates, from your own booth.</p>
+                    <a href="#gv-booths">See the booth sizes and prices <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </article>
                 <article class="gv-show green">
                     <span class="ic"><i class="fas fa-seedling" aria-hidden="true"></i></span>
                     <p class="for">For incubation centres under Ministries</p>
                     <h3>Government-Incubated Startups</h3>
-                    <p class="say">Bring the AI startups from your Ministry’s incubation centres. Let them show their work to organisations deploying AI, senior officers and CEOs.</p>
+                    <p class="say">Bring the AI startups from your Ministry’s incubation centres. Let them show their work to organisations deploying AI, senior officers and CEOs. Each can take a Startup Booth (1.5 × 1.5 m, ₹48,000 + GST) with a 10-minute Innovation Talk.</p>
                     <a href="#nominate" data-format="Incubated Startups Showcase">Showcase your startups <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </article>
+            </div>
+            <div class="gv-prices reveal" id="gv-booths">
+                <h3>Booths in the Government Pavilion</h3>
+                <p class="gv-prices-say">The same sizes and prices as company booths. Our team places your booth in the Government Pavilion and sends the booking details to your nodal officer.</p>
+                <ul class="gv-sizes">
+                    <li><b>Explorer Booth</b><span>2 × 2 m</span><em>₹1,29,000</em></li>
+                    <li><b>Innovator Booth</b><span>3 × 2 m</span><em>₹1,95,000</em></li>
+                    <li><b>Enterprise Booth</b><span>4 × 2 m</span><em>₹2,58,000</em></li>
+                    <li><b>Accelerator Booth</b><span>3 × 3 m</span><em>₹2,91,000</em></li>
+                    <li><b>Flagship Pavilion</b><span>6 × 2 m</span><em>₹3,87,000</em></li>
+                </ul>
+                <div class="gv-prices-foot">
+                    <p>All prices are plus GST. Walk the exhibition floor in 3D at <a href="/delhi-floor">delhi-floor</a>.</p>
+                    <a href="#nominate" class="btn btn-primary" data-format="Government Pavilion">Ask for a booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </div>
             </div>
             <figure class="gv-booth reveal">
                 <div class="gv-booth-pics">
@@ -752,6 +834,45 @@
                 </div>
                 <figcaption><span class="gv-ph-kind">At Mumbai 2026</span><span class="gv-booth-say">The Ministry of Tribal Affairs, Government of India, showed Adi Vaani, its AI for India’s tribal languages, at its own booth on both days.</span><span class="gv-ph-logos"><img width="336" height="150" loading="lazy" decoding="async" src="images/exhibitors/ministry-of-tribal-affairs.webp" alt="Ministry of Tribal Affairs, Government of India"></span></figcaption>
             </figure>
+        </div>
+    </section>
+
+    <!-- ===== WORKSHOPS FOR OFFICERS ===== -->
+    <section class="gv-wsec gv-sec" id="workshops">
+        <div class="container">
+            <div class="section-header reveal">
+                <h2 class="section-title">Workshops for <span class="accent">government officers</span></h2>
+                <p class="section-subtitle">Hands-on sessions at Delhi 2027 for officers who use, buy or oversee AI.</p>
+            </div>
+            <ul class="gv-ws">
+                <li class="reveal"><p class="for">For Secretaries, Joint Secretaries and heads of department</p><h3>AI for senior officers: what it can and cannot do</h3><p class="say">Where AI helps a Ministry, where it fails, and the questions to ask before a project starts.</p></li>
+                <li class="reveal reveal-delay-1"><p class="for">For procurement and finance officers</p><h3>Buying AI well</h3><p class="say">Writing the requirement, judging the bids and the demonstrations, and the terms to put in the contract.</p></li>
+                <li class="reveal reveal-delay-2"><p class="for">For section officers and their teams</p><h3>Generative AI for everyday office work</h3><p class="say">Drafting notes, letters and replies, summing up long files and translating them, with the checks that keep it safe.</p></li>
+                <li class="reveal"><p class="for">For officers who handle citizens’ data</p><h3>Using AI responsibly</h3><p class="say">Privacy under the Digital Personal Data Protection Act, fairness, and explaining an AI decision to a citizen.</p></li>
+                <li class="reveal reveal-delay-1"><p class="for">For nodal and project officers</p><h3>From pilot to every district</h3><p class="say">Taking a pilot that worked to scale: the data, the budget, the people, and how to measure results.</p></li>
+                <li class="reveal reveal-delay-2"><p class="for">For every officer</p><h3>Cyber safety in the age of AI</h3><p class="say">Deepfakes, cloned voices and AI-written phishing: how to spot them and what to do.</p></li>
+            </ul>
+            <p class="gv-swipe-hint gv-m" aria-hidden="true">Swipe for all six <i class="fas fa-arrow-right"></i></p>
+            <div class="gv-ws-cta">
+                <p>Ask for seats for your officers. You can also ask for a workshop for your own department.</p>
+                <a href="#nominate" class="btn btn-primary" data-format="Workshops for Officers">Ask for seats <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== SEND A DELEGATION ===== -->
+    <section class="gv-dele gv-sec" id="delegation">
+        <div class="container">
+            <h2>Send a <span class="accent">government delegation</span></h2>
+            <p>Bring officers from your Ministry, department or state to Delhi 2027. One person on our team looks after your group for both days: passes, the sessions to attend and the companies to meet.</p>
+            <p class="gv-dele-was">Delegations at Mumbai 2026</p>
+            <ul class="gv-chips">
+                <li>Government of Madhya Pradesh</li>
+                <li>Government of Gujarat</li>
+                <li>Government of Bihar</li>
+                <li>Government of Maharashtra</li>
+            </ul>
+            <a href="/conference#delegations" class="btn btn-primary btn-lg">Ask about a delegation <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
     </section>
 
@@ -777,6 +898,39 @@
     </section>
 
     <!-- ===== WHO YOU WILL MEET ===== -->
+    <!-- ===== FIND YOUR SECTOR: from Admin -> Segments ===== -->
+    <section class="gv-findsec gv-sec" id="find-sector">
+        <div class="container">
+            <div class="section-header reveal">
+                <h2 class="section-title">Find <span class="accent">your sector</span></h2>
+                <p class="section-subtitle gv-d">Delhi 2027 is organised in sectors. Each brings together the companies and the public bodies that work in one area, with its own roundtables, panel discussions and zone on the exhibition floor.</p>
+                <p class="section-subtitle gv-m">Each sector has its own roundtables, panels and zone on the floor.</p>
+            </div>
+            <!-- gov-sectors:start -->
+                <ul class="gv-find">
+                <li class="reveal" id="gov-sector-health"><h3>Health &amp; Life Sciences</h3><p class="gv-find-gov">Public health, health insurance schemes, traditional medicine</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Outbreak alerts from hospital and lab data</li><li>X-ray and TB screening at primary health centres</li><li>Faster claim checks in public health insurance</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Health &amp; Life Sciences">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-healthcare">AI in Healthcare</a></div></li>
+                <li class="reveal reveal-delay-1" id="gov-sector-banking-finance"><h3>Banking, Finance &amp; Insurance</h3><p class="gv-find-gov">Financial services, revenue, corporate affairs</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Spotting fake invoices and tax evasion</li><li>Fraud alerts in payments and public sector banks</li><li>Answering taxpayers’ questions in Indian languages</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Banking, Finance &amp; Insurance">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-banking">AI in Banking &amp; Finance</a></div></li>
+                <li class="reveal reveal-delay-2" id="gov-sector-agriculture-rural"><h3>Agriculture, Food &amp; Rural India</h3><p class="gv-find-gov">Farming, rural development, panchayats, cooperatives</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Crop advice and pest alerts on farmers’ phones, in their language</li><li>Crop loss estimates from satellite images</li><li>Tracking rural works and wage payments</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Agriculture, Food &amp; Rural India">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-agriculture">AI in Agriculture</a></div></li>
+                <li class="reveal" id="gov-sector-manufacturing"><h3>Manufacturing &amp; Industry 4.0</h3><p class="gv-find-gov">Commerce and industry, MSMEs, heavy industries, textiles</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Matching MSMEs with buyers and credit</li><li>Quality checks on factory lines</li><li>Faster clearances for new units</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Manufacturing &amp; Industry 4.0">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-manufacturing">AI in Manufacturing</a></div></li>
+                <li class="reveal reveal-delay-1" id="gov-sector-energy-climate"><h3>Energy, Mines &amp; Climate</h3><p class="gv-find-gov">Power, renewable energy, petroleum, coal and mines, environment</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Forecasting power demand and solar and wind output</li><li>Finding power theft and line losses</li><li>Air quality and pollution forecasts</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Energy, Mines &amp; Climate">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-energy">AI in Energy &amp; Climate</a></div></li>
+                <li class="reveal reveal-delay-2" id="gov-sector-mobility-logistics"><h3>Transport, Mobility &amp; Logistics</h3><p class="gv-find-gov">Railways, roads and highways, civil aviation, ports and shipping</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Predicting track, signal and engine faults</li><li>Finding road accident hotspots</li><li>Faster cargo clearance at ports</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Transport, Mobility &amp; Logistics">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-transport-and-logistics">AI in Transport &amp; Logistics</a></div></li>
+                <li class="reveal" id="gov-sector-defence-security"><h3>Defence, Aerospace &amp; Security</h3><p class="gv-find-gov">Defence, home affairs, policing, disaster management</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Watching borders and coasts from drone and camera feeds</li><li>Crime pattern analysis for police</li><li>Early warnings for floods and cyclones</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Defence, Aerospace &amp; Security">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-defence">AI in Defence &amp; Security</a></div></li>
+                <li class="reveal reveal-delay-1" id="gov-sector-education-skills"><h3>Education, Skills &amp; Jobs</h3><p class="gv-find-gov">Education, skill development, labour and employment, youth</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Teaching help in every Indian language</li><li>Finding students at risk of dropping out</li><li>Matching job seekers with jobs and training</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Education, Skills &amp; Jobs">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-education">AI in Education</a></div></li>
+                <li class="reveal reveal-delay-2" id="gov-sector-digital-india"><h3>Digital India, Telecom &amp; Cybersecurity</h3><p class="gv-find-gov">Electronics and IT, telecom and posts, e-governance</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Stopping cyber attacks on government systems</li><li>Blocking spam calls and phone fraud</li><li>Help desks that answer citizens day and night</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Digital India, Telecom &amp; Cybersecurity">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-telecom">AI in Telecom &amp; Digital India</a></div></li>
+                <li class="reveal" id="gov-sector-retail-consumer"><h3>Retail, Consumer &amp; E-commerce</h3><p class="gv-find-gov">Consumer affairs, public distribution, trade</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Watching stocks and supply in ration shops</li><li>Sorting and answering consumer complaints</li><li>Spotting misleading online ads</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Retail, Consumer &amp; E-commerce">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-retail">AI in Retail &amp; E-commerce</a></div></li>
+                <li class="reveal reveal-delay-1" id="gov-sector-media-tourism"><h3>Media, Tourism &amp; Culture</h3><p class="gv-find-gov">Broadcasting, tourism, culture</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Public information in every Indian language</li><li>Spotting fake news and deepfakes</li><li>Help for tourists in their own language</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Media, Tourism &amp; Culture">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-media">AI in Media &amp; Entertainment</a></div></li>
+                <li class="reveal reveal-delay-2" id="gov-sector-cities-infrastructure"><h3>Cities, Infrastructure &amp; Water</h3><p class="gv-find-gov">Urban development, housing, smart cities, water and sanitation</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Finding water leaks and watching supply</li><li>Smarter traffic signals and waste collection</li><li>Faster checks of building plans</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Cities, Infrastructure &amp; Water">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-smart-cities">AI in Smart Cities</a></div></li>
+                <li class="reveal" id="gov-sector-science-space"><h3>Science, Space &amp; Deep Tech</h3><p class="gv-find-gov">Science and technology, space and atomic energy, weather, statistics</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Monsoon and weather forecasts</li><li>Reading satellite images of land, water and crops</li><li>Faster, cleaner survey data</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Science, Space &amp; Deep Tech">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-science-and-space">AI in Science &amp; Space</a></div></li>
+                <li class="reveal reveal-delay-1" id="gov-sector-inclusion-justice"><h3>Inclusion, Justice &amp; Social Impact</h3><p class="gv-find-gov">Women and children, social justice, tribal welfare, law and justice</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Getting welfare benefits to the right people</li><li>Searching judgments in Indian languages</li><li>Voice and sign language tools for people with disabilities</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Inclusion, Justice &amp; Social Impact">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-for-social-good">AI for Social Good</a></div></li>
+                <li class="reveal reveal-delay-2" id="gov-sector-governance-states"><h3>Governance, States &amp; Policy</h3><p class="gv-find-gov">State governments, the North East, policy and planning, foreign affairs</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Routing and answering public grievances</li><li>Drafting notes, letters and replies</li><li>Planning from district-level data</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Governance, States &amp; Policy">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-governance">AI in Governance</a></div></li>
+                <li class="reveal" id="gov-sector-infra-cloud"><h3>Intelligence Infrastructure &amp; Cloud</h3><p class="gv-find-gov">Electronics and IT, power, semiconductors, state data centre policies</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>AI compute for departments, on Indian soil</li><li>Keeping citizens’ data safe and in India</li><li>Shared datasets for Indian AI models</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Intelligence Infrastructure &amp; Cloud">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-infrastructure-and-cloud">AI Infrastructure &amp; Cloud</a></div></li>
+                <li class="reveal reveal-delay-1" id="gov-sector-gcc"><h3>Global Capability Centres (GCCs)</h3><p class="gv-find-gov">Commerce and industry, state IT and industry policies, skills and jobs</p><p class="gv-find-eg">For example</p><ul class="gv-find-uses"><li>Bringing global capability centres to a state</li><li>Skills plans for the jobs they create</li><li>Single-window approvals for new centres</li></ul><div class="gv-find-links"><a href="#nominate" data-sector="Global Capability Centres (GCCs)">Nominate an initiative <i class="fas fa-arrow-right" aria-hidden="true"></i></a><a class="gv-find-more" href="/ai-in-gccs">AI in GCCs</a></div></li>
+                </ul>
+            <!-- gov-sectors:end -->
+            <p class="gv-swipe-hint gv-m" aria-hidden="true">Swipe for every sector <i class="fas fa-arrow-right"></i></p>
+        </div>
+    </section>
+
     <section class="gv-meet gv-sec" id="meet">
         <div class="container reveal">
             <h2>Connect government <span class="accent">with AI innovators</span></h2>
@@ -835,6 +989,7 @@
                                 <label class="gv-fmt"><input type="checkbox" name="format" value="Government Pavilion"><span>Government Pavilion</span></label>
                                 <label class="gv-fmt"><input type="checkbox" name="format" value="Incubated Startups Showcase"><span>Incubated Startups Showcase</span></label>
                                 <label class="gv-fmt"><input type="checkbox" name="format" value="Launch"><span>Launch</span></label>
+                                <label class="gv-fmt"><input type="checkbox" name="format" value="Workshops for Officers"><span>Workshops for Officers</span></label>
                             </div>
                         </fieldset>
 
@@ -861,6 +1016,7 @@
                         <div class="gv-hp" aria-hidden="true">
                             <label for="gv-website">Leave this empty</label>
                             <input id="gv-website" name="website" type="text" tabindex="-1" autocomplete="off">
+                            <input id="gv-sector" name="sector" type="hidden" value="">
                         </div>
 
                         <button type="submit" class="btn btn-primary btn-lg gv-submit" id="gv-submit">Send the nomination <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
@@ -891,7 +1047,7 @@
                 </details>
                 <details>
                     <summary>Is there a charge for Ministries and Departments? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-                    <p>Keynote and panel participation for Secretary-level officers is complimentary, and so are closed-door roundtables. For the other formats, our team will share the details with your nodal officer.</p>
+                    <p>Booths in the Government Pavilion are at the same prices as company booths, plus GST, from ₹1,29,000 for a 2 × 2 m Explorer Booth. Keynote and panel participation for Secretary-level officers is complimentary, and so are closed-door roundtables. For the other formats, including the workshops for officers, our team will share the details with your nodal officer.</p>
                 </details>
                 <details>
                     <summary>What happens after we nominate an initiative? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
@@ -1034,7 +1190,12 @@
         }
       }
 
-      // "Ask for a place in the pavilion" and its neighbour tick their box in the form.
+      // A sector's "Nominate an initiative" carries its sector into the nomination (16 Dec 2026).
+      Array.prototype.forEach.call(document.querySelectorAll('a[data-sector]'), function (a) {
+        a.addEventListener('click', function () { var box = document.getElementById('gv-sector'); if (box) box.value = a.getAttribute('data-sector') || ''; });
+      });
+
+      // "Ask for a booth", "Ask for seats" and the startups link tick their box in the form.
       Array.prototype.forEach.call(document.querySelectorAll('a[data-format]'), function (a) {
         a.addEventListener('click', function () {
           Array.prototype.forEach.call(form.querySelectorAll('input[name="format"]'), function (c) {
@@ -1069,6 +1230,8 @@
         var name = val('gv-name');
         var designation = val('gv-designation');
         var meta = { edition: 'delhi-2027', initiative: initiative, designation: designation, formats: formats || 'Not chosen', page: '/government' };
+        var sectorBox = document.getElementById('gv-sector');
+        if (sectorBox && sectorBox.value) meta.sector = sectorBox.value;
         ['utm_source', 'utm_medium', 'utm_campaign', 'source'].forEach(function (k) { if (params.get(k)) meta[k] = params.get(k); });
 
         btn.disabled = true;

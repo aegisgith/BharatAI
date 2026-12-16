@@ -13,7 +13,7 @@ import MANIFEST from '../../public/images/sched/manifest.json'
 import IMAGES from '../../scripts/data/site-images.json'
 import { readSegments } from './segments'
 // @ts-ignore: plain JavaScript shared with scripts/gen-segments.mjs.
-import { renderSegments, fillSegments, publicSegments } from '../../scripts/lib/segments.mjs'
+import { renderSegments, fillSegments, publicSegments, renderGovSectors, fillGovSectors } from '../../scripts/lib/segments.mjs'
 
 // ==================== THE WEBSITE, LIVE FROM THE APP (16 Nov 2026) ====================
 //
@@ -281,6 +281,13 @@ const fillSegmentBlock: Fill = async (c, src) => {
   return segments.length ? fillSegments(src, renderSegments(publicSegments(segments))) : src
 }
 
+// /government's "Find your sector", from the same list (16 Dec 2026).
+const fillGovSectorBlock: Fill = async (c, src) => {
+  if (!src.includes('<!-- gov-sectors:start')) return src
+  const { segments } = await readSegments(c)
+  return segments.length ? fillGovSectors(src, renderGovSectors(publicSegments(segments))) : src
+}
+
 // Exported so the tests can draw a page without an edge.
 export async function drawLivePage(c: any, template: string, fills: Fill[], data?: any): Promise<string> {
   const d = data || await liveData(c)
@@ -338,6 +345,7 @@ async function serveLive(c: any, path: string, files: string[], fills: Fill[]) {
 }
 
 live.get('/exhibition', (c) => serveLive(c, '/exhibition', ['/exhibition', '/exhibition.html'], [fillExhibitionWall, fillTalkCards('exhibition'), fillSegmentBlock]))
+live.get('/government', (c) => serveLive(c, '/government', ['/government', '/government.html'], [fillGovSectorBlock]))
 live.get('/partner', (c) => serveLive(c, '/partner', ['/partner', '/partner.html'], [fillHomeWall]))
 // 24 Nov 2026, the organiser: "we want to market delhi as new edition so mumbai on home
 // page does not make sense". The home page is now the Delhi 2027 page (public/index.html,

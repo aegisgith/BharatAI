@@ -1,5 +1,6 @@
 // Writes /exhibition's static copy of the sectors and pavilions (8 Dec 2026), between
-// <!-- segments:start --> and <!-- segments:end --> in public/exhibition.html.
+// <!-- segments:start --> and <!-- segments:end --> in public/exhibition.html, and
+// /government's "Find your sector" between <!-- gov-sectors:start/end --> (16 Dec 2026).
 //
 // The live page never needs this: the worker redraws the block from Admin -> Segments on
 // every visit (src/routes/site-live.ts). This copy is what shows if the live drawing is
@@ -13,7 +14,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { segmentsFrom, publicSegments, renderSegments, fillSegments } from './lib/segments.mjs'
+import { segmentsFrom, publicSegments, renderSegments, fillSegments, renderGovSectors, fillGovSectors } from './lib/segments.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PAGE = path.join(ROOT, 'public', 'exhibition.html')
@@ -34,15 +35,25 @@ async function list() {
   return publicSegments(segmentsFrom(null).segments)
 }
 
-const raw = fs.readFileSync(PAGE, 'utf8')
-const eol = raw.includes('\r\n') ? '\r\n' : '\n'
-const lf = raw.split('\r\n').join('\n')
-if (!lf.includes('<!-- segments:start -->')) { console.error('[gen-segments] no segments markers in public/exhibition.html'); process.exit(1) }
-const out = fillSegments(lf, renderSegments(await list()))
-if (args.includes('--check')) {
-  if (out !== lf) { console.error('[gen-segments] public/exhibition.html differs from the list: run node scripts/gen-segments.mjs'); process.exit(1) }
-  console.log('[gen-segments] public/exhibition.html matches'); process.exit(0)
+// /exhibition's sectors and pavilions, and /government's "Find your sector" (16 Dec 2026).
+const PAGES = [
+  { file: PAGE, name: 'public/exhibition.html', start: '<!-- segments:start -->', fill: (lf, pub) => fillSegments(lf, renderSegments(pub)) },
+  { file: path.join(ROOT, 'public', 'government.html'), name: 'public/government.html', start: '<!-- gov-sectors:start -->', fill: (lf, pub) => fillGovSectors(lf, renderGovSectors(pub)) },
+]
+const pub = await list()
+let bad = 0
+for (const p of PAGES) {
+  const raw = fs.readFileSync(p.file, 'utf8')
+  const eol = raw.includes('\r\n') ? '\r\n' : '\n'
+  const lf = raw.split('\r\n').join('\n')
+  if (!lf.includes(p.start)) { console.error('[gen-segments] no ' + p.start + ' marker in ' + p.name); process.exit(1) }
+  const out = p.fill(lf, pub)
+  if (args.includes('--check')) {
+    if (out !== lf) { console.error('[gen-segments] ' + p.name + ' differs from the list: run node scripts/gen-segments.mjs'); bad++ } else console.log('[gen-segments] ' + p.name + ' matches')
+    continue
+  }
+  if (out === lf) { console.log('[gen-segments] ' + p.name + ' already up to date'); continue }
+  fs.writeFileSync(p.file, out.split('\n').join(eol))
+  console.log('[gen-segments] wrote ' + p.name)
 }
-if (out === lf) { console.log('[gen-segments] public/exhibition.html already up to date'); process.exit(0) }
-fs.writeFileSync(PAGE, out.split('\n').join(eol))
-console.log('[gen-segments] wrote public/exhibition.html')
+process.exit(bad ? 1 : 0)
