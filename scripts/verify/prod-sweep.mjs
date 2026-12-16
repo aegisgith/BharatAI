@@ -47,7 +47,12 @@ check('/training-workshop has the call for workshop partners and its form', r.st
 r = await hit('/partner');
 check('/partner lists the Leaders’ Evening, Networking Lunch and AI Partner cards, and no Cocktail Evening card', ['Bharat AI Leaders’ Evening Partner', 'Networking Lunch Partner', '<h4>AI Partner</h4>'].every((w) => r.text.includes(w)) && !r.text.includes('Cocktail Evening Partner'), r.status);
 r = await hit('/government');
-check('/government is for Delhi 2027: the dates, the form, and no price', /28(–|&ndash;)29 July 2027/.test(r.text) && r.text.includes('Bharat Mandapam') && r.text.includes('id="gv-form"') && !r.text.includes('₹'), r.status);
+// 16 Dec 2026 (279bdaa), the organiser: Government Pavilion booths at company booth prices. The only prices allowed are those booths' (unit-government.mjs checks the same).
+{
+  const gvBooths = [...r.text.matchAll(/<li><b>[^<]+<\/b><span>[^<]+<\/span><em>(₹[0-9,]+)<\/em><\/li>/g)].map((m) => m[1]).concat('₹48,000');
+  const gvAmounts = r.text.match(/₹[0-9,]+/g) || [];
+  check('/government is for Delhi 2027: the dates, the form, and no price but the booths', /28(–|&ndash;)29 July 2027/.test(r.text) && r.text.includes('Bharat Mandapam') && r.text.includes('id="gv-form"') && gvBooths.length === 6 && gvAmounts.every((a) => gvBooths.includes(a)), r.status + ' ' + gvAmounts.join(' '));
+}
 
 // 24 Nov 2026, the Delhi readiness review's first fixes: nothing a Delhi buyer opens sells Mumbai.
 r = await hit('/exhibition');
