@@ -368,3 +368,19 @@
 .iq-wa-num input { font: inherit; font-size: 14px; color: var(--iq-ink); padding: 8px 10px; border: 1px solid var(--iq-line); border-radius: 9px; background: #fff; min-height: 38px; }
 .iq-wa-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .iq-wa-acts .iq-btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+/* Paying by bank transfer, on the Delhi booth card (16 Dec 2026) */
+.iq-bank { margin-top: 14px; border: 1px solid var(--iq-line); border-radius: 12px; background: var(--iq-card); }
+.iq-bank-h { padding: 12px 14px; font-size: 13px; font-weight: 700; color: var(--iq-ink); display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
+.iq-bank-h::-webkit-details-marker { display: none; }
+.iq-bank-h::after { content: "Show"; margin-left: auto; font-size: 12px; font-weight: 600; color: var(--iq-blue-ink); }
+.iq-bank[open] > .iq-bank-h::after { content: "Hide"; }
+.iq-bank-h i { color: var(--iq-muted); }
+.iq-bank-step { padding: 12px 14px; border-top: 1px solid var(--iq-line); }
+.iq-bank-n { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--iq-ink); }
+.iq-bank-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.iq-bank-row .iq-field { min-width: 180px; }
+.iq-bank .iq-btn[disabled] { opacity: .5; cursor: not-allowed; }
+.iq-bank-own { margin-top: 10px; }
+.iq-bank-own > summary { cursor: pointer; }
+@media (max-width: 560px) { .iq-bank .iq-grid2 { grid-template-columns: 1fr; } }

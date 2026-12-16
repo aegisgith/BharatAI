@@ -1539,7 +1539,7 @@
     var msg = '<p class="iq-msgline" data-part="db-msg" aria-live="polite"' + (note && note.good ? ' style="color:var(--iq-good)"' : '') + '>' + (note ? esc(note.text) : '') + '</p>';
     var o = d.offer;
     if (d.state === 'paid') return head + '<p class="iq-msgline" style="color:var(--iq-good)">Paid' + (d.paid_at ? ' on ' + esc(shortDate(d.paid_at)) : '') +
-      (o ? ': ' + esc(o.name) + ', booth ' + esc(o.code) : '') + (d.paid_paise ? ', ' + rs(d.paid_paise / 100) + ' with GST' : '') + '. The receipt and their booth page went by email.</p>';
+      (o ? ': ' + esc(o.name) + ', booth ' + esc(o.code) : '') + (d.paid_paise ? ', ' + rs(d.paid_paise / 100) + ' with GST' : '') + '. The receipt and their booth page went by email.</p>' + dbBankPaidHtml(d);
     if (d.state === 'approved' && o) return head + lead +
       '<dl class="iq-kv"><dt>Approved</dt><dd>' + esc(o.name) + ' · booth ' + esc(o.code) + ' <span class="iq-hint">(the number is for the team; they are not told it)</span></dd>' +
       '<dt>Price</dt><dd>' + rs(o.inr) + ' + GST = ' + rs(dbWithGst(d, o.inr)) + (o.list_inr && o.inr < o.list_inr ? ' (list price ' + rs(o.list_inr) + ')' : '') + '</dd>' +
@@ -1550,12 +1550,12 @@
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
         '<button class="iq-btn iq-btn-sm" data-act="db-copy" data-id="' + d.id + '"><i class="fas fa-link" aria-hidden="true"></i>Copy the payment link</button>' +
         '<button class="iq-btn iq-btn-sm" data-act="db-resend" data-id="' + d.id + '"><i class="fas fa-paper-plane" aria-hidden="true"></i>Email it again (pay by ' + esc(d.pay_by_words) + ')</button>' +
-      '</div>' + msg + dbWaHtml(d) + dbWordingHtml(d) +
+      '</div>' + msg + dbWaHtml(d) + dbBankHtml(d) + dbWordingHtml(d) +
       '<details style="margin-top:10px"><summary class="iq-hint" style="cursor:pointer">Approve another size instead</summary><div style="margin-top:10px">' +
         dbFormHtml(d, '', false) + '<p class="iq-hint" style="margin:6px 0 0">The booth held now goes back on sale. The email uses the words above.</p></div></details>';
     var before = d.state === 'lapsed' && o ? '<p class="iq-hint" style="margin:0 0 10px">Approved earlier (' + esc(o.name) + '), but it was not paid by ' + esc(o.until_words || o.until || 'the date') + ' and the hold ran out. Approving again holds a booth for ' + d.hold_days + ' more days.</p>'
       : d.state === 'declined' ? '<p class="iq-hint" style="margin:0 0 10px">This application is marked declined.</p>' : '';
-    return head + lead + before + dbFormHtml(d, d.state === 'lapsed' && o ? o.size : d.wanted_size, true) + msg;
+    return head + lead + before + dbFormHtml(d, d.state === 'lapsed' && o ? o.size : d.wanted_size, true) + msg + (d.state === 'lapsed' && o ? dbBankHtml(d) : '');
   }
   // The line under the form: what the email will say, worked out as the team types.
   function dbTotals(id) {
@@ -1599,6 +1599,126 @@
         : '<p class="iq-hint" style="margin:6px 0 0">From our number: the size, the price with GST, the pay-by day and a Pay button. We see when it is delivered, read and when they tap Pay.</p>') +
       '<p class="iq-msgline" data-part="db-wa-msg" aria-live="polite"' + (last && last.status !== 'failed' ? ' style="color:var(--iq-good)"' : '') + '>' + esc(dbWaWords(last)) + '</p>' +
     '</div>';
+  }
+  // Paying by bank transfer (the organiser, 16 Dec 2026: "what if some wats to bank tansfer the money instead
+  // of ccavenue payment gateway"). Three steps on the card: email our bank details, hold the booth longer,
+  // record the transfer when it shows in the bank. Recording confirms the booth and emails the receipt.
+  function dbBankPaidHtml(d) {
+    var b = d.paid_via === 'bank' && d.bank_paid;
+    if (!b) return '';
+    return '<p class="iq-hint" style="margin:6px 0 0">By bank transfer: ' + rs(b.received_inr) + ' arrived on ' + esc(shortDate(b.paid_on)) + ', UTR ' + esc(b.utr) +
+      (b.tds_inr ? '. TDS of ' + rs(b.tds_inr) + ' kept back: collect their Form 16A' : '') + '. Recorded by ' + esc(b.by || 'the team') + '.</p>';
+  }
+  function dbBankSaved(b) {
+    return b ? esc(b.bank) + ' · account ending ' + esc(String(b.account_no).slice(-4)) + ' · IFSC ' + esc(b.ifsc) : '';
+  }
+  function dbBankHtml(d) {
+    var b = d.bank, o = d.offer || {}, open = S.dbBankOpen && S.dbBankOpen[d.id];
+    var f = function (key, label, val, extra) {
+      return '<label class="iq-field"><span>' + label + '</span><input data-part="db-bk-' + key + '" value="' + esc(val || '') + '" autocomplete="off"' + (extra || '') + '></label>';
+    };
+    var due = d.total_inr || 0;
+    return '<details class="iq-bank"' + (open ? ' open' : '') + ' data-part="db-bank" data-id="' + d.id + '">' +
+      '<summary class="iq-bank-h"><i class="fas fa-building-columns" aria-hidden="true"></i>They want to pay by bank transfer</summary>' +
+      // 1. our details to them
+      '<div class="iq-bank-step"><p class="iq-bank-n">1. Send them our bank details</p>' +
+        (b ? '<p class="iq-hint" style="margin:0 0 8px">Our account: ' + dbBankSaved(b) + '.</p>' : '<p class="iq-hint" style="margin:0 0 8px">Add our bank details below first.</p>') +
+        '<button class="iq-btn iq-btn-sm iq-btn-primary" data-act="db-bk-email" data-id="' + d.id + '"' + (b ? '' : ' disabled aria-disabled="true"') + '><i class="fas fa-paper-plane" aria-hidden="true"></i>Email our bank details to ' + esc(d.email) + '</button>' +
+        '<p class="iq-hint" style="margin:6px 0 0">The email has the amount (' + rs(due) + ' with GST), the reference to quote (' + esc(d.ref) + '), our account and the day to transfer by.</p>' +
+        '<p class="iq-msgline" data-part="db-bk-email-msg" aria-live="polite"' + (d.bank_sent_at ? ' style="color:var(--iq-good)"' : '') + '>' + (d.bank_sent_at ? 'Bank details emailed ' + esc(shortDateTime(d.bank_sent_at)) + '.' : '') + '</p>' +
+        '<details class="iq-bank-own"' + (b ? '' : ' open') + '><summary class="iq-hint">' + (b ? 'Change our bank details' : 'Our bank details') + '</summary>' +
+          '<div class="iq-grid2" style="margin-top:8px">' + f('account_name', 'Account name', b && b.account_name) + f('bank', 'Bank', b && b.bank) +
+            f('account_no', 'Account number', b && b.account_no, ' inputmode="numeric"') + f('ifsc', 'IFSC', b && b.ifsc, ' style="text-transform:uppercase"') + '</div>' +
+          f('branch', 'Branch (optional)', b && b.branch) +
+          '<button class="iq-btn iq-btn-sm" data-act="db-bk-save" data-id="' + d.id + '" style="margin-top:8px"><i class="fas fa-check" aria-hidden="true"></i>Save our bank details</button>' +
+          '<p class="iq-hint" style="margin:6px 0 0">Saved once for every booth. Each change is kept in the audit log.</p>' +
+          '<p class="iq-msgline" data-part="db-bk-save-msg" aria-live="polite"></p>' +
+        '</details></div>' +
+      // 2. more time
+      '<div class="iq-bank-step"><p class="iq-bank-n">2. Need more time? Hold the booth longer</p>' +
+        '<div class="iq-bank-row"><label class="iq-field"><span>Hold it until</span><input type="date" data-part="db-bk-until" min="' + esc(d.today) + '" max="' + esc(d.hold_max) + '" value="' + esc(o.until && o.until >= d.today ? o.until : d.today) + '"></label>' +
+        '<button class="iq-btn iq-btn-sm" data-act="db-bk-hold" data-id="' + d.id + '"><i class="fas fa-clock" aria-hidden="true"></i>Hold until this day</button></div>' +
+        '<p class="iq-hint" style="margin:6px 0 0">Up to 30 days from today. The link in the emailed approval keeps its own end day; "Copy the payment link" gives one that lasts to the new day.</p>' +
+        '<p class="iq-msgline" data-part="db-bk-hold-msg" aria-live="polite"></p></div>' +
+      // 3. the money arrived
+      '<div class="iq-bank-step"><p class="iq-bank-n">3. The money is in our bank? Record it</p>' +
+        '<div class="iq-grid2">' +
+          '<label class="iq-field"><span>Amount that arrived, ₹</span><input data-part="db-bk-received" data-f="db-bk-sum" data-id="' + d.id + '" inputmode="decimal" placeholder="' + esc(indian(due)) + '"></label>' +
+          '<label class="iq-field"><span>TDS they kept back, ₹ (if any)</span><input data-part="db-bk-tds" data-f="db-bk-sum" data-id="' + d.id + '" inputmode="decimal" placeholder="0"></label>' +
+          '<label class="iq-field"><span>Bank reference (UTR)</span><input data-part="db-bk-utr" autocomplete="off" style="text-transform:uppercase"></label>' +
+          '<label class="iq-field"><span>Day it arrived</span><input type="date" data-part="db-bk-on" max="' + esc(d.today) + '" value="' + esc(d.today) + '"></label>' +
+        '</div>' +
+        '<p class="iq-hint" data-part="db-bk-sum" style="margin:8px 0 0">Due: ' + rs(due) + ' with GST. Arrived plus TDS must make this.</p>' +
+        '<details style="margin-top:8px"><summary class="iq-hint" style="cursor:pointer">GST details for the receipt (only if different from the application)</summary>' +
+          '<div class="iq-grid2" style="margin-top:8px">' + f('legal', 'Registered company name', d.company) + f('gstin', 'GSTIN (optional)', '', ' style="text-transform:uppercase"') + '</div>' +
+          f('address', 'Billing address (needed with a GSTIN)', '') + '</details>' +
+        '<button class="iq-btn iq-btn-primary" data-act="db-bk-record" data-id="' + d.id + '" style="margin-top:10px"><i class="fas fa-circle-check" aria-hidden="true"></i>Record the payment and confirm the booth</button>' +
+        '<p class="iq-hint" style="margin:6px 0 0">Only once the money shows in our bank statement. They get the same confirmation, receipt and booth page as a card payment.</p>' +
+        '<p class="iq-msgline" data-part="db-bk-msg" aria-live="polite"></p></div>' +
+    '</details>';
+  }
+  function dbBkVal(k) { var x = part('db-bk-' + k); return x ? x.value.trim() : ''; }
+  function dbBkNum(k) { var t = dbBkVal(k).replace(/[,\s₹]/g, ''); return t === '' ? 0 : Number(t); }
+  function dbBkSay(key, text, good) { var m = part(key); if (m) { m.textContent = text; m.style.color = good ? 'var(--iq-good)' : (text ? 'var(--iq-hot)' : ''); } }
+  function dbBkSum(id) {
+    var d = S.db && S.db[id], out = part('db-bk-sum');
+    if (!d || !out) return;
+    var got = dbBkNum('received'), tds = dbBkNum('tds'), due = d.total_inr || 0;
+    if (isNaN(got) || isNaN(tds)) { out.textContent = 'Type the amounts in rupees, digits only.'; return; }
+    var short = Math.round((due - got - tds) * 100) / 100;
+    out.textContent = 'Due: ' + rs(due) + ' with GST. Arrived ' + rs(got) + (tds ? ' + TDS ' + rs(tds) : '') + ' = ' + rs(got + tds) +
+      (got ? (short > 10 ? '. Still ' + rs(short) + ' short.' : short < -10 ? '. That is ' + rs(-short) + ' more than due: check it.' : '. That covers it.') : '.');
+  }
+  async function dbBkSave(id, btn) {
+    var body = { account_name: dbBkVal('account_name'), bank: dbBkVal('bank'), account_no: dbBkVal('account_no'), ifsc: dbBkVal('ifsc'), branch: dbBkVal('branch') };
+    btn.disabled = true;
+    try {
+      await api().post('/api/admin/delhi-booths/bank-details', body);
+      toast('Our bank details are saved');
+      S.dbBankOpen = S.dbBankOpen || {}; S.dbBankOpen[id] = true;
+      await loadDelhiBooth(id);
+    } catch (e) { btn.disabled = false; dbBkSay('db-bk-save-msg', (e && e.message) || 'Could not save them.'); }
+  }
+  async function dbBkEmail(id, btn) {
+    var d = S.db && S.db[id];
+    if (!d || !d.bank) return;
+    if (!w.confirm('Email our bank details to ' + d.email + '?\n\n' + d.bank.bank + ', account ending ' + String(d.bank.account_no).slice(-4) + ', IFSC ' + d.bank.ifsc + '.\nAmount ' + rs(d.total_inr) + ' with GST, reference ' + d.ref + '.')) return;
+    btn.disabled = true;
+    try {
+      await api().post('/api/admin/delhi-booths/' + id + '/bank-details-email', {});
+      toast('Bank details emailed to ' + d.email);
+      S.dbBankOpen = S.dbBankOpen || {}; S.dbBankOpen[id] = true;
+      await loadDelhiBooth(id);
+    } catch (e) { btn.disabled = false; dbBkSay('db-bk-email-msg', (e && e.message) || 'The email did not go.'); }
+  }
+  async function dbBkHold(id, btn) {
+    var until = dbBkVal('until');
+    if (!until) { dbBkSay('db-bk-hold-msg', 'Choose the day.'); return; }
+    btn.disabled = true;
+    try {
+      var res = await api().post('/api/admin/delhi-booths/' + id + '/hold', { until: until });
+      toast('The booth is held until ' + res.until_words);
+      S.dbBankOpen = S.dbBankOpen || {}; S.dbBankOpen[id] = true;
+      await loadDelhiBooth(id);
+    } catch (e) { btn.disabled = false; dbBkSay('db-bk-hold-msg', (e && e.message) || 'Could not hold it longer.'); }
+  }
+  async function dbBkRecord(id, btn) {
+    var d = S.db && S.db[id];
+    if (!d) return;
+    var got = dbBkNum('received'), tds = dbBkNum('tds'), utr = dbBkVal('utr').toUpperCase(), on = dbBkVal('on');
+    if (!(got > 0)) { dbBkSay('db-bk-msg', 'Type the amount that arrived in the bank.'); var g = part('db-bk-received'); if (g) g.focus(); return; }
+    if (utr.replace(/\s/g, '').length < 6) { dbBkSay('db-bk-msg', 'Type the bank reference (UTR) from the statement.'); var u = part('db-bk-utr'); if (u) u.focus(); return; }
+    if (!on) { dbBkSay('db-bk-msg', 'Choose the day the money arrived.'); return; }
+    if (!w.confirm('Record a bank transfer from ' + (d.company || d.name) + '?\n\nArrived: ' + rs(got) + (tds ? '\nTDS kept back: ' + rs(tds) : '') + '\nUTR: ' + utr + '\nOn: ' + on +
+      '\n\nThe booth is confirmed and they get the confirmation, the receipt and their booth page by email. Only do this once the money shows in our bank.')) return;
+    btn.disabled = true;
+    try {
+      await api().post('/api/admin/delhi-booths/' + id + '/bank-transfer', { received_inr: dbBkVal('received'), tds_inr: dbBkVal('tds'), utr: utr, paid_on: on,
+        legal_name: dbBkVal('legal') !== (d.company || '') || dbBkVal('gstin') || dbBkVal('address') ? dbBkVal('legal') : '', gstin: dbBkVal('gstin'), address: dbBkVal('address') });
+      toast('Paid by bank transfer: the booth is confirmed and the receipt went to ' + d.email);
+      await loadDelhiBooth(id);
+      if (typeof load === 'function') load(true);
+    } catch (e) { btn.disabled = false; dbBkSay('db-bk-msg', (e && e.message) || 'Could not record it.'); }
   }
   function dbWaDigits() {
     var box = part('db-wa-num'), d = String(box ? box.value : '').replace(/\D/g, '');
@@ -1972,6 +2092,10 @@
       case 'db-wa-own': dbWaOwn(id); break;
       case 'rw-send': rwSend(id, t); break;
       case 'rw-own': rwOwn(id); break;
+      case 'db-bk-save': dbBkSave(id, t); break;
+      case 'db-bk-email': dbBkEmail(id, t); break;
+      case 'db-bk-hold': dbBkHold(id, t); break;
+      case 'db-bk-record': dbBkRecord(id, t); break;
       case 'dbw-view': dbwShow(id, t.getAttribute('data-view') || ''); break;
       case 'dbw-ins': dbwInsert(id, t.getAttribute('data-k')); break;
       case 'dbw-save': dbSaveWording(id, t); break;
@@ -2135,6 +2259,7 @@
   function onInput(e) {
     var t = e.target;
     if (t.getAttribute('data-f') === 'db-inr') { dbTotals(Number(t.getAttribute('data-id'))); return; }
+    if (t.getAttribute('data-f') === 'db-bk-sum') { dbBkSum(Number(t.getAttribute('data-id'))); return; }
     if (String(t.getAttribute('data-f') || '').indexOf('dbw-') === 0) {
       if (t.getAttribute('data-f') === 'dbw-subject' && /\n/.test(t.value)) t.value = t.value.replace(/\s*\n\s*/g, ' ');
       dbwGrow(t); dbwSync(Number(t.getAttribute('data-id'))); return;

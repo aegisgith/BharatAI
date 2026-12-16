@@ -3391,12 +3391,13 @@ async function autoReceiptForOrder(c: any, order: any, a: any, trackingId: strin
       // difference was for.
       item_desc: (upgradeFrom ? 'Upgrade from ' + upgradeFrom + ' to ' + order.pass_type : order.pass_type) + ' - ' + (isDelhiOrder(order) ? DELHI_EVENT_NAME : isSummitOrder(order) ? SUMMIT_EVENT_NAME : 'Bharat AI Innovation Conference & Exhibition 2026'),
       order_ref: order.order_id,
-      payment_ref: trackingId ? 'CCAvenue ' + trackingId : '',
-      paid_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      // A Delhi booth paid by bank transfer (16 Dec 2026) is recorded by the team: its UTR and the day it arrived.
+      payment_ref: trackingId ? (order.gateway === 'bank' ? 'Bank transfer, UTR ' : 'CCAvenue ') + trackingId : '',
+      paid_at: order.gateway === 'bank' && order.paid_at ? String(order.paid_at) : new Date().toISOString().slice(0, 19).replace('T', ' '),
       total_amount: Number(order.amount_paise) / 100,
       gst_rate: PASS_GST_RATE,
       kind: 'receipt',
-    }, { actor: 'CCAvenue', kind: 'gateway' })
+    }, order.gateway === 'bank' ? undefined : { actor: 'CCAvenue', kind: 'gateway' })
     // A refusal (invoicing settings not filled in, a clash on the number) is told
     // to the team in the payment email, which says to raise it by hand.
     if ('error' in r) { console.error('auto receipt refused', order.order_id, r.error); return null }
@@ -58102,7 +58103,7 @@ function adminPageScript(): string {
     // own stylesheet, both loaded the first time Inquiries opens. The Overview
     // board's links name a type first (openEnquiriesOfType).
     let inquiryFilterType = '';
-    var INQ_DESK_VERSION = '20261216b';
+    var INQ_DESK_VERSION = '20261216c';
     var inqDeskAssets = null;
     function openEnquiriesOfType(type) {
       inquiryFilterType = type;

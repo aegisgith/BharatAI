@@ -568,6 +568,10 @@ app.get('/api/admin/delhi-booths/:id/offer', async (c) => {
     wa_text: state === 'approved' && o ? waOwnText(waOf(r, o, until, await delhiBoothPayLink(c, id, until))) : '',
     link: state === 'approved' ? await delhiBoothPayLink(c, id, until) : '',
     paid_at: m.booth_paid_at || null, paid_paise: m.booth_paid_paise || null,
+    // Paying by bank transfer (16 Dec 2026): how it was paid, our saved details, the email of them, the longest hold.
+    paid_via: m.booth_paid_at ? (m.booth_paid_via || 'ccavenue') : null, bank_paid: m.booth_bank ? (typeof m.booth_bank === 'string' ? parseMeta(m.booth_bank) : m.booth_bank) : null,
+    bank: await savedBank(c), bank_sent_at: m.booth_bank_sent_at || '', today: todayIst(), hold_max: addDays(todayIst(), HOLD_MAX_DAYS),
+    total_inr: o ? amountsOf(Number(o.inr)).total / 100 : 0,
     // the email's words: the ones this application's email will use, the starter, and whether the team saved its own
     wording: await wordingOf(c, o), wording_start: WORDING_START, wording_saved: !!(await savedWording(c)), wording_own: !!(o && o.wording),
     wording_fields: WORDING_FIELDS,
@@ -727,6 +731,180 @@ app.post('/api/admin/delhi-booths/:id/release', async (c) => {
   if (decline) await c.env.DB.prepare("UPDATE inquiries SET status = 'lost' WHERE id = ?").bind(id).run()
   await h.audit(c, decline ? 'delhi.booth.decline' : 'delhi.booth.release', 'inquiry', id, { code: o?.code || null })
   return c.json({ ok: true })
+})
+
+// ---------- Paying by bank transfer (the organiser, 16 Dec 2026: "what if some wats to bank tansfer the money
+// instead of ccavenue payment gateway" ... "yes build it"). CCAvenue stays the only gateway; a transfer
+// into our own account is not a gateway. From the Delhi booth card the team can:
+//  - keep our bank details (app_settings BANK_KEY), checked here, every change audited;
+//  - email them to one buyer who asked, with the amount, the reference to quote and the pay-by day;
+//  - hold the booth longer while the transfer is on its way (up to HOLD_MAX_DAYS from today);
+//  - record the transfer when it shows in the bank: the booth is confirmed, the buyer gets the
+//    same confirmation, receipt and booth page as a card payer (settleDelhiBoothOrder with BankPaid).
+// TDS: Indian companies keep back 2% (or 10%) for the government and send a Form 16A, so received
+// plus TDS must cover the total. The amounts are the team's, typed from the bank statement.
+const BANK_KEY = 'delhi_booth_bank'
+const HOLD_MAX_DAYS = 30
+type Bank = { account_name: string; bank: string; account_no: string; ifsc: string; branch: string }
+function cleanBank(v: any): Bank | { error: string } {
+  const b: Bank = {
+    account_name: text(v?.account_name, 120), bank: text(v?.bank, 80),
+    account_no: String(v?.account_no ?? '').replace(/[\s-]/g, ''), ifsc: String(v?.ifsc ?? '').replace(/\s/g, '').toUpperCase(), branch: text(v?.branch, 120),
+  }
+  if (b.account_name.length < 3) return { error: 'Type the account name, as the bank has it.' }
+  if (b.bank.length < 3) return { error: 'Type the name of the bank.' }
+  if (!/^\d{6,20}$/.test(b.account_no)) return { error: 'The account number must be 6 to 20 digits.' }
+  if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(b.ifsc)) return { error: 'The IFSC must be 11 letters and digits, like HDFC0001234 (the fifth is a zero).' }
+  return b
+}
+async function savedBank(c: any): Promise<Bank | null> {
+  const b = cleanBank(parseMeta(await h.settingValue(c, BANK_KEY).catch(() => '')))
+  return 'error' in b ? null : b
+}
+const todayIst = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10)
+const addDays = (day: string, n: number) => new Date(Date.parse(day + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10)
+
+app.get('/api/admin/delhi-booths/bank-details', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  return c.json({ bank: await savedBank(c) })
+})
+app.post('/api/admin/delhi-booths/bank-details', async (c) => {
+  const b = cleanBank(await c.req.json().catch(() => ({})))
+  if ('error' in b) return c.json({ error: b.error }, 400)
+  const before = await savedBank(c)
+  await c.env.DB.prepare(
+    "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP"
+  ).bind(BANK_KEY, JSON.stringify(b)).run()
+  // The account number is money's address: who changed it, from what to what, is kept.
+  await h.audit(c, 'delhi.booth.bank_details', 'setting', 0, { bank: b.bank, ifsc: b.ifsc, account_end: b.account_no.slice(-4), before_end: before ? before.account_no.slice(-4) : null, before_ifsc: before ? before.ifsc : null })
+  return c.json({ ok: true, bank: b })
+})
+
+async function bankEmail(c: any, r: any, o: any, booth: any, bank: Bank, until: string): Promise<{ subject: string; html: string }> {
+  const a = amountsOf(o.inr)
+  const words = await wordingOf(c, o)
+  const safe: Record<string, string> = { first_name: esc(titledName(r.name) || 'there'), company: esc(String(r.organization || 'your company')), booth: esc(boothName(booth)), total: paiseWords(a.total), pay_by: esc(dayWords(until)), ref: refOf(r.id) }
+  const html = mail('Paying by bank transfer',
+    `<p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${safe.first_name},</p>` +
+    P(`Here are our bank details for your <strong>${esc(boothName(booth))}</strong> at ${EVENT_NAME}.`) +
+    ROWS([
+      ['Amount to transfer', paiseWords(a.total) + ' <span style="font-weight:normal;color:#666;">(' + inrWords(o.inr) + ' + ' + h.consts().PASS_GST_RATE + '% GST)</span>'],
+      ['Quote this reference', refOf(r.id)],
+      ['Account name', esc(bank.account_name)],
+      ['Bank', esc(bank.bank)],
+      ['Account number', esc(bank.account_no)],
+      ['IFSC', esc(bank.ifsc)],
+      ...(bank.branch ? [['Branch', esc(bank.branch)] as [string, string]] : []),
+      ['Transfer by', '<span style="color:#B54800;">' + esc(dayWords(until)) + '</span>'],
+    ]) +
+    P(`Please put <strong>${refOf(r.id)}</strong> in the transfer's remarks, so we can match it to your booth. Your booth is held for you until ${esc(dayWords(until))}. If you need a few more days, reply to this email and we will hold it longer.`) +
+    P('If your company deducts TDS, transfer the rest and send us the TDS certificate (Form 16A) when it is ready.') +
+    P('Once the money shows in our account, we email you the confirmation, the receipt and the link to your booth page. Need a proforma invoice first? Reply to this email.') +
+    paras(fillWords(words.signoff, safe, true)))
+  return { subject: 'Bank details for your booth at ' + EVENT_NAME + ' (' + refOf(r.id) + ')', html }
+}
+// The approval as it stands: the application, its offer, the booth and its hold. Null with the reason.
+async function approved(c: any, id: number): Promise<{ r: any; m: any; o: any; booth: any; until: string } | { error: string; status: number }> {
+  const r = await application(c, id)
+  if (!r) return { error: 'That is not a Delhi booth application.', status: 404 }
+  const m = parseMeta(r.metadata)
+  if (m.booth_paid_at) return { error: 'This booth is paid for already.', status: 409 }
+  const o = offerOf(m)
+  if (!o) return { error: 'Approve a booth size first. The bank details and the payment belong to an approved booth.', status: 409 }
+  const booth = await boothRow(c, o.code)
+  if (!booth) return { error: 'The approved booth is not on the Delhi floor any more. Approve a size again.', status: 409 }
+  return { r, m, o, booth, until: String(o.until || '') }
+}
+
+app.post('/api/admin/delhi-booths/:id/bank-details-email', async (c) => {
+  const id = Number(c.req.param('id'))
+  const x = await approved(c, id)
+  if ('error' in x) return c.json({ error: x.error }, x.status as any)
+  const bank = await savedBank(c)
+  if (!bank) return c.json({ error: 'Add our bank details first (Our bank details, on this card).' }, 409)
+  if (!String(x.r.email || '').includes('@')) return c.json({ error: 'This application has no email address.' }, 400)
+  const b = await c.req.json().catch(() => ({})) as any
+  const until = x.until && x.until >= todayIst() ? x.until : todayIst()
+  const m = await bankEmail(c, x.r, x.o, x.booth, bank, until)
+  if (b.preview) return c.json({ ok: true, preview: true, subject: m.subject, html: m.html, to: x.r.email })
+  const px = await withInquiryPixel(c, id, m.html)
+  const sent: any = await h.sendEmail(c, String(x.r.email), m.subject, px.html, { unsubscribe: false }).catch((e: any) => ({ ok: false, error: e?.message }))
+  if (!sent?.ok) {
+    await h.audit(c, 'delhi.booth.bank_email-failed', 'inquiry', id, { to: x.r.email, error: String(sent?.error || '').slice(0, 200) })
+    return c.json({ error: 'The email did not go: ' + String(sent?.error || 'try again in a minute.') }, 502)
+  }
+  await setMeta(c, id, { booth_bank_sent_at: new Date().toISOString().slice(0, 19).replace('T', ' ') })
+  await h.audit(c, 'delhi.booth.bank_email', 'inquiry', id, { to: x.r.email, subject: m.subject, e: px.e, via: sent?.via === 'outlook' ? 'outlook' : undefined, account_end: bank.account_no.slice(-4) })
+  return c.json({ ok: true, email: x.r.email })
+})
+
+// Hold the booth longer while a transfer is on its way. The emailed payment link keeps its own end
+// day; "Copy the payment link" on the card gives one that lasts to the new day.
+app.post('/api/admin/delhi-booths/:id/hold', async (c) => {
+  const id = Number(c.req.param('id'))
+  const x = await approved(c, id)
+  if ('error' in x) return c.json({ error: x.error }, x.status as any)
+  const b = await c.req.json().catch(() => ({})) as any
+  const until = String(b.until || '')
+  const today = todayIst()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || until < today) return c.json({ error: 'Choose a day from today on.' }, 400)
+  if (until > addDays(today, HOLD_MAX_DAYS)) return c.json({ error: 'A booth can be held for ' + HOLD_MAX_DAYS + ' days at most from today, to ' + dayWords(addDays(today, HOLD_MAX_DAYS)) + '.' }, 400)
+  const held = await holdFor(c, x.r, x.booth, Number(x.o.inr))
+  if ('error' in held) return c.json({ error: held.error.replace('Choose another booth.', 'Approve another size instead.') }, 409)
+  if (await h.lifecycle(c)) await c.env.DB.prepare('UPDATE booth_allocations SET hold_expires_at = ? WHERE id = ?').bind(until, held.id).run()
+  await setMeta(c, id, { booth_offer: { ...x.o, alloc_id: held.id, until } })
+  await h.audit(c, 'delhi.booth.hold', 'inquiry', id, { code: x.o.code, from: x.until || null, until })
+  return c.json({ ok: true, until, until_words: dayWords(until) })
+})
+
+// Record a transfer that has arrived. Received + TDS must cover the total (Rs 10 of bank rounding
+// allowed); TDS at most 10% of the price before GST. Then the same path as a card payment.
+app.post('/api/admin/delhi-booths/:id/bank-transfer', async (c) => {
+  const id = Number(c.req.param('id'))
+  const x = await approved(c, id)
+  if ('error' in x) return c.json({ error: x.error }, x.status as any)
+  const b = await c.req.json().catch(() => ({})) as any
+  const num = (v: any) => { const t = String(v ?? '').replace(/[,\s₹]/g, ''); return t === '' ? 0 : /^\d+(\.\d{1,2})?$/.test(t) ? Number(t) : NaN }
+  const received = num(b.received_inr), tds = num(b.tds_inr)
+  const utr = text(b.utr, 40).toUpperCase().replace(/\s/g, '')
+  const paidOn = String(b.paid_on || '')
+  const a = amountsOf(Number(x.o.inr))
+  const total = a.total / 100
+  if (!(received > 0)) return c.json({ error: 'Type the amount that arrived in the bank, in rupees.', field: 'received' }, 400)
+  if (!(tds >= 0)) return c.json({ error: 'TDS must be a number of rupees, or empty.', field: 'tds' }, 400)
+  if (tds > Math.ceil(Number(x.o.inr) * 0.1)) return c.json({ error: 'TDS is at most 10% of the price before GST: ' + inrWords(Math.ceil(Number(x.o.inr) * 0.1)).replace('&#8377;', '₹') + '.', field: 'tds' }, 400)
+  if (!/^[A-Z0-9/-]{6,40}$/.test(utr)) return c.json({ error: 'Type the bank reference (UTR) from the statement: 6 or more letters and digits.', field: 'utr' }, 400)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn) || paidOn > todayIst() || paidOn < addDays(todayIst(), -60)) return c.json({ error: 'Choose the day the money arrived: today or in the last 60 days.', field: 'paid_on' }, 400)
+  const short = Math.round((total - received - tds) * 100) / 100
+  if (short > 10) return c.json({ error: 'That is ₹' + short.toLocaleString('en-IN') + ' short of the ₹' + total.toLocaleString('en-IN') + ' due (received + TDS). Record it when the rest arrives, or check the amounts.', field: 'received' }, 400)
+  const dup = await c.env.DB.prepare("SELECT order_id FROM payment_orders WHERE gateway = 'bank' AND tracking_id = ? LIMIT 1").bind(utr).first().catch(() => null) as any
+  if (dup) return c.json({ error: 'This bank reference is already recorded (' + dup.order_id + '). Check the UTR.', field: 'utr' }, 409)
+
+  // The booth must still be theirs: held for them, or free again after the hold ran out.
+  const held = await holdFor(c, x.r, x.booth, Number(x.o.inr))
+  if ('error' in held) return c.json({ error: held.error.replace('Choose another booth.', 'The money is in: approve another size for them, then record it.') }, 409)
+  if (Number(held.id) !== Number(x.o.alloc_id)) await setMeta(c, id, { booth_offer: { ...x.o, alloc_id: held.id } })
+  const att = await contactAttendee(c, x.r)
+  if (!att || att === 'failed') return c.json({ error: 'Their record could not be made. Nothing was recorded. Try again.' }, 500)
+  // The GST details for the receipt and invoice: the ones typed here, else what they gave before.
+  if (b.legal_name || b.gstin || b.address) {
+    const billed = h.cleanBilling({ legal_name: b.legal_name, gstin: b.gstin, address: b.address })
+    if ('error' in billed) return c.json({ error: billed.error, field: 'billing' }, 400)
+    if (billed.billing) await h.saveBilling(c, att.id, billed.billing)
+  } else if (!(await h.savedBilling(c, att.id).catch(() => null)) && x.r.organization) {
+    await h.saveBilling(c, att.id, { legal_name: text(x.r.organization, 160), gstin: '', address: '' })
+  }
+  const orderId = ('BANK' + att.id + '-' + Date.now().toString(36)).toUpperCase()
+  await c.env.DB.prepare(
+    `INSERT INTO payment_orders (order_id, attendee_id, event_id, gateway, pass_type, previous_badge, base_paise, gst_paise, amount_paise, status, tracking_id, bank_ref_no, payment_mode, gateway_status, status_message, gateway_amount, responded_at, paid_at)
+     VALUES (?, ?, ?, 'bank', ?, ?, ?, ?, ?, 'paid', ?, ?, 'Bank transfer', 'Recorded', ?, ?, datetime('now'), ?)`
+  ).bind(orderId, att.id, DELHI_BOOTH_EVENT, 'Booth: ' + boothName(x.booth), att.badge_type || '', a.base, a.gst, a.total, utr, utr,
+    'Recorded by ' + h.adminActor(c) + (tds ? '; TDS Rs ' + tds : ''), String(received), paidOn + ' 12:00:00').run()
+  await setMeta(c, id, { booth_order: orderId, booth_order_code: x.booth.code })
+  const order = await c.env.DB.prepare('SELECT * FROM payment_orders WHERE order_id = ?').bind(orderId).first()
+  await h.audit(c, 'delhi.booth.bank_paid', 'inquiry', id, { order_id: orderId, utr, received_inr: received, tds_inr: tds, paid_on: paidOn, total_inr: total })
+  await settleDelhiBoothOrder(c, order, utr, 'Bank transfer', { received_inr: received, tds_inr: tds, utr, paid_on: paidOn })
+  return c.json({ ok: true, order_id: orderId, email: x.r.email })
 })
 
 // ---------- How the 3D floor is used (9 Dec 2026, migration 0074_floor_use.sql)
@@ -907,6 +1085,29 @@ app.get(PAY_PATH, async (c) => {
   return c.html(h.payPage('Pay for your booth', payForm(t, x, {})))
 })
 
+// The application's contact as a Delhi attendee (found by email, else made): the order, the
+// receipt and the invoice hang off one. 'failed' when the database refused for another reason.
+async function contactAttendee(c: any, r: any): Promise<any | null | 'failed'> {
+  const email = String(r.email || '').trim().toLowerCase()
+  const pick = () => c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(DELHI_BOOTH_EVENT, email).first()
+  let a = await pick() as any
+  if (a) return a
+  const mobile = text(r.phone, 30)
+  const taken = mobile ? await h.mobileHolder(c, DELHI_BOOTH_EVENT, mobile).catch(() => null) : null
+  const m = parseMeta(r.metadata)
+  try {
+    const made = await c.env.DB.prepare(
+      `INSERT INTO attendees (event_id, name, email, company, job_title, mobile, city, industry, lunch_inclusion, badge_type, registration_source, registration_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'No', 'Visitor Pass', 'delhi-booth', datetime('now'))`
+    ).bind(DELHI_BOOTH_EVENT, text(r.name, 100), email, text(r.organization, 120), text(m.designation, 100), taken ? '' : mobile, text(m.city, 80), text(m.sells_to, 80)).run()
+    a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(made.meta.last_row_id).first()
+  } catch (e: any) {
+    if (!String(e?.message || '').includes('UNIQUE')) { console.error('delhi booth attendee failed', email, e?.message); return 'failed' }
+    a = await pick()
+  }
+  return a || null
+}
+
 app.post(PAY_PATH, async (c) => {
   c.header('Cache-Control', 'no-store')
   const f = await c.req.parseBody().catch(() => ({})) as Record<string, any>
@@ -926,27 +1127,8 @@ app.post(PAY_PATH, async (c) => {
   if (Number(held.id) !== Number(o.alloc_id)) await setMeta(c, r.id, { booth_offer: { ...o, alloc_id: held.id } })
 
   // The contact as a Delhi attendee: the order, receipt and invoice hang off one.
-  const email = String(r.email || '').trim().toLowerCase()
-  const pick = () => c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(DELHI_BOOTH_EVENT, email).first()
-  let a = await pick() as any
-  if (!a) {
-    const mobile = text(r.phone, 30)
-    const taken = mobile ? await h.mobileHolder(c, DELHI_BOOTH_EVENT, mobile).catch(() => null) : null
-    const m = parseMeta(r.metadata)
-    try {
-      const made = await c.env.DB.prepare(
-        `INSERT INTO attendees (event_id, name, email, company, job_title, mobile, city, industry, lunch_inclusion, badge_type, registration_source, registration_date)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'No', 'Visitor Pass', 'delhi-booth', datetime('now'))`
-      ).bind(DELHI_BOOTH_EVENT, text(r.name, 100), email, text(r.organization, 120), text(m.designation, 100), taken ? '' : mobile, text(m.city, 80), text(m.sells_to, 80)).run()
-      a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(made.meta.last_row_id).first()
-    } catch (e: any) {
-      if (!String(e?.message || '').includes('UNIQUE')) {
-        console.error('delhi booth attendee failed', email, e?.message)
-        return again('We could not start the payment. Nothing was charged. Please try again, or write to info@bharataiinnovation.com.', 500)
-      }
-      a = await pick()
-    }
-  }
+  const a = await contactAttendee(c, r)
+  if (a === 'failed') return again('We could not start the payment. Nothing was charged. Please try again, or write to info@bharataiinnovation.com.', 500)
   if (!a) return again('We could not start the payment. Nothing was charged. Please try again.', 500)
   const recent = await c.env.DB.prepare(
     "SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND event_id = ? AND created_at > datetime('now', '-1 hour')"
@@ -965,7 +1147,10 @@ app.post(PAY_PATH, async (c) => {
 })
 
 // The money has arrived: the booth is sold, the company exhibits, then the receipt and the emails.
-export async function settleDelhiBoothOrder(c: any, order: any, trackingId: string, paymentMode: string) {
+// A bank transfer the team records (Admin, Inquiries, the Delhi booth card): what arrived, the TDS the
+// buyer kept back for the government, the bank's reference (UTR) and the day it arrived.
+export type BankPaid = { received_inr: number; tds_inr: number; utr: string; paid_on: string }
+export async function settleDelhiBoothOrder(c: any, order: any, trackingId: string, paymentMode: string, bank?: BankPaid) {
   const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(order.attendee_id).first() as any
   if (!a) throw new Error('attendee ' + order.attendee_id + ' no longer exists')
   const r = await c.env.DB.prepare(
@@ -996,8 +1181,8 @@ export async function settleDelhiBoothOrder(c: any, order: any, trackingId: stri
     const live = await h.lifecycle(c)
     await c.env.DB.prepare(
       `UPDATE booth_allocations SET status = 'confirmed', company_name = ?, exhibitor_id = COALESCE(?, exhibitor_id), payment_status = 'paid',
-         amount_paid_inr = ?, paid_date = datetime('now'), buyer_gstin = ?, buyer_legal_name = ?${live ? ', hold_expires_at = NULL' : ''} WHERE id = ?`
-    ).bind(company, exhibitorId, paidInr, bill?.gstin || null, bill?.legal_name || null, allocId).run()
+         amount_paid_inr = ?, paid_date = ${bank ? '?' : "datetime('now')"}, buyer_gstin = ?, buyer_legal_name = ?${live ? ', hold_expires_at = NULL' : ''}${live && bank ? ', tds_deducted_inr = ?' : ''} WHERE id = ?`
+    ).bind(company, exhibitorId, bank ? bank.received_inr : paidInr, ...(bank ? [bank.paid_on] : []), bill?.gstin || null, bill?.legal_name || null, ...(live && bank ? [bank.tds_inr] : []), allocId).run()
   }
   const badge = String(a.badge_type || '').trim()
   const { FREE_BADGE_RE } = h.consts()
@@ -1006,12 +1191,14 @@ export async function settleDelhiBoothOrder(c: any, order: any, trackingId: stri
   }
   if (r) {
     await c.env.DB.prepare("UPDATE inquiries SET status = 'won' WHERE id = ?").bind(r.id).run()
-    await setMeta(c, r.id, { booth_paid_at: new Date().toISOString().slice(0, 19).replace('T', ' '), booth_paid_order: order.order_id, booth_paid_paise: Number(order.amount_paise), booth_paid_code: code, booth_alloc_id: allocId || null })
+    await setMeta(c, r.id, { booth_paid_at: new Date().toISOString().slice(0, 19).replace('T', ' '), booth_paid_order: order.order_id, booth_paid_paise: Number(order.amount_paise), booth_paid_code: code, booth_alloc_id: allocId || null,
+      booth_paid_via: bank ? 'bank' : 'ccavenue', ...(bank ? { booth_bank: { received_inr: bank.received_inr, tds_inr: bank.tds_inr, utr: bank.utr, paid_on: bank.paid_on, by: h.adminActor(c) } } : {}) })
   }
   await h.audit(c, 'payment.received', 'attendee', a.id, {
     order_id: order.order_id, tracking_id: trackingId, pass_type: order.pass_type, amount_paise: order.amount_paise, payment_mode: paymentMode,
     booth: code, allocation: allocId || null, exhibitor: exhibitorId, application: r?.id ?? null, clash: clash || undefined,
-  }, { actor: 'CCAvenue', kind: 'gateway' })
+    ...(bank ? { received_inr: bank.received_inr, tds_inr: bank.tds_inr, paid_on: bank.paid_on } : {}),
+  }, bank ? undefined : { actor: 'CCAvenue', kind: 'gateway' })
 
   const mails = (async () => {
     const receipt = await h.receiptForOrder(c, order, a, trackingId)
@@ -1031,12 +1218,19 @@ export async function settleDelhiBoothOrder(c: any, order: any, trackingId: stri
       const html = mail('Payment received',
         `<p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(titledName(r?.name || a.name) || 'there')},</p>` +
         P(`Thank you. The payment has arrived and <strong>${esc(company)}</strong>'s booth at ${EVENT_NAME} is confirmed.`) +
+        (bank && bank.tds_inr ? P('Please send us the TDS certificate (Form 16A) for ' + inrWords(bank.tds_inr) + ' when it is ready: reply to this email and quote ' + (r ? refOf(r.id) : esc(order.order_id)) + '.') : '') +
         ROWS([
           ['Booth', booth ? esc(boothName(booth)) : 'Your booth'],
           ...(s ? [['Size', sizeWords(s)] as [string, string]] : []),
           ['Amount paid', '&#8377;' + h.rupees(Number(order.amount_paise)) + ' <span style="font-weight:normal;color:#666;">(includes ' + h.consts().PASS_GST_RATE + '% GST)</span>'],
-          ['Order number', esc(order.order_id)],
-          ['CCAvenue reference', esc(trackingId)],
+          ...(bank ? [
+            ['Paid by', 'Bank transfer on ' + esc(dayWords(bank.paid_on))] as [string, string],
+            ['Received', inrWords(bank.received_inr) + (bank.tds_inr ? ', and TDS of ' + inrWords(bank.tds_inr) + ' kept back by you' : '')] as [string, string],
+            ['Bank reference', esc(bank.utr)] as [string, string],
+          ] : [
+            ['Order number', esc(order.order_id)] as [string, string],
+            ['CCAvenue reference', esc(trackingId)] as [string, string],
+          ]),
         ]) +
         (page ? BTN(page, 'Open your booth page') : '') +
         P('<strong>What happens next</strong>') +
@@ -1044,7 +1238,7 @@ export async function settleDelhiBoothOrder(c: any, order: any, trackingId: stri
         (receipt ? P(`Receipt <strong>${esc(receipt.invoice_no)}</strong>: <a href="${esc(receipt.url)}" style="color:#C84F00;font-weight:bold;">view the receipt</a>. Your GST invoice follows separately.`) : P('Your receipt and GST invoice follow separately.')))
       await h.sendEmail(c, a.email, 'Booth confirmed: your ' + (booth ? boothName(booth) : 'booth') + ' at ' + EVENT_NAME, html, { unsubscribe: false })
       const team = `<div style="font-family:Arial,sans-serif;max-width:560px;font-size:14px;line-height:1.6;color:#333;">` +
-        `<p style="margin:0 0 12px;"><strong>${esc(company)}</strong> has paid for booth <strong>${esc(code)}</strong>${booth ? ' (' + esc(booth.name) + ')' : ''}: &#8377;${h.rupees(Number(order.amount_paise))} including GST, order ${esc(order.order_id)}, CCAvenue ${esc(trackingId)}${paymentMode ? ' (' + esc(paymentMode) + ')' : ''}.</p>` +
+        `<p style="margin:0 0 12px;"><strong>${esc(company)}</strong> has paid for booth <strong>${esc(code)}</strong>${booth ? ' (' + esc(booth.name) + ')' : ''}: &#8377;${h.rupees(Number(order.amount_paise))} including GST, order ${esc(order.order_id)}, ${bank ? 'bank transfer, UTR ' + esc(bank.utr) + ', ' + inrWords(bank.received_inr) + ' received on ' + esc(dayWords(bank.paid_on)) + (bank.tds_inr ? ' plus ' + inrWords(bank.tds_inr) + ' TDS (collect the Form 16A)' : '') + ', recorded by ' + esc(h.adminActor(c)) : 'CCAvenue ' + esc(trackingId) + (paymentMode ? ' (' + esc(paymentMode) + ')' : '')}.</p>` +
         (clash ? `<p style="margin:0 0 12px;color:#8a1c12;"><strong>CHECK THIS:</strong> ${esc(clash)} The money is in; the booth was NOT confirmed. Offer another booth or refund.</p>` : '') +
         `<p style="margin:0 0 12px;">Contact: ${esc(r?.name || a.name)}, ${esc(a.email)}${r?.phone ? ', ' + esc(r.phone) : ''}.${receipt ? ' Receipt ' + esc(receipt.invoice_no) + '.' : ' <strong>No receipt was raised automatically: raise it by hand.</strong>'}</p>` +
         `<p style="margin:0;color:#555;">Admin &rarr; Delhi booths shows it as paid${r ? ' (application ' + refOf(r.id) + ')' : ''}.</p></div>`

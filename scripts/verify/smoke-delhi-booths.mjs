@@ -500,6 +500,94 @@ check('a paid booth cannot be released here', r.status === 409, r.text);
   check('...and in a reply to many', r.status === 409, r.text);
 }
 
+// ---- Paying by bank transfer (the organiser, 16 Dec 2026: "what if some wats to bank tansfer the money instead of
+// ccavenue payment gateway"). Our details emailed on request, the booth held longer, the transfer recorded by the team.
+{
+  r = await hit('POST', '/api/booth-application', { ...APPLY, booth: 'Startup Booth', stand: '', company: 'Gamma Bank AI', name: 'Neha Kapoor', email: 'neha@gamma.example', mobile: '98110 22334', source: '' });
+  await settle(120);
+  const gId = Number(q('SELECT id FROM inquiries ORDER BY id DESC LIMIT 1')[0].id);
+  r = await hit('POST', '/api/admin/delhi-booths/' + gId + '/bank-details-email', {}, ADMIN);
+  check('bank: nothing to send before a booth is approved', r.status === 409 && /Approve a booth size first/.test(r.json?.error || ''), r.text);
+  r = await hit('POST', '/api/admin/delhi-booths/' + gId + '/approve', { size: 'startup' }, ADMIN);
+  await settle(120);
+  const offerNow = () => { const o = JSON.parse(q('SELECT metadata FROM inquiries WHERE id = ?', gId)[0].metadata).booth_offer; return typeof o === 'string' ? JSON.parse(o) : o; };
+  const gOffer = offerNow();
+  r = await hit('GET', '/api/admin/delhi-booths/' + gId + '/offer', undefined, ADMIN);
+  check('bank: the card has no bank details yet, the total with GST and the longest hold', r.status === 200 && r.json.bank === null && r.json.total_inr === 56640 && !!r.json.hold_max, JSON.stringify({ b: r.json?.bank, t: r.json?.total_inr }));
+  r = await hit('POST', '/api/admin/delhi-booths/' + gId + '/bank-details-email', {}, ADMIN);
+  check('bank: emailing them is refused until our details are saved', r.status === 409 && /Add our bank details first/.test(r.json?.error || ''), r.text);
+  const BANK = { account_name: 'Aegis Knowledge Trust', bank: 'Test Bank', account_no: '1234 5678 9012', ifsc: 'test0001234', branch: 'Andheri East' };
+  r = await hit('POST', '/api/admin/delhi-booths/bank-details', BANK);
+  check('bank: saving our details needs Admin', r.status === 401 || r.status === 403, String(r.status));
+  r = await hit('POST', '/api/admin/delhi-booths/bank-details', { ...BANK, ifsc: 'TEST1234' }, ADMIN);
+  check('bank: a wrong IFSC is refused in words, nothing saved', r.status === 400 && /IFSC/.test(r.json?.error || '') && n("SELECT COUNT(*) FROM app_settings WHERE key = 'delhi_booth_bank'") === 0, r.text);
+  r = await hit('POST', '/api/admin/delhi-booths/bank-details', BANK, ADMIN);
+  check('bank: our details saved, cleaned (no spaces, IFSC in capitals), the change audited with the last 4 digits only',
+    r.status === 200 && r.json.bank.account_no === '123456789012' && r.json.bank.ifsc === 'TEST0001234' &&
+    (() => { const d = JSON.parse(q("SELECT detail FROM admin_audit WHERE action = 'delhi.booth.bank_details' ORDER BY id DESC")[0]?.detail || '{}'); return d.account_end === '9012' && !JSON.stringify(d).includes('123456789012'); })(), r.text);
+  r = await hit('POST', '/api/admin/delhi-booths/' + gId + '/bank-details-email', { preview: true }, ADMIN);
+  check('bank: the preview sends nothing', r.status === 200 && r.json.preview === true && /123456789012/.test(r.json.html) && n("SELECT COUNT(*) FROM admin_audit WHERE action = 'delhi.booth.bank_email'") === 0, r.text.slice(0, 200));
+  sent.length = 0;
+  r = await hit('POST', '/api/admin/delhi-booths/' + gId + '/bank-details-email', {}, ADMIN);
+  await settle(120);
+  const bm = sent.find((p) => toOf(p) === 'neha@gamma.example');
+  const bb = bodyOf(bm);
+  check('bank: the email has the amount with GST, the reference, our account, IFSC, the transfer-by day, TDS and proforma lines; never the booth number',
+    r.status === 200 && !!bm && /Bank details for your booth/.test(bm.Content.Subject) && bb.includes('56,640') && bb.includes('BHAI-INQ-' + String(gId).padStart(5, '0')) && bb.includes('123456789012') && bb.includes('TEST0001234') &&
+    /Form 16A/.test(bb) && /proforma/.test(bb) && !bb.includes(gOffer.code) && String(bm.Content.From).includes('register@'), bm ? bm.Content.Subject : r.text);
+  r = await hit('GET', '/api/admin/delhi-booths/' + gId + '/offer', undefined, ADMIN);
+  check('bank: the card says when the details went', !!r.json.bank_sent_at && r.json.bank && r.json.bank.bank === 'Test Bank', JSON.stringify(r.json.bank_sent_at));
+
+  const day = (n) => new Date(Date.now() + 5.5 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
+  r = await hit('POST', '/api/admin/delhi-booths/' + gId + '/hold', { until: day(-1) }, ADMIN);
+  check('hold longer: a day in the past is refused', r.status === 400, r.text);
+  r = await hit('POST', '/api/admin/delhi-booths/' + gId + '/hold', { until: day(31) }, ADMIN);
+  check('hold longer: more than 30 days is refused in words', r.status === 400 && /30 days/.test(r.json?.error || ''), r.text);
+  r = await hit('POST', '/api/admin/delhi-booths/' + gId + '/hold', { until: day(14) }, ADMIN);
+  const gHold = q('SELECT * FROM booth_allocations WHERE id = ?', gOffer.alloc_id)[0];
+  check('hold longer: the booth and the card both say the new day', r.status === 200 && String(gHold.hold_expires_at).slice(0, 10) === day(14) && offerNow().until === day(14), r.text + ' ' + gHold.hold_expires_at);
+  r = await hit('GET', '/api/admin/delhi-booths/' + gId + '/offer', undefined, ADMIN);
+  check('hold longer: the payment link now lasts to the new day', r.json.state === 'approved' && r.json.offer.until === day(14) && !!r.json.link, JSON.stringify(r.json.offer));
+
+  const rec = (b) => hit('POST', '/api/admin/delhi-booths/' + gId + '/bank-transfer', { utr: 'HDFCN52026121612345', paid_on: day(0), ...b }, ADMIN);
+  r = await hit('POST', '/api/admin/delhi-booths/' + gId + '/bank-transfer', { received_inr: '56640', utr: 'HDFCN52026121612345', paid_on: day(0) });
+  check('record a transfer: needs Admin', r.status === 401 || r.status === 403, String(r.status));
+  r = await rec({ received_inr: '50,000' });
+  check('record a transfer: short money is refused, saying how much is missing', r.status === 400 && /6,640 short/.test(r.json?.error || ''), r.text);
+  r = await rec({ received_inr: '50000', tds_inr: '6640' });
+  check('record a transfer: TDS above 10% of the price is refused', r.status === 400 && /TDS is at most 10%/.test(r.json?.error || ''), r.text);
+  r = await rec({ received_inr: '56640', utr: '12' });
+  check('record a transfer: a UTR too short is refused', r.status === 400 && r.json.field === 'utr', r.text);
+  r = await rec({ received_inr: '56640', paid_on: day(1) });
+  check('record a transfer: a day in the future is refused', r.status === 400 && r.json.field === 'paid_on', r.text);
+  check('record a transfer: nothing recorded by the refusals', n("SELECT COUNT(*) FROM payment_orders WHERE gateway = 'bank'") === 0 && !JSON.parse(q('SELECT metadata FROM inquiries WHERE id = ?', gId)[0].metadata).booth_paid_at, '');
+  sent.length = 0;
+  r = await rec({ received_inr: '55,680', tds_inr: '960', utr: 'hdfcn 52026121612345', gstin: '', legal_name: 'Gamma Bank AI Private Limited', address: '' });
+  await settle(200);
+  const bo = q("SELECT * FROM payment_orders WHERE gateway = 'bank' ORDER BY id DESC LIMIT 1")[0];
+  check('record a transfer: 2% TDS kept back is accepted; a bank order for the full total, paid, with the UTR and the day',
+    r.status === 200 && !!bo && bo.status === 'paid' && Number(bo.amount_paise) === 5664000 && bo.tracking_id === 'HDFCN52026121612345' && bo.payment_mode === 'Bank transfer' && String(bo.paid_at).startsWith(day(0)) && bo.pass_type === 'Booth: Startup Booth' && Number(bo.event_id) === 2, r.text + ' ' + JSON.stringify(bo));
+  const gSold = q('SELECT * FROM booth_allocations WHERE id = ?', gOffer.alloc_id)[0];
+  check('record a transfer: the booth is sold to them, with what arrived and the TDS on the booth record', gSold.status === 'confirmed' && gSold.payment_status === 'paid' && Number(gSold.amount_paid_inr) === 55680 && Number(gSold.tds_deducted_inr) === 960 && String(gSold.paid_date).startsWith(day(0)) && Number(gSold.exhibitor_id) > 0, JSON.stringify(gSold));
+  const gm = JSON.parse(q('SELECT status, metadata FROM inquiries WHERE id = ?', gId)[0].metadata);
+  if (typeof gm.booth_bank === 'string') gm.booth_bank = JSON.parse(gm.booth_bank);
+  check('record a transfer: the application is paid by bank, with who recorded it', gm.booth_paid_via === 'bank' && gm.booth_bank && Number(gm.booth_bank.tds_inr) === 960 && !!gm.booth_bank.by && q('SELECT status FROM inquiries WHERE id = ?', gId)[0].status === 'won', JSON.stringify(gm.booth_bank));
+  const cm = sent.find((p) => toOf(p) === 'neha@gamma.example' && /Booth confirmed/.test(p.Content.Subject));
+  const cb = bodyOf(cm);
+  check('record a transfer: they get the confirmation: paid by bank transfer, what arrived, the TDS and the Form 16A ask, the UTR, the booth page; no CCAvenue line, no booth number',
+    !!cm && /Bank transfer on/.test(cb) && cb.includes('55,680') && cb.includes('960') && /Form 16A/.test(cb) && cb.includes('HDFCN52026121612345') && /\/delhi-booth\?t=/.test(cb) && !/CCAvenue reference/.test(cb) && !cb.includes(gOffer.code), cm ? cm.Content.Subject : JSON.stringify(sent.map((p) => p.Content.Subject)));
+  const tm = sent.find((p) => /Booth paid, Delhi 2027: Gamma Bank AI/.test(p.Content.Subject));
+  check('record a transfer: the team email says bank transfer, the UTR and to collect the Form 16A', !!tm && /bank transfer, UTR HDFCN52026121612345/.test(bodyOf(tm)) && /Form 16A/.test(bodyOf(tm)), tm ? bodyOf(tm).slice(0, 300) : 'none');
+  const rcp = q('SELECT * FROM invoices WHERE order_ref = ?', bo.order_id)[0];
+  check('record a transfer: the receipt (when invoicing is set up) names the bank transfer, not CCAvenue', !rcp || /^Bank transfer, UTR HDFCN52026121612345$/.test(String(rcp.payment_ref || '')), JSON.stringify(rcp && rcp.payment_ref));
+  r = await rec({ received_inr: '56640', utr: 'ICIC0000999888777' });
+  check('record a transfer: a second time is refused, it is paid', r.status === 409 && /paid for already/.test(r.json?.error || ''), r.text);
+  r = await hit('GET', '/api/admin/delhi-booths/' + gId + '/offer', undefined, ADMIN);
+  check('record a transfer: the card says paid by bank, with what arrived', r.json.state === 'paid' && r.json.paid_via === 'bank' && Number(r.json.bank_paid.received_inr) === 55680, JSON.stringify({ s: r.json.state, v: r.json.paid_via }));
+  const gRow = ((await hit('GET', '/api/admin/inquiries?event_id=2', undefined, ADMIN)).json?.inquiries || []).find((x) => Number(x.id) === gId);
+  check('record a transfer: the desk row says paid', gRow?.booth_pay?.state === 'paid', JSON.stringify(gRow?.booth_pay));
+}
+
 // ---- How the 3D floor is used (9 Dec 2026, 0074_floor_use.sql): daily totals only, Admin only ----
 const use = (body, origin = 'https://bharataiinnovation.com') => raw('POST', '/api/floor3d/use', typeof body === 'string' ? body : JSON.stringify(body), { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) });
 r = await use({ open: 1, phone: 1 });
