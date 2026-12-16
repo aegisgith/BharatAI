@@ -1,5 +1,8 @@
 /* The post picture on a Delhi 2027 pass page (16 Dec 2026), under the pass. Uses guest-pass.css's
-   colours (--gp-*); phone first, one column. */
+   colours (--gp-*); phone first, one column. Fonts are the pass page's own (guest-pass.css, the app's
+   Montserrat + Inter), on purpose: one page, one type system.
+   ignore-value overused-font Montserrat
+   ignore-value overused-font Inter */
 .pp { margin: 28px 0 0; padding: 22px 0 0; border-top: 1px solid var(--gp-line); scroll-margin-top: 12px; }
 .pp-title { font-family: Montserrat, Inter, Arial, sans-serif; font-size: 20px; line-height: 1.25; margin: 0 0 4px; text-align: center; }
 .pp-lead { margin: 0 0 14px; text-align: center; color: var(--gp-muted); font-size: 14px; }
