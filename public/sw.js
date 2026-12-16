@@ -62,7 +62,9 @@
 // 9 Dec 2026 (bhai-v51): style.css?v=20261209, the page is a soft paper (#FAF9F7) in place of pure white.
 // 11 Dec 2026 (bhai-v52): style.css?v=20261211, the phone footer's two link lists sit side by side on every page.
 // 15 Dec 2026 (bhai-v53): main.js?v=20261215a, which loads Bharti, the assistant (/js/bharti.js).
-const VERSION = 'bhai-v53';
+// 16 Dec 2026 (bhai-v54): style.css?v=20261216 and /js/site-menu.js, the grouped top menu (Attend, Exhibit,
+//   Government, Take part, Plan your visit, More) on every page.
+const VERSION = 'bhai-v54';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${VERSION}`;
 // The badge desk's scanner page, kept so it opens with no internet (12 Nov 2026).
@@ -95,7 +97,8 @@ const PRECACHE = [
   '/manifest.webmanifest',
   '/js/pass-render.js?v=20261202d',
   '/js/vendor/qrcode-generator.js?v=20261029',   // the pass draws its QR with it
-  '/css/style.css?v=20261211',        // marketing shell: /, /conference, /exhibition, ...
+  '/css/style.css?v=20261216',        // marketing shell: /, /conference, /exhibition, ...
+  '/js/site-menu.js?v=20261216',
   '/js/main.js?v=20261215a',
   '/js/carousel.js?v=20261027',
 ];

@@ -7,6 +7,7 @@
 //   node scripts/gen-delhi-hi.mjs           write public/delhi-hi.html
 //   node scripts/gen-delhi-hi.mjs --check   fail if public/delhi-hi.html is not up to date
 import { readFileSync, writeFileSync } from 'node:fs';
+import { siteMenuHindiPairs } from './lib/site-menu.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const SRC = new URL('public/index.html', ROOT);
@@ -55,11 +56,9 @@ swap('<html lang="en">', '<html lang="hi">');
 swap('    <style>\n', "    <style>\n    /* Hindi: Devanagari letters come from Mukta (fonts.css), the rest stays the site's own. */\n    :root { --font-body: 'Manrope', 'Mukta', sans-serif; --font-display: 'Bricolage Grotesque', 'Mukta', sans-serif; }\n    body { font-family: var(--font-body); }\n");
 swap('<a href="#main-content" class="skip-link">Skip to main content</a>', '<a href="#main-content" class="skip-link">मुख्य सामग्री पर जाएँ</a>');
 
-// ---- the menu (its links stay the English pages) ----
-for (const [a, b] of [['Mumbai', 'मुंबई'], ['Conference', 'कॉन्फ्रेंस'], ['Exhibition', 'प्रदर्शनी'], ['Networking', 'नेटवर्किंग'], ['Partner', 'पार्टनर'], ['Govt', 'सरकार'], ['Workshops', 'वर्कशॉप'], ['AI Marketplace', 'एआई मार्केटप्लेस'], ['Campus Series', 'कैंपस सीरीज़'], ['Gallery', 'गैलरी'], ['AI Readiness', 'एआई रेडीनेस'], ['Contact', 'संपर्क']]) {
-  swap(`class="nav-link">${a}</a>`, `class="nav-link">${b}</a>`);
-}
-swap('class="nav-link active">Home</a>', 'class="nav-link active">होम</a>');
+// ---- the menu (its links stay the English pages): the grouped menu of 16 Dec 2026, its Hindi words
+// kept beside the English in scripts/lib/site-menu.mjs ----
+for (const [a, b] of siteMenuHindiPairs()) swap(a, b);
 swap('Get your pass', 'अपना पास लें', 4);
 
 // ---- the hero ----
@@ -72,7 +71,53 @@ swap('India’s B2B platform for AI. The government ministries and departments, 
 swap('<ul class="dl-aud" aria-label="Who it is for"><li>Government</li><li>Embassies</li><li>Corporates</li><li>Startups</li><li>MSMEs</li><li>Academia</li><li>Media</li></ul>',
   '<ul class="dl-aud" aria-label="यह किनके लिए है"><li>सरकार</li><li>दूतावास</li><li>कॉर्पोरेट</li><li>स्टार्टअप्स</li><li>एमएसएमई</li><li>शिक्षा जगत</li><li>मीडिया</li></ul>');
 swap('</i> Save the date</a>', '</i> कैलेंडर में जोड़ें</a>', 2);
-swap('<a href="#take-part">Exhibit, partner or speak</a>', '<a href="#take-part">प्रदर्शक, पार्टनर या वक्ता बनें</a>');
+swap('<a href="#how-to-participate">How to participate</a>', '<a href="#how-to-participate">कैसे भाग लें</a>');
+
+// ---- How to participate (16 Dec 2026), right under the hero ----
+swap('How to <span class="accent">participate</span>', 'कैसे <span class="accent">भाग लें</span>');
+for (const [a, b, n = 1] of [
+  ['Pick the way that fits you. Each one starts online and takes a few minutes.', 'अपने लिए सही तरीका चुनें। हर तरीका ऑनलाइन शुरू होता है और कुछ ही मिनट लेता है।'],
+  ['<b>Choose how you take part</b>', '<b>चुनें कि आप कैसे भाग लेंगे</b>'],
+  ['Visit, attend, speak, exhibit, sponsor or show your government’s AI work.', 'प्रदर्शनी देखें, कॉन्फ़्रेंस में शामिल हों, मंच पर बोलें, बूथ लगाएँ, प्रायोजक बनें या अपनी सरकार का एआई काम दिखाएँ।'],
+  ['<b>Book or apply online</b>', '<b>ऑनलाइन बुक करें या आवेदन करें</b>'],
+  ['Passes are booked and paid on the pass page. Booths, talks and partnerships start with a short form.', 'पास, पास वाले पेज पर बुक और भुगतान होते हैं। बूथ, टॉक और पार्टनरशिप एक छोटे फ़ॉर्म से शुरू होते हैं।'],
+  ['<b>Hear back from us</b>', '<b>हम आपको जवाब देंगे</b>'],
+  ['Your pass receipt comes by email straight away. For a booth, we reply within 2 working days.', 'पास की रसीद तुरंत ईमेल पर आती है। बूथ के लिए हम 2 कार्यदिवसों में जवाब देते हैं।'],
+  ['<b>How:</b>', '<b>कैसे:</b>', 8],
+  ['<h3>Visit the exhibition</h3>', '<h3>प्रदर्शनी देखें</h3>'],
+  ['The free Visitor Pass, for the exhibition only, with entry by time slot.', 'मुफ़्त विज़िटर पास, केवल प्रदर्शनी के लिए, तय समय-स्लॉट में प्रवेश।'],
+  ['join the waiting list. We email you when your free pass is confirmed.', 'प्रतीक्षा सूची में नाम जोड़ें। मुफ़्त पास पक्का होने पर हम आपको ईमेल करेंगे।'],
+  ['>Join the free waiting list</a>', '>मुफ़्त प्रतीक्षा सूची में जुड़ें</a>'],
+  ['<h3>Attend the conference</h3>', '<h3>कॉन्फ़्रेंस में शामिल हों</h3>'],
+  ['A Delegate, Premium Delegate or VIP Pass covers the conference and the exhibition on both days.', 'डेलीगेट, प्रीमियम डेलीगेट या वीआईपी पास में दोनों दिन कॉन्फ़्रेंस और प्रदर्शनी शामिल हैं।'],
+  ['choose your pass and pay online. Your receipt comes by email straight away.', 'अपना पास चुनें और ऑनलाइन भुगतान करें। रसीद तुरंत ईमेल पर आती है।'],
+  ['>Choose a pass</a>', '>पास चुनें</a>'],
+  ['<h3>Students and faculty</h3>', '<h3>छात्र और शिक्षक</h3>'],
+  ['The Academic Pass, for students and faculty with a valid ID.', 'एकेडमिक पास, मान्य पहचान पत्र वाले छात्रों और शिक्षकों के लिए।'],
+  ['book it on the pass page, the same way as any other pass.', 'इसे पास वाले पेज पर बुक करें, बाकी पास की तरह ही।'],
+  ['>Book an Academic Pass</a>', '>एकेडमिक पास बुक करें</a>'],
+  ['<h3>Speak on stage</h3>', '<h3>मंच पर बोलें</h3>'],
+  ['Speaking is free. Speakers get a free Speaker Pass for both days.', 'बोलना मुफ़्त है। वक्ताओं को दोनों दिनों का मुफ़्त स्पीकर पास मिलता है।'],
+  ['send a proposal on the conference page. It takes about five minutes.', 'कॉन्फ़्रेंस पेज पर प्रस्ताव भेजें। इसमें लगभग पाँच मिनट लगते हैं।'],
+  ['>Send a talk proposal</a>', '>टॉक का प्रस्ताव भेजें</a>'],
+  ['<h3>Exhibit with a booth</h3>', '<h3>बूथ के साथ प्रदर्शन करें</h3>'],
+  ['Show your AI products and services to buyers on the exhibition floor.', 'प्रदर्शनी में ख़रीदारों को अपने एआई उत्पाद और सेवाएँ दिखाएँ।'],
+  ['apply and tell us what you will show. We reply within 2 working days.', 'आवेदन करें और बताएँ कि आप क्या दिखाएँगे। हम 2 कार्यदिवसों में जवाब देते हैं।'],
+  ['>Apply for a booth</a>', '>बूथ के लिए आवेदन करें</a>'],
+  ['<h3>Startup Pod and Pitch</h3>', '<h3>स्टार्टअप पॉड और पिच</h3>'],
+  ['A Startup Pod with an Innovation Talk, and the Startup Pitch on stage.', 'इनोवेशन टॉक के साथ एक स्टार्टअप पॉड, और मंच पर स्टार्टअप पिच।'],
+  ['apply for a pod. We review every application and reply within 2 working days.', 'पॉड के लिए आवेदन करें। हम हर आवेदन देखते हैं और 2 कार्यदिवसों में जवाब देते हैं।'],
+  ['>Apply as a startup</a>', '>स्टार्टअप के रूप में आवेदन करें</a>'],
+  ['<h3>Partner or sponsor</h3>', '<h3>पार्टनर या प्रायोजक बनें</h3>'],
+  ['<p class="hw-what">Put your brand in front of the people who buy AI, build it and write its rules.</p>', '<p class="hw-what">अपना ब्रांड उन लोगों के सामने रखें जो एआई ख़रीदते हैं, उसे बनाते हैं और उसके नियम लिखते हैं।</p>'],
+  ['see what you can sponsor and leave your details. Our team gets in touch.', 'देखें कि आप क्या प्रायोजित कर सकते हैं और अपना विवरण दें। हमारी टीम आपसे संपर्क करेगी।'],
+  ['>See what you can sponsor</a>', '>देखें कि आप क्या प्रायोजित कर सकते हैं</a>'],
+  ['<h3>Government AI work</h3>', '<h3>सरकार का एआई काम</h3>'],
+  ['Ministries, state governments and departments show AI that improved public services.', 'मंत्रालय, राज्य सरकारें और विभाग वह एआई दिखाएँ जिसने जन सेवाओं को बेहतर बनाया।'],
+  ['nominate your initiative on the Govt page.', 'सरकार वाले पेज पर अपनी पहल नामांकित करें।'],
+  ['>Nominate an initiative</a>', '>पहल नामांकित करें</a>'],
+  ['Coming as a team? Each person needs their own pass, in their own name. Tell us how many are coming and which pass, and our team will help you book. <a href="/contact">Contact us</a>', 'टीम के साथ आ रहे हैं? हर व्यक्ति को अपने नाम का अलग पास चाहिए। बताएँ कि कितने लोग आ रहे हैं और कौन-सा पास, हमारी टीम बुकिंग में मदद करेगी। <a href="/contact">हमसे संपर्क करें</a>'],
+]) swap(a, b, n);
 swap('<a href="/delhi-hi" hreflang="hi" lang="hi">हिन्दी में पढ़ें</a>', '<a href="/" hreflang="en" lang="en">Read in English</a>');
 
 // ---- the programme ----

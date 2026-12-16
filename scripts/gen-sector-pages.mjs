@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { SECTORS, EVENT, PARTNER_SLOTS } from './data/sector-pages.mjs'
 import { READY_MADE, SECTOR_PAGES } from './lib/segments.mjs'
+import { withSiteMenu } from './lib/site-menu.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PUB = (p) => join(ROOT, 'public', p)
@@ -133,7 +134,7 @@ ${ld}
     <link rel="preload" href="/fonts/bricolage-grotesque-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=1">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="/css/style.css?v=20261211">
+    <link rel="stylesheet" href="/css/style.css?v=20261216">
     <link rel="stylesheet" href="/css/sector-pages.css?v=${CSS_V}">
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
 </head>
@@ -150,21 +151,7 @@ const NAV = (from) => `
                 <img width="120" height="50" loading="eager" fetchpriority="high" decoding="async" src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation Logo" style="height:44px;width:auto;border-radius:12px;padding:6px;background:rgba(255,255,255,0.95);box-shadow:0 2px 8px rgba(0,0,0,0.08);">
             </a>
             <div class="nav-menu" id="nav-menu">
-                <a href="/" class="nav-link">Home</a>
-                <a href="/conference" class="nav-link">Conference</a>
-                <a href="/exhibition" class="nav-link">Exhibition</a>
-                <a href="/sectors" class="nav-link active">Sectors</a>
-                <a href="/networking" class="nav-link">Networking</a>
-                <a href="/partner" class="nav-link">Partner</a>
-                <a href="/government" class="nav-link">Govt</a>
-                <a href="/training-workshop" class="nav-link">Workshops</a>
-                <a href="/marketplace" class="nav-link">AI Marketplace</a>
-                <a href="/campus-series" class="nav-link">Campus Series</a>
-                <a href="/mumbai" class="nav-link">Mumbai</a>
-                <a href="/gallery" class="nav-link">Gallery</a>
-                <a href="/ai-readiness" class="nav-link">AI Readiness</a>
-                <a href="https://bellaward.com" target="_blank" rel="noopener noreferrer" class="nav-link">AGBA</a>
-                <a href="/contact" class="nav-link">Contact</a>
+                <!-- the menu groups: scripts/lib/site-menu.mjs, put in by withSiteMenu() below -->
                 <a href="/delhi-register?from=${from}" class="nav-cta">Get your pass <i class="fas fa-arrow-right"></i></a>
             </div>
             <div class="nav-toggle" id="nav-toggle">
@@ -684,8 +671,8 @@ function checkPage(file, html) {
 
 // ---- Write ---------------------------------------------------------------------------------
 const outputs = new Map()
-for (const s of SECTORS) outputs.set(`public/${s.slug}.html`, await sectorPage(s))
-outputs.set('public/sectors.html', await hubPage())
+for (const s of SECTORS) outputs.set(`public/${s.slug}.html`, withSiteMenu(await sectorPage(s), `${s.slug}.html`))
+outputs.set('public/sectors.html', withSiteMenu(await hubPage(), 'sectors.html'))
 for (const [file, html] of outputs) checkPage(file, html)
 
 const llmsPath = join(ROOT, 'public/llms.txt'), mapPath = join(ROOT, 'public/sitemap.xml')

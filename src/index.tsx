@@ -31104,10 +31104,12 @@ function passComparisonHTML(): string {
 // worker pages that are part of the website: /passes, /register, /inquiry. `current` is the menu item
 // the page belongs under. The app's bar sent Home to /app and, on a phone, offered no menu at all.
 function siteHeaderHTML(current: string): string {
+  // 16 Dec 2026: the website's menu became six groups with dropdowns (scripts/lib/site-menu.mjs).
+  // This header is a sideways strip on a phone, where a dropdown would be cut off, so it keeps
+  // eight plain links: the main pages of those groups.
   const menu: [string, string][] = [
-    ['/', 'Home'], ['/conference', 'Conference'], ['/exhibition', 'Exhibition'], ['/sectors', 'Sectors'], ['/networking', 'Networking'],
-    ['/partner', 'Partner'], ['/government', 'Govt'], ['/training-workshop', 'Workshops'], ['/marketplace', 'AI Marketplace'],
-    ['/campus-series', 'Campus Series'], ['/mumbai', 'Mumbai'], ['/gallery', 'Gallery'], ['/ai-readiness', 'AI Readiness'], ['https://bellaward.com', 'AGBA'], ['/contact', 'Contact'],
+    ['/', 'Home'], ['/conference', 'Conference'], ['/sectors', 'Sectors'], ['/exhibition', 'Exhibition'],
+    ['/government', 'Government'], ['/#how-to-participate', 'How to participate'], ['/partner', 'Partner'], ['/contact', 'Contact'],
   ]
   return `<script src="/js/bharti.js?v=${BHARTI_ASSET_V}" defer></script>
 <header class="ps-head">

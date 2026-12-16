@@ -1950,3 +1950,22 @@ How it works:
 **Tests:** `node scripts/verify/smoke-bharti.mjs` (server, including the live chat). For the phone: `HARNESS_PORT=9431 node scripts/verify/bharti-harness.mjs`, then `node scripts/verify/browser-bharti.cjs` (390 and 320 px: the picture, Chat with a person, a team reply, the count on the closed bubble, and the three pages).
 
 **Versions:** a change to `public/js/bharti.js` needs `BHARTI_ASSET_V` bumped in `routes/bharti.ts`; a change to `admin-bharti.js` or `admin-bharti.css` needs `BHARTI_DESK_VERSION` bumped in index.tsx.
+
+
+## 23. The top menu in groups, and How to participate (built 16 Dec 2026)
+
+The organiser: "add how to participate so it becomes easier for new user coming on website", then "fix and organise the top menu bar and do benchmarking compare with top events like mwc, gitex". Benchmarked against GITEX (4 top items), Web Summit (6, by audience) and CES (5: Attend, Exhibit, Plan Your Visit, ...). The old bar had 15 flat links at 0.78rem. The organiser then said: no Programme group (Delhi has none yet), past editions are not significant (they sit under More), and Government is its own tab.
+
+**The menu:** six top items, then the pass button. Attend (Passes, Conference, AI in your sector, Workshops, Networking), Exhibit (The exhibition, Apply for a booth, AI Marketplace), Government (a plain link), Take part (How to participate, Speak, Partner or sponsor, Startups, Campus Series), Plan your visit (Venue and travel, Hotels, Visa help, Contact), More (AI Readiness, White papers, Gallery, Mumbai 2026, Past speakers, AGBA). The group holding the current page is marked, and the page's own item has `aria-current="page"`.
+
+**Where it lives:**
+- `scripts/lib/site-menu.mjs` is the ONE list (English and Hindi labels). Change the menu there, then run `node scripts/gen-site-menu.mjs` (writes every `public/*.html` with a menu; `--check` reports pages that are behind). Never hand-edit the menu in a page.
+- `scripts/gen-sector-pages.mjs` and `scripts/gen-delhi-hi.mjs` use the same list (`withSiteMenu()`, `siteMenuHindiPairs()`), so the sector pages and the Hindi page follow on their next run.
+- `public/js/site-menu.js` opens and closes the groups: click on any screen, hover on a laptop with a mouse (1280px and up), Escape, outside click. On the phone the groups open inside the side menu, and a click on an item closes the menu. The group buttons are NOT `.nav-link` on purpose: main.js closes the phone menu on a `.nav-link` click.
+- Styles: the "Top menu, grouped" block in `public/css/style.css`. A change there needs the `style.css?v=` bumped in `site-menu.mjs` (`STYLE_V`), a new `gen-site-menu` run and a new `sw.js` VERSION.
+- `/delhi-floor` loads neither style.css nor main.js: `scripts/delhi-floor/site.py` copies the menu and its script from exhibition.html and the `.nav-` rules into `public/delhi-floor/site-menu.css`. Rebuild the floor after a menu change.
+- The app pages' header (`siteHeaderHTML()` in `src/index.tsx`) is a sideways strip on phones, so it keeps 8 plain links: Home, Conference, Sectors, Exhibition, Government, How to participate, Partner, Contact.
+
+**How to participate** (home page, right under the hero, `#how-to-participate`): 3 steps, then 8 cards, each saying what it is, how to do it and one button: Visit the exhibition, Attend the conference, Students and faculty, Speak on stage, Exhibit with a booth, Startup Pod and Pitch, Partner or sponsor, Government AI work. No prices. The hero's second link goes there. Hindi text is in `gen-delhi-hi.mjs`.
+
+**Tests:** `unit-delhi.mjs` (the section, six groups in order, every old link still in the menu, the Hindi menu, the script once per page), `unit-government.mjs` (Government its own tab), `browser-delhi.cjs` (phone menu groups, laptop hover, pin, Escape, outside click), `prod-sweep.mjs`.

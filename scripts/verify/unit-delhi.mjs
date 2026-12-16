@@ -152,9 +152,18 @@ const visibleQs = (html.match(/<summary>/g) || []).length;
 check('one answer in the search data for each question on the page', faq.length === visibleQs, faq.length + ' / ' + visibleQs);
 check('thirteen questions, the new ones included (who it is for, the passes, the team, the app, who has spoken, getting there, hotels, visas)', visibleQs === 13 && ['Who is it for?', 'What does each pass include?', 'Can I book passes for my team?', 'Will there be an app to meet people?', 'Who has spoken at your events before?', 'How do I get to Bharat Mandapam?', 'Where can I stay?', 'Can you help with a visa?'].every((q) => body.includes(q)), visibleQs);
 
+// ---- 16 Dec 2026: How to participate, right under the hero: three steps, then one card per way ----
+{
+  const a = html.indexOf('id="how-to-participate"');
+  const how = a < 0 ? '' : html.slice(a, html.indexOf('</section>', a));
+  const cards = how.split('<li class="hw-card').slice(1);
+  check('How to participate sits right under the hero, before the PM\'s words', a > html.indexOf('class="dl-hero"') && a < html.indexOf('id="pm-vision"'));
+  check('How to participate: three steps, eight ways, each with its How and one button, no icons and no prices', (how.match(/<ol class="hw-steps[\s\S]*?<\/ol>/) || [''])[0].split('<li>').length - 1 === 3 && cards.length === 8 && cards.every((c) => (c.match(/class="btn btn-outline"/g) || []).length === 1 && c.includes('<b>How:</b>')) && !/<i class="fa|₹|Rs\.? ?\d|GST|price/i.test(how), cards.length);
+}
+
 // ---- 7 Dec 2026: one button in the hero, what the pass gets you, Mumbai under the PM's words ----
 const hero = html.slice(html.indexOf('class="dl-hero"'), html.indexOf('</section>', html.indexOf('class="dl-hero"')));
-check('the hero has one button, Get your pass; booths, partners and speakers go through Take part', (hero.match(/class="btn /g) || []).length === 1 && /<a [^>]*class="btn [^"]*"[^>]*>Get your pass/.test(hero) && hero.includes('<a href="#take-part">Exhibit, partner or speak</a>'), (hero.match(/class="btn [^"]*"[^>]*>[^<]*/g) || []).join(' | '));
+check('the hero has one button, Get your pass; booths, partners and speakers go through Take part', (hero.match(/class="btn /g) || []).length === 1 && /<a [^>]*class="btn [^"]*"[^>]*>Get your pass/.test(hero) && hero.includes('<a href="#how-to-participate">How to participate</a>'), (hero.match(/class="btn [^"]*"[^>]*>[^<]*/g) || []).join(' | '));
 // 10 Dec 2026, the organiser: "on home page remove this" (the What a Delegate Pass gets you box under the button)
 check('no "What a Delegate Pass gets you" box under the button, and no price in the hero', !html.includes('Delegate Pass gets you') && !html.includes('dl-gets') && !/₹|&#8377;|GST/.test(hero));
 // 10 Dec 2026 (design review, the organiser: "make it live"): Delhi first. The vision and the programme come straight
@@ -353,7 +362,7 @@ check('every booth panel applies for that booth, every partnership row opens the
   p.choose('speak');
   check('choosing something else in the form lets go of the booth', p.els['dl-chosen'].hidden === true && p.els['dl-chosen'].textContent === '');
 }
-check('the effects name where they came from, and no library is loaded', html.includes('Uiverse.io (MIT, (c) 2023 Uiverse.io)') && html.includes('React Bits (MIT + Commons Clause, (c) 2026 David Haz)') && ![...html.matchAll(/<script[^>]* src="([^"]+)"/g)].some((m) => !m[1].startsWith('js/main.js') && !m[1].startsWith('js/home-hero.js')));
+check('the effects name where they came from, and no library is loaded', html.includes('Uiverse.io (MIT, (c) 2023 Uiverse.io)') && html.includes('React Bits (MIT + Commons Clause, (c) 2026 David Haz)') && ![...html.matchAll(/<script[^>]* src="([^"]+)"/g)].some((m) => !m[1].startsWith('js/main.js') && !m[1].startsWith('js/home-hero.js') && !m[1].startsWith('/js/site-menu.js')));  // site-menu.js: the grouped menu, our own (16 Dec 2026)
 check('the page says the floor plan comes later', body.includes('We will publish the floor plan later'));
 check('the refund policy now names Delhi and its date', read('public/refund.html').includes('<strong>28 July 2027</strong>'));
 const icons = [...new Set([...html.matchAll(/\bfa[sb]? (fa-[a-z0-9-]+)/g)].map((m) => m[1]))];
@@ -370,16 +379,23 @@ check('the share card is under WhatsApp\'s 300 KB', statSync(new URL('../../publ
 const pages = readdirSync(new URL('../../public/', import.meta.url)).filter((f) => f.endsWith('.html'));
 const withMenu = pages.filter((f) => read('public/' + f).includes('class="nav-menu"'));
 check('at least 21 pages carry the menu', withMenu.length >= 21, withMenu.length);
+// 16 Dec 2026: the grouped menu (scripts/lib/site-menu.mjs, written by gen-site-menu.mjs). Six top items in
+// order, every page the flat menu linked still reachable, Mumbai once and inside More, and the page's own
+// group marked (none on the home page).
+const TOPS = ['Attend', 'Exhibit', 'Government', 'Take part', 'Plan your visit', 'More'];
+const OLD_LINKS = ['/conference', '/exhibition', '/sectors', '/networking', '/partner', '/government', '/training-workshop', '/marketplace', '/campus-series', '/mumbai', '/gallery', '/ai-readiness', 'https://bellaward.com', '/contact'];
+const menuOf = (f) => { const s = read('public/' + f); return s.slice(s.indexOf('class="nav-menu"'), s.indexOf('nav-toggle')); };
 const badMenu = withMenu.filter((f) => {
-  const s = read('public/' + f);
-  const menu = s.slice(s.indexOf('class="nav-menu"'), s.indexOf('nav-toggle'));
-  const order = [...menu.matchAll(/href="([^"]+)" (?:target="_blank" rel="noopener noreferrer" )?class="nav-link/g)].map((m) => m[1]);
-  const at = order.indexOf('/mumbai');
-  return order.includes('/delhi') || order.filter((h) => h === '/mumbai').length !== 1 || order[at - 1] !== '/campus-series' || order[at + 1] !== '/gallery';
+  const menu = menuOf(f);
+  const tops = [...menu.matchAll(/class="nav-top[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]);
+  const hrefs = [...menu.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  const more = menu.slice(menu.indexOf('id="nav-drop-more"'));
+  return f !== 'delhi-hi.html' && (tops.join('|') !== TOPS.join('|') || !OLD_LINKS.every((h) => hrefs.includes(h)) || hrefs.filter((h) => h === '/mumbai').length !== 1 || !more.includes('href="/mumbai"') || /class="nav-link/.test(menu));
 });
-// 24 Nov 2026: Delhi became the home page and the old home moved to /mumbai, in Delhi 2027's place.
-check('every menu has Mumbai once, after Campus Series, before Gallery, and no Delhi 2027 tab', badMenu.length === 0, badMenu.join(', '));
-check('Mumbai is the current tab only on its own page, Home on the home page', read('public/mumbai.html').includes('href="/mumbai" class="nav-link active"') && read('public/index.html').includes('href="/" class="nav-link active"') && withMenu.filter((f) => f !== 'mumbai.html' && read('public/' + f).includes('href="/mumbai" class="nav-link active"')).length === 0);
+check('every menu has the six top items in order, every page the old menu linked, Mumbai once in More', badMenu.length === 0, badMenu.join(', '));
+check('the Hindi menu has the same groups in Hindi', (() => { const m = menuOf('delhi-hi.html'); return (m.match(/class="nav-top/g) || []).length === 6 && m.includes('>सरकार</a>') && m.includes('>भाग लें</button>') && !m.includes('>Attend</button>'); })());
+check('the page\'s group is marked: none on the home page, More on /mumbai with Mumbai 2026 inside it', !/class="nav-top active"/.test(menuOf('index.html')) && menuOf('mumbai.html').includes('class="nav-top active" aria-expanded="false" aria-controls="nav-drop-more"') && menuOf('mumbai.html').includes('href="/mumbai" class="nav-sub" aria-current="page"') && withMenu.filter((f) => f !== 'mumbai.html' && menuOf(f).includes('href="/mumbai" class="nav-sub" aria-current')).length === 0);
+check('every page with the menu loads site-menu.js once', withMenu.every((f) => (read('public/' + f).match(/<script src="\/js\/site-menu\.js\?v=[^"]+" defer><\/script>/g) || []).length === 1));
 // the 3D floor carries only the menu's own rules (scripts/delhi-floor/site.py), not style.css
 const versions = new Set(withMenu.filter((f) => f !== 'delhi-floor.html').map((f) => (read('public/' + f).match(/style\.css\?v=([\w]+)/) || [])[1]));
 check('one stylesheet version on every page', versions.size === 1, [...versions].join(', '));

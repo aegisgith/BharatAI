@@ -40,7 +40,8 @@ r = await hit('/');
 r = await hit('/delhi-2027.ics');
 check('the Delhi calendar file is a calendar file', r.status === 200 && r.text.includes('DTSTART;VALUE=DATE:20270728') && !String(r.h['content-type'] || '').includes('html'), r.status + ' ' + r.h['content-type']);
 r = await hit('/');
-check('the home menu has the Mumbai tab, and Home is the current tab', r.text.includes('href="/mumbai" class="nav-link"') && r.text.includes('href="/" class="nav-link active"'), 'no tab');
+// The grouped menu (16 Dec 2026, scripts/lib/site-menu.mjs): Mumbai sits under More, and no group is marked on the home page.
+check('the home menu has Mumbai under More, and no group is marked', r.text.includes('<a href="/mumbai" class="nav-sub">') && r.text.includes('data-group="more"') && !r.text.includes('nav-top active'), 'no tab');
 r = await hit('/training-workshop');
 check('/training-workshop has the call for workshop partners and its form', r.status === 200 && r.text.includes('id="wp-form"') && r.text.includes('Call for Workshop'), r.status);
 r = await hit('/partner');
@@ -65,14 +66,14 @@ r = await hit('/terms');
 check('/terms covers Delhi 2027', r.text.includes('<strong>Delhi 2027</strong>, at Bharat Mandapam') && r.text.includes('Last updated: 24 November 2026'), r.status);
 for (const p of ['/conference', '/networking', '/training-workshop', '/about', '/gallery']) {
   r = await hit(p);
-  check(p + ': no Passes or Hotels in the menu, the footer links Delhi\'s hotels and visa letter and names Bharat Mandapam', !/class="nav-link[^"]*">(Passes|Hotels)</.test(r.text) && r.text.includes('href="/delhi-accommodation">Hotels near Bharat Mandapam') && r.text.includes('href="/delhi-visa"') && !r.text.includes('World Trade Center Mumbai, Cuffe Parade, Mumbai'), r.status);
+  check(p + ': the grouped menu, the footer links Delhi\'s hotels and visa letter and names Bharat Mandapam', r.text.includes('data-group="attend"') && r.text.includes('/js/site-menu.js?v=') && r.text.includes('href="/delhi-accommodation">Hotels near Bharat Mandapam') && r.text.includes('href="/delhi-visa"') && !r.text.includes('World Trade Center Mumbai, Cuffe Parade, Mumbai'), r.status);
 }
 r = await hit('/');
 check('home: a Government card in Take part, the passes section moved to /delhi-register, the menu button on one line', r.text.includes('<h3>Government</h3>') && r.text.includes('href="/government" class="btn btn-outline">Nominate your initiative') && !r.text.includes('id="passes"') && !/class="nav-link[^"]*">(Passes|Hotels)</.test(r.text), r.status);
 r = await hit('/css/style.css?v=' + ((/css\/style\.css\?v=([0-9a-z]+)/.exec((await hit('/')).text) || [])[1] || ''));
 check('the phone menu scrolls inside the screen, and the menu button stays on one line', /\.nav-cta \{[^}]*white-space: nowrap/.test(r.text) && r.text.includes('overscroll-behavior: contain') && /\.nav-menu \{[^}]*overflow-y: auto/.test(r.text), r.status);
 r = await hit('/');
-check('the home menu has the Govt tab', r.text.includes('href="/government" class="nav-link"'), 'no tab');
+check('the home menu has the Govt tab', r.text.includes('<a href="/government" class="nav-top">Government</a>'), 'no tab');
 r = await hit('/images/government/governance-panel-820.webp');
 check('the Government photograph is a picture', r.status === 200 && String(r.h['content-type'] || '').includes('image'), r.status + ' ' + r.h['content-type']);
 r = await hit('/images/delhi/mandapam-dusk-phone.webp');
@@ -169,14 +170,14 @@ r = await hit('/mumbai');
 // Mumbai is over (23 Nov 2026). Since 24 Nov this is /mumbai, the home page until then: the home page sells no Mumbai pass. It thanks
 // Mumbai and points to Delhi; its Delhi buttons carry ?source=home-... so the
 // Delhi form records which one brought a buyer (delhi-home-hero, delhi-home-cta).
-check('home hero thanks Mumbai and leads to Delhi, and sells no Mumbai pass', r.status === 200 && r.text.includes('Thank you, Mumbai') && r.text.includes('href="/"') && r.text.includes('href="/mumbai" class="nav-link active"') && !/\/register(\?source=[a-z0-9-]+)?#delegate/.test(r.text) && !r.text.includes('Get my Delegate Pass') && !r.text.includes('id="stickyCta"') && !r.text.includes('5,000+'), r.status);
+check('home hero thanks Mumbai and leads to Delhi, and sells no Mumbai pass', r.status === 200 && r.text.includes('Thank you, Mumbai') && r.text.includes('href="/"') && r.text.includes('<a href="/mumbai" class="nav-sub" aria-current="page">') && r.text.includes('class="nav-top active" aria-expanded="false" aria-controls="nav-drop-more">More') && !/\/register(\?source=[a-z0-9-]+)?#delegate/.test(r.text) && !r.text.includes('Get my Delegate Pass') && !r.text.includes('id="stickyCta"') && !r.text.includes('5,000+'), r.status);
 // No pass price anywhere on the home page (the organiser, 4 Nov 2026): prices
 // live on /passes and /delhi. Booth prices may stay.
 const passPrices = ['4,999', '8,999', '9,999', '14,999', '19,999', '24,999', '3,999', 'INR 999', '&#8377;999', '₹999'].filter(p => r.text.includes(p));
 check('/mumbai: its Delhi buttons are tagged and no pass price is on the page', ['/delhi-register?source=mumbai-hero', '/delhi-register?source=mumbai-cta'].every(m => r.text.includes(m)) && passPrices.length === 0, 'tags, or prices: ' + passPrices.join(' '));
 // The photo gallery (23 Nov 2026): its own tab in every menu, and the page holds both events'
 // photos. A photo file is checked too: the menu went live once before the page existed.
-check('home menu has the Gallery tab', r.text.includes('<a href="/gallery" class="nav-link">Gallery</a>'), 'no Gallery link');
+check('home menu has Gallery (under More)', r.text.includes('<a href="/gallery" class="nav-sub"><b>Gallery</b>'), 'no Gallery link');
 r = await hit('/gallery');
 const galleryTiles = (r.text.match(/class="gx-t[ "]/g) || []).length;
 check('/gallery shows Mumbai 2026 and Data Science Congress 2017 photos', r.status === 200 && galleryTiles >= 100 && ['id="mumbai-2026"', 'id="dsc-2017"', 'id="gxViewer"'].every(m => r.text.includes(m)), r.status + ' tiles ' + galleryTiles);

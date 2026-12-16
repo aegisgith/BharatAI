@@ -98,7 +98,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   const first = await box(p, '#delegate .ps-price');
   check('phone: the Delegate price is on the first screen', first.bottom < 844, first.bottom);
   check('phone: Log In is on the screen', (await box(p, '.ps-login')).right <= 390);
-  check('phone: the menu has the site\'s links, Home going to the main website', (await p.locator('.ps-nav a').first().getAttribute('href')) === '/' && (await p.locator('.ps-nav a').count()) === 14); // 14 since Passes and Hotels left the menu (24 Nov 2026)
+  check('phone: the menu has the site\'s links, Home going to the main website', (await p.locator('.ps-nav a').first().getAttribute('href')) === '/' && (await p.locator('.ps-nav a').count()) === 8); // 14 since Passes and Hotels left the menu (24 Nov 2026)
   check('phone: no menu link is marked as this page (Passes left the menu, 24 Nov 2026)', (await p.locator('.ps-nav a[aria-current="page"]').count()) === 0);
   check('phone: there is no button to the free form above the passes', (await p.evaluate(() => { const top = document.querySelector('#delegate').getBoundingClientRect().top; return [...document.querySelectorAll('a[href^="/register"]')].filter((a) => a.getBoundingClientRect().top < top).length; })) === 0);
 

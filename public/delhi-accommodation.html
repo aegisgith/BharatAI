@@ -22,7 +22,7 @@
     <link rel="preload" href="/fonts/manrope-latin-300-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=1">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="css/style.css?v=20261211">
+    <link rel="stylesheet" href="css/style.css?v=20261216">
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
     <style>
     /* Hotels near Bharat Mandapam for Delhi 2027 (24 Nov 2026). No prices and no tie-ups are claimed:
@@ -90,21 +90,55 @@
                 <img width="120" height="50" loading="eager" fetchpriority="high" decoding="async" src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation Logo" style="height:44px;width:auto;border-radius:12px;padding:6px;background:rgba(255,255,255,0.95);box-shadow:0 2px 8px rgba(0,0,0,0.08);">
             </a>
             <div class="nav-menu" id="nav-menu">
-                <a href="/" class="nav-link">Home</a>
-                <a href="/conference" class="nav-link">Conference</a>
-                <a href="/exhibition" class="nav-link">Exhibition</a>
-                <a href="/sectors" class="nav-link">Sectors</a>
-                <a href="/networking" class="nav-link">Networking</a>
-                <a href="/partner" class="nav-link">Partner</a>
-                <a href="/government" class="nav-link">Govt</a>
-                <a href="/training-workshop" class="nav-link">Workshops</a>
-                <a href="/marketplace" class="nav-link">AI Marketplace</a>
-                <a href="/campus-series" class="nav-link">Campus Series</a>
-                <a href="/mumbai" class="nav-link">Mumbai</a>
-                <a href="/gallery" class="nav-link">Gallery</a>
-                <a href="/ai-readiness" class="nav-link">AI Readiness</a>
-                <a href="https://bellaward.com" target="_blank" rel="noopener noreferrer" class="nav-link">AGBA</a>
-                <a href="/contact" class="nav-link">Contact</a>
+                <div class="nav-group" data-group="attend">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-attend">Attend</button>
+                    <div class="nav-drop" id="nav-drop-attend">
+                        <a href="/delhi-register?source=nav" class="nav-sub"><b>Passes</b><span>Delegate, VIP, Academic and the free Visitor Pass</span></a>
+                        <a href="/conference" class="nav-sub"><b>Conference</b><span>Tracks and the call for speakers</span></a>
+                        <a href="/sectors" class="nav-sub"><b>AI in your sector</b><span>From health to defence</span></a>
+                        <a href="/training-workshop" class="nav-sub"><b>Workshops</b><span>Hands-on AI training</span></a>
+                        <a href="/networking" class="nav-sub"><b>Networking</b><span>Meetings on the Bharat AI Connect app</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="exhibit">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-exhibit">Exhibit</button>
+                    <div class="nav-drop" id="nav-drop-exhibit">
+                        <a href="/exhibition" class="nav-sub"><b>The exhibition</b><span>Booth types and sizes</span></a>
+                        <a href="/delhi-exhibit" class="nav-sub"><b>Apply for a booth</b><span>We reply within 2 working days</span></a>
+                        <a href="/marketplace" class="nav-sub"><b>AI Marketplace</b><span>Browse AI products</span></a>
+                    </div>
+                </div>
+                <a href="/government" class="nav-top">Government</a>
+                <div class="nav-group" data-group="take-part">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-take-part">Take part</button>
+                    <div class="nav-drop" id="nav-drop-take-part">
+                        <a href="/#how-to-participate" class="nav-sub"><b>How to participate</b><span>Every way, step by step</span></a>
+                        <a href="/conference#speak" class="nav-sub"><b>Speak</b><span>Send a talk proposal. Speaking is free.</span></a>
+                        <a href="/partner" class="nav-sub"><b>Partner or sponsor</b><span>Partnerships and sponsorship</span></a>
+                        <a href="/delhi-exhibit?booth=Startup%20Pod" class="nav-sub"><b>Startups</b><span>Startup Pod and Pitch</span></a>
+                        <a href="/campus-series" class="nav-sub"><b>Campus Series</b><span>AI panels at colleges and universities</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="visit">
+                    <button type="button" class="nav-top active" aria-expanded="false" aria-controls="nav-drop-visit">Plan your visit</button>
+                    <div class="nav-drop nav-drop-end" id="nav-drop-visit">
+                        <a href="/#venue" class="nav-sub"><b>Venue and travel</b><span>Bharat Mandapam, New Delhi</span></a>
+                        <a href="/delhi-accommodation" class="nav-sub" aria-current="page"><b>Hotels</b><span>Hotels near Bharat Mandapam</span></a>
+                        <a href="/delhi-visa" class="nav-sub"><b>Visa help</b><span>Coming from outside India</span></a>
+                        <a href="/contact" class="nav-sub"><b>Contact</b><span>Talk to our team</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="more">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-more">More</button>
+                    <div class="nav-drop nav-drop-end" id="nav-drop-more">
+                        <a href="/ai-readiness" class="nav-sub"><b>AI Readiness</b><span>How AI-ready is your organisation?</span></a>
+                        <a href="/white-papers" class="nav-sub"><b>White papers</b><span>The Bharat AI Report and ten papers</span></a>
+                        <a href="/gallery" class="nav-sub"><b>Gallery</b><span>Photos from our events</span></a>
+                        <a href="/mumbai" class="nav-sub"><b>Mumbai 2026</b><span>The last edition, November 2026</span></a>
+                        <a href="/past-speakers" class="nav-sub"><b>Past speakers</b><span>Who has spoken at our events</span></a>
+                        <a href="https://bellaward.com" class="nav-sub" target="_blank" rel="noopener noreferrer"><b>AGBA</b><span>Aegis Graham Bell Awards</span></a>
+                    </div>
+                </div>
                 <a href="/delhi-register?source=hotels-nav" class="nav-cta">Get your pass <i class="fas fa-arrow-right"></i></a>
             </div>
             <div class="nav-toggle" id="nav-toggle">
@@ -112,6 +146,7 @@
             </div>
         </div>
     </nav>
+    <script src="/js/site-menu.js?v=20261216" defer></script>
 
     <header class="ha-hero" id="main-content">
         <img src="images/delhi/mandapam-dusk-1600.webp" width="1600" height="482" alt="" fetchpriority="high" decoding="async">

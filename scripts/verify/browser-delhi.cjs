@@ -43,8 +43,19 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
 
     await page.click('#nav-toggle');
     await page.waitForTimeout(400);
-    check('the phone menu shows Home as the current tab (Delhi is the home page)', await page.locator('#nav-menu a[href="/"].active').isVisible());
-    await page.click('#nav-toggle');
+    // 16 Dec 2026: the grouped menu. On the home page no group is marked; a group opens in place,
+    // one at a time, and choosing a link inside it closes the phone menu.
+    check('the phone menu shows the six top items and no group marked on the home page', await page.locator('#nav-menu > .nav-group > .nav-top, #nav-menu > a.nav-top').count() === 6 && await page.locator('#nav-menu .nav-top.active').count() === 0 && await page.locator('#nav-menu a.nav-top[href="/government"]').isVisible());
+    await page.click('#nav-menu button[aria-controls="nav-drop-attend"]');
+    await page.waitForTimeout(200);
+    check('phone menu: Attend opens in place and shows Passes', await page.locator('#nav-drop-attend a', { hasText: 'Passes' }).isVisible() && (await page.getAttribute('#nav-menu button[aria-controls="nav-drop-attend"]', 'aria-expanded')) === 'true');
+    await page.click('#nav-menu button[aria-controls="nav-drop-take-part"]');
+    await page.waitForTimeout(200);
+    check('phone menu: opening Take part closes Attend', !(await page.locator('#nav-drop-attend').isVisible()) && await page.locator('#nav-drop-take-part a', { hasText: 'How to participate' }).isVisible());
+    await page.click('#nav-drop-take-part a[href="/#how-to-participate"]');
+    await page.waitForTimeout(900);
+    check('phone menu: How to participate closes the menu and goes to the section', (await page.getAttribute('#nav-toggle', 'aria-expanded')) === 'false' && await page.evaluate(() => { const r = document.getElementById('how-to-participate').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
 
     // Past the hero the bar follows; at the form it steps aside.
@@ -91,7 +102,7 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     check('the hero has one button, and no Delegate Pass box under it (removed 10 Dec 2026)', await page.locator('.dl-hero .btn').count() === 1 && await page.locator('.dl-gets').count() === 0);
     await page.click('.dl-hero-alt a');
     await page.waitForTimeout(900);
-    check('"Exhibit, partner or speak" goes to the ways to take part', await page.evaluate(() => { const r = document.getElementById('take-part').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
+    check('"How to participate" goes to the ways to participate (16 Dec 2026)', await page.evaluate(() => { const r = document.getElementById('how-to-participate').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
     check('the booths go to the application, and to the sizes and prices on /exhibition', (await page.locator('#booths a', { hasText: 'Apply for a booth' }).getAttribute('href')) === '/delhi-exhibit' && (await page.locator('#booths a', { hasText: 'See all booths' }).getAttribute('href')) === '/exhibition#delhi');
     check('no price anywhere on the home page', await page.evaluate(() => !/₹|Lakhs/.test(document.body.innerText)));
     await page.locator('#international a', { hasText: 'Bring a delegation' }).click();
@@ -156,7 +167,8 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     check('phone: the short lines show and the long texts they stand for do not', await page.evaluate(() => {
       const shown = (s) => [...document.querySelectorAll(s)].every((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0);
       const gone = (s) => [...document.querySelectorAll(s)].every((e) => getComputedStyle(e).display === 'none');
-      return document.querySelectorAll('.m-only').length === 3 && shown('.m-only, .dl-who-short') && gone('.dl-who-lead, .pm-vision-inspired, .dl-rows span, .tp-for, .dl-gov .dl-checks, .dl-intl .dl-checks, .dl-apply-words') && document.querySelectorAll('#partner .dl-chips li:not([style*="none"])').length >= 6;
+      return document.querySelectorAll('.m-only').length === 4 && // 4 since the white papers' short line (15 Dec 2026)
+         shown('.m-only, .dl-who-short') && gone('.dl-who-lead, .pm-vision-inspired, .dl-rows span, .tp-for, .dl-gov .dl-checks, .dl-intl .dl-checks, .dl-apply-words') && document.querySelectorAll('#partner .dl-chips li:not([style*="none"])').length >= 6;
     }));
 
     // The links out and the calendar file
@@ -177,8 +189,8 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await p.goto(BASE + '/', { waitUntil: 'load' });
       await settled(p);
       const r = await p.evaluate(() => {
-        // the speaker rows and, on a phone, the Take part cards are swipe rows: what waits off to the side is meant to
-        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,.sp-row,.tp-grid')].filter((e) => !e.parentElement.closest('.sp-row') && !(e.parentElement.closest('.tp-grid') && getComputedStyle(e.parentElement.closest('.tp-grid')).overflowX === 'auto')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
+        // the speaker rows and, on a phone, the Take part and How to participate cards are swipe rows: what waits off to the side is meant to
+        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,.sp-row,.tp-grid')].filter((e) => !e.parentElement.closest('.sp-row') && !(e.parentElement.closest('.tp-grid, .hw-grid') && getComputedStyle(e.parentElement.closest('.tp-grid, .hw-grid')).overflowX === 'auto')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
         const roof = document.querySelector('.dl-hero-alt').getBoundingClientRect().bottom;
         const img = document.querySelector('.dl-photo img').getBoundingClientRect();
         return { over: document.documentElement.scrollWidth - innerWidth, bad, src: document.querySelector('.dl-photo img').currentSrc, btn: document.querySelector('.dl-hero-actions .btn').getBoundingClientRect().bottom, words: roof, imgTop: img.top, imgH: img.height, vh: innerHeight };
@@ -466,14 +478,36 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
         const inner = box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight);
         const menu = document.getElementById('nav-menu');
         const logo = document.querySelector('.nav-logo').getBoundingClientRect();
-        const first = menu.querySelector('.nav-link').getBoundingClientRect();
+        const first = menu.querySelector('.nav-top').getBoundingClientRect();
         const cta = menu.querySelector('.nav-cta').getBoundingClientRect();
-        const tops = new Set([...menu.querySelectorAll('.nav-link')].map((a) => Math.round(a.getBoundingClientRect().top)));
+        const tops = new Set([...menu.querySelectorAll('#nav-menu > .nav-group > .nav-top, #nav-menu > a.nav-top')].map((a) => Math.round(a.getBoundingClientRect().top)));
         return { over: Math.round(cta.right - inner), spare: Math.round(first.left - logo.right), rows: tops.size };
       });
       if (r.over > 0 || r.rows > 1 || r.spare < 12) tight.push(u + ' ' + JSON.stringify(r));
     }
     check(`the menu fits one row at 1280px with room to spare on all ${pages.length} pages`, pages.length >= 21 && tight.length === 0, tight.join('; '));
+    // The groups on a laptop: hover opens one as a panel under the bar, inside the screen; a click
+    // keeps it; Escape closes it; a click outside closes it; the page's group is marked.
+    await p.goto(BASE + '/conference', { waitUntil: 'domcontentloaded' });
+    await p.evaluate(() => document.fonts.ready);
+    check('laptop: on /conference the Attend group is marked and Conference inside it', await p.locator('#nav-menu button.nav-top.active[aria-controls="nav-drop-attend"]').count() === 1 && (await p.getAttribute('#nav-drop-attend a[href="/conference"]', 'aria-current')) === 'page');
+    await p.hover('#nav-menu button[aria-controls="nav-drop-more"]');
+    await p.waitForTimeout(300);
+    const more = await p.evaluate(() => { const d = document.getElementById('nav-drop-more').getBoundingClientRect(); const bar = document.getElementById('navbar').getBoundingClientRect(); return { shown: d.height > 0, inside: d.left >= 0 && d.right <= innerWidth, below: d.top >= bar.bottom - 2 }; });
+    check('laptop: hovering More opens its panel under the bar, inside the screen', more.shown && more.inside && more.below, JSON.stringify(more));
+    await p.click('#nav-menu button[aria-controls="nav-drop-more"]');
+    await p.mouse.move(640, 600);
+    await p.waitForTimeout(400);
+    check('laptop: a click keeps the hovered group open after the mouse leaves', await p.locator('#nav-drop-more').isVisible());
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(150);
+    check('laptop: Escape closes it and gives the focus back to its button', !(await p.locator('#nav-drop-more').isVisible()) && await p.evaluate(() => document.activeElement.getAttribute('aria-controls') === 'nav-drop-more'));
+    await p.click('#nav-menu button[aria-controls="nav-drop-exhibit"]');
+    await p.waitForTimeout(150);
+    const open1 = await p.locator('#nav-drop-exhibit').isVisible();
+    await p.mouse.click(640, 600);
+    await p.waitForTimeout(150);
+    check('laptop: a click opens Exhibit and a click outside closes it', open1 && !(await p.locator('#nav-drop-exhibit').isVisible()));
     await c.close();
 
     // ======== the home page ========

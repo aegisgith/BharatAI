@@ -153,7 +153,7 @@
     <link rel="preload" href="/fonts/bricolage-grotesque-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=1">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="css/style.css?v=20261211">
+    <link rel="stylesheet" href="css/style.css?v=20261216">
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
 
     <style>
@@ -360,6 +360,33 @@
         .dl-sale-row > div { grid-column: auto; }
         .dl-sale-row p { text-align: right; }
     }
+
+    /* --- How to participate (16 Dec 2026): three steps, then one card per way, no icons --- */
+    .dl-how { background: var(--off-white); }
+    .hw-steps { list-style: none; counter-reset: hw; margin: 0 auto 2rem; padding: 0; display: grid; gap: 0.75rem; max-width: 72rem; }
+    .hw-steps li { counter-increment: hw; position: relative; padding: 0.95rem 1.1rem 0.95rem 3.6rem; background: #fff; border: 1.5px solid #E3E6F6; border-radius: 14px; line-height: 1.45; }
+    .hw-steps li::before { content: counter(hw); position: absolute; left: 1rem; top: 0.95rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: #C84F00; color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
+    .hw-steps b { display: block; font-family: var(--font-display); font-size: 1.05rem; color: var(--charcoal); margin-bottom: 0.15rem; }
+    .hw-steps span { font-size: 0.93rem; color: var(--dark-grey); }
+    .hw-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+    .hw-card { display: flex; flex-direction: column; padding: 1.2rem 1.2rem 1.25rem; background: #fff; border: 1.5px solid #E3E6F6; border-top: 4px solid #C84F00; border-radius: 16px; transition: border-color var(--t-fast, 0.2s), box-shadow var(--t-fast, 0.2s); }
+    .hw-card:hover, .hw-card:focus-within { border-color: #F2C3A0; border-top-color: #C84F00; box-shadow: 0 12px 30px rgba(10,12,28,0.08); }
+    .hw-card h3 { margin: 0 0 0.5rem; font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; line-height: 1.2; color: var(--charcoal); }
+    .hw-what { margin: 0 0 0.65rem; font-size: 0.93rem; line-height: 1.5; color: var(--dark-grey); }
+    .hw-step { margin: 0 0 1rem; flex: 1; font-size: 0.93rem; line-height: 1.5; color: var(--charcoal); }
+    .hw-step b { color: var(--ink-orange); }
+    .hw-card .btn { justify-content: center; min-height: 46px; width: 100%; }
+    .hw-note { margin: 1.5rem auto 0; max-width: 62ch; text-align: center; font-size: 0.95rem; line-height: 1.6; color: var(--dark-grey); text-wrap: pretty; }
+    .hw-note a { color: var(--ink-orange); font-weight: 700; }
+    @media (min-width: 640px) { .hw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 900px) { .hw-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1100px) { .hw-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; } }
+    @media (max-width: 639px) {
+        .hw-grid { --hw-pad: 1.25rem; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; gap: 0.85rem; margin-inline: calc(-1 * var(--hw-pad)); padding: 0.25rem var(--hw-pad) 0.75rem; scroll-padding-inline: var(--hw-pad); }
+        .hw-grid::-webkit-scrollbar { display: none; }
+        .hw-card { flex: 0 0 min(84%, 320px); scroll-snap-align: start; }
+    }
+    @media (max-width: 480px) { .hw-grid { --hw-pad: 1rem; } } /* the page's side margin is 1rem up to 480px */
 
     /* --- Take part, the plan, the call rows (24 Nov 2026) --- */
     .dl-take { background: var(--paper); }
@@ -968,21 +995,55 @@
                 <img width="120" height="50" loading="eager" fetchpriority="high" decoding="async" src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation Logo" style="height:44px;width:auto;border-radius:12px;padding:6px;background:rgba(255,255,255,0.95);box-shadow:0 2px 8px rgba(0,0,0,0.08);">
             </a>
             <div class="nav-menu" id="nav-menu">
-                <a href="/" class="nav-link active">Home</a>
-                <a href="/conference" class="nav-link">Conference</a>
-                <a href="/exhibition" class="nav-link">Exhibition</a>
-                <a href="/sectors" class="nav-link">Sectors</a>
-                <a href="/networking" class="nav-link">Networking</a>
-                <a href="/partner" class="nav-link">Partner</a>
-                <a href="/government" class="nav-link">Govt</a>
-                <a href="/training-workshop" class="nav-link">Workshops</a>
-                <a href="/marketplace" class="nav-link">AI Marketplace</a>
-                <a href="/campus-series" class="nav-link">Campus Series</a>
-                <a href="/mumbai" class="nav-link">Mumbai</a>
-                <a href="/gallery" class="nav-link">Gallery</a>
-                <a href="/ai-readiness" class="nav-link">AI Readiness</a>
-                <a href="https://bellaward.com" target="_blank" rel="noopener noreferrer" class="nav-link">AGBA</a>
-                <a href="/contact" class="nav-link">Contact</a>
+                <div class="nav-group" data-group="attend">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-attend">Attend</button>
+                    <div class="nav-drop" id="nav-drop-attend">
+                        <a href="/delhi-register?source=nav" class="nav-sub"><b>Passes</b><span>Delegate, VIP, Academic and the free Visitor Pass</span></a>
+                        <a href="/conference" class="nav-sub"><b>Conference</b><span>Tracks and the call for speakers</span></a>
+                        <a href="/sectors" class="nav-sub"><b>AI in your sector</b><span>From health to defence</span></a>
+                        <a href="/training-workshop" class="nav-sub"><b>Workshops</b><span>Hands-on AI training</span></a>
+                        <a href="/networking" class="nav-sub"><b>Networking</b><span>Meetings on the Bharat AI Connect app</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="exhibit">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-exhibit">Exhibit</button>
+                    <div class="nav-drop" id="nav-drop-exhibit">
+                        <a href="/exhibition" class="nav-sub"><b>The exhibition</b><span>Booth types and sizes</span></a>
+                        <a href="/delhi-exhibit" class="nav-sub"><b>Apply for a booth</b><span>We reply within 2 working days</span></a>
+                        <a href="/marketplace" class="nav-sub"><b>AI Marketplace</b><span>Browse AI products</span></a>
+                    </div>
+                </div>
+                <a href="/government" class="nav-top">Government</a>
+                <div class="nav-group" data-group="take-part">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-take-part">Take part</button>
+                    <div class="nav-drop" id="nav-drop-take-part">
+                        <a href="/#how-to-participate" class="nav-sub"><b>How to participate</b><span>Every way, step by step</span></a>
+                        <a href="/conference#speak" class="nav-sub"><b>Speak</b><span>Send a talk proposal. Speaking is free.</span></a>
+                        <a href="/partner" class="nav-sub"><b>Partner or sponsor</b><span>Partnerships and sponsorship</span></a>
+                        <a href="/delhi-exhibit?booth=Startup%20Pod" class="nav-sub"><b>Startups</b><span>Startup Pod and Pitch</span></a>
+                        <a href="/campus-series" class="nav-sub"><b>Campus Series</b><span>AI panels at colleges and universities</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="visit">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-visit">Plan your visit</button>
+                    <div class="nav-drop nav-drop-end" id="nav-drop-visit">
+                        <a href="/#venue" class="nav-sub"><b>Venue and travel</b><span>Bharat Mandapam, New Delhi</span></a>
+                        <a href="/delhi-accommodation" class="nav-sub"><b>Hotels</b><span>Hotels near Bharat Mandapam</span></a>
+                        <a href="/delhi-visa" class="nav-sub"><b>Visa help</b><span>Coming from outside India</span></a>
+                        <a href="/contact" class="nav-sub"><b>Contact</b><span>Talk to our team</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="more">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-more">More</button>
+                    <div class="nav-drop nav-drop-end" id="nav-drop-more">
+                        <a href="/ai-readiness" class="nav-sub"><b>AI Readiness</b><span>How AI-ready is your organisation?</span></a>
+                        <a href="/white-papers" class="nav-sub"><b>White papers</b><span>The Bharat AI Report and ten papers</span></a>
+                        <a href="/gallery" class="nav-sub"><b>Gallery</b><span>Photos from our events</span></a>
+                        <a href="/mumbai" class="nav-sub"><b>Mumbai 2026</b><span>The last edition, November 2026</span></a>
+                        <a href="/past-speakers" class="nav-sub"><b>Past speakers</b><span>Who has spoken at our events</span></a>
+                        <a href="https://bellaward.com" class="nav-sub" target="_blank" rel="noopener noreferrer"><b>AGBA</b><span>Aegis Graham Bell Awards</span></a>
+                    </div>
+                </div>
                 <a href="/delhi-register?source=home-nav" class="nav-cta">Get your pass <i class="fas fa-arrow-right"></i></a>
             </div>
             <div class="nav-toggle" id="nav-toggle">
@@ -990,6 +1051,7 @@
             </div>
         </div>
     </nav>
+    <script src="/js/site-menu.js?v=20261216" defer></script>
 
     <!-- ===== HERO ===== -->
     <section class="dl-hero" id="main-content">
@@ -1023,7 +1085,75 @@
             <div class="dl-hero-actions">
                 <a href="/delhi-register?source=home-hero" class="btn btn-primary btn-lg dl-shine">Get your pass <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
-            <p class="dl-hero-alt"><a href="#take-part">Exhibit, partner or speak</a><span class="dl-dot" aria-hidden="true"> · </span><a href="/delhi-2027.ics" id="dl-save-date" download="bharat-ai-innovation-delhi-2027.ics"><i class="fas fa-calendar-plus" aria-hidden="true"></i> Save the date</a><span class="dl-dot" aria-hidden="true"> · </span><a href="/delhi-hi" hreflang="hi" lang="hi">हिन्दी में पढ़ें</a></p>
+            <p class="dl-hero-alt"><a href="#how-to-participate">How to participate</a><span class="dl-dot" aria-hidden="true"> · </span><a href="/delhi-2027.ics" id="dl-save-date" download="bharat-ai-innovation-delhi-2027.ics"><i class="fas fa-calendar-plus" aria-hidden="true"></i> Save the date</a><span class="dl-dot" aria-hidden="true"> · </span><a href="/delhi-hi" hreflang="hi" lang="hi">हिन्दी में पढ़ें</a></p>
+        </div>
+    </section>
+
+    <!-- ===== HOW TO PARTICIPATE (16 Dec 2026): for a first-time visitor, every way to take part
+         with its first step and one button, right under the hero. The words come from the
+         questions below, /conference#speak and /partner#delhi; no prices here. ===== -->
+    <section class="dl-how dl-sec" id="how-to-participate" aria-labelledby="dl-how-h">
+        <div class="container">
+            <div class="section-header reveal">
+                <h2 class="section-title" id="dl-how-h">How to <span class="accent">participate</span></h2>
+                <p class="section-subtitle">Pick the way that fits you. Each one starts online and takes a few minutes.</p>
+            </div>
+            <ol class="hw-steps reveal">
+                <li><b>Choose how you take part</b><span>Visit, attend, speak, exhibit, sponsor or show your government’s AI work.</span></li>
+                <li><b>Book or apply online</b><span>Passes are booked and paid on the pass page. Booths, talks and partnerships start with a short form.</span></li>
+                <li><b>Hear back from us</b><span>Your pass receipt comes by email straight away. For a booth, we reply within 2 working days.</span></li>
+            </ol>
+            <ul class="hw-grid">
+                <li class="hw-card reveal">
+                    <h3>Visit the exhibition</h3>
+                    <p class="hw-what">The free Visitor Pass, for the exhibition only, with entry by time slot.</p>
+                    <p class="hw-step"><b>How:</b> join the waiting list. We email you when your free pass is confirmed.</p>
+                    <a href="#updates" class="btn btn-outline">Join the free waiting list</a>
+                </li>
+                <li class="hw-card reveal">
+                    <h3>Attend the conference</h3>
+                    <p class="hw-what">A Delegate, Premium Delegate or VIP Pass covers the conference and the exhibition on both days.</p>
+                    <p class="hw-step"><b>How:</b> choose your pass and pay online. Your receipt comes by email straight away.</p>
+                    <a href="/delhi-register?source=home-how" class="btn btn-outline">Choose a pass</a>
+                </li>
+                <li class="hw-card reveal">
+                    <h3>Students and faculty</h3>
+                    <p class="hw-what">The Academic Pass, for students and faculty with a valid ID.</p>
+                    <p class="hw-step"><b>How:</b> book it on the pass page, the same way as any other pass.</p>
+                    <a href="/delhi-register?source=home-how#academic" class="btn btn-outline">Book an Academic Pass</a>
+                </li>
+                <li class="hw-card reveal">
+                    <h3>Speak on stage</h3>
+                    <p class="hw-what">Speaking is free. Speakers get a free Speaker Pass for both days.</p>
+                    <p class="hw-step"><b>How:</b> send a proposal on the conference page. It takes about five minutes.</p>
+                    <a href="/conference#speak" class="btn btn-outline">Send a talk proposal</a>
+                </li>
+                <li class="hw-card reveal">
+                    <h3>Exhibit with a booth</h3>
+                    <p class="hw-what">Show your AI products and services to buyers on the exhibition floor.</p>
+                    <p class="hw-step"><b>How:</b> apply and tell us what you will show. We reply within 2 working days.</p>
+                    <a href="/delhi-exhibit?source=home-how" class="btn btn-outline">Apply for a booth</a>
+                </li>
+                <li class="hw-card reveal">
+                    <h3>Startup Pod and Pitch</h3>
+                    <p class="hw-what">A Startup Pod with an Innovation Talk, and the Startup Pitch on stage.</p>
+                    <p class="hw-step"><b>How:</b> apply for a pod. We review every application and reply within 2 working days.</p>
+                    <a href="/delhi-exhibit?booth=Startup%20Pod" class="btn btn-outline">Apply as a startup</a>
+                </li>
+                <li class="hw-card reveal">
+                    <h3>Partner or sponsor</h3>
+                    <p class="hw-what">Put your brand in front of the people who buy AI, build it and write its rules.</p>
+                    <p class="hw-step"><b>How:</b> see what you can sponsor and leave your details. Our team gets in touch.</p>
+                    <a href="/partner#delhi" class="btn btn-outline">See what you can sponsor</a>
+                </li>
+                <li class="hw-card reveal">
+                    <h3>Government AI work</h3>
+                    <p class="hw-what">Ministries, state governments and departments show AI that improved public services.</p>
+                    <p class="hw-step"><b>How:</b> nominate your initiative on the Govt page.</p>
+                    <a href="/government" class="btn btn-outline">Nominate an initiative</a>
+                </li>
+            </ul>
+            <p class="hw-note reveal">Coming as a team? Each person needs their own pass, in their own name. Tell us how many are coming and which pass, and our team will help you book. <a href="/contact">Contact us</a></p>
         </div>
     </section>
 

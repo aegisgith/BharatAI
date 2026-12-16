@@ -177,15 +177,16 @@ check('past photographs are named as past', (body.match(/Data Science Congress, 
 const pages = readdirSync(new URL('../../public/', import.meta.url)).filter((f) => f.endsWith('.html'));
 const withMenu = pages.filter((f) => read('public/' + f).includes('class="nav-menu"'));
 check('at least 22 pages carry the menu', withMenu.length >= 22, withMenu.length);
+// 16 Dec 2026: Government is a top tab of its own in the grouped menu, between Exhibit and Take part.
 const badMenu = withMenu.filter((f) => {
   const s = read('public/' + f);
   const menu = s.slice(s.indexOf('class="nav-menu"'), s.indexOf('nav-toggle'));
-  const order = [...menu.matchAll(/href="([^"]+)" (?:target="_blank" rel="noopener noreferrer" )?class="nav-link/g)].map((m) => m[1]);
-  const at = order.indexOf('/government');
-  return order.filter((h) => h === '/government').length !== 1 || order[at - 1] !== '/partner' || order[at + 1] !== '/training-workshop' || !/href="\/government" class="nav-link[^"]*">(Govt|सरकार)</.test(menu);
+  const tops = [...menu.matchAll(/class="nav-top[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]);
+  const at = tops.findIndex((t) => t === 'Government' || t === 'सरकार');
+  return (menu.match(/href="\/government"/g) || []).length !== 1 || at !== 2 || !/<a href="\/government" class="nav-top[^"]*"[^>]*>(Government|सरकार)<\/a>/.test(menu);
 });
-check('every menu has Govt once, after Partner, before Workshops', badMenu.length === 0, badMenu.join(', '));
-check('Govt is the current tab only on its own page', html.includes('href="/government" class="nav-link active"') && withMenu.filter((f) => f !== 'government.html' && read('public/' + f).includes('href="/government" class="nav-link active"')).length === 0);
+check('every menu has Government once, as its own tab between Exhibit and Take part', badMenu.length === 0, badMenu.join(', '));
+check('Government is the current tab only on its own page', html.includes('<a href="/government" class="nav-top active" aria-current="page">Government</a>') && withMenu.filter((f) => f !== 'government.html' && read('public/' + f).includes('href="/government" class="nav-top active"')).length === 0);
 // the 3D floor carries only the menu's own rules (scripts/delhi-floor/site.py), not style.css
 const versions = new Set(withMenu.filter((f) => f !== 'delhi-floor.html').map((f) => (read('public/' + f).match(/style\.css\?v=(\w+)/) || [])[1]));
 check('one stylesheet version on every page, the new menu\'s', versions.size === 1 && !versions.has('20261105'), [...versions].join(', '));

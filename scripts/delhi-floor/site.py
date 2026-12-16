@@ -89,7 +89,9 @@ mver = hashlib.sha256(menu_css.encode('utf-8')).hexdigest()[:10]
 rep('</head>', '<link rel="stylesheet" href="' + fa + '">\n<link rel="stylesheet" href="/delhi-floor/site-menu.css?v=' + mver + '">\n</head>')
 h, n = re.subn(r'(<header class="wrap top">\n)\s*<a href="/" aria-label="Bharat AI Innovation home">.*?</a>\n', r'\1', h, flags=re.S)
 assert n == 1, 'the header logo (the menu has the logo now)'
-rep('<body>\n', '<body>\n' + nav + '\n')
+# 16 Dec 2026: the menu's groups open with the site's own js/site-menu.js (loaded right after the bar, as on /exhibition)
+menu_js = re.search(r'<script src="/js/site-menu\.js\?v=[^"]+" defer></script>', ex).group(0)
+rep('<body>\n', '<body>\n' + nav + '\n' + menu_js + '\n')
 rep('</body>', '''<script>
 (function () {
   var t = document.getElementById('nav-toggle'), m = document.getElementById('nav-menu'), n = document.getElementById('navbar');

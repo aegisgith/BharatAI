@@ -156,7 +156,7 @@ for (const [name, html] of [['/register', register], ['/inquiry', inquiry]]) {
   const folded = [...b.matchAll(/<details[\s\S]*?<\/details>/g)].map((m) => m[0]).join('');
   check(name + ': nothing required, and no box the browser would refuse, in a folded part', folded.length > 100 && !/\srequired\b/.test(folded) && !/type="(url|email)"/.test(folded), 'folded');
   check(name + ': no box the browser refuses with a bubble for a plain website', !/type="url"/.test(b), 'type=url');
-  check(name + ': the site\'s own menu', (b.match(/<nav class="ps-nav"[\s\S]*?<\/nav>/) || [''])[0].split('<a ').length - 1 === 14); // 14: Passes and Hotels left the menu (24 Nov 2026)
+  check(name + ': the site\'s own menu', (b.match(/<nav class="ps-nav"[\s\S]*?<\/nav>/) || [''])[0].split('<a ').length - 1 === 8); // 8 since the website's menu became groups (16 Dec 2026): Home, Conference, Sectors, Exhibition, Government, How to participate, Partner, Contact
   check(name + ': the credit the free Skiper UI licence asks for, in the open', /Motion effects from <a [^>]*skiper-ui\.com[^>]*>Skiper UI<\/a> and <a [^>]*VengeanceUI[^>]*>Vengeance UI<\/a>, and small details after <a [^>]*uiverse\.io[^>]*>Uiverse<\/a>\./.test(b), 'credit');
   for (const f of ['css/passes-design.css', 'css/booking-design.css', 'css/passes-motion.css', 'css/booking-motion.css', 'js/passes-motion.js', 'js/booking-motion.js']) {
     check(name + ': names ' + f + ' and it is on disk', html.includes('/' + f + '?v=') && existsSync(new URL('../../public/' + f, import.meta.url)), f);
