@@ -5200,3 +5200,13 @@ p { text-wrap: pretty; }
   .footer-bottom { gap: 0.25rem; }
   .footer-bottom-links { gap: 0 1.25rem; }
 }
+
+/* ===== DESIGN PASS, site-wide (17 Dec 2026, Unslop + Hallmark review) =====
+   The menu's "Get your pass" is a flat orange button like the page buttons (no glow,
+   no growing on hover), and the footer's column labels are in sentence case. */
+.nav-cta { background: #C84F00; box-shadow: none; }
+.nav-cta:hover { background: #B04500 !important; box-shadow: none; transform: none; }
+.footer-section h4 { text-transform: none; letter-spacing: 0; font-size: 0.92rem; color: rgba(255,255,255,0.72); }
+/* The hidden arrow before each footer link took space (the links sat indented from their
+   heading) and slid in on hover: decoration. Gone at every width, as it already was on phones. */
+.footer-links a::before { display: none; }

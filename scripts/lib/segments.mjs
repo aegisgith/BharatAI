@@ -35,14 +35,21 @@ export const GROUPS = [
 // [id, group, name, industry line, government line, industry keys, ministry keys]
 const RAW = [
   ['health', 'sector', 'Health & Life Sciences', 'Hospitals, diagnostics, pharma, medical devices', 'Public health, health insurance schemes, traditional medicine', ['health', 'pharma'], ['health', 'ayush', 'chemicals']],
-  ['banking-finance', 'sector', 'Banking, Finance & Insurance', 'Banks, NBFCs, insurers, payments, capital markets', 'Financial services, revenue, corporate affairs', ['banking', 'insurance'], ['finance', 'corporate']],
+  // 17 Dec 2026, the organiser: "there are 22 sectors not 17". The 22 sector pages are the
+  // 22 tracks: Insurance, Cybersecurity, Robotics and Sovereign AI each became their own
+  // track (they had shared one), and Generative AI moved from the pavilions to the tracks.
+  // Admin's saved list keeps its own copy: the team adds the new ids from "not on the list".
+  ['banking-finance', 'sector', 'Banking & Finance', 'Banks, NBFCs, payments, capital markets', 'Financial services, revenue, corporate affairs', ['banking'], ['finance', 'corporate']],
+  ['insurance', 'sector', 'Insurance', 'Life, health and general insurers, brokers, insurtech', 'Financial services, health insurance schemes', ['insurance'], ['finance', 'health']],
   ['agriculture-rural', 'sector', 'Agriculture, Food & Rural India', 'Agritech, dairy, fisheries, food processing', 'Farming, rural development, panchayats, cooperatives', ['agriculture'], ['agriculture', 'fisheries', 'foodproc', 'rural', 'panchayat', 'cooperation']],
   ['manufacturing', 'sector', 'Manufacturing & Industry 4.0', 'Factories, robotics, textiles, metals and chemicals', 'Commerce and industry, MSMEs, heavy industries, textiles', ['manufacturing', 'textiles'], ['commerce', 'msme', 'heavy', 'textiles']],
+  ['robotics', 'sector', 'Robotics & Physical AI', 'Industrial robots, drones, autonomous machines, humanoids', 'Heavy industries, MSMEs, science and technology', ['manufacturing', 'auto'], ['heavy', 'msme', 'science']],
   ['energy-climate', 'sector', 'Energy, Mines & Climate', 'Power, renewables, oil and gas, mining', 'Power, renewable energy, petroleum, coal and mines, environment', ['energy', 'mining'], ['power', 'mnre', 'petroleum', 'coal', 'environment']],
   ['mobility-logistics', 'sector', 'Transport, Mobility & Logistics', 'Automotive, electric vehicles, logistics, airlines, ports', 'Railways, roads and highways, civil aviation, ports and shipping', ['auto', 'logistics'], ['railways', 'roads', 'aviation', 'shipping']],
   ['defence-security', 'sector', 'Defence, Aerospace & Security', 'Defence manufacturing, drones, aerospace', 'Defence, home affairs, policing, disaster management', ['defence'], ['defence', 'home']],
   ['education-skills', 'sector', 'Education, Skills & Jobs', 'Schools, universities, edtech, training', 'Education, skill development, labour and employment, youth', ['education'], ['education', 'skills', 'labour', 'youth']],
-  ['digital-india', 'sector', 'Digital India, Telecom & Cybersecurity', 'Telecom, IT services, data centres, cybersecurity', 'Electronics and IT, telecom and posts, e-governance', ['telecom', 'itservices'], ['meity', 'telecom', 'personnel']],
+  ['digital-india', 'sector', 'Digital India & Telecom', 'Telecom, IT services, digital public infrastructure', 'Electronics and IT, telecom and posts, e-governance', ['telecom', 'itservices'], ['meity', 'telecom', 'personnel']],
+  ['cybersecurity', 'sector', 'Cybersecurity', 'Security companies, SOCs, identity and fraud prevention', 'Electronics and IT, home affairs, policing, defence', ['itservices', 'banking'], ['meity', 'home', 'defence']],
   ['retail-consumer', 'sector', 'Retail, Consumer & E-commerce', 'Retail chains, FMCG, e-commerce, quick commerce', 'Consumer affairs, public distribution, trade', ['retail', 'fmcg'], ['food']],
   ['media-tourism', 'sector', 'Media, Tourism & Culture', 'Media, film, gaming, travel and hospitality', 'Broadcasting, tourism, culture', ['media', 'travel'], ['ib', 'tourism']],
   ['cities-infrastructure', 'sector', 'Cities, Infrastructure & Water', 'Real estate, construction, smart buildings, utilities', 'Urban development, housing, smart cities, water and sanitation', ['realestate'], ['housing', 'jal']],
@@ -53,8 +60,9 @@ const RAW = [
   // companies as sponsors; its booths stay the Cloud, Compute & Chips pavilion) and "GCC".
   ['infra-cloud', 'sector', 'Intelligence Infrastructure & Cloud', 'Cloud providers, data centres, GPUs and chips, AI platforms', 'Electronics and IT, power, semiconductors, state data centre policies', ['itservices', 'energy'], ['meity', 'power']],
   ['gcc', 'sector', 'Global Capability Centres (GCCs)', 'Global companies’ India centres for technology, engineering and operations', 'Commerce and industry, state IT and industry policies, skills and jobs', ['itservices', 'banking', 'professional'], ['commerce', 'states', 'skills', 'labour']],
+  ['sovereign-ai', 'sector', 'Sovereign AI & Indian Language Models', 'Indian foundation models, language AI, public AI compute', 'Electronics and IT, education, Indian languages in public services', ['itservices', 'education'], ['meity', 'education']],
+  ['generative-ai', 'sector', 'Generative AI & Agents', 'LLMs, AI agents, image and code generation', 'Electronics and IT, public services using AI', ['itservices'], ['meity', 'personnel']],
 
-  ['generative-ai', 'pavilion', 'Generative AI & Agents', 'LLMs, AI agents, image and code generation', '', ['itservices'], []],
   ['cloud-compute', 'pavilion', 'Cloud, Compute & Chips', 'AI cloud platforms, GPUs, semiconductors, MLOps', '', ['itservices', 'manufacturing'], []],
   ['startup-pavilion', 'pavilion', 'Startup Pavilion', "India's most promising AI startups", '', [], []],
   ['global-pavilion', 'pavilion', 'Global Pavilion', 'International AI companies & delegations', '', [], []],
@@ -67,6 +75,10 @@ export const READY_MADE = RAW.map(([id, group, name, line, gov, industries, mini
 export const SECTOR_PAGES = {
   'health': { href: '/ai-in-healthcare', label: 'AI in Healthcare' },
   'banking-finance': { href: '/ai-in-banking', label: 'AI in Banking & Finance' },
+  'insurance': { href: '/ai-in-insurance', label: 'AI in Insurance' },
+  'robotics': { href: '/ai-in-robotics', label: 'Robotics & Physical AI' },
+  'cybersecurity': { href: '/ai-in-cybersecurity', label: 'AI in Cybersecurity' },
+  'sovereign-ai': { href: '/sovereign-ai', label: 'Sovereign AI & Indian Language Models' },
   'agriculture-rural': { href: '/ai-in-agriculture', label: 'AI in Agriculture' },
   'manufacturing': { href: '/ai-in-manufacturing', label: 'AI in Manufacturing' },
   'energy-climate': { href: '/ai-in-energy', label: 'AI in Energy & Climate' },

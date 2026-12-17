@@ -26,13 +26,13 @@ const block = (html) => html.slice(html.indexOf('<!-- segments:start'), html.ind
 // ---- anyone ----
 let r = await W.call('GET', '/api/segments', undefined, anon);
 check('anyone may read the list, kept a minute', r.status === 200 && r.headers.get('cache-control') === 'public, max-age=60', r.status);
-check('nothing saved yet: the ready-made 21, in two groups', r.json.segments.length === 21 && r.json.groups.map((g) => g.key).join() === 'sector,pavilion', r.json.segments.length);
+check('nothing saved yet: the ready-made 25, in two groups', r.json.segments.length === 25 && r.json.groups.map((g) => g.key).join() === 'sector,pavilion', r.json.segments.length);
 r = await W.call('GET', '/api/admin/segments', undefined, anon);
 check('Admin’s list needs the password', r.status === 401, r.status);
 
 // ---- Admin reads ----
 r = await W.call('GET', '/api/admin/segments');
-check('Admin reads the list, marked as not saved yet, with the ready-made list and the labels', r.status === 200 && r.json.stored === false && r.json.segments.length === 21 && r.json.ready_made.length === 21 && r.json.labels.person_status.confirmed === 'Confirmed', r.status);
+check('Admin reads the list, marked as not saved yet, with the ready-made list and the labels', r.status === 200 && r.json.stored === false && r.json.segments.length === 25 && r.json.ready_made.length === 25 && r.json.labels.person_status.confirmed === 'Confirmed', r.status);
 const health = r.json.segments.find((s) => s.id === 'health');
 check('Health & Life Sciences is a sector with both lines', health && health.group === 'sector' && /Hospitals/.test(health.line) && /Public health/.test(health.gov));
 
@@ -48,7 +48,7 @@ const saved = { ...health, focus: true, people: [
 r = await W.call('PUT', '/api/admin/segments/health', { segment: saved, rev: 0 });
 check('saved: two chairs, a co-chair, two events, revision 1', r.status === 200 && r.json.segment.people.length === 3 && r.json.segment.events.length === 2 && r.json.segment.rev === 1 && r.json.segment.focus === true, r.json);
 const row = W.rows("SELECT value FROM app_settings WHERE key = 'segments'")[0];
-check('kept in app settings, the whole list', row && JSON.parse(row.value).segments.length === 21);
+check('kept in app settings, the whole list', row && JSON.parse(row.value).segments.length === 25);
 r = await W.call('PUT', '/api/admin/segments/health', { segment: { ...saved, name: 'Old copy' }, rev: 0 });
 check('a save from an older copy is refused, with who to ask and the current copy', r.status === 409 && /Someone else saved Health & Life Sciences a moment ago/.test(r.json.error) && r.json.segment.rev === 1, r.json);
 r = await W.call('PUT', '/api/admin/segments/health', { segment: { ...saved, name: '' }, rev: 1 });
@@ -73,7 +73,7 @@ check('...and only for the team', r.status === 401);
 
 // ---- add, remove, reorder ----
 r = await W.call('POST', '/api/admin/segments', { add: [{ name: 'Pharma & Medical <Devices>', line: 'Drugs, devices' }] });
-check('a new segment, its id from its name', r.status === 200 && r.json.added[0] === 'pharma-and-medical-devices' && r.json.segments.length === 22, r.json);
+check('a new segment, its id from its name', r.status === 200 && r.json.added[0] === 'pharma-and-medical-devices' && r.json.segments.length === 26, r.json);
 r = await W.call('POST', '/api/admin/segments', { add: [{ name: 'Pharma & Medical <Devices>' }] });
 check('the same name again gets its own id', r.status === 200 && r.json.added[0] === 'pharma-and-medical-devices-2', r.json.added);
 r = await W.call('POST', '/api/admin/segments', { ready: ['health'] });
@@ -101,7 +101,7 @@ W.db.run("UPDATE app_settings SET value = '{broken' WHERE key = 'segments'");
 r = await W.call('GET', '/exhibition', undefined, anon);
 check('a broken value: the ready-made list, never a broken page', r.status === 200 && block(r.text) === block(page), [r.status, block(r.text).length, block(page).length]);
 r = await W.call('GET', '/api/segments', undefined, anon);
-check('...and the same from the list', r.status === 200 && r.json.segments.length === 21);
+check('...and the same from the list', r.status === 200 && r.json.segments.length === 25);
 
 W.db.run("INSERT INTO app_settings (key, value) VALUES ('site_live_pages', 'off')");
 r = await W.call('GET', '/exhibition', undefined, anon);
