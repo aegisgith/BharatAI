@@ -227,7 +227,7 @@ for (const [a, b] of [
 
 // ---- booths: the kinds of booth (the sizes and prices are on /exhibition#delhi) ----
 swap('Exhibit in <span class="accent">New Delhi</span>', '<span class="accent">नई दिल्ली</span> में प्रदर्शन करें');
-swap('Show your AI to the people who come to buy it. We will publish the floor plan later.', 'अपना एआई उन लोगों को दिखाएँ जो उसे ख़रीदने आते हैं। फ़्लोर प्लान बाद में प्रकाशित होगा।');
+swap('Show your AI to the people who come to buy it. <a href="/delhi-floor">See every booth on the 3D floor</a>.', 'अपना एआई उन लोगों को दिखाएँ जो उसे ख़रीदने आते हैं। <a href="/delhi-floor">3D फ़्लोर पर हर बूथ देखें</a>।');
 swap('Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.',
   'बताइए आप क्या दिखाएँगे। हम हर आवेदन की समीक्षा करते हैं, ताकि प्रदर्शनी उन लोगों के काम की रहे जो ख़रीदने आते हैं। हम 2 कार्यदिवसों में जवाब देते हैं। स्वीकृति मिलने पर हमारी टीम आपकी जगह और बूथ बुकिंग का अगला कदम बताएगी।');
 swap('A full hall at Bharat AI Innovation in Mumbai, November 2026.', 'भारत एआई इनोवेशन मुंबई (नवंबर 2026) का खचाखच भरा हॉल।');
