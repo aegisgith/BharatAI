@@ -28,7 +28,7 @@ const SITE = 'https://bharataiinnovation.com'
 // The day these pages last changed in substance: the sitemap's lastmod and the pages'
 // dateModified. Move it when the words change.
 export const UPDATED = '2026-12-12'
-const CSS_V = '20261211'
+const CSS_V = '20261217'
 const problems = []
 
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))

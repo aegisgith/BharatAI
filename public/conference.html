@@ -1082,6 +1082,28 @@
         .cv-formats, .cv-aud, .cv-passes, .cv-ptiles, .cv-bento, .cv-dsc ul, .cv-two-b { --gut: 1rem; }
         .cv-dsc ul { --gut: 1.25rem; }
     }
+
+    /* DESIGN PASS (17 Dec 2026, Unslop + Hallmark review). Same rules as the home page:
+       no labels in spaced capitals above headings, headings in one colour, a flat
+       closing band and button, and on wide screens the heading on the left with its
+       line on the right, so text no longer bunches in the left half. Motion is untouched
+       (browser-conference-motion.cjs pins the aurora, the rising headings and the beam). */
+    .cv-kicker, .cv-eyebrow, .registration-cta-orb { display: none; }
+    .cv-h2 em, .cv-dark .cv-h2 em, .cv-sec h3 em, .cv-hero h1 .cv-acc, .cta-content h2 .accent { color: inherit; background: none; -webkit-text-fill-color: currentColor; }
+    .cv-past .dl-past-group, .sp-text b, .conf-stat-label { text-transform: none; letter-spacing: 0; }
+    .registration-cta { background: var(--cv-ink, #0D1030); }
+    .registration-cta::before { display: none; }
+    .btn-primary { background: #C84F00; box-shadow: none; }
+    .btn-primary:hover { background: #B04500; box-shadow: none; transform: none; }
+    #record .hall-tab[onclick="switchHall(4)"] { background: transparent !important; color: inherit !important; border-color: currentColor !important; }
+    @media (min-width: 1100px) {
+        .cv-sec .container > .cv-head { max-width: none; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: end; }
+        .cv-sec .container > .cv-head > .cv-h2 { margin: 0; }
+        .cv-sec .container > .cv-head > .cv-lead { grid-column: 2; max-width: none; }
+        #faq .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: start; }
+        #faq .container > .cv-head { display: block; position: sticky; top: 140px; }
+        #faq .cv-faq { max-width: none; }
+    }
     </style>
 </head>
 <body>
