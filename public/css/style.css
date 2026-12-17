@@ -5210,3 +5210,25 @@ p { text-wrap: pretty; }
 /* The hidden arrow before each footer link took space (the links sat indented from their
    heading) and slid in on hover: decoration. Gone at every width, as it already was on phones. */
 .footer-links a::before { display: none; }
+
+/* ===== DESIGN PASS 2 (17 Dec 2026), every page: a flat orange button, headings in one colour,
+   no spaced-caps kicker labels, a flat page header, and on wide screens a section head split in
+   two (heading left, its intro right). Home, Conference, Exhibition and the sector pages set the
+   same values for themselves; add class sh-keep to a .section-header to keep it centred. ===== */
+.btn-primary { background: #C84F00; box-shadow: none; }
+.btn-primary:hover { background: #B04500; box-shadow: none; transform: none; }
+.btn-primary:active { box-shadow: none; }
+:is(h1, h2, .section-title) .accent { color: inherit; background: none; -webkit-text-fill-color: currentColor; }
+.section-eyebrow, .page-header-eyebrow { display: none; }
+.pstrip .pstrip-cap, .pstrip .pstrip-role { text-transform: none; letter-spacing: 0; }
+.pstrip .pstrip-cap { font-size: 14px; font-weight: 600; }
+.pstrip .pstrip-role { font-size: 12px; font-weight: 600; }
+.page-header { background: #0D0F1E; }
+.page-header::before, .page-header-orb { display: none; }
+@media (min-width: 1100px) {
+  .section-header:not(.sh-keep) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: end; text-align: left; }
+  .section-header:not(.sh-keep) > * { grid-column: 2; margin-left: 0; margin-right: 0; max-width: none; }
+  .section-header:not(.sh-keep) > :is(h2, h3, .section-title) { grid-column: 1; grid-row: 1; margin: 0; }
+  .section-header:not(.sh-keep) > :is(h2, h3, .section-title):only-child { grid-column: 1 / -1; }
+  .section-header:not(.sh-keep) > p:last-child { margin-bottom: 0; }
+}
