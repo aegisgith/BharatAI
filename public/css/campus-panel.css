@@ -445,6 +445,7 @@
 .cp-title .accent, .cp-hostcta h2 .accent, .cp-reg h2 .accent, .section-title .accent { color: inherit; background: none; -webkit-text-fill-color: currentColor; }
 .cp-eyebrow { background: none; border: 0; padding: 0; border-radius: 0; text-transform: none; letter-spacing: 0; font-size: 0.95rem; font-weight: 600; color: rgba(255,255,255,0.7); }
 .cp-eyebrow i { color: var(--saffron); }
+.cp-hero .cp-back { display: flex; width: max-content; margin-bottom: 0.9rem; }
 .cp-eyebrow--light { color: var(--dark-grey); }
 .cp-eyebrow--light i { color: #C84F00; }
 .cp-report-label, .cp-related-host { text-transform: none; letter-spacing: 0; font-size: 0.85rem; color: #C84F00; }
