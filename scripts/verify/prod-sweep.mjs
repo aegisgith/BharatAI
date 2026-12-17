@@ -56,7 +56,7 @@ r = await hit('/government');
 
 // 24 Nov 2026, the Delhi readiness review's first fixes: nothing a Delhi buyer opens sells Mumbai.
 r = await hit('/exhibition');
-check('/exhibition: titled for Delhi 2027, Mumbai\'s floor plan gone, every booth button goes to the Delhi application', r.text.includes('<title>Exhibition — Bharat AI Innovation Delhi 2027') && !r.text.includes('id="baiFloor"') && !r.text.includes('href="/inquiry') && r.text.includes('href="/delhi-exhibit?booth=Mega%20Pavilion"'), r.status);
+check('/exhibition: titled for Delhi 2027, Mumbai\'s floor plan gone, every booth button goes to the Delhi application', r.text.includes('<title>Exhibition: Bharat AI Innovation Delhi 2027') && !r.text.includes('id="baiFloor"') && !r.text.includes('href="/inquiry') && r.text.includes('href="/delhi-exhibit?booth=Mega%20Pavilion"'), r.status);
 r = await hit('/partner');
 check('/partner: titled for Delhi 2027, included passes at Delhi\'s prices', r.text.includes('<title>Partnership Opportunities — Bharat AI Innovation Delhi 2027') && r.text.includes('&#8377;19,999 + GST per pass') && !r.text.includes('&#8377;24,999') && !r.text.includes('Held at WTC Mumbai'), r.status);
 r = await hit('/inquiry?booth=mega');
@@ -74,7 +74,7 @@ for (const p of ['/conference', '/networking', '/training-workshop', '/about', '
   check(p + ': the grouped menu, the footer links Delhi\'s hotels and visa letter and names Bharat Mandapam', r.text.includes('data-group="attend"') && r.text.includes('/js/site-menu.js?v=') && r.text.includes('href="/delhi-accommodation">Hotels near Bharat Mandapam') && r.text.includes('href="/delhi-visa"') && !r.text.includes('World Trade Center Mumbai, Cuffe Parade, Mumbai'), r.status);
 }
 r = await hit('/');
-check('home: a Government card in Take part, the passes section moved to /delhi-register, the menu button on one line', r.text.includes('<h3>Government</h3>') && r.text.includes('href="/government" class="btn btn-outline">Nominate your initiative') && !r.text.includes('id="passes"') && !/class="nav-link[^"]*">(Passes|Hotels)</.test(r.text), r.status);
+check('home: Government is a way to take part in the organisation panel (17 Dec 2026), the passes section moved to /delhi-register, the menu button on one line', r.text.includes('id="take-part"') && r.text.includes('<a class="hw-opt" href="/government"><b>Government</b>') && !r.text.includes('id="passes"') && !/class="nav-link[^"]*">(Passes|Hotels)</.test(r.text), r.status);
 r = await hit('/css/style.css?v=' + ((/css\/style\.css\?v=([0-9a-z]+)/.exec((await hit('/')).text) || [])[1] || ''));
 check('the phone menu scrolls inside the screen, and the menu button stays on one line', /\.nav-cta \{[^}]*white-space: nowrap/.test(r.text) && r.text.includes('overscroll-behavior: contain') && /\.nav-menu \{[^}]*overflow-y: auto/.test(r.text), r.status);
 r = await hit('/');
