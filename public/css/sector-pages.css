@@ -197,7 +197,7 @@
     .sx-sec .container > .section-header { max-width: none; margin-left: 0; margin-right: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: end; text-align: left; }
     .sx-sec .container > .section-header > .section-title { margin: 0; text-align: left; }
     .sx-sec .container > .section-header > .section-subtitle { grid-column: 2; margin: 0; max-width: none; text-align: left; }
-    .sx-chips { justify-content: flex-start; }
+    .sx-chips { justify-content: flex-start; max-width: none; margin-left: 0; margin-right: 0; padding-left: 0; }
     .sx-center { text-align: left; }
     .sx-qs .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: start; }
     .sx-qs .container > .section-header { display: block; position: sticky; top: calc(var(--nav-h, 72px) + 2rem); }
