@@ -166,12 +166,13 @@ check('thirteen questions, the new ones included (who it is for, the passes, the
   check('How to participate: two panels, attend first, then the organisation (which keeps the #take-part address for old links)', how.split('<article class="hw-door').length - 1 === 2 && you && org && how.indexOf('id="hw-attend"') < how.indexOf('id="take-part"') && html.split('id="take-part"').length === 2);
   check('the attend panel: the exhibition, the conference, students and faculty, speaking; then Get your pass', yw.map((w) => w.name).join('|') === 'Visit the exhibition|Attend the conference|Students and faculty|Speak on stage' && /class="btn btn-primary">Get your pass<\/a>/.test(you), yw.map((w) => w.name).join('|'));
   check('the organisation panel: booths, sponsorship, startups, government; media and embassies in one line; then Talk to our team', ow.map((w) => w.name).join('|') === 'Exhibit with a booth|Sponsor or partner|Startups|Government' && /data-item="Media Partner"/.test(org) && /data-item="Country pavilion or delegation"/.test(org) && /class="btn btn-secondary">Talk to our team<\/a>/.test(org), ow.map((w) => w.name).join('|'));
-  check('each way says what it gets you in a sentence or two, and has one action', [...yw, ...ow].every((w) => w.what.length >= 60 && w.what.length <= 140 && w.go.length > 4), [...yw, ...ow].map((w) => w.what.length).join(','));
+  // 17 Dec 2026, the organiser: "too much text": one short line per way (phones show only the name and the action)
+  check('each way says what it gets you in one short line, and has one action', [...yw, ...ow].every((w) => w.what.length >= 25 && w.what.length <= 70 && w.go.length > 4), [...yw, ...ow].map((w) => w.what.length).join(','));
   check('the ways go where they did: the waiting list, the pass page, the Academic Pass, the talk form, the booth form, /partner, the Startup Pod, /government', [...yw, ...ow].map((w) => w.href).join(' ') === '#updates /delhi-register?source=home-how /delhi-register?source=home-how#academic /conference#speak /delhi-exhibit?source=home-how /partner#delhi /delhi-exhibit?booth=Startup%20Pod /government', [...yw, ...ow].map((w) => w.href).join(' '));
-  check('Government includes the public sector companies', org.includes('Ministries, state governments, departments and public sector companies'));
+  check('Government includes the public sector companies', org.includes('Ministries, departments and public sector companies'));
   check('no icons, no prices and no partnership tier names in How to participate; no three-step strip', !/<i class="fa|₹|Rs\.? ?\d|GST|price|Title Partner|Associate Partner|Innovation Partner|Enterprise Booth|hw-steps/i.test(how));
   check('the old Take part photo tiles are gone (folded into the organisation panel)', !html.includes('tp-tile') && !html.includes('class="dl-take'));
-  check('phones get two links at the top that jump to each panel', /<nav class="hw-pick"[^>]*><a href="#hw-attend">[^<]+<\/a><a href="#take-part">[^<]+<\/a><\/nav>/.test(how));
+  check('short panels: no jump links on top and no extra "For ..." line under the headings', !html.includes('hw-pick') && !html.includes('hw-door-for'));
 }
 
 // ---- 7 Dec 2026: one button in the hero, what the pass gets you, Mumbai under the PM's words ----
@@ -233,6 +234,8 @@ check('the PM is named with his title, as the organiser asked on 10 Dec 2026', h
   // 17 Dec 2026: the two How to participate panel photos sit behind the heading; a phone takes the 720px file, not the 1600px one
   const hwImgs = [...html.matchAll(/<div class="hw-door-top">\s*<img [^>]*src="([^"]+)"[^>]*sizes="([^"]*)"/g)];
   check('How to participate panel photos exist and say a phone width of 360px, so a phone takes the 720px file', hwImgs.length === 2 && hwImgs.every((m) => m[2] === '(min-width: 960px) 50vw, 360px' && existsSync(new URL('../../public/' + m[1], import.meta.url))), hwImgs.map((m) => m[2]).join(' | '));
+  // 17 Dec 2026, the organiser: big-stage photos as a thin strip: the full hall and everyone on stage at the 2017 congress
+  check('the panel photos are the 2017 big-stage photos, full hall for attending, everyone on the stage for organisations', hwImgs.map((m) => m[1]).join(' ') === 'img/gallery/dsc-2017/dsc-fayyad-full-hall-720.webp img/gallery/dsc-2017/dsc-everyone-on-stage-720.webp', hwImgs.map((m) => m[1]).join(' '));
   check('Our vision clips with overflow: clip, so its scroll effects follow the screen', /\.dl-who \{ overflow: clip; \}/.test(html));
   const lost =[...new Set(files)].filter((f) => !existsSync(new URL('../../public/' + f, import.meta.url)));
   check('every hero photo file exists, in both sizes', files.length === 24 && lost.length === 0, lost.join(', '));
@@ -313,7 +316,7 @@ const expoBody = expo.slice(expo.indexOf('<body>'));
 const delhiPart = (s) => { const a = s.indexOf('<section class="dx-sec" id="delhi">'); return a < 0 ? '' : s.slice(a, s.indexOf('</section>', a)); };
 // 9 Dec 2026: /exhibition was redesigned. Each booth has its own panel (the package-* lines) and one
 // table compares all eight; the two must agree. /partner keeps its Delhi list.
-const expoDelhi = (() => { const a = expo.indexOf('<section class="xh-sec xh-soft" id="delhi">'); return a < 0 ? '' : expo.slice(a, expo.indexOf('</section>', a)); })();
+const expoDelhi = (() => { const a = expo.search(/<section class="xh-sec [^"]*" id="delhi">/); return a < 0 ? '' : expo.slice(a, expo.indexOf('</section>', a)); })();
 const partner = read('public/partner.html');
 // 9 Dec 2026: /partner was redesigned (the organiser: "deploy new page"). Its Delhi section is one set of
 // cards, the five tiers (data-group="pv-g1") then the nine options (pv-g2); the four priced tiers are also

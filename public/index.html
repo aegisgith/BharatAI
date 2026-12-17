@@ -368,35 +368,41 @@
     .hw-doors { display: grid; gap: 1.25rem; max-width: 76rem; margin: 0 auto; }
     .hw-door { --hw-accent: var(--ink-orange); --hw-tint: #FFF4EC; display: flex; flex-direction: column; min-width: 0; background: #fff; border: 1.5px solid #E3E6F6; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(10,12,28,0.05); scroll-margin-top: calc(var(--nav-h, 72px) + 16px); }
     .hw-door-org { --hw-accent: var(--indigo); --hw-tint: #EEF0FB; }
-    .hw-door-top { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: 12.5rem; padding: 1.3rem 1.5rem 1.2rem; border-bottom: 4px solid var(--hw-accent); background: var(--dl-night); }
-    .hw-door-top img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-    .hw-door-top::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,12,28,0.1) 15%, rgba(10,12,28,0.88) 100%); }
-    .hw-door h3 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 2.3vw, 2rem); font-weight: 800; line-height: 1.15; color: #fff; text-wrap: balance; }
-    .hw-door-for { margin: 0.35rem 0 0; font-size: 0.95rem; line-height: 1.45; color: rgba(255,255,255,0.88); }
+    .hw-door-top { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: 8rem; padding: 1rem 1.5rem 0.95rem; border-bottom: 4px solid var(--hw-accent); background: var(--dl-night); }
+    .hw-door-top img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transform: scale(1.02); transition: transform 0.6s ease; }
+    .hw-door:hover .hw-door-top img { transform: scale(1.06); }
+    .hw-door-top::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10,12,28,0.82) 0%, rgba(10,12,28,0.35) 55%, rgba(10,12,28,0.05) 100%), linear-gradient(180deg, transparent 40%, rgba(10,12,28,0.6) 100%); }
+    .hw-door h3 { margin: 0; font-family: var(--font-display); font-size: clamp(1.45rem, 2.3vw, 2rem); font-weight: 800; line-height: 1.15; color: #fff; text-wrap: balance; text-shadow: 0 2px 14px rgba(0,0,0,0.45); }
     .hw-opts { list-style: none; margin: 0; padding: 0.5rem 0.65rem 0.25rem; flex: 1; }
     .hw-opts li + li { border-top: 1px solid #ECEEF7; }
-    .hw-opt { display: block; padding: 0.95rem 0.85rem 1rem; border-radius: 12px; color: inherit; text-decoration: none; transition: background-color 0.2s ease; }
+    .hw-opt { display: block; padding: 0.8rem 0.85rem 0.85rem; border-radius: 12px; color: inherit; text-decoration: none; transition: background-color 0.2s ease; }
     .hw-opt:hover, .hw-opt:focus-visible { background: var(--hw-tint); }
     .hw-opt:focus-visible { outline: 2px solid var(--hw-accent); outline-offset: -2px; }
-    .hw-opt b { display: block; margin-bottom: 0.2rem; font-family: var(--font-display); font-size: 1.1rem; font-weight: 800; line-height: 1.25; color: var(--charcoal); }
+    .hw-opt b { display: block; margin-bottom: 0.1rem; font-family: var(--font-display); font-size: 1.1rem; font-weight: 800; line-height: 1.25; color: var(--charcoal); }
     .hw-opt span { display: block; font-size: 0.94rem; line-height: 1.5; color: var(--dark-grey); text-wrap: pretty; }
-    .hw-opt .hw-go { display: inline-block; margin-top: 0.4rem; font-size: 0.92rem; font-weight: 700; color: var(--hw-accent); }
+    .hw-opt .hw-go { display: inline-block; margin-top: 0.25rem; font-size: 0.92rem; font-weight: 700; color: var(--hw-accent); }
     .hw-go::after { content: "\2192"; display: inline-block; margin-left: 0.35rem; transition: transform 0.2s ease; }
     .hw-opt:hover .hw-go::after, .hw-opt:focus-visible .hw-go::after { transform: translateX(3px); }
     .hw-also { margin: 0 1.5rem; padding: 0.85rem 0 0.2rem; border-top: 1px solid #ECEEF7; font-size: 0.92rem; line-height: 1.55; color: var(--dark-grey); }
     .hw-also a { color: var(--hw-accent); font-weight: 700; }
     .hw-door-foot { padding: 1rem 1.5rem 1.5rem; }
     .hw-door-foot .btn { justify-content: center; min-height: 48px; min-width: 15rem; }
-    .hw-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; max-width: 34rem; margin: -0.5rem auto 1.25rem; }
-    .hw-pick a { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0.5rem 0.75rem; border-radius: 14px; background: #fff; border: 1.5px solid #E3E6F6; font-family: var(--font-display); font-size: 0.95rem; font-weight: 700; line-height: 1.2; text-align: center; color: var(--charcoal); text-decoration: none; }
-    .hw-pick a:first-child { border-bottom: 3px solid var(--ink-orange); }
-    .hw-pick a:last-child { border-bottom: 3px solid var(--indigo); }
     .hw-note { margin: 1.5rem auto 0; max-width: 62ch; text-align: center; font-size: 0.95rem; line-height: 1.6; color: var(--dark-grey); text-wrap: pretty; }
     .hw-note a { color: var(--ink-orange); font-weight: 700; }
-    @media (min-width: 960px) { .hw-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; } .hw-door-top { min-height: 14rem; } .hw-pick { display: none; } }
+    @media (min-width: 960px) { .hw-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; } .hw-door-top { min-height: 8.5rem; } }
+    /* phones and small tablets (17 Dec 2026, "too much text"): the four ways as a 2 x 2 grid, name and action only */
+    @media (max-width: 700px) {
+        .hw-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; padding: 0.8rem 0.8rem 0.3rem; }
+        .hw-opts li + li { border-top: 0; }
+        .hw-opt { display: flex; flex-direction: column; justify-content: space-between; height: 100%; min-height: 4.6rem; padding: 0.7rem 0.75rem; border: 1px solid #E3E6F6; border-radius: 12px; }
+        .hw-opt b { font-size: 1rem; }
+        .hw-opt span:not(.hw-go) { display: none; }
+        .hw-opt .hw-go { font-size: 0.84rem; line-height: 1.3; }
+        .hw-also { padding-top: 0.75rem; }
+    }
     @media (max-width: 480px) {
-        .hw-door-top { min-height: 10.5rem; padding: 1.1rem 1.1rem 1rem; }
-        .hw-opts { padding: 0.35rem 0.35rem 0.2rem; }
+        .hw-door-top { min-height: 6.5rem; padding: 0.85rem 1.1rem 0.8rem; }
+        .hw-opts { padding: 0.7rem 0.7rem 0.2rem; gap: 0.5rem; }
         .hw-also { margin: 0 1.1rem; }
         .hw-door-foot { padding: 0.9rem 1.1rem 1.15rem; }
         .hw-door-foot .btn { width: 100%; min-width: 0; }
@@ -1061,39 +1067,36 @@
                 <h2 class="section-title" id="dl-how-h">How will you <span class="accent">take part?</span></h2>
                 <p class="section-subtitle">Tell us who you are, and we’ll show you what fits.</p>
             </div>
-            <nav class="hw-pick" aria-label="Jump to your panel"><a href="#hw-attend">I’m coming to attend</a><a href="#take-part">I’m representing an organisation</a></nav>
             <div class="hw-doors">
                 <article class="hw-door hw-door-you reveal" id="hw-attend" aria-labelledby="hw-you-h">
                     <div class="hw-door-top">
-                        <img width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-full-house-720.webp" srcset="img/gallery/mumbai-2026/hall-full-house-720.webp 720w, img/gallery/mumbai-2026/hall-full-house.webp 1600w" sizes="(min-width: 960px) 50vw, 360px" alt="">
+                        <img width="1600" height="1067" loading="lazy" decoding="async" style="object-position:50% 40%" src="img/gallery/dsc-2017/dsc-fayyad-full-hall-720.webp" srcset="img/gallery/dsc-2017/dsc-fayyad-full-hall-720.webp 720w, img/gallery/dsc-2017/dsc-fayyad-full-hall.webp 1600w" sizes="(min-width: 960px) 50vw, 360px" alt="">
                         <h3 id="hw-you-h">I’m coming to attend</h3>
-                        <p class="hw-door-for">For professionals, business owners, students and researchers.</p>
                     </div>
                     <ul class="hw-opts">
-                        <li><a class="hw-opt" href="#updates" data-interest="attend"><b>Visit the exhibition</b><span>See AI that is already at work. The Visitor Pass is free, for the exhibition only, with entry by time slot.</span><span class="hw-go">Join the free waiting list</span></a></li>
-                        <li><a class="hw-opt" href="/delhi-register?source=home-how"><b>Attend the conference</b><span>Keynotes and panels on both days, and the exhibition too. Choose a Delegate, Premium Delegate or VIP Pass.</span><span class="hw-go">Choose a pass</span></a></li>
-                        <li><a class="hw-opt" href="/delhi-register?source=home-how#academic"><b>Students and faculty</b><span>Learn from the people who build and use AI. The Academic Pass is for anyone with a valid student or faculty ID.</span><span class="hw-go">Book an Academic Pass</span></a></li>
-                        <li><a class="hw-opt" href="/conference#speak"><b>Speak on stage</b><span>Share what you have built or learned. Speaking is free, and speakers get a free Speaker Pass for both days.</span><span class="hw-go">Send a talk proposal</span></a></li>
+                        <li><a class="hw-opt" href="#updates" data-interest="attend"><b>Visit the exhibition</b><span>Free Visitor Pass, exhibition only, by time slot.</span><span class="hw-go">Join the free waiting list</span></a></li>
+                        <li><a class="hw-opt" href="/delhi-register?source=home-how"><b>Attend the conference</b><span>Keynotes and panels on both days, plus the exhibition.</span><span class="hw-go">Choose a pass</span></a></li>
+                        <li><a class="hw-opt" href="/delhi-register?source=home-how#academic"><b>Students and faculty</b><span>An Academic Pass with a valid student or faculty ID.</span><span class="hw-go">Book an Academic Pass</span></a></li>
+                        <li><a class="hw-opt" href="/conference#speak"><b>Speak on stage</b><span>Speaking is free, with a free Speaker Pass.</span><span class="hw-go">Send a talk proposal</span></a></li>
                     </ul>
                     <div class="hw-door-foot"><a href="/delhi-register?source=home-how-btn" class="btn btn-primary">Get your pass</a></div>
                 </article>
                 <article class="hw-door hw-door-org reveal" id="take-part" aria-labelledby="hw-org-h">
                     <div class="hw-door-top">
-                        <img width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/expo-branded-aisle-720.webp" srcset="img/gallery/mumbai-2026/expo-branded-aisle-720.webp 720w, img/gallery/mumbai-2026/expo-branded-aisle.webp 1600w" sizes="(min-width: 960px) 50vw, 360px" alt="">
+                        <img width="1600" height="1067" loading="lazy" decoding="async" style="object-position:50% 50%" src="img/gallery/dsc-2017/dsc-everyone-on-stage-720.webp" srcset="img/gallery/dsc-2017/dsc-everyone-on-stage-720.webp 720w, img/gallery/dsc-2017/dsc-everyone-on-stage.webp 1600w" sizes="(min-width: 960px) 50vw, 360px" alt="">
                         <h3 id="hw-org-h">I’m representing an organisation</h3>
-                        <p class="hw-door-for">For companies, startups, government bodies and universities.</p>
                     </div>
                     <ul class="hw-opts">
-                        <li><a class="hw-opt" href="/delhi-exhibit?source=home-how"><b>Exhibit with a booth</b><span>Show your AI products and services to enterprise and government buyers. We reply to every application within 2 working days.</span><span class="hw-go">Apply for a booth</span></a></li>
-                        <li><a class="hw-opt" href="/partner#delhi"><b>Sponsor or partner</b><span>Put your brand in front of the people who buy AI, build it and write its rules. Host a CXO panel or a roundtable.</span><span class="hw-go">See what you can sponsor</span></a></li>
-                        <li><a class="hw-opt" href="/delhi-exhibit?booth=Startup%20Pod"><b>Startups</b><span>Meet buyers from a Startup Pod on the floor, then give an Innovation Talk and join the Startup Pitch on stage.</span><span class="hw-go">Apply as a startup</span></a></li>
-                        <li><a class="hw-opt" href="/government"><b>Government</b><span>Ministries, state governments, departments and public sector companies show AI that improved public services.</span><span class="hw-go">Nominate an initiative</span></a></li>
+                        <li><a class="hw-opt" href="/delhi-exhibit?source=home-how"><b>Exhibit with a booth</b><span>Show your AI to enterprise and government buyers.</span><span class="hw-go">Apply for a booth</span></a></li>
+                        <li><a class="hw-opt" href="/partner#delhi"><b>Sponsor or partner</b><span>Your brand on stage, a CXO panel or a roundtable.</span><span class="hw-go">See what you can sponsor</span></a></li>
+                        <li><a class="hw-opt" href="/delhi-exhibit?booth=Startup%20Pod"><b>Startups</b><span>A Startup Pod, an Innovation Talk and the Startup Pitch.</span><span class="hw-go">Apply as a startup</span></a></li>
+                        <li><a class="hw-opt" href="/government"><b>Government</b><span>Ministries, departments and public sector companies show AI at work.</span><span class="hw-go">Nominate an initiative</span></a></li>
                     </ul>
                     <p class="hw-also">Media and embassies: <a href="#updates" data-interest="sponsor" data-item="Media Partner">become a media partner</a> or <a href="#updates" data-interest="exhibit" data-item="Country pavilion or delegation">bring a country delegation</a>.</p>
                     <div class="hw-door-foot"><a href="/contact" class="btn btn-secondary">Talk to our team</a></div>
                 </article>
             </div>
-            <p class="hw-note reveal">Coming as a team? Each person needs their own pass, in their own name. Tell us how many are coming and which pass, and our team will help you book. <a href="/contact">Contact us</a></p>
+            <p class="hw-note reveal">Coming as a team? Each person needs their own pass. <a href="/contact">Tell us</a> and we’ll help you book.</p>
         </div>
     </section>
 
@@ -2067,6 +2070,6 @@
 
     </script>
     <script src="js/home-hero.js?v=20261210a" defer></script>
-    <script src="js/main.js?v=20261215a"></script>
+    <script src="js/main.js?v=20261217a"></script>
 </body>
 </html>
