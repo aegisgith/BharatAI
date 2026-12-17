@@ -5218,7 +5218,7 @@ p { text-wrap: pretty; }
 .btn-primary { background: #C84F00; box-shadow: none; }
 .btn-primary:hover { background: #B04500; box-shadow: none; transform: none; }
 .btn-primary:active { box-shadow: none; }
-:is(h1, h2) .accent { color: inherit; background: none; -webkit-text-fill-color: currentColor; }
+:is(h1, h2, .section-title) .accent { color: inherit; background: none; -webkit-text-fill-color: currentColor; }
 .section-eyebrow, .page-header-eyebrow { display: none; }
 .pstrip .pstrip-cap, .pstrip .pstrip-role { text-transform: none; letter-spacing: 0; }
 .pstrip .pstrip-cap { font-size: 14px; font-weight: 600; }
@@ -5228,7 +5228,7 @@ p { text-wrap: pretty; }
 @media (min-width: 1100px) {
   .section-header:not(.sh-keep) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: end; text-align: left; }
   .section-header:not(.sh-keep) > * { grid-column: 2; margin-left: 0; margin-right: 0; max-width: none; }
-  .section-header:not(.sh-keep) > :is(h2, h3, .section-title) { grid-column: 1; grid-row: 1 / span 4; margin: 0; }
+  .section-header:not(.sh-keep) > :is(h2, h3, .section-title) { grid-column: 1; grid-row: 1; margin: 0; }
   .section-header:not(.sh-keep) > :is(h2, h3, .section-title):only-child { grid-column: 1 / -1; }
   .section-header:not(.sh-keep) > p:last-child { margin-bottom: 0; }
 }
