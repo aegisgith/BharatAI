@@ -5218,6 +5218,8 @@ p { text-wrap: pretty; }
 .btn-primary { background: #C84F00; box-shadow: none; }
 .btn-primary:hover { background: #B04500; box-shadow: none; transform: none; }
 .btn-primary:active { box-shadow: none; }
+.btn-secondary { background: var(--indigo); box-shadow: none; }
+.btn-secondary:hover { background: #141B66; box-shadow: none; transform: none; }
 :is(h1, h2, .section-title) .accent { color: inherit; background: none; -webkit-text-fill-color: currentColor; }
 .section-eyebrow, .page-header-eyebrow { display: none; }
 .pstrip .pstrip-cap, .pstrip .pstrip-role { text-transform: none; letter-spacing: 0; }

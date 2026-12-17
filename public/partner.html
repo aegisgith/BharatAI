@@ -92,6 +92,22 @@
             .bz-sx-chips li { flex: none; }
             .bz-sx-chips a { padding: 0.45rem 0.85rem; font-size: 0.9rem; white-space: nowrap; }
         }
+
+        /* ===== DESIGN PASS (17 Dec 2026): headings in one colour, labels in sentence case, and on
+           wide screens each section head split in two (heading left, its line right) with the
+           questions under a sticky heading. ===== */
+        .pv-h2 em, .pv-dsc .pv-h2 em, .pv-panel .pv-h2 em { color: inherit; }
+        .pv-eyebrow, .bz-org-g h4 { letter-spacing: 0; text-transform: none; }
+        .pv-eyebrow { font-size: 0.92rem; font-weight: 700; }
+        .bz-org-g h4 { font-size: 0.92rem !important; font-weight: 700; }
+        @media (min-width: 1100px) {
+            .pv-head, .pv-mumbai-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: end; }
+            .pv-head > .pv-h2, .pv-mumbai-head > .pv-h2 { margin: 0; }
+            .pv-head > .pv-sub, .pv-mumbai-head > .pv-sub { grid-column: 2; max-width: none; }
+            #faq .container { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: 4rem; align-items: start; }
+            #faq .pv-head { display: block; position: sticky; top: calc(var(--nav-h, 72px) + 5rem); margin: 0; }
+            #faq .pv-faq { grid-template-columns: minmax(0, 1fr); }
+        }
     </style>
 </head>
 <body class="pv-page">
