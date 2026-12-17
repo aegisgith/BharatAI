@@ -14,6 +14,8 @@ import IMAGES from '../../scripts/data/site-images.json'
 import { readSegments } from './segments'
 // @ts-ignore: plain JavaScript shared with scripts/gen-segments.mjs.
 import { renderSegments, fillSegments, publicSegments, renderGovSectors, fillGovSectors } from '../../scripts/lib/segments.mjs'
+// @ts-ignore: plain JavaScript shared with scripts/gen-booth-phases.mjs and the tests.
+import { boothPhasePage, boothPhaseText } from '../../scripts/lib/booth-phases.mjs'
 
 // ==================== THE WEBSITE, LIVE FROM THE APP (16 Nov 2026) ====================
 //
@@ -162,7 +164,7 @@ live.get('/conference', async (c) => {
 // is still served, so no visitor waits on the database. Anything that fails serves the
 // static page as it was built. app_settings.site_live_pages = 'off' turns it all off.
 
-type SiteHooks = { exhibitors?: (c: any) => Promise<{ shown: any[] | null; all: any[] }> }
+type SiteHooks = { exhibitors?: (c: any) => Promise<{ shown: any[] | null; all: any[] }>; boothsFree?: (c: any) => Promise<number | null> }
 let siteHooks: SiteHooks = {}
 export function configureSiteLive(h: SiteHooks) { siteHooks = { ...siteHooks, ...h } }
 
@@ -305,7 +307,33 @@ const toBrowser = (r: Response, state: string) => {
   return new Response(r.body, { status: 200, headers: h })
 }
 
-async function serveLive(c: any, path: string, files: string[], fills: Fill[]) {
+// Booth prices in phases (the organiser, 17 Dec 2026; scripts/lib/booth-phases.mjs). The static
+// pages hold Phase 1; every page that shows a booth price goes out through boothPhasePage at the
+// moment it is served, whatever path it took (kept copy, fresh draw, static fallback). So the price
+// changes at midnight IST on every page at once, and a copy kept at the edge never shows an old one.
+async function phased(r: Response, state: string, text = false): Promise<Response> {
+  const h = new Headers(r.headers)
+  for (const k of ['content-length', 'content-encoding', 'etag', 'last-modified']) h.delete(k)
+  h.set('Cache-Control', 'public, max-age=0, must-revalidate')
+  h.set('X-Site-Live', state)
+  let body = await r.text()
+  try { body = text ? boothPhaseText(body, Date.now()) : boothPhasePage(body, Date.now()) } catch { /* the page as it came */ }
+  return new Response(body, { status: 200, headers: h })
+}
+
+// "Only N booths left on the floor." on /exhibition, only once fewer than 60 are free (the
+// organiser: a big number is no reason to hurry). Empty otherwise, and when the count is unknown.
+const BOOTHS_LEFT_BELOW = 60
+const fillBoothsLeft: Fill = async (c, src) => {
+  if (!src.includes('data-booths-left') || !siteHooks.boothsFree) return src
+  const n = await siteHooks.boothsFree(c).catch(() => null)
+  if (n == null || !(n > 0) || n >= BOOTHS_LEFT_BELOW) return src
+  // Outside the phase block on purpose: the block is redrawn for the phase on the way out.
+  return src.replace(/(<p class="xp-left-floor" data-booths-left>)(<\/p>)/, '$1Only ' + n + (n === 1 ? ' booth' : ' booths') + ' left on the floor.$2')
+}
+
+async function serveLive(c: any, path: string, files: string[], fills: Fill[], prices = false) {
+  const out = (r: Response, state: string) => (prices ? phased(r, state) : toBrowser(r, state))
   const origin = new URL(c.req.url).origin
   const key = new Request(origin + '/__site-live' + path, { method: 'GET' })
   let cache: Cache | null = null
@@ -333,20 +361,31 @@ async function serveLive(c: any, path: string, files: string[], fills: Fill[]) {
         if (Date.now() - Number(hit.headers.get('X-Rendered-At') || 0) > FRESH_MS) {
           try { c.executionCtx.waitUntil(draw().then((r) => (r && cache ? cache.put(key, r) : undefined)).catch(() => undefined)) } catch { /* no execution context */ }
         }
-        return toBrowser(hit, 'live (kept)')
+        return out(hit, 'live (kept)')
       }
     } catch { /* no cache here */ }
   }
   const fresh = await draw()
-  if (fresh) { keep(fresh.clone()); return toBrowser(fresh, 'live') }
+  if (fresh) { keep(fresh.clone()); return out(fresh, 'live') }
   const page = await staticPage(c, files)
   if (!page) return c.notFound()
-  return toBrowser(page, 'static')
+  return out(page, 'static')
 }
 
-live.get('/exhibition', (c) => serveLive(c, '/exhibition', ['/exhibition', '/exhibition.html'], [fillExhibitionWall, fillTalkCards('exhibition'), fillSegmentBlock]))
-live.get('/government', (c) => serveLive(c, '/government', ['/government', '/government.html'], [fillGovSectorBlock]))
-live.get('/partner', (c) => serveLive(c, '/partner', ['/partner', '/partner.html'], [fillHomeWall]))
+// A static page (or llms.txt) that shows booth prices but is not drawn live: read, rewritten for
+// today's phase, its own Content-Type kept.
+async function servePhased(c: any, files: string[], text = false) {
+  const page = await staticPage(c, files)
+  if (!page) return c.notFound()
+  return phased(page, 'static (phased)', text)
+}
+
+live.get('/exhibition', (c) => serveLive(c, '/exhibition', ['/exhibition', '/exhibition.html'], [fillExhibitionWall, fillTalkCards('exhibition'), fillSegmentBlock, fillBoothsLeft], true))
+live.get('/government', (c) => serveLive(c, '/government', ['/government', '/government.html'], [fillGovSectorBlock], true))
+live.get('/partner', (c) => serveLive(c, '/partner', ['/partner', '/partner.html'], [fillHomeWall], true))
+live.get('/delhi-exhibit', (c) => servePhased(c, ['/delhi-exhibit', '/delhi-exhibit.html']))
+live.get('/delhi-floor', (c) => servePhased(c, ['/delhi-floor', '/delhi-floor.html']))
+live.get('/llms.txt', (c) => servePhased(c, ['/llms.txt'], true))
 // 24 Nov 2026, the organiser: "we want to market delhi as new edition so mumbai on home
 // page does not make sense". The home page is now the Delhi 2027 page (public/index.html,
 // static, served by Pages); the old Mumbai home moved to /mumbai and is drawn live as

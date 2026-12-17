@@ -3,6 +3,8 @@ import { netWhoAmI } from './networking-plus'
 import { cleanFacts as cleanAppFacts, type Fact } from './app-plus'
 import { numbersIn } from './admin-assist'
 import { titledName } from '../lib/greet'
+// @ts-ignore: plain JavaScript shared with site-live.ts and the tests.
+import { boothPhaseText, boothPhaseAt } from '../../scripts/lib/booth-phases.mjs'
 
 // ==================== BHARTI, THE VIRTUAL ASSISTANT (15 Dec 2026) ====================
 //
@@ -229,18 +231,25 @@ export function chunkLlms(text: string): Fact[] {
   flush()
   return out
 }
-let llmsCache: { at: number; facts: Fact[] } | null = null
+// The booth prices in llms.txt are Phase 1; they are read as they stand today (booth price
+// phases, scripts/lib/booth-phases.mjs), and a new phase drops the kept copy at once.
+let llmsCache: { at: number; phase: number; facts: Fact[] } | null = null
 async function siteFacts(c: any): Promise<Fact[]> {
-  if (llmsCache && Date.now() - llmsCache.at < 10 * 60000) return llmsCache.facts
+  const now = Date.now(), phase = boothPhaseAt(now).n
+  if (llmsCache && llmsCache.phase === phase && now - llmsCache.at < 10 * 60000) return llmsCache.facts
   let facts: Fact[] = []
   try {
     if (c.env?.ASSETS?.fetch) {
       const r = await c.env.ASSETS.fetch(new Request(new URL('/llms.txt', c.req.url).toString()))
-      if (r.ok) facts = chunkLlms(await r.text())
+      if (r.ok) {
+        let text = await r.text()
+        try { text = boothPhaseText(text, now) } catch { /* the file as it is */ }
+        facts = chunkLlms(text)
+      }
     }
   } catch { facts = [] }
   // A failed read is tried again in a minute, not kept for ten.
-  llmsCache = { at: facts.length ? Date.now() : Date.now() - 9 * 60000, facts }
+  llmsCache = { at: facts.length ? now : now - 9 * 60000, phase, facts }
   return facts
 }
 export function _resetSiteFacts() { llmsCache = null }

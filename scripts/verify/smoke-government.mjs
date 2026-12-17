@@ -118,7 +118,9 @@ const count = () => rows('SELECT COUNT(*) AS n FROM inquiries')[0].n;
 const routes = JSON.parse(readFileSync(new URL('../../dist/_routes.json', import.meta.url), 'utf8'));
 // A rule may hold a wildcard (/*.html, 12 Dec 2026): read it as Cloudflare does.
 const covered = (p) => routes.exclude.some((r) => new RegExp('^' + r.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(p));
-for (const p of ['/government', '/government.html', '/images/*']) check(`${p} is served by Cloudflare Pages, not the worker`, covered(p), JSON.stringify(routes.exclude.slice(0, 5)));
+for (const p of ['/government.html', '/images/*']) check(`${p} is served by Cloudflare Pages, not the worker`, covered(p), JSON.stringify(routes.exclude.slice(0, 5)));
+// Since 17 Dec 2026 the worker serves /government: it writes today's booth price phase into it.
+check('/government is served by the worker (booth price phases)', !covered('/government'), JSON.stringify(routes.exclude.filter((r) => r.includes('gov'))));
 check('still inside Cloudflare\'s 100-rule limit', routes.exclude.length + routes.include.length <= 100, routes.exclude.length);
 check('/api/* still reaches the worker, so the form can post', !routes.exclude.some((x) => x.startsWith('/api')) && !covered('/api/inquiries') && routes.include.includes('/*'));
 for (const f of ['government.html', 'images/government/governance-panel-820.webp', 'images/government/governance-panel-1400.webp', 'images/og/government.jpg']) {

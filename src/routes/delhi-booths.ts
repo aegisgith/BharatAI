@@ -4,6 +4,8 @@ import { titledName } from '../lib/greet'
 import { withInquiryPixel } from './inquiry-mail'
 import { whatsappBoothApproval, whatsappBoothState, type BoothWa } from './whatsapp'
 import { whatsappNumber, shownNumber } from './team-guests'
+// @ts-ignore: plain JavaScript shared with site-live.ts, index.tsx and the tests.
+import { boothPriceAt, appliedMs } from '../../scripts/lib/booth-phases.mjs'
 
 // ==================== DELHI 2027 BOOTHS: APPLY, APPROVE, PAY, BRAND (9 Dec 2026) ====================
 //
@@ -264,6 +266,14 @@ const holdLapsed = (a: any) => a && a.status === 'held' && a.hold_expires_at && 
 const holdUntil = () => new Date(Date.now() + 5.5 * 3600000 + HOLD_DAYS * 86400000).toISOString().slice(0, 10)
 const dayWords = (day: string) => dateWords(new Date(String(day).slice(0, 10) + 'T12:00:00+05:30'))
 
+// Booth prices rise in phases (17 Dec 2026, scripts/lib/booth-phases.mjs): booths.list_price_inr
+// holds the Phase 1 price, and a booth's list price is that price in the phase of the day the
+// application was sent (an application keeps its price). With no application: today's phase.
+const listAt = (booth: any, r?: any): number => {
+  const base = Number(booth?.list_price_inr || 0)
+  return base ? boothPriceAt(base, r ? appliedMs(r.created_at) : Date.now()) : 0
+}
+
 // Holds a booth for an approved application: the existing hold when it is this application's,
 // else a new one. Refuses a booth that somebody else has.
 async function holdFor(c: any, r: any, booth: any, inr: number): Promise<{ id: number } | { error: string }> {
@@ -272,7 +282,7 @@ async function holdFor(c: any, r: any, booth: any, inr: number): Promise<{ id: n
   const cur = await liveAllocation(c, booth.id)
   const mark = appMark(r.id)
   const a = amountsOf(inr)
-  const list = Number(booth.list_price_inr || inr)
+  const list = listAt(booth, r) || inr
   const until = holdUntil()
   if (cur) {
     if (!String(cur.notes || '').startsWith(mark)) {
@@ -320,6 +330,13 @@ async function floorNow(c: any): Promise<any[]> {
 // A booth this application may be given: nobody's, a hold that ran out, or its own hold.
 const freeFor = (b: any, appId: number) => !b.alloc_id
   || (b.alloc_status === 'held' && (holdLapsed({ status: 'held', hold_expires_at: b.hold_expires_at }) || String(b.alloc_notes || '').startsWith(appMark(appId))))
+// How many Delhi booths nobody has (for /exhibition's "Only N booths left", site-live.ts): free,
+// or a hold that ran out. null when the floor cannot be read, so the line is left out.
+export async function delhiBoothsFree(c: any): Promise<number | null> {
+  const rows = await floorNow(c)
+  if (!rows.length) return null
+  return rows.filter((b) => freeFor(b, 0)).length
+}
 // The size an application asked for, as a type_key ('Startup Booth' -> 'startup'); '' when "Not sure yet".
 const wantedKey = (wanted: unknown): string => {
   const w = String(wanted || '')
@@ -407,7 +424,7 @@ app.get('/api/admin/delhi-booths', async (c) => {
   return c.json({
     ready: booths.length > 0,
     applications,
-    booths: booths.map((b) => ({ code: b.code, name: b.name, type_key: b.type_key, dim: b.dim, price: Number(b.list_price_inr || 0), zone: b.zone,
+    booths: booths.map((b) => ({ code: b.code, name: b.name, type_key: b.type_key, dim: b.dim, price: listAt(b), zone: b.zone,
       status: !b.alloc_id ? 'available' : b.alloc_status === 'held' && holdLapsed({ status: 'held', hold_expires_at: b.hold_expires_at }) ? 'available' : b.alloc_status,
       company: b.alloc_id ? b.company_name : '' })),
     sold,
@@ -450,7 +467,7 @@ app.post('/api/admin/delhi-booths/:id/approve', async (c) => {
   if (!candidates.length) return c.json({ error: 'Choose a booth from the Delhi floor.' }, 400)
   let booth: any = null, held: { id: number } | { error: string } = { error: '' }, inr = 0, list = 0
   for (const one of candidates) {
-    list = Number(one.list_price_inr || 0)
+    list = listAt(one, r)
     const p = priceOf(list)
     if (typeof p === 'string') return c.json({ error: p }, 400)
     inr = p
@@ -508,7 +525,7 @@ app.post('/api/admin/delhi-booths/:id/preview', async (c) => {
   if (!k) return c.json({ error: 'Choose the booth size first.' }, 400)
   const booth = boothsToOffer(await floorNow(c), String(b.size), r, m)[0]
   if (!booth) return c.json({ error: 'Every ' + k.name + ' on the Delhi floor is sold or held for another company. Choose another size.' }, 409)
-  const list = Number(booth.list_price_inr || 0)
+  const list = listAt(booth, r)
   const inr = priceFrom(b.inr, list)
   if (typeof inr === 'string') return c.json({ error: inr }, 400)
   const link = o && o.code === booth.code ? await delhiBoothPayLink(c, id, o.until || '') : (await origin(c)) + '/delhi-booth/pay?t=preview'
@@ -550,7 +567,7 @@ app.get('/api/admin/delhi-booths/:id/offer', async (c) => {
     const free = boothsToOffer(rows, key, r, m)
     const first = free[0] || all[0]
     const shape = first ? boothShape(first.code) : null
-    return { size: key, name: k.name, price: first ? Number(first.list_price_inr || 0) : 0, free: free.length, dims: shape ? m1(shape.width) + ' × ' + m1(shape.depth) + ' m' : '',
+    return { size: key, name: k.name, price: first ? listAt(first, r) : 0, free: free.length, dims: shape ? m1(shape.width) + ' × ' + m1(shape.depth) + ' m' : '',
       passes: k.passes, talk: k.talk }
   }).filter((x) => x.price > 0).sort((a, b) => a.price - b.price)
   const until = cur && cur.hold_expires_at ? String(cur.hold_expires_at).slice(0, 10) : (o && o.until) || ''

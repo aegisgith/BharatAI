@@ -25,7 +25,9 @@ import teamGuests, { configureTeamGuests, isNoEmail, NO_EMAIL_SQL, NO_EMAIL_ERRO
 import exhibitorMail, { configureExhibitorMail, exhibitorMailTick } from './routes/exhibitor-mail'
 import segmentsRoutes, { configureSegments } from './routes/segments'
 import { inquiryMail, configureInquiryMail, withInquiryPixel, inquiryMailMarks } from './routes/inquiry-mail'
-import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult, delhiBoothChoices, delhiBoothPayState } from './routes/delhi-booths'
+// @ts-ignore: plain JavaScript shared with site-live.ts, delhi-booths.ts and the tests.
+import { boothPriceAt } from '../scripts/lib/booth-phases.mjs'
+import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult, delhiBoothChoices, delhiBoothPayState, delhiBoothsFree } from './routes/delhi-booths'
 import talkSelf, { configureTalkSelf, talkDetailsLink } from './routes/talk-self'
 import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-media'
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes, whatsappBoothMarks, whatsappTeamMessage, whatsappTeamState, whatsappTeamSent, teamTypedText, TEAM_TEXT_MAX } from './routes/whatsapp'
@@ -760,6 +762,8 @@ configureSiteLive({
     catch { rows = ((await c.env.DB.prepare(q + ' ORDER BY booth_size DESC, company_name ASC').all()).results || []) as any[] }
     return { shown: rows.map(publicExhibitor), all: allRows }
   },
+  // "Only N booths left on the floor." on /exhibition, below 60 (booth price phases, 17 Dec 2026).
+  boothsFree: (c: any) => delhiBoothsFree(c),
 })
 app.route('/', siteLive)
 // Speaker briefs (12 Nov 2026): each speaker's sessions, panel and pass in one email,
@@ -914,7 +918,7 @@ app.route('/', adminAssist)
 configureBharti({
   audit: (c: any, action: string, entity?: string, id?: any, detail?: any) => audit(c, action, entity, id, detail),
   signinEvent: async (c: any) => ((await delhiAppOpen(c)) ? DELHI_EVENT_ID : 1),
-  boothChoices: () => delhiBoothChoices(BOOTH_APP_BOOTHS), // a function: BOOTH_APP_BOOTHS is declared further down
+  boothChoices: () => delhiBoothChoices(boothAppPricesNow()), // a function: BOOTH_APP_BOOTHS is declared further down
   actor: (c: any) => adminActor(c).actor, // a named account's name, or the name typed into the panel
   fileInquiry: async (c: any, x: any) => {
     const r = await c.env.DB.prepare(
@@ -25453,6 +25457,10 @@ const BOOTH_APP_BOOTHS: Record<string, number> = {
   'Startup Pod': 25000, 'Startup Booth': 48000, 'Explorer Booth': 129000, 'Innovator Booth': 195000, 'Accelerator Booth': 291000,
   'Enterprise Booth': 258000, 'Flagship Pavilion': 387000, 'Mega Pavilion': 1740000,
 }
+// Delhi's prices rise in phases (17 Dec 2026, scripts/lib/booth-phases.mjs): the figures above are
+// Phase 1; Delhi's form and application use them as they stand today. Mumbai's stay as they were.
+const boothAppPricesNow = (eventKey = 'delhi'): Record<string, number> => eventKey !== 'delhi' ? BOOTH_APP_BOOTHS
+  : Object.fromEntries(Object.entries(BOOTH_APP_BOOTHS).map(([n, v]) => [n, boothPriceAt(v, Date.now())]))
 // The choices, in the words both forms print. The forms are checked against these lists.
 const BOOTH_APP_COMPANY_TYPES = ['Startup', 'Small or medium business', 'Large enterprise', 'Government or PSU', 'Academic or research']
 const BOOTH_APP_REVENUES = ['No revenue yet', 'Under ₹1 crore', '₹1 to 10 crore', '₹10 to 100 crore', '₹100 to 500 crore', 'Above ₹500 crore', 'Not applicable (government or academic)']
@@ -25485,8 +25493,9 @@ function boothApplicantHtml(ev: { name: string; when: string }, a: { id: any; na
 // The form's choices, for Book a booth inside the app (9 Dec 2026): the lists the route below
 // checks, and Delhi's sizes worded as /delhi-exhibit words them, so the two forms never disagree.
 app.get('/api/booth-application/options', (c) => {
-  c.header('Cache-Control', 'public, max-age=3600')
-  return c.json({ booths: delhiBoothChoices(BOOTH_APP_BOOTHS), company_types: BOOTH_APP_COMPANY_TYPES, revenues: BOOTH_APP_REVENUES,
+  // Five minutes, not an hour: a phase ends at midnight IST and the form must show the new price.
+  c.header('Cache-Control', 'public, max-age=300')
+  return c.json({ booths: delhiBoothChoices(boothAppPricesNow()), company_types: BOOTH_APP_COMPANY_TYPES, revenues: BOOTH_APP_REVENUES,
     stages: BOOTH_APP_STAGES, users: BOOTH_APP_USERS, markets: BOOTH_APP_MARKETS, industries: INDUSTRIES })
 })
 
@@ -25547,7 +25556,7 @@ app.post('/api/booth-application', async (c) => {
     if (Number(recent?.n || 0) >= BOOTH_APP_PER_IP_HOUR) return c.json({ error: 'Too many applications from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.' }, 429)
   }
 
-  const price = boothName ? BOOTH_APP_BOOTHS[boothName] : null
+  const price = boothName ? boothAppPricesNow(eventKey)[boothName] : null
   const boothWords = boothName ? boothName + ' (₹' + Number(price).toLocaleString('en-IN') + ' + GST)' : 'Not sure yet'
   const src = (v: unknown) => text(v, 60).toLowerCase().replace(/[^a-z0-9:_.-]/g, '')
   // Read on the desk in this order. booth_type, booth_quantity, preferred_zone and

@@ -56,6 +56,9 @@
     .da-done p { color: var(--dark-grey); line-height: 1.55; margin: 0 auto 0.8rem; max-width: 52ch; }
     .da-ref { font-weight: 800; color: var(--charcoal); }
     .da-floor { margin: 0.5rem 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--dark-grey); }
+    .dx-phase { margin: 0.6rem 0 0; padding: 0.6rem 0.8rem; border-left: 3px solid #C84F00; border-radius: 8px; background: #FFF6EE; font-size: 0.9rem; line-height: 1.5; color: #1E2140; }
+    .dx-phase strong { color: #B54800; }
+    .dx-phase[hidden] { display: none; }
     .da-floor a { color: #B54800; font-weight: 700; }
     .da-preview { margin: 0.75rem 0 0; display: flex; gap: 1rem; align-items: center; }
     .da-preview[hidden] { display: none; }
@@ -89,6 +92,7 @@
                                 <option value="Mega Pavilion">Mega Pavilion, 7 × 7.7 m (580 sq ft), ₹17,40,000 + GST</option>
                                 <option value="Undecided">Not sure yet</option>
                             </select>
+                            <!-- booth-phase:form --><p class="dx-phase" data-phase-until="2027-01-31"><strong>Phase 1 prices until 31 January 2027.</strong> From 1 February, rates are 15% higher. Your price is fixed on the day you apply.</p><!-- /booth-phase:form -->
                             <figure class="da-preview" id="da-preview" hidden><img id="da-preview-img" src="/images/booths/startup-pod-3d-600.webp?v=20261215b" alt="" width="600" height="450" decoding="async"><figcaption>A sample of this booth with the event branding. Your own artwork goes on it once you book. <a id="da-preview-plan" href="/images/booths/startup-pod-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
                             <p class="da-floor">Not sure which one? <a href="/delhi-floor">Walk the floor in 3D</a> and pick your booth there.</p>
                         </div>

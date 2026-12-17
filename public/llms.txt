@@ -89,6 +89,7 @@ Delhi 2027 (28–29 July 2027, Bharat Mandapam, New Delhi): booths of every size
 - **Enterprise Booth** (4×2 m) — ₹2,58,000
 - **Flagship Pavilion** (6×2 m) — ₹3,87,000
 - **Mega Pavilion** (7×8 m) — ₹17,40,000
+<!-- booth-phase:llms -->- **Booth prices rise in phases.** The prices above are Phase 1 prices, until 31 January 2027. From 1 February 2027 they are 15% higher, and from 1 April 2027 25% higher than Phase 1. An application keeps the price of the day it is sent. All prices are plus 18% GST.<!-- /booth-phase:llms -->
 
 ## Mumbai 2026, the last edition
 

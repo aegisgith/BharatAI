@@ -252,6 +252,18 @@
     .xb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
     .xb-promise { display: flex; align-items: flex-start; gap: 0.55rem; margin: 1.1rem 0 0; padding: 0.8rem 0.95rem; border-radius: 12px; background: #F2F8F0; font-size: 0.88rem; line-height: 1.45; color: var(--xh-text); }
     .xb-promise i { margin-top: 0.15rem; color: var(--xh-green); }
+    /* Booth prices in phases (the organiser, 17 Dec 2026; scripts/lib/booth-phases.mjs). The worker writes the current phase's words and prices into this page as it serves it; the lines also hide themselves after their day. */
+    .xh-phase-line { display: flex; align-items: center; gap: 0.5rem; margin: -1.1rem 0 1.8rem; font-size: 0.98rem; font-weight: 700; color: #FFB98A; }
+    .xp-phase { display: flex; gap: 0.9rem; align-items: flex-start; max-width: 760px; margin: -0.75rem 0 2rem; padding: 1rem 1.15rem; border: 1px solid #F3C9A8; border-left: 4px solid var(--xh-acc); border-radius: 12px; background: #FFF6EE; color: var(--xh-text); }
+    .xp-phase i { margin-top: 0.22rem; font-size: 1.1rem; color: var(--xh-acc); }
+    .xp-phase p { margin: 0; font-size: 0.97rem; line-height: 1.55; }
+    .xp-phase p + p { margin-top: 0.4rem; color: var(--xh-muted); }
+    .xp-phase strong, .xp-left { color: var(--xh-acc-text); font-weight: 800; }
+    .xp-tag { display: inline-block; margin: -0.8rem 0 1.25rem; padding: 0.28rem 0.7rem; border-radius: 999px; background: #FFF1E5; font-size: 0.82rem; font-weight: 700; color: var(--xh-acc-text); }
+    .xp-left-floor { display: none; }
+    .xp-left-floor:not(:empty) { display: block; max-width: 760px; margin: -1.2rem 0 2rem; font-size: 0.97rem; font-weight: 800; color: var(--xh-acc-text); }
+    .xp-few { display: inline-block; margin: -0.8rem 0 1.25rem 0.4rem; padding: 0.28rem 0.7rem; border-radius: 999px; background: #1E2140; font-size: 0.82rem; font-weight: 700; color: #fff; }
+    .xh-phase-line[hidden], .xp-phase[hidden], .xp-tag[hidden] { display: none; }
     .xb-actions .btn { min-height: 50px; }
     .xb-3dlink { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-weight: 700; font-size: 0.92rem; color: var(--xh-text); text-decoration: underline; text-underline-offset: 3px; }
     .xb-note { margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--xh-muted); }
@@ -618,6 +630,7 @@
                 <p class="xh-eyebrow">Bharat AI Innovation, 28-29 July 2027</p>
                 <h1>Exhibit your AI in <span>New Delhi</span></h1>
                 <p class="xh-hero-sub">Two days at Bharat Mandapam with enterprise leaders, government departments and investors, organised in 17 sector tracks. Booths from ₹25,000, each with time on stage.</p>
+                <!-- booth-phase:hero --><p class="xh-phase-line" data-phase-until="2027-01-31"><i class="fas fa-clock" aria-hidden="true"></i><span>Phase 1 prices end 31 January 2027. From 1 February, rates are 15% higher.</span></p><!-- /booth-phase:hero -->
                 <div class="xh-ctas">
                     <a href="#packages" class="btn btn-primary">Choose your booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                     <a href="/delhi-floor" target="_blank" rel="noopener" class="xh-ghost">Walk the floor in 3D <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only"> (opens in a new tab)</span></a>
@@ -910,6 +923,7 @@
                 <p class="xh-lead xh-d">Eight sizes. Each one comes with passes for your team and an Innovation Talk on stage. Prices are in rupees, plus 18% GST.</p>
                 <p class="xh-lead xh-m">Eight sizes, each with team passes and a talk on stage. Prices plus 18% GST.</p>
             </div>
+            <!-- booth-phase:notice --><div class="xp-phase" id="phase-prices" data-phase-until="2027-01-31" role="note"><i class="fas fa-hourglass-half" aria-hidden="true"></i><div><p><strong>Phase 1 prices end 31 January 2027.</strong> <span class="xp-left" data-phase-left="2027-01-31"></span> From 1 February, rates are 15% higher, and from 1 April 2027 they are 25% higher than today. Apply by 31 January to lock in this price.</p><p>Using this year's budget? Pay by 31 March 2027 and your invoice falls in the 2026-27 financial year.</p></div></div><!-- /booth-phase:notice --><p class="xp-left-floor" data-booths-left></p>
             <div class="xb-picks" aria-label="Help me choose">
                 <span>Not sure?</span>
                 <button type="button" class="xb-pick" data-pick="startup-pod">I run a startup</button>
@@ -981,6 +995,7 @@
                     <div class="package-name">Startup Pod</div>
                     <div class="package-size">1.5 × 1.5 m (2.25 sqm / 24 sqft)</div>
                     <div class="package-price">₹25,000 <span>+ GST</span></div>
+                    <!-- booth-phase:tag --><p class="xp-tag" data-phase-until="2027-01-31">Phase 1 price, until 31 January 2027</p><!-- /booth-phase:tag -->
                     <ul class="package-features">
                         <li>Open 2.25 sqm kiosk</li>
                         <li>Branded panel with your name</li>
@@ -1020,6 +1035,7 @@
                     <div class="package-name">Startup Booth</div>
                     <div class="package-size">1.5 × 1.5 m (2.25 sqm / 24 sqft)</div>
                     <div class="package-price">₹48,000 <span>+ GST</span></div>
+                    <!-- booth-phase:tag --><p class="xp-tag" data-phase-until="2027-01-31">Phase 1 price, until 31 January 2027</p><!-- /booth-phase:tag -->
                     <ul class="package-features">
                         <li>Walls on three sides</li>
                         <li>Hanging name board</li>
@@ -1058,6 +1074,7 @@
                     <div class="package-name">Explorer Booth</div>
                     <div class="package-size">2 × 2 m (4 sqm / 43 sqft)</div>
                     <div class="package-price">₹1,29,000 <span>+ GST</span></div>
+                    <!-- booth-phase:tag --><p class="xp-tag" data-phase-until="2027-01-31">Phase 1 price, until 31 January 2027</p><!-- /booth-phase:tag -->
                     <ul class="package-features">
                         <li>4 sqm shell scheme booth</li>
                         <li>Fascia name board</li>
@@ -1096,6 +1113,7 @@
                     <div class="package-name">Innovator Booth</div>
                     <div class="package-size">3 × 2 m (6 sqm / 65 sqft)</div>
                     <div class="package-price">₹1,95,000 <span>+ GST</span></div>
+                    <!-- booth-phase:tag --><p class="xp-tag" data-phase-until="2027-01-31">Phase 1 price, until 31 January 2027</p><!-- /booth-phase:tag -->
                     <ul class="package-features">
                         <li>6 sqm shell scheme booth</li>
                         <li>Branded fascia &amp; side panels</li>
@@ -1135,6 +1153,7 @@
                     <div class="package-name">Enterprise Booth</div>
                     <div class="package-size">4 × 2 m (8 sqm / 86 sqft)</div>
                     <div class="package-price">₹2,58,000 <span>+ GST</span></div>
+                    <!-- booth-phase:tag --><p class="xp-tag" data-phase-until="2027-01-31">Phase 1 price, until 31 January 2027</p><!-- /booth-phase:tag -->
                     <ul class="package-features">
                         <li>8 sqm custom-built booth</li>
                         <li>Premium branding &amp; graphics</li>
@@ -1172,6 +1191,7 @@
                     <div class="package-name">Accelerator Booth</div>
                     <div class="package-size">3 × 3 m (9 sqm / 97 sqft)</div>
                     <div class="package-price">₹2,91,000 <span>+ GST</span></div>
+                    <!-- booth-phase:tag --><p class="xp-tag" data-phase-until="2027-01-31">Phase 1 price, until 31 January 2027</p><!-- /booth-phase:tag -->
                     <ul class="package-features">
                         <li>9 sqm shell scheme booth</li>
                         <li>Premium branding &amp; graphics</li>
@@ -1211,6 +1231,7 @@
                     <div class="package-name">Flagship Pavilion</div>
                     <div class="package-size">6 × 2 m (12 sqm / 129 sqft)</div>
                     <div class="package-price">₹3,87,000 <span>+ GST</span></div>
+                    <!-- booth-phase:tag --><p class="xp-tag" data-phase-until="2027-01-31">Phase 1 price, until 31 January 2027</p><!-- /booth-phase:tag --><p class="xp-few">Only 7 on the floor</p>
                     <ul class="package-features">
                         <li>12 sqm custom-built pavilion</li>
                         <li>Full branding, graphics &amp; signage</li>
@@ -1250,6 +1271,7 @@
                     <div class="package-name">Mega Pavilion</div>
                     <div class="package-size">7 × 7.7 m (53.90 sqm / 580 sqft)</div>
                     <div class="package-price">₹17,40,000 <span>+ GST</span></div>
+                    <!-- booth-phase:tag --><p class="xp-tag" data-phase-until="2027-01-31">Phase 1 price, until 31 January 2027</p><!-- /booth-phase:tag --><p class="xp-few">Only 2 on the floor</p>
                     <ul class="package-features">
                         <li>53.90 sqm mega custom pavilion</li>
                         <li>Title sponsorship of one zone</li>
@@ -2089,6 +2111,20 @@
     </footer>
 
     <script src="js/main.js?v=20261215a"></script>
+    <script>
+    // The booth price phases (scripts/lib/booth-phases.mjs, the organiser 17 Dec 2026). The server writes the phase in
+    // force and its last day into each block; this only counts the days to that day and, once it has gone, hides the
+    // block, so a page kept in a browser never shows a deadline that has passed. It changes no price.
+    (function () {
+      var now = Date.now(), end = function (d) { return Date.parse(d + 'T23:59:59+05:30'); };
+      document.querySelectorAll('[data-phase-until]').forEach(function (el) { var t = end(el.getAttribute('data-phase-until')); if (!isNaN(t) && now > t) el.hidden = true; });
+      document.querySelectorAll('[data-phase-left]').forEach(function (el) {
+        var t = end(el.getAttribute('data-phase-left')); if (isNaN(t) || now > t) return;
+        var days = Math.ceil((t - now) / 86400000);
+        el.textContent = days <= 1 ? 'Today is the last day.' : days + ' days left.';
+      });
+    })();
+    </script>
     <script>
     /* "Call me back" in the closing band (10 Dec 2026): an exhibition enquiry on the Inquiries desk, marked Delhi 2027.
        Every refusal is said in words under the box it is about. */

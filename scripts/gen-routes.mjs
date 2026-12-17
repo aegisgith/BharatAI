@@ -40,7 +40,12 @@ const ROUTES = '_routes.json'
 // stay static.
 // Since 24 Nov 2026 the home page is the static Delhi 2027 page and the Mumbai page moved
 // to /mumbai, drawn live in its place. /delhi has no file any more: the Worker sends it home.
-const FORCE_DYNAMIC = new Set(['/contact', '/register', '/conference', '/mumbai', '/exhibition', '/partner'])
+// Since 17 Dec 2026 the four other places that show a booth price: /government, /delhi-exhibit,
+// /delhi-floor and /llms.txt. Booth prices rise in phases at midnight IST (1 Feb and 1 Apr 2027,
+// scripts/lib/booth-phases.mjs) and the Worker writes today's price into them as it serves them
+// (site-live.ts), so no page can show an old price after a deadline. Their .html spellings stay
+// static (Pages sends /government.html to /government).
+const FORCE_DYNAMIC = new Set(['/contact', '/register', '/conference', '/mumbai', '/exhibition', '/partner', '/government', '/delhi-exhibit', '/delhi-floor', '/llms.txt'])
 
 // Directories whose files the Worker must serve, never Pages directly. The
 // Campus Series insights reports (public/reports/*.pdf) are given out only
@@ -65,7 +70,8 @@ for (const name of entries) {
   if (statSync(full).isDirectory()) {
     if (!FORCE_DYNAMIC_DIRS.has(name)) exclude.add(`/${name}/*`)
   } else {
-    exclude.add(name.endsWith('.html') ? '/*.html' : `/${name}`)
+    if (name.endsWith('.html')) exclude.add('/*.html')
+    else if (!FORCE_DYNAMIC.has(`/${name}`)) exclude.add(`/${name}`)
     // Add the clean-URL twin for HTML pages: /conference.html -> /conference
     if (name.endsWith('.html')) {
       const base = name.slice(0, -'.html'.length)
