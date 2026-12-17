@@ -571,6 +571,19 @@
     #exhibitors .section-title .accent { color: inherit; }
     .xp-tag, .xp-few { border-radius: 6px; }
     .xb-panel { box-shadow: none; }
+    /* Wide screens: use the width (17 Dec 2026). Heading left, its line right; on the
+       booth picker the Phase 1 deadline sits beside the heading. */
+    .xh-sec { padding: 4rem 0; }
+    @media (min-width: 1100px) {
+        .xh-sec .container > .xh-head { max-width: none; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: end; }
+        .xh-sec .container > .xh-head > .xh-h2 { margin: 0; }
+        .xh-sec .container > .xh-head > p { grid-column: 2; }
+        #packages { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; }
+        #packages > * { grid-column: 1 / -1; }
+        #packages > .xh-head { grid-column: 1; grid-row: 1; display: block; margin-bottom: 2rem; }
+        #packages > .xh-head > .xh-h2 { margin: 0 0 0.65rem; }
+        #packages > .xp-phase { grid-column: 2; grid-row: 1; align-self: center; max-width: none; margin: 0 0 2rem; }
+    }
     </style>
 </head>
 <body>
@@ -645,8 +658,8 @@
     <section class="xh-hero" id="main-content">
         <div class="container xh-hero-in">
             <div>
-                <h1>Exhibit your AI in <span>New Delhi</span></h1>
-                <p class="xh-hero-sub">Two days at Bharat Mandapam with enterprise leaders, government departments and investors, organised in 17 sector tracks. Booths from ₹25,000, each with time on stage.</p>
+                <h1>Put your AI in front of <span>India's buyers</span></h1>
+                <p class="xh-hero-sub">Two days at Bharat Mandapam, New Delhi. Enterprise leaders, government departments and investors, across 17 sector tracks. Booths from ₹25,000, each with time on stage.</p>
                 <!-- booth-phase:hero --><p class="xh-phase-line" data-phase-until="2027-01-31"><i class="fas fa-clock" aria-hidden="true"></i><span>Phase 1 prices end 31 January 2027. From 1 February, rates are 15% higher.</span></p><!-- /booth-phase:hero -->
                 <div class="xh-ctas">
                     <a href="#packages" class="btn btn-primary">Choose your booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
@@ -655,8 +668,8 @@
             </div>
             <figure class="xh-media">
                 <div class="xh-ph xh-ph-main"><img src="/img/mumbai-2026/networking.webp" srcset="/img/mumbai-2026/networking-720.webp 720w, /img/mumbai-2026/networking.webp 1600w" sizes="(min-width: 960px) 600px, 100vw" width="1600" height="1066" alt="Delegates meeting and talking in a busy exhibition aisle" fetchpriority="high" decoding="async"></div>
-                <div class="xh-ph xh-ph-sub"><img src="/img/mumbai-2026/startup-pavilion-720.webp" width="720" height="480" alt="Visitors crowding the Startup Pavilion on the exhibition floor" decoding="async"></div>
-                <figcaption class="xh-cap">The exhibition floor at Mumbai 2026</figcaption>
+                <div class="xh-ph xh-ph-sub"><img src="/img/mumbai-2026/full-hall-720.webp" width="720" height="480" alt="A full conference hall, seen from the back, listening to a session on the stage" decoding="async"></div>
+                <figcaption class="xh-cap">Mumbai 2026, floor and stage</figcaption>
             </figure>
         </div>
         <div class="xh-facts">
@@ -671,30 +684,8 @@
         </div>
     </section>
 
-    <!-- PROOF: Mumbai 2026 -->
-    <section class="xh-sec xh-white" id="mumbai">
-        <div class="container">
-            <div class="xh-head">
-                <h2 class="xh-h2">Inside Mumbai 2026</h2>
-                <p class="xh-lead xh-d">Live AI demos, panels and TV cameras at World Trade Center Mumbai, 20 and 21 November 2026. Companies, startups and a central ministry took part.</p>
-                <p class="xh-lead xh-m">Live AI demos and panels at World Trade Center Mumbai, November 2026.</p>
-            </div>
-            <div class="xh-bento">
-                <figure class="xh-b1"><div class="xh-bimg"><img src="/img/mumbai-2026/booth-crowd.webp" srcset="/img/mumbai-2026/booth-crowd-720.webp 720w, /img/mumbai-2026/booth-crowd.webp 1600w" sizes="(min-width: 860px) 520px, 100vw" width="1600" height="1066" alt="Visitors gathered at a lit exhibition booth" loading="lazy" decoding="async"></div><figcaption>Visitors at an exhibitor's booth</figcaption></figure>
-                <figure class="xh-b2"><div class="xh-bimg"><img src="/img/mumbai-2026/booth-robot-720.webp" width="720" height="480" alt="A robot greeting visitors at an exhibition booth" loading="lazy" decoding="async"></div><figcaption>Live demos on the floor</figcaption></figure>
-                <figure class="xh-b3"><div class="xh-bimg"><img src="/img/mumbai-2026/panel-telecom-720.webp" width="720" height="480" alt="A panel on AI in telecom, with TV cameras and a full audience in front of the stage" loading="lazy" decoding="async"></div><figcaption>TV cameras at a panel session</figcaption></figure>
-                <figure class="xh-b4"><div class="xh-bimg"><img src="/img/mumbai-2026/full-hall.webp" srcset="/img/mumbai-2026/full-hall-720.webp 720w, /img/mumbai-2026/full-hall.webp 1600w" sizes="(min-width: 860px) 680px, 100vw" width="1600" height="1066" alt="A full conference hall, seen from the back, listening to a session on the stage" loading="lazy" decoding="async"></div><figcaption>A full hall for the conference sessions</figcaption></figure>
-            </div>
-            <p class="xh-hint xh-m" aria-hidden="true">Swipe for more photos <i class="fas fa-arrow-right"></i></p>
-            <div class="xh-proof-links">
-                <a class="xh-link" href="/gallery">See the Mumbai photos <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-                <a class="xh-link" href="/past-speakers">Who spoke in Mumbai <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-            </div>
-        </div>
-    </section>
-
     <!-- THE BOOTH PICKER: Delhi's eight sizes and prices, one place on the page (prices: the organiser, 24 Nov 2026) -->
-    <section class="xh-sec xh-soft" id="delhi">
+    <section class="xh-sec xh-white" id="delhi">
         <div class="container" id="packages">
             <div class="xh-head">
                 <h2 class="xh-h2">Choose your booth</h2>
@@ -1092,7 +1083,7 @@
     </section>
 
     <!-- THE DELHI FLOOR: a 10-second clip filmed from the 3D model (scripts/delhi-floor/film-flyover.cjs), not the live 3D -->
-    <section class="xh-sec xh-white" id="floor">
+    <section class="xh-sec xh-soft" id="floor">
         <div class="container">
             <div class="xh-head">
                 <h2 class="xh-h2">See where your booth will stand</h2>
@@ -1120,26 +1111,46 @@
         </div>
     </section>
 
-    <!-- WHO COMES -->
-    <section class="xh-sec xh-soft" id="audience">
+    <!-- HOW BOOKING WORKS: the sale built 9 Dec 2026 (apply, approve, pay by CCAvenue, booth page) -->
+    <section class="xh-sec xh-white" id="how">
         <div class="container">
             <div class="xh-head">
-                <h2 class="xh-h2">Who we are bringing to the floor</h2>
-                <p class="xh-lead">The people who use AI and the people who pay for it, from India and abroad.</p>
+                <h2 class="xh-h2">Book in four steps</h2>
+                <p class="xh-lead xh-d">Tell us what you will show. Every application is reviewed, so buyers meet the right exhibitors.</p>
+                <p class="xh-lead xh-m">Every application is reviewed, so buyers meet the right exhibitors.</p>
             </div>
-            <div class="xa-bento">
-                <div class="xa-tile xa-hb">
-                    <i class="fas fa-user-tie" aria-hidden="true"></i>
-                    <b>Hosted buyers</b>
-                    <p>We invite qualified buyers from companies and government to New Delhi to meet exhibitors.</p>
-                    <a href="/hosted-buyers">The Hosted Buyer Programme <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-                </div>
-                <div class="xa-tile"><i class="fas fa-building" aria-hidden="true"></i><b>Enterprise leaders</b><p>Banks, insurers, hospitals, manufacturers and retailers.</p></div>
-                <div class="xa-tile xa-gov"><i class="fas fa-building-columns" aria-hidden="true"></i><b>Government</b><p>Central ministries, state departments and public sector companies.</p></div>
-                <div class="xa-tile"><i class="fas fa-sack-dollar" aria-hidden="true"></i><b>Investors</b><p>Funds and angel investors looking at AI companies.</p></div>
-                <div class="xa-tile xa-world"><i class="fas fa-globe" aria-hidden="true"></i><b>Embassies and delegations</b><p>International visitors looking for Indian AI partners.</p></div>
-                <div class="xa-tile xa-wide"><i class="fas fa-rocket" aria-hidden="true"></i><b>Startups and MSMEs</b><p>Founders and small businesses looking for tools, partners and customers.</p></div>
-                <div class="xa-tile xa-wide"><i class="fas fa-graduation-cap" aria-hidden="true"></i><b>Academia and media</b><p>Universities, researchers and the journalists who cover AI.</p></div>
+            <ol class="xw-steps">
+                <li><i class="fas fa-pen-to-square" aria-hidden="true"></i><b>Apply</b><p>Your company, the booth you want and what you will show. You can pick your exact booth on the 3D floor.</p></li>
+                <li><i class="fas fa-clipboard-check" aria-hidden="true"></i><b>Hear back in 2 working days</b><p>If approved, we email you a link to pay. Your booth is held for you for 5 days.</p></li>
+                <li><i class="fas fa-credit-card" aria-hidden="true"></i><b>Pay online</b><p>Pay securely through CCAvenue. You get a receipt and a GST invoice straight away.</p></li>
+                <li><i class="fas fa-upload" aria-hidden="true"></i><b>Send your artwork</b><p>Your booth page gives the print size of every wall. Upload your logo and artwork there.</p></li>
+            </ol>
+            <div class="xw-trust">
+                <span><i class="fas fa-file-invoice" aria-hidden="true"></i> GST invoice with every booth</span>
+                <span><i class="fas fa-lock" aria-hidden="true"></i> Secure payment by CCAvenue</span>
+                <span><i class="fas fa-ruler-combined" aria-hidden="true"></i> Sizes in metres and feet</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- PROOF: Mumbai 2026 -->
+    <section class="xh-sec xh-soft" id="mumbai">
+        <div class="container">
+            <div class="xh-head">
+                <h2 class="xh-h2">Inside Mumbai 2026</h2>
+                <p class="xh-lead xh-d">Live AI demos, panels and TV cameras at World Trade Center Mumbai, 20 and 21 November 2026. Companies, startups and a central ministry took part.</p>
+                <p class="xh-lead xh-m">Live AI demos and panels at World Trade Center Mumbai, November 2026.</p>
+            </div>
+            <div class="xh-bento">
+                <figure class="xh-b1"><div class="xh-bimg"><img src="/img/mumbai-2026/booth-crowd.webp" srcset="/img/mumbai-2026/booth-crowd-720.webp 720w, /img/mumbai-2026/booth-crowd.webp 1600w" sizes="(min-width: 860px) 520px, 100vw" width="1600" height="1066" alt="Visitors gathered at a lit exhibition booth" loading="lazy" decoding="async"></div><figcaption>Visitors at an exhibitor's booth</figcaption></figure>
+                <figure class="xh-b2"><div class="xh-bimg"><img src="/img/mumbai-2026/booth-robot-720.webp" width="720" height="480" alt="A robot greeting visitors at an exhibition booth" loading="lazy" decoding="async"></div><figcaption>Live demos on the floor</figcaption></figure>
+                <figure class="xh-b3"><div class="xh-bimg"><img src="/img/mumbai-2026/panel-telecom-720.webp" width="720" height="480" alt="A panel on AI in telecom, with TV cameras and a full audience in front of the stage" loading="lazy" decoding="async"></div><figcaption>TV cameras at a panel session</figcaption></figure>
+                <figure class="xh-b4"><div class="xh-bimg"><img src="/img/mumbai-2026/startup-pavilion.webp" srcset="/img/mumbai-2026/startup-pavilion-720.webp 720w, /img/mumbai-2026/startup-pavilion.webp 1600w" sizes="(min-width: 860px) 680px, 100vw" width="1600" height="1066" alt="Visitors crowding the Startup Pavilion on the exhibition floor" loading="lazy" decoding="async"></div><figcaption>A crowded Startup Pavilion</figcaption></figure>
+            </div>
+            <p class="xh-hint xh-m" aria-hidden="true">Swipe for more photos <i class="fas fa-arrow-right"></i></p>
+            <div class="xh-proof-links">
+                <a class="xh-link" href="/gallery">See the Mumbai photos <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                <a class="xh-link" href="/past-speakers">Who spoke in Mumbai <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
         </div>
     </section>
@@ -1148,7 +1159,7 @@
     <section class="xh-sec xh-white" id="value">
         <div class="container">
             <div class="xh-head">
-                <h2 class="xh-h2">What your booth does for you</h2>
+                <h2 class="xh-h2">What every booth gets you</h2>
             </div>
             <div class="xv-grid">
                 <div class="xv-item xv-first">
@@ -1170,7 +1181,32 @@
 
     <!-- SEGMENTS (8 Dec 2026): Delhi's sectors and pavilions come from Admin, Segments. The worker redraws the block
          between the markers on every visit; node scripts/gen-segments.mjs writes the static copy. Never hand-edit it. -->
-    <section class="xh-sec xh-soft" id="zones">
+
+    <!-- WHO COMES -->
+    <section class="xh-sec xh-soft" id="audience">
+        <div class="container">
+            <div class="xh-head">
+                <h2 class="xh-h2">Who walks the floor</h2>
+                <p class="xh-lead">The people who use AI and the people who pay for it, from India and abroad.</p>
+            </div>
+            <div class="xa-bento">
+                <div class="xa-tile xa-hb">
+                    <i class="fas fa-user-tie" aria-hidden="true"></i>
+                    <b>Hosted buyers</b>
+                    <p>We invite qualified buyers from companies and government to New Delhi to meet exhibitors.</p>
+                    <a href="/hosted-buyers">The Hosted Buyer Programme <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </div>
+                <div class="xa-tile"><i class="fas fa-building" aria-hidden="true"></i><b>Enterprise leaders</b><p>Banks, insurers, hospitals, manufacturers and retailers.</p></div>
+                <div class="xa-tile xa-gov"><i class="fas fa-building-columns" aria-hidden="true"></i><b>Government</b><p>Central ministries, state departments and public sector companies.</p></div>
+                <div class="xa-tile"><i class="fas fa-sack-dollar" aria-hidden="true"></i><b>Investors</b><p>Funds and angel investors looking at AI companies.</p></div>
+                <div class="xa-tile xa-world"><i class="fas fa-globe" aria-hidden="true"></i><b>Embassies and delegations</b><p>International visitors looking for Indian AI partners.</p></div>
+                <div class="xa-tile xa-wide"><i class="fas fa-rocket" aria-hidden="true"></i><b>Startups and MSMEs</b><p>Founders and small businesses looking for tools, partners and customers.</p></div>
+                <div class="xa-tile xa-wide"><i class="fas fa-graduation-cap" aria-hidden="true"></i><b>Academia and media</b><p>Universities, researchers and the journalists who cover AI.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="xh-sec xh-white" id="zones">
         <div class="container">
             <div class="xh-head">
                 <h2 class="xh-h2">Sectors and pavilions</h2>
@@ -1220,28 +1256,6 @@
                     <a class="xg-tile gov-exh" href="/government#exhibition"><i class="fas fa-building-columns" aria-hidden="true"></i><span><b>Government Pavilion</b>A dedicated space in the exhibition area for Ministries and Departments to show their AI initiatives.</span></a>
                     <a class="xg-tile gov-exh green" href="/government#exhibition"><i class="fas fa-seedling" aria-hidden="true"></i><span><b>Government-Incubated Startups</b>AI startups from incubation centres under Ministries show their work.</span></a>
                 </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- HOW BOOKING WORKS: the sale built 9 Dec 2026 (apply, approve, pay by CCAvenue, booth page) -->
-    <section class="xh-sec xh-white" id="how">
-        <div class="container">
-            <div class="xh-head">
-                <h2 class="xh-h2">How booking works</h2>
-                <p class="xh-lead xh-d">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy.</p>
-                <p class="xh-lead xh-m">We review every application, so the floor stays useful to buyers.</p>
-            </div>
-            <ol class="xw-steps">
-                <li><i class="fas fa-pen-to-square" aria-hidden="true"></i><b>Apply</b><p>Your company, the booth you want and what you will show. You can pick your exact booth on the 3D floor.</p></li>
-                <li><i class="fas fa-clipboard-check" aria-hidden="true"></i><b>Hear back in 2 working days</b><p>If approved, we email you a link to pay. Your booth is held for you for 5 days.</p></li>
-                <li><i class="fas fa-credit-card" aria-hidden="true"></i><b>Pay online</b><p>Pay securely through CCAvenue. You get a receipt and a GST invoice straight away.</p></li>
-                <li><i class="fas fa-upload" aria-hidden="true"></i><b>Send your artwork</b><p>Your booth page gives the print size of every wall. Upload your logo and artwork there.</p></li>
-            </ol>
-            <div class="xw-trust">
-                <span><i class="fas fa-file-invoice" aria-hidden="true"></i> GST invoice with every booth</span>
-                <span><i class="fas fa-lock" aria-hidden="true"></i> Secure payment by CCAvenue</span>
-                <span><i class="fas fa-ruler-combined" aria-hidden="true"></i> Sizes in metres and feet</span>
             </div>
         </div>
     </section>
@@ -1999,7 +2013,7 @@
     <section class="xc" id="apply">
         <div class="container xc-in">
             <div class="xc-left">
-                <h2>Show your AI in New Delhi</h2>
+                <h2>Take your place at Bharat Mandapam</h2>
                 <p>Apply in a few minutes. We reply within 2 working days.</p>
                 <div class="xc-btns">
                     <a href="/delhi-exhibit" class="btn btn-primary">Apply for a booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
@@ -2127,7 +2141,7 @@
         </div>
     </footer>
 
-    <script src="js/main.js?v=20261215a"></script>
+    <script src="js/main.js?v=20261217a"></script>
     <script>
     // The booth price phases (scripts/lib/booth-phases.mjs, the organiser 17 Dec 2026). The server writes the phase in
     // force and its last day into each block; this only counts the days to that day and, once it has gone, hides the

@@ -226,7 +226,7 @@ const FOOTER = `
         </div>
     </footer>
 
-    <script src="/js/main.js?v=20261215a"></script>
+    <script src="/js/main.js?v=20261217a"></script>
 </body>
 </html>
 `

@@ -247,6 +247,7 @@ function initParticles() {
 // CURSOR GLOW EFFECT (desktop only)
 // =====================================================
 function initCursorGlow() {
+    return; // off (17 Dec 2026): a glow that follows the mouse is decoration with no meaning
     if (window.innerWidth <= 768) return;
 
     const glow = document.createElement('div');
