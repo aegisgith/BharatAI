@@ -5207,3 +5207,6 @@ p { text-wrap: pretty; }
 .nav-cta { background: #C84F00; box-shadow: none; }
 .nav-cta:hover { background: #B04500 !important; box-shadow: none; transform: none; }
 .footer-section h4 { text-transform: none; letter-spacing: 0; font-size: 0.92rem; color: rgba(255,255,255,0.72); }
+/* The hidden arrow before each footer link took space (the links sat indented from their
+   heading) and slid in on hover: decoration. Gone at every width, as it already was on phones. */
+.footer-links a::before { display: none; }
