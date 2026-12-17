@@ -2347,6 +2347,14 @@ function setMode(m, quiet, noFly) {
   }
 }
 ['tour', 'explore', 'walk', 'plan'].forEach(k => { el('m-' + k).onclick = () => { if (k !== mode) count('mode_' + k); setMode(k); }; });
+// "Hide text" folds the tour card to its buttons (the organiser, 17 Dec 2026: the card hid the hall).
+(() => {
+  const cap = el('cap'), b = el('cap-min'), KEY = 'floorCapMin';
+  const set = (min) => { cap.classList.toggle('min', min); b.textContent = min ? 'Show text' : 'Hide text'; b.setAttribute('aria-expanded', min ? 'false' : 'true'); try { localStorage.setItem(KEY, min ? '1' : '0'); } catch (e) { /* private mode */ } };
+  let start = false; try { start = localStorage.getItem(KEY) === '1'; } catch (e) { /* private mode */ }
+  set(start);
+  b.onclick = () => set(!cap.classList.contains('min'));
+})();
 el('cap-prev').onclick = () => { if (mode !== 'tour') setMode('tour'); tour.playing = false; goStop(tour.i - 1); };
 el('cap-next').onclick = () => { if (mode !== 'tour') setMode('tour'); tour.playing = false; goStop(tour.i + 1); };
 el('cap-play').onclick = () => {
