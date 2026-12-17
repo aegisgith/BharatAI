@@ -47,7 +47,7 @@
         <lastmod>2026-12-12</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/sectors.jpg</image:loc>
-            <image:title>AI by sector: the 17 tracks of Bharat AI Innovation Delhi 2027</image:title>
+            <image:title>AI by sector: the 22 tracks of Bharat AI Innovation Delhi 2027</image:title>
         </image:image>
     </url>
     <url>
@@ -203,19 +203,19 @@
         </image:image>
     </url>
     <url>
-        <loc>https://bharataiinnovation.com/sovereign-ai</loc>
-        <lastmod>2026-12-12</lastmod>
-        <image:image>
-            <image:loc>https://bharataiinnovation.com/images/og/sovereign-ai.jpg</image:loc>
-            <image:title>Sovereign AI &amp; Indian Language Models at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
-        </image:image>
-    </url>
-    <url>
         <loc>https://bharataiinnovation.com/ai-in-gccs</loc>
         <lastmod>2026-12-12</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-gccs.jpg</image:loc>
             <image:title>AI in Global Capability Centres at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
+        </image:image>
+    </url>
+    <url>
+        <loc>https://bharataiinnovation.com/sovereign-ai</loc>
+        <lastmod>2026-12-12</lastmod>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/og/sovereign-ai.jpg</image:loc>
+            <image:title>Sovereign AI &amp; Indian Language Models at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
         </image:image>
     </url>
     <url>

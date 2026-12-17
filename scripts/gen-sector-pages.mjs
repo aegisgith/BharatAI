@@ -59,7 +59,7 @@ const ordered = [...SECTORS].sort((a, b) => {
 })
 // How many sector tracks and pavilions: Admin -> Segments' ready-made list (12 Dec 2026: 17 and 4).
 const NS = READY_MADE.filter((r) => r.group === 'sector').length, NP = READY_MADE.filter((r) => r.group === 'pavilion').length
-const WORD = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty']
+const WORD = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one', 'Twenty-two', 'Twenty-three', 'Twenty-four', 'Twenty-five', 'Twenty-six', 'Twenty-seven', 'Twenty-eight', 'Twenty-nine', 'Thirty']
 const SECTOR_NAMES = (() => { const n = READY_MADE.filter((r) => r.group === 'sector').map((r) => r.name); return n.slice(0, -1).join('; ') + '; and ' + n[n.length - 1] })()
 const lineOf = (s) => s.line || (READY_MADE.find((r) => r.id === s.segment) || {}).line || ''
 
@@ -488,7 +488,7 @@ async function hubPage() {
   const description = `AI in healthcare, banking, agriculture, education, manufacturing, governance, cloud infrastructure, GCCs and more: the ${NS} sector tracks of Bharat AI Innovation Delhi 2027, 28–29 July, New Delhi.`
   const sectorsOnly = ordered.filter((s) => !s.pavilion)
   const faq = [
-    ['Which sectors does Bharat AI Innovation Delhi 2027 cover?', `${WORD[NS]} sector tracks: ${SECTOR_NAMES}. The exhibition also has pavilions for Generative AI & Agents, Cloud, Compute & Chips, startups and companies from abroad.`],
+    ['Which sectors does Bharat AI Innovation Delhi 2027 cover?', `${WORD[NS]} sector tracks: ${SECTOR_NAMES}. The exhibition also has pavilions for Cloud, Compute & Chips, startups and companies from abroad.`],
     ['What does a sector track include?', 'Its own panel discussions and roundtables, Innovation Talks by companies working in the sector, and its own zone on the exhibition floor.'],
     ['Is there an AI conference in India for my industry in 2027?', 'Very likely: Bharat AI Innovation Delhi 2027 has a track for every major part of India’s economy, on 28–29 July 2027 at Bharat Mandapam, New Delhi. Each track has its own page, listed here.'],
     ...commonFaq(null),
@@ -538,7 +538,7 @@ async function hubPage() {
         <div class="container sx-short-grid">
             <div>
                 <h2 class="sx-label" id="sx-short-h">In short</h2>
-                <p class="sx-answer">Bharat AI Innovation Delhi 2027 is an international AI conference and exhibition at Bharat Mandapam, New Delhi, on 28–29 July 2027, organised by Aegis Knowledge Trust. It has ${NS} sector tracks, from healthcare, banking and agriculture to education, manufacturing, governance, cloud infrastructure and GCCs, and pavilions for generative AI, compute, startups and companies from abroad. 4,461 people registered for Mumbai 2026 and its two campus panels.</p>
+                <p class="sx-answer">Bharat AI Innovation Delhi 2027 is an international AI conference and exhibition at Bharat Mandapam, New Delhi, on 28–29 July 2027, organised by Aegis Knowledge Trust. It has ${NS} sector tracks, from healthcare, banking and agriculture to education, manufacturing, governance, cloud infrastructure and GCCs, and pavilions for compute, startups and companies from abroad. 4,461 people registered for Mumbai 2026 and its two campus panels.</p>
             </div>
             <dl class="sx-facts">
                 <div><dt>When</dt><dd>${EVENT.datesLong}</dd></div>

@@ -1,5 +1,5 @@
 // The sector pages of the website (11 Dec 2026): one page for each of Delhi 2027's sector
-// tracks (15, and 17 since 12 Dec 2026: infrastructure and cloud, and GCCs), one for the Generative AI pavilion, and the hub at /sectors. Written by
+// tracks (15, 17 since 12 Dec 2026, and 22 since 17 Dec 2026: Insurance, Cybersecurity, Robotics, Sovereign AI and Generative AI became tracks of their own), and the hub at /sectors. Written by
 // scripts/gen-sector-pages.mjs; the link-preview cards come from scripts/gen-og-cards.mjs.
 //
 // Why: the organiser asked for the site to come up when people search Google, or ask
@@ -107,14 +107,14 @@ export const SECTORS = [
   {
     slug: 'ai-in-banking',
     segment: 'banking-finance',
-    track: 'Banking, Finance & Insurance',
+    track: 'Banking & Finance',
     short: 'Banking & Finance',
     name: 'AI in Banking & Finance',
     title: 'AI in Banking & Finance Conference 2027, New Delhi · Bharat AI Innovation',
     description: 'AI in banking, NBFCs, payments and capital markets at Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam: credit, fraud, compliance and customer service.',
     og: { headline: 'AI in Banking & Finance', accent: 'Banking & Finance', sub: 'Banks, NBFCs, payments and capital markets: credit, fraud, compliance and service, at Bharat Mandapam.', chips: ['Panels', 'Roundtables', 'Exhibition zone'] },
     lead: 'Banks, NBFCs, payment companies, fintechs and capital market firms, with the companies building AI for them. Two days at Bharat Mandapam on lending to people the system cannot yet see, stopping fraud, and governing AI the regulator will accept.',
-    answer: 'Bharat AI Innovation Delhi 2027 has a Banking, Finance & Insurance track: panel discussions and roundtables on AI in banks, NBFCs, payments, fintech and capital markets, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the financial inclusion panel brought together lenders, a credit bureau and insurers, and IDFC FIRST Bank gave a keynote.',
+    answer: 'Bharat AI Innovation Delhi 2027 has a Banking & Finance track: panel discussions and roundtables on AI in banks, NBFCs, payments, fintech and capital markets, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the financial inclusion panel brought together lenders, a credit bureau and insurers, and IDFC FIRST Bank gave a keynote.',
     keywords: ['AI in banking', 'AI in banking conference India', 'AI in BFSI', 'fintech AI summit India 2027', 'AI in financial services', 'AI fraud detection banking'],
     photo: { src: 'img/gallery/mumbai-2026/panel-financial-inclusion.webp', small: 'img/gallery/mumbai-2026/panel-financial-inclusion-720.webp', alt: 'A panel of seven on AI democratizing and driving financial inclusion, the session title on the screen', caption: 'The financial inclusion panel at Bharat AI Innovation Mumbai, 20 November 2026.' },
     work: [
@@ -163,7 +163,7 @@ export const SECTORS = [
     ],
     partner: 'FinTech',
     faq: [
-      ['Is there an AI in banking conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Banking, Finance & Insurance track, with panel discussions, roundtables and its own zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
+      ['Is there an AI in banking conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Banking & Finance track, and a separate Insurance track, with panel discussions, roundtables and its own zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
       ['Who should attend the banking and finance track?', 'CIOs, CDOs, chief risk officers, heads of lending, fraud, compliance and customer service at banks, NBFCs, payment companies and capital market firms, and the fintechs and AI companies that serve them.'],
       ['Does the track cover insurance too?', 'Yes, insurance is part of the same track. It has its own page: bharataiinnovation.com/ai-in-insurance.'],
     ],
@@ -172,17 +172,16 @@ export const SECTORS = [
   // ------------------------------------------------------------------ Insurance
   {
     slug: 'ai-in-insurance',
-    segment: 'banking-finance',
-    sub: true,
+    segment: 'insurance',
     line: 'Life, health, motor and crop insurance, brokers and insurtechs',
-    track: 'Banking, Finance & Insurance',
+    track: 'Insurance',
     short: 'Insurance',
     name: 'AI in Insurance',
     title: 'AI in Insurance Conference 2027, New Delhi · Bharat AI Innovation',
     description: 'AI in life, health, motor and crop insurance at Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam: underwriting, claims, fraud and distribution.',
     og: { headline: 'AI in Insurance', accent: 'Insurance', sub: 'Underwriting, claims, fraud and distribution: insurance for Bharat, at Bharat Mandapam.', chips: ['Panels', 'Roundtables', 'Exhibition zone'] },
     lead: 'Life, health, general and crop insurers, brokers and insurtechs, with the companies building AI for them. Two days at Bharat Mandapam on reaching the Indians who have no cover, paying claims faster, and keeping fraud out.',
-    answer: 'Bharat AI Innovation Delhi 2027 covers AI in insurance in its Banking, Finance & Insurance track: panel discussions and roundtables on underwriting, claims, fraud and distribution for life, health, motor and crop insurance, and a zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, a panel of insurers, brokers and an insurtech took up reinventing insurance for Bharat with AI.',
+    answer: 'Bharat AI Innovation Delhi 2027 has an Insurance track: panel discussions and roundtables on underwriting, claims, fraud and distribution for life, health, motor and crop insurance, and a zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, a panel of insurers, brokers and an insurtech took up reinventing insurance for Bharat with AI.',
     keywords: ['AI in insurance', 'AI in insurance conference India', 'insurtech conference India 2027', 'AI claims automation', 'AI underwriting India', 'AI in health insurance'],
     photo: { src: 'img/gallery/mumbai-2026/panel-insurance.webp', small: 'img/gallery/mumbai-2026/panel-insurance-720.webp', alt: 'A panel on reinventing insurance for Bharat with AI: access, trust and inclusion', caption: 'The insurance panel at Bharat AI Innovation Mumbai, 21 November 2026.' },
     work: [
@@ -233,7 +232,7 @@ export const SECTORS = [
     ],
     partner: 'FinTech',
     faq: [
-      ['Is there an AI in insurance conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 covers insurance in its Banking, Finance & Insurance track, with panel discussions, roundtables and a zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
+      ['Is there an AI in insurance conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has an Insurance track, with panel discussions, roundtables and a zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
       ['Who should attend for insurance?', 'Insurer CEOs, CTOs, CDOs, heads of claims, underwriting and distribution, brokers, TPAs, and the insurtechs and AI companies that serve them.'],
       ['What happened on insurance at Mumbai 2026?', 'A panel on reinventing insurance for Bharat with AI, with Go Digit, Star Union Dai-ichi Life, Share India Insurance Brokers, Turtlemint and Sejal Insurance; and insurers on the financial inclusion panel. Both panels are written up as free white papers.'],
     ],
@@ -581,14 +580,14 @@ export const SECTORS = [
   {
     slug: 'ai-in-telecom',
     segment: 'digital-india',
-    track: 'Digital India, Telecom & Cybersecurity',
+    track: 'Digital India & Telecom',
     short: 'Telecom',
     name: 'AI in Telecom & Digital India',
     title: 'AI in Telecom & Digital India Conference 2027 · Bharat AI Innovation',
     description: 'AI in telecom, IT services, data centres and cybersecurity at Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam: networks, fraud and digital India.',
     og: { headline: 'AI in Telecom', accent: 'Telecom', sub: 'Telecom, IT services, data centres and cybersecurity: the Digital India track at Bharat Mandapam.', chips: ['Panels', 'Roundtables', 'Exhibition zone'] },
     lead: 'Telecom operators, equipment makers, IT service companies, data centres and security teams, with the companies building AI for them. Two days at Bharat Mandapam on the networks and defences that will carry India’s AI.',
-    answer: 'Bharat AI Innovation Delhi 2027 has a Digital India, Telecom & Cybersecurity track: panel discussions and roundtables on AI in telecom networks, IT services, data centres and cybersecurity, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the telecom panel brought together C-DOT, Comviva, Tata Tele Business Services and others on intelligent connectivity.',
+    answer: 'Bharat AI Innovation Delhi 2027 has a Digital India & Telecom track: panel discussions and roundtables on AI in telecom networks, IT services and digital public infrastructure, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the telecom panel brought together C-DOT, Comviva, Tata Tele Business Services and others on intelligent connectivity.',
     keywords: ['AI in telecom', 'digital India AI conference', 'telecom AI conference India 2027', 'AI for network operations', 'AI fraud detection telecom', 'data centre AI India'],
     photo: { src: 'img/mumbai-2026/panel-telecom.webp', small: 'img/mumbai-2026/panel-telecom-720.webp', alt: 'A panel on AI in telecom, with TV cameras and a full audience in front of the stage', caption: 'The telecom panel at Bharat AI Innovation Mumbai, 21 November 2026.' },
     work: [
@@ -634,7 +633,7 @@ export const SECTORS = [
     ],
     partner: null,
     faq: [
-      ['Is there an AI in telecom or cybersecurity conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Digital India, Telecom & Cybersecurity track, with panel discussions, roundtables and its own zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
+      ['Is there an AI in telecom or cybersecurity conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Digital India & Telecom track, and a separate Cybersecurity track, each with panel discussions, roundtables and its own zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
       ['Who should attend the telecom and cyber track?', 'CTOs, CIOs and CISOs, network and fraud teams at operators, IT service leaders, data centre operators, and the security and network AI companies that serve them.'],
       ['What happened on telecom at Mumbai 2026?', 'A panel on AI in telecom and intelligent connectivity, with C-DOT, Comviva, Globe Teleservices and Tata Tele Business Services, written up as a free white paper with the recording linked.'],
     ],
@@ -1173,23 +1172,22 @@ export const SECTORS = [
     ],
   },
 
-  // ------------------------------------------------------------------ Cybersecurity (a page within Digital India, Telecom & Cybersecurity)
+  // ------------------------------------------------------------------ Cybersecurity (its own track since 17 Dec 2026)
   // 12 Dec 2026, the organiser: "any other important sector or rising sector have we missed from
   // sponsors point of view ... like sovereign ai, or cyber security". Security companies are a
   // large sponsor pool and CISOs their buyers, so cybersecurity has its own page in its track.
   {
     slug: 'ai-in-cybersecurity',
-    segment: 'digital-india',
-    sub: true,
+    segment: 'cybersecurity',
     line: 'CISOs, security companies, fraud and identity, AI safety and trust',
-    track: 'Digital India, Telecom & Cybersecurity',
+    track: 'Cybersecurity',
     short: 'Cybersecurity',
     name: 'AI in Cybersecurity',
     title: 'AI in Cybersecurity Conference 2027, New Delhi · Bharat AI Innovation',
     description: 'AI in cybersecurity at Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam: AI-driven defence, fraud and deepfakes, and securing AI models and agents, with roundtables for CISOs.',
     og: { headline: 'AI in Cybersecurity', accent: 'Cybersecurity', sub: 'Defending with AI and defending AI: fraud, deepfakes, and securing models and agents.', chips: ['Panels', 'Roundtables', 'Exhibition zone'] },
     lead: 'CISOs, security teams, fraud and risk leaders, and the companies building AI to defend them. Two days at Bharat Mandapam on defending with AI, defending against AI, and keeping AI itself safe to use.',
-    answer: 'Bharat AI Innovation Delhi 2027 takes up cybersecurity in its Digital India, Telecom & Cybersecurity track: panel discussions and roundtables for CISOs on AI-driven defence, fraud and deepfakes, and securing AI models and agents, and booths in the track’s zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, security and AI governance companies gave Innovation Talks.',
+    answer: 'Bharat AI Innovation Delhi 2027 has a Cybersecurity track: panel discussions and roundtables for CISOs on AI-driven defence, fraud and deepfakes, and securing AI models and agents, and booths in the track’s zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, security and AI governance companies gave Innovation Talks.',
     keywords: ['AI in cybersecurity', 'cybersecurity conference India 2027', 'AI security conference India', 'CISO conference India', 'deepfake detection India', 'AI fraud detection'],
     photo: { src: 'img/gallery/mumbai-2026/talk-cyber-security.webp', small: 'img/gallery/mumbai-2026/talk-cyber-security-720.webp', alt: 'A talk on using AI to reduce cyber risk, safely', caption: 'A talk on AI and cyber risk at Bharat AI Innovation Mumbai, 21 November 2026.' },
     work: [
@@ -1226,19 +1224,18 @@ export const SECTORS = [
     ],
     partner: null,
     faq: [
-      ['Is there a cybersecurity conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 takes up cybersecurity in its Digital India, Telecom & Cybersecurity track, with panel discussions, roundtables for CISOs and booths on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
+      ['Is there a cybersecurity conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Cybersecurity track, with panel discussions, roundtables for CISOs and booths on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
       ['Who should attend for cybersecurity?', 'CISOs and security leaders, fraud and risk teams, IT heads, and the security and AI safety companies that serve them.'],
       ['Can a security company sponsor?', 'Yes. Lead a panel, host a roundtable for CISOs behind closed doors, or take a booth. Every package is on bharataiinnovation.com/partner.'],
     ],
   },
 
-  // ------------------------------------------------------------------ Sovereign AI (a page within Intelligence Infrastructure & Cloud)
+  // ------------------------------------------------------------------ Sovereign AI (its own track since 17 Dec 2026)
   {
     slug: 'sovereign-ai',
-    segment: 'infra-cloud',
-    sub: true,
+    segment: 'sovereign-ai',
     line: 'Indian foundation models, AI in Indian languages, sovereign cloud and data',
-    track: 'Intelligence Infrastructure & Cloud',
+    track: 'Sovereign AI & Indian Language Models',
     short: 'Sovereign AI',
     name: 'Sovereign AI & Indian Language Models',
     floor: 'Cloud, Compute & Chips pavilion',
@@ -1246,7 +1243,7 @@ export const SECTORS = [
     description: 'Sovereign AI at Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam: Indian foundation models, AI in Indian languages, sovereign cloud and keeping data in India.',
     og: { headline: 'Sovereign AI', accent: 'Sovereign', sub: 'Indian foundation models, AI in Indian languages and sovereign cloud, at Bharat Mandapam.', chips: ['Panels', 'Roundtables', 'Pavilion'] },
     lead: 'The teams building India’s own models, AI in Indian languages, and the cloud that keeps data at home, with the companies and governments that will use them. Two days at Bharat Mandapam on AI that India builds, runs and controls.',
-    answer: 'Bharat AI Innovation Delhi 2027 takes up sovereign AI in its Intelligence Infrastructure & Cloud track: panel discussions and roundtables on Indian foundation models, AI in Indian languages, sovereign cloud and keeping data in India, with booths in the Cloud, Compute & Chips pavilion. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Human × AI panel weighed privacy and sovereignty against the price of cheap tokens.',
+    answer: 'Bharat AI Innovation Delhi 2027 has a Sovereign AI & Indian Language Models track: panel discussions and roundtables on Indian foundation models, AI in Indian languages, sovereign cloud and keeping data in India, with booths in the Cloud, Compute & Chips pavilion. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Human × AI panel weighed privacy and sovereignty against the price of cheap tokens.',
     keywords: ['sovereign AI India', 'sovereign AI conference', 'Indian foundation models', 'Indian language AI', 'Indic LLMs', 'sovereign cloud India'],
     photo: { src: 'img/gallery/mumbai-2026/talk-india-ai-governance.webp', small: 'img/gallery/mumbai-2026/talk-india-ai-governance-720.webp', alt: 'A speaker beside a map slide on India leading the global AI revolution in governance', caption: 'A talk on India’s place in the AI revolution at Bharat AI Innovation Mumbai, 20 November 2026.' },
     work: [
@@ -1291,26 +1288,25 @@ export const SECTORS = [
     ],
     partner: null,
     faq: [
-      ['Is there a sovereign AI conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 takes up sovereign AI in its Intelligence Infrastructure & Cloud track, with panel discussions, roundtables and booths, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
+      ['Is there a sovereign AI conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Sovereign AI & Indian Language Models track, with panel discussions, roundtables and booths, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
       ['What does sovereign AI mean?', 'AI that a country can build, run and control itself: its own models, trained on its own data and languages, running on compute and cloud inside its borders.'],
       ['Who should attend for sovereign AI?', 'Model makers and language AI companies, cloud and data centre operators, government and regulated industries, researchers, and investors in Indian AI.'],
     ],
   },
 
-  // ------------------------------------------------------------------ Robotics (a page within Manufacturing & Industry 4.0)
+  // ------------------------------------------------------------------ Robotics (its own track since 17 Dec 2026)
   {
     slug: 'ai-in-robotics',
-    segment: 'manufacturing',
-    sub: true,
+    segment: 'robotics',
     line: 'Factory and warehouse robots, autonomous machines, humanoids',
-    track: 'Manufacturing & Industry 4.0',
+    track: 'Robotics & Physical AI',
     short: 'Robotics',
     name: 'Robotics & Physical AI',
     title: 'Robotics & Physical AI Conference 2027, New Delhi · Bharat AI Innovation',
     description: 'Robotics and physical AI at Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam: factory and warehouse robots, autonomous machines, humanoids and live demonstrations.',
     og: { headline: 'Robotics & Physical AI', accent: 'Physical AI', sub: 'Factory and warehouse robots, autonomous machines and humanoids, with live demonstrations.', chips: ['Panels', 'Live demos', 'Exhibition zone'] },
     lead: 'Robot makers, factory and warehouse automation companies, and the manufacturers, retailers and logistics firms putting machines to work. Two days at Bharat Mandapam on AI that moves in the physical world, with live demonstrations on the floor.',
-    answer: 'Bharat AI Innovation Delhi 2027 takes up robotics and physical AI in its Manufacturing & Industry 4.0 track: panel discussions and roundtables on factory and warehouse robots, autonomous machines and humanoids, and live demonstrations on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, a humanoid robot greeted visitors on the expo floor, and Innovation Talks took up AI in industry and at the edge.',
+    answer: 'Bharat AI Innovation Delhi 2027 has a Robotics & Physical AI track: panel discussions and roundtables on factory and warehouse robots, autonomous machines and humanoids, and live demonstrations on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, a humanoid robot greeted visitors on the expo floor, and Innovation Talks took up AI in industry and at the edge.',
     keywords: ['robotics conference India 2027', 'physical AI', 'AI in robotics', 'warehouse automation India', 'humanoid robots India', 'industrial automation conference India'],
     photo: { src: 'img/gallery/mumbai-2026/booth-robot-crowd.webp', small: 'img/gallery/mumbai-2026/booth-robot-crowd-720.webp', alt: 'A white humanoid robot greets visitors at a booth', caption: 'A humanoid robot on the expo floor at Bharat AI Innovation Mumbai, 20 November 2026.' },
     work: [
@@ -1355,25 +1351,24 @@ export const SECTORS = [
     ],
     partner: null,
     faq: [
-      ['Is there a robotics conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 takes up robotics and physical AI in its Manufacturing & Industry 4.0 track, with panel discussions, roundtables and live demonstrations on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
+      ['Is there a robotics conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Robotics & Physical AI track, with panel discussions, roundtables and live demonstrations on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
       ['Can I demonstrate a robot?', 'Yes. Larger booths and pavilions have room for live demonstrations. Tell us what you will show when you apply for a booth.'],
       ['Who should attend for robotics?', 'Plant heads, operations and supply chain leaders, warehouse and logistics teams, robot makers and integrators, and investors in robotics.'],
     ],
   },
 
-  // ------------------------------------------------------------------ Generative AI (a pavilion, not a sector)
+  // ------------------------------------------------------------------ Generative AI (a track since 17 Dec 2026; a pavilion before)
   {
     slug: 'generative-ai',
     segment: 'generative-ai',
-    track: 'Across sectors',
+    track: 'Generative AI & Agents',
     short: 'Generative AI',
     name: 'Generative AI & AI Agents',
-    pavilion: true,
     title: 'Generative AI & Agentic AI Conference 2027, New Delhi · Bharat AI Innovation',
     description: 'Generative AI, AI agents and enterprise AI at Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam: LLMs, agents, RAG, evaluation, security and cost.',
-    og: { headline: 'Generative AI & AI Agents', accent: 'AI Agents', sub: 'LLMs, agents, RAG and the enterprise: the Generative AI pavilion at Bharat Mandapam.', chips: ['Pavilion', 'Panels', 'Workshops'] },
+    og: { headline: 'Generative AI & AI Agents', accent: 'AI Agents', sub: 'LLMs, agents, RAG and the enterprise: the Generative AI track at Bharat Mandapam.', chips: ['Track', 'Panels', 'Workshops'] },
     lead: 'The companies building large language models, AI agents and the tools around them, and the enterprises putting them to work. Two days at Bharat Mandapam on taking generative AI from a demo to a system a business can trust.',
-    answer: 'Bharat AI Innovation Delhi 2027 has a Generative AI & Agents pavilion on the exhibition floor, and generative AI runs through every track: large language models, AI agents, retrieval on private data, evaluation, security and cost, with panels, Innovation Talks and hands-on workshops. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Human × AI and Enterprise AI Workforce panels took up the autonomous enterprise and who takes AI from pilot to production.',
+    answer: 'Bharat AI Innovation Delhi 2027 has a Generative AI & Agents track with its own zone on the exhibition floor, and generative AI runs through every other track too: large language models, AI agents, retrieval on private data, evaluation, security and cost, with panels, Innovation Talks and hands-on workshops. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Human × AI and Enterprise AI Workforce panels took up the autonomous enterprise and who takes AI from pilot to production.',
     keywords: ['generative AI conference India', 'agentic AI conference India 2027', 'AI agents conference', 'LLM conference India', 'enterprise AI conference India', 'GenAI summit New Delhi'],
     photo: { src: 'img/gallery/mumbai-2026/panel-human-plus-ai.webp', small: 'img/gallery/mumbai-2026/panel-human-plus-ai-720.webp', alt: 'A panel on Human + AI, the partnership powering the autonomous enterprise, each speaker’s photo on the screen', caption: 'The Human × AI panel at Bharat AI Innovation Mumbai, 20 November 2026.' },
     work: [
@@ -1428,8 +1423,8 @@ export const SECTORS = [
     ],
     partner: null,
     faq: [
-      ['Is there a generative AI conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Generative AI & Agents pavilion, generative AI across every track, and hands-on workshops, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
-      ['Is there an agentic AI conference in India?', 'Bharat AI Innovation covers AI agents in depth: at Mumbai 2026, the Human × AI panel took up the autonomous enterprise, and agents run through the Delhi 2027 programme and its Generative AI & Agents pavilion.'],
+      ['Is there a generative AI conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has a Generative AI & Agents track, generative AI across every other track, and hands-on workshops, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
+      ['Is there an agentic AI conference in India?', 'Bharat AI Innovation covers AI agents in depth: at Mumbai 2026, the Human × AI panel took up the autonomous enterprise, and agents run through the Delhi 2027 programme and its Generative AI & Agents track.'],
       ['Are there hands-on workshops?', 'Yes. Workshops at Mumbai 2026 covered LLM fine-tuning, speech recognition and building enterprise AI. The Delhi workshop list will be announced on the workshops page.'],
     ],
   },
