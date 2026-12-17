@@ -833,6 +833,59 @@
         /* and no Questions section on a phone (the organiser, 11 Dec 2026: "remove fnq on mobile phone") */
         .dl-qs { display: none !important; }
     }
+    /* ===== DESIGN PASS (17 Dec 2026, Unslop + Hallmark review; shown on a preview first).
+       Words unchanged: only how the page looks. Undo = delete this block. ===== */
+    /* Headings in one colour: no accent word, no gradient text */
+    .section-title .accent, .dl-sec h2 .accent, .dl-mumbai h2 .accent, .ev-acc, #dl-form-title .accent { color: inherit !important; background: none !important; -webkit-text-fill-color: currentColor !important; }
+    .dl-title .grad { background: none !important; -webkit-text-fill-color: currentColor !important; color: var(--saffron-light) !important; }
+    /* Sentence case, no spaced-out capitals */
+    .ev-title, .dl-tile b, .sp-text b, .dl-sub h2, .dl-plan-head, .dl-mumbai .dl-past-group { text-transform: none !important; letter-spacing: normal !important; }
+    .dl-plan-head, .dl-mumbai .dl-past-group { font-size: 0.95rem !important; font-weight: 600 !important; }
+    /* Decoration off: the pill label, the globe, glow blobs, rays, the shine on buttons, the side social strip */
+    .dl-kicker, .hx-globe, .pm-vision-bg-pattern, .dl-rays { display: none !important; }
+    .dl-aurora::before, .dl-aurora::after, .dl-intl::before, .dl-who::before { display: none !important; animation: none !important; }
+    .dl-social { display: none !important; }
+    /* Hero: no dots or bars between items */
+    .dl-hero .hero-dateline .hero-dateline-sep, .dl-dot { display: none !important; }
+    .dl-hero .hero-dateline > span:first-child::after { content: ","; }
+    .dl-hero .hero-dateline { gap: 0.35em; }
+    .dl-aud li + li::before { display: none !important; }
+    .dl-aud { column-gap: 1.1rem; }
+    .dl-hero-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.4rem; }
+    /* Flat surfaces instead of purple and orange gradients */
+    .pm-vision-section, .dl-mumbai, .dl-partners { background: var(--deep) !important; }
+    .dl-sub { background: #B54800 !important; }
+    /* One button style: flat, no glow */
+    .btn-primary { background: #C84F00 !important; box-shadow: none !important; }
+    .btn-primary:hover { background: #B04500 !important; box-shadow: none !important; transform: none !important; }
+    /* The quote in roman, not italics */
+    .pm-vision-quote, .pm-vision-quote * { font-style: normal !important; }
+    .dl-mumbai .accent { color: inherit !important; background: none !important; -webkit-text-fill-color: currentColor !important; }
+    .dl-wp-eyebrow { text-transform: none !important; letter-spacing: normal !important; font-size: 0.95rem !important; }
+    @media (min-width: 1100px) {
+        #booths .section-header > .dl-apply-words { grid-column: 2; margin: 1rem 0 0; text-align: left; max-width: 60ch; }
+        #booths .dl-photo-note, #booths .dl-also, #booths .dl-cta-row, .dl-sector-chips { justify-content: flex-start; text-align: left; margin-left: 0; }
+        #mumbai h3, #mumbai h3 + p, #mumbai .container > p, #mumbai .dl-cta-row { text-align: left; justify-content: flex-start; margin-left: 0; }
+        .dl-qs .container { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: 4rem; align-items: start; }
+        .dl-qs .container > * { grid-column: 2; }
+        .dl-qs .container > .section-header { grid-column: 1; grid-row: 1 / span 4; text-align: left; margin: 0; position: sticky; top: 96px; }
+        .dl-qs .dl-faq { max-width: none; margin: 0; }
+    }
+    /* Wide screens: heading on the left, its line on the right (no centred stacks) */
+    @media (min-width: 1100px) {
+        #how-to-participate .section-header, #partner .section-header, #booths .section-header, #dl-qs .section-header, .dl-sectors-head, #mumbai .container > .reveal:first-child {
+            display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: end;
+            max-width: none; margin-left: 0; margin-right: 0; text-align: left;
+        }
+        #how-to-participate .section-header > *, #partner .section-header > *, #booths .section-header > *, #dl-qs .section-header > *, .dl-sectors-head > *, #mumbai .container > .reveal:first-child > * { grid-column: 1 / -1; }
+        #how-to-participate .section-header > h2, #partner .section-header > h2, #booths .section-header > h2, #dl-qs .section-header > h2, .dl-sectors-head > h2, #mumbai .container > .reveal:first-child > h2 { grid-column: 1; margin: 0; text-align: left; }
+        #how-to-participate .section-header > h2 + p, #partner .section-header > h2 + p, #booths .section-header > h2 + p, .dl-sectors-head > h2 + p, #mumbai .container > .reveal:first-child > h2 + p { grid-column: 2; margin: 0; max-width: 60ch; text-align: left; }
+        #how-to-participate .section-header, #partner .section-header, #booths .section-header, #dl-qs .section-header, .dl-sectors-head { margin-bottom: 2.5rem; }
+        #mumbai, #partner, #booths, #sectors { text-align: left; }
+        #sectors .dl-chips, #partner .dl-chips, #booths .dl-chips, #mumbai .dl-mumbai-photos + * { justify-content: flex-start; }
+        .dl-sectors-all, #partner .dl-actions, #booths .dl-actions, .hw-note { text-align: left; justify-content: flex-start; margin-left: 0; }
+    }
+
 </style>
 </head>
 <body>
@@ -1381,7 +1434,7 @@
         <div class="container">
             <div class="section-header reveal">
                 <h2 class="section-title"><span class="accent">नई दिल्ली</span> में प्रदर्शन करें</h2>
-                <p class="section-subtitle">अपना एआई उन लोगों को दिखाएँ जो उसे ख़रीदने आते हैं। फ़्लोर प्लान बाद में प्रकाशित होगा।</p>
+                <p class="section-subtitle">अपना एआई उन लोगों को दिखाएँ जो उसे ख़रीदने आते हैं। <a href="/delhi-floor">3D फ़्लोर पर हर बूथ देखें</a>।</p>
                 <p class="dl-apply-words">बताइए आप क्या दिखाएँगे। हम हर आवेदन की समीक्षा करते हैं, ताकि प्रदर्शनी उन लोगों के काम की रहे जो ख़रीदने आते हैं। हम 2 कार्यदिवसों में जवाब देते हैं। स्वीकृति मिलने पर हमारी टीम आपकी जगह और बूथ बुकिंग का अगला कदम बताएगी।</p>
             </div>
             <div class="dl-sale-photo reveal">
