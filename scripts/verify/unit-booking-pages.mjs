@@ -57,7 +57,8 @@ const exhibition = read('public/exhibition.html');
 // Since 8 Dec 2026 /exhibition sells Delhi's eight: the Startup Booth is new and Delhi's Startup Pod is
 // Rs 25,000 with a 10-minute Showcase & Talk. Mumbai's closed /inquiry keeps Mumbai's seven as they were.
 const DELHI_ONLY = ['Startup Booth'], DELHI_REPRICED = ['Startup Pod'];
-const cards = [...exhibition.matchAll(/<div class="package-name">([^<]+)<\/div>\s*<div class="package-size">([^<]+)<\/div>\s*<div class="package-price"[^>]*>([\s\S]*?)<\/div>\s*<ul class="package-features">([\s\S]*?)<\/ul>/g)].filter((c) => !DELHI_ONLY.includes(c[1]));
+const cards = [...exhibition.matchAll(/<div class="package-name">([^<]+)<\/div>\s*<div class="package-size">([^<]+)<\/div>\s*<div class="package-price"[^>]*>([\s\S]*?)<\/div>\s*(?:<!-- booth-phase:tag -->[\s\S]*?<!-- \/booth-phase:tag -->\s*)?<ul class="package-features">([\s\S]*?)<\/ul>/g)].filter((c) => !DELHI_ONLY.includes(c[1]));
+// Since 17 Dec 2026 each card may carry the booth-phase tag between price and features (c71c15b).
 // Since the 9 Dec 2026 redesign /exhibition lists them cheapest first (Enterprise before Accelerator), so each card is matched by its name.
 same('/exhibition sells the same seven', cards.map((c) => c[1]).sort(), keys.map((k) => k.split(' - ')[0]).sort());
 cards.forEach((c) => {
