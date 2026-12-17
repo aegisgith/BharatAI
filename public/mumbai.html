@@ -890,6 +890,9 @@
     .pm-vision-bg-pattern, .cm-vision-bg-pattern, .pm-vision-divider, .registration-cta::before, .registration-cta-orb,
     .mb-faq > div[style*="position:absolute"], .mb-seo > div[style*="position:absolute"] { display: none !important; }
     .pm-vision-img-frame::before, .cm-vision-img-frame::before { display: none !important; }
+    /* Dark bands that now meet in one colour get a hairline between them; the FAQ band needs no clipping (its sticky heading needs it off) */
+    .cm-vision-section, .mb-seo, .registration-cta { border-top: 1px solid rgba(255,255,255,0.08); }
+    .mb-faq { overflow: visible !important; }
     .pm-vision-img-frame img, .cm-vision-img-frame img { box-shadow: none !important; border: 1px solid rgba(255,255,255,0.12); }
     /* Quotes in roman, not italics */
     .pm-vision-quote, .pm-vision-quote *, .cm-vision-quote, .cm-vision-quote *, .cm-vision-highlight-box p { font-style: normal !important; }
