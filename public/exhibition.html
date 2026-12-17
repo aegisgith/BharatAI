@@ -583,7 +583,11 @@
         #packages > .xh-head { grid-column: 1; grid-row: 1; display: block; margin-bottom: 2rem; }
         #packages > .xh-head > .xh-h2 { margin: 0 0 0.65rem; }
         #packages > .xp-phase { grid-column: 2; grid-row: 1; align-self: center; max-width: none; margin: 0 0 2rem; }
+        #exhibitors .section-header { max-width: none; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: end; text-align: left; }
+        #exhibitors .section-header > .section-title { margin: 0; }
+        #exhibitors .section-header > p { grid-column: 2; margin: 0; max-width: none; }
     }
+    #exhibitors .section-title .accent { color: inherit; background: none; -webkit-text-fill-color: currentColor; }
     </style>
 </head>
 <body>
@@ -1160,6 +1164,7 @@
         <div class="container">
             <div class="xh-head">
                 <h2 class="xh-h2">What every booth gets you</h2>
+                <p class="xh-lead">Floor space, a talk on stage, meetings booked before you arrive, every lead kept, and passes for your team.</p>
             </div>
             <div class="xv-grid">
                 <div class="xv-item xv-first">
