@@ -75,9 +75,9 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await page.locator(sel).scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
     }
-    // the Take part tiles' photos load as each tile comes near (10 Dec 2026)
-    for (let i = 0; i < await page.locator('#take-part .tp-tile').count(); i++) {
-      await page.locator('#take-part .tp-tile').nth(i).scrollIntoViewIfNeeded();
+    // the How to participate panel photos load as each panel comes near (17 Dec 2026)
+    for (const sel of ['#hw-attend', '#take-part']) {
+      await page.locator(sel).scrollIntoViewIfNeeded();
       await page.waitForTimeout(200);
     }
     await page.locator('.dl-video').scrollIntoViewIfNeeded();
@@ -132,7 +132,7 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     await page.goto(BASE + '/', { waitUntil: 'load' });
     await settled(page);
     check('Get your pass goes to the pass form', (await page.getAttribute('.dl-hero-actions .btn-primary', 'href')) === '/delhi-register?source=home-hero');
-    check('the passes are on the registration page, not here; Government is a way to take part', await page.locator('#passes').count() === 0 && await page.locator('#take-part h3', { hasText: 'Government' }).count() === 1);
+    check('the passes are on the registration page, not here; Government is a way to take part', await page.locator('#passes').count() === 0 && await page.locator('#take-part .hw-opt b', { hasText: 'Government' }).count() === 1);
     if (await page.locator('#passes').count()) check('the passes are named, with no price, and the button goes to the form', await page.evaluate(() => { const t = document.getElementById('passes').innerText; return t.includes('Premium Delegate') && t.includes('Academic') && !/₹/.test(t); }) && (await page.getAttribute('#passes .btn-primary', 'href')) === '/delhi-register?source=home-passes');
     await page.locator('#updates').scrollIntoViewIfNeeded();
     await page.locator('label.dl-way', { hasText: 'Attend' }).click();
@@ -189,19 +189,19 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await p.goto(BASE + '/', { waitUntil: 'load' });
       await settled(p);
       const r = await p.evaluate(() => {
-        // the speaker rows and, on a phone, the Take part and How to participate cards are swipe rows: what waits off to the side is meant to
-        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,.sp-row,.tp-grid')].filter((e) => !e.parentElement.closest('.sp-row') && !(e.parentElement.closest('.tp-grid, .hw-grid') && getComputedStyle(e.parentElement.closest('.tp-grid, .hw-grid')).overflowX === 'auto')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
+        // the speaker rows are a swipe row: what waits off to the side is meant to (How to participate stacks its two panels since 17 Dec 2026)
+        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,.sp-row')].filter((e) => !e.parentElement.closest('.sp-row')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
         const roof = document.querySelector('.dl-hero-alt').getBoundingClientRect().bottom;
         const img = document.querySelector('.dl-photo img').getBoundingClientRect();
         return { over: document.documentElement.scrollWidth - innerWidth, bad, src: document.querySelector('.dl-photo img').currentSrc, btn: document.querySelector('.dl-hero-actions .btn').getBoundingClientRect().bottom, words: roof, imgTop: img.top, imgH: img.height, vh: innerHeight };
       });
       check(`${w}px: nothing runs off the screen`, r.over <= 0 && r.bad.length === 0, JSON.stringify(r.bad));
       if (w < 640) {
-        // 11 Dec 2026 (the organiser: "mobile responsive view need to be world class"): Take part is a swipe row with
-        // the next card showing; the Our vision row pictures finish wiping in (they stuck part-way while the
-        // section was overflow: hidden); the footer's two link lists sit side by side.
-        const tp = await p.evaluate(() => { const g = document.querySelector('.tp-grid'); const t = [...g.children].map((e) => e.getBoundingClientRect()); return { n: t.length, edge: Math.round(t[0].left), pad: Math.round(parseFloat(getComputedStyle(document.querySelector('#take-part .container')).paddingLeft)), peek: Math.round(innerWidth - t[1].left), swipe: getComputedStyle(g).overflowX, snap: getComputedStyle(g).scrollSnapType }; });
-        check(`${w}px: Take part is a swipe row of 7 cards, the next one showing`, tp.n === 7 && tp.swipe === 'auto' && /x/.test(tp.snap) && tp.edge === tp.pad && tp.peek > 24, JSON.stringify(tp));
+        // 11 Dec 2026 (the organiser: "mobile responsive view need to be world class"): the Our vision row pictures finish
+        // wiping in; the footer's two link lists sit side by side. 17 Dec 2026: How to participate is two panels, one under
+        // the other, each the container's width, with two links at the top that jump to them.
+        const hw = await p.evaluate(() => { const d = [...document.querySelectorAll('#how-to-participate .hw-door')].map((e) => e.getBoundingClientRect()); const k = document.querySelector('#how-to-participate .container'); const kr = k.getBoundingClientRect(); const pad = parseFloat(getComputedStyle(k).paddingLeft); const pick = document.querySelector('.hw-pick'); return { n: d.length, stacked: d.length === 2 && d[1].top >= d[0].bottom, fit: d.every((r) => Math.abs(r.left - (kr.left + pad)) <= 1 && Math.abs(r.right - (kr.right - pad)) <= 1), pick: !!pick && getComputedStyle(pick).display !== 'none', tap: [...document.querySelectorAll('#how-to-participate .hw-opt, .hw-pick a, .hw-door-foot .btn')].filter((a) => a.getBoundingClientRect().height < 44).length }; });
+        check(`${w}px: How to participate is two panels, one under the other, the container's width, with the jump links on top and every link big enough to tap`, hw.n === 2 && hw.stacked && hw.fit && hw.pick && hw.tap === 0, JSON.stringify(hw));
         check(`${w}px: Our vision is clipped without being its own scroll box`, await p.evaluate(() => getComputedStyle(document.querySelector('.dl-who')).overflowY === 'clip'));
         const ft = await p.evaluate(() => [...document.querySelectorAll('.footer-content > .footer-section')].slice(1, 3).map((e) => Math.round(e.getBoundingClientRect().top)));
         check(`${w}px: the footer's Quick Links and Event Info side by side`, ft[0] === ft[1], ft.join(','));
@@ -326,23 +326,23 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await p.focus('input[name="interest"][value="attend"]');
       await p.keyboard.press('ArrowRight');
       check('effects: the choices still work from the keyboard', await p.evaluate(() => document.querySelector('input[name="interest"]:checked').value) === 'exhibit');
-      // Take part (10 Dec 2026): photo tiles with no icons; on a mouse the details come up over the photo.
-      const tile = p.locator('#take-part .tp-tile').first();
-      await tile.scrollIntoViewIfNeeded();
+      // How to participate (17 Dec 2026): on a laptop the two panels side by side, the same height, no jump links;
+      // each way is one link, tinted under the pointer, outlined on keyboard focus.
+      await p.locator('#how-to-participate').scrollIntoViewIfNeeded();
+      await p.waitForTimeout(600);
+      const side = await p.evaluate(() => { const d = [...document.querySelectorAll('#how-to-participate .hw-door')].map((e) => e.getBoundingClientRect()); return { n: d.length, row: d.length === 2 && Math.abs(d[0].top - d[1].top) < 1 && d[1].left > d[0].right, same: d.length === 2 && Math.abs(d[0].height - d[1].height) < 1, pick: getComputedStyle(document.querySelector('.hw-pick')).display, icons: document.querySelectorAll('#how-to-participate i[class*="fa-"]').length, pics: [...document.querySelectorAll('.hw-door-top img')].filter((i) => i.complete && i.naturalWidth > 0).length }; });
+      check('effects: How to participate is two panels side by side, the same height, photos in, no icons, no jump links', side.row && side.same && side.pick === 'none' && side.icons === 0 && side.pics === 2, JSON.stringify(side));
+      const way = p.locator('#take-part .hw-opt').first();
       await p.mouse.move(2, 2);
-      await p.waitForTimeout(900);
-      const rest = await p.evaluate(() => { const ts = [...document.querySelectorAll('#take-part .tp-tile')]; const t = ts[0]; return { tiles: ts.length, icons: document.querySelectorAll('#take-part i[class*="fa-"]').length, more: getComputedStyle(t.querySelector('.tp-more')).opacity, h: Math.round(t.getBoundingClientRect().height), pics: ts.filter((x) => { const i = x.querySelector('img.tp-photo'); return i && i.complete && i.naturalWidth > 0; }).length, over: document.documentElement.scrollWidth - innerWidth }; });
-      check('effects: seven photo tiles and no icons; the details wait for the pointer', rest.tiles === 7 && rest.icons === 0 && rest.more === '0' && rest.h === 340 && rest.over <= 0, JSON.stringify(rest));
-      await tile.hover();
-      await p.waitForTimeout(800);
-      const up = await p.evaluate(() => { const t = document.querySelector('#take-part .tp-tile'); const a = t.querySelector('a.btn'); const r = a.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { more: getComputedStyle(t.querySelector('.tp-more')).opacity, bg: getComputedStyle(t.querySelector('.tp-body')).backgroundColor, btn: !!top && top.closest('a.btn') === a, inside: r.bottom <= t.getBoundingClientRect().bottom + 1, name: t.querySelector('h3').textContent }; });
-      check('effects: on the pointer the details rise over the photo in saffron, and the button can be pressed', up.more === '1' && /rgba\(181, 72, 0, 0\.94\)/.test(up.bg) && up.btn && up.inside && up.name === 'Corporates', JSON.stringify(up));
+      await p.waitForTimeout(400);
+      const tintBefore = await way.evaluate((a) => getComputedStyle(a).backgroundColor);
+      await way.hover();
+      await p.waitForTimeout(400);
+      const tintAfter = await way.evaluate((a) => getComputedStyle(a).backgroundColor);
+      check('effects: a way is tinted under the pointer', tintBefore !== tintAfter && tintAfter !== 'rgba(0, 0, 0, 0)', tintBefore + ' -> ' + tintAfter);
       await p.mouse.move(2, 2);
-      await p.waitForTimeout(700);
-      check('effects: and they go back when the pointer leaves', await p.evaluate(() => getComputedStyle(document.querySelector('#take-part .tp-tile .tp-more')).opacity) === '0');
-      await p.locator('#take-part .tp-tile').nth(1).locator('a.btn').focus();
-      await p.waitForTimeout(700);
-      check('effects: the keyboard opens a tile too', await p.evaluate(() => getComputedStyle(document.querySelectorAll('#take-part .tp-tile')[1].querySelector('.tp-more')).opacity) === '1');
+      await p.locator('#hw-attend .hw-opt').nth(1).focus();
+      check('effects: the keyboard shows which way it is on', await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle) === 'solid');
       await p.evaluate(() => document.activeElement.blur());
       // The aurora, watched for a while: it must not widen the page, and the words stay readable.
       await p.locator('#partner').scrollIntoViewIfNeeded();
@@ -361,7 +361,7 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       const p = await c.newPage();
       await p.goto(BASE + '/', { waitUntil: 'load' });
       await p.waitForTimeout(600);
-      check('effects, phone: a tile shows its details without a pointer, and the shine runs by itself', await p.evaluate(() => [...document.querySelectorAll('#take-part .tp-tile')].every((t) => getComputedStyle(t.querySelector('.tp-more')).opacity === '1' && t.querySelector('a.btn').getBoundingClientRect().height >= 44) && getComputedStyle(document.querySelector('.dl-hero-actions .dl-shine'), '::after').animationName === 'dlShine'));
+      check('effects, phone: every way to take part is a link big enough to tap, and the shine runs by itself', await p.evaluate(() => [...document.querySelectorAll('#how-to-participate .hw-opt')].length === 8 && [...document.querySelectorAll('#how-to-participate .hw-opt')].every((a) => a.getBoundingClientRect().height >= 44) && getComputedStyle(document.querySelector('.dl-hero-actions .dl-shine'), '::after').animationName === 'dlShine'));
       await p.locator('#updates').scrollIntoViewIfNeeded();
       await p.locator('label.dl-way', { hasText: 'Sponsor' }).tap();
       await p.waitForTimeout(450);
@@ -458,9 +458,9 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await p.click('#dl-sub-btn');
       const body = JSON.parse((await sent).postData());
       await p.waitForFunction(() => document.getElementById('dl-sub-msg').textContent, null, { timeout: 8000 }).catch(() => {});
-      const hi = await p.evaluate(() => ({ h: document.getElementById('dl-sub-title').textContent, b: document.getElementById('dl-sub-btn').textContent, m: document.getElementById('dl-sub-msg').textContent, photos: document.querySelectorAll('.hx-show img').length, tiles: document.querySelectorAll('#take-part .tp-tile').length, video: document.querySelector('.dl-video-play').getAttribute('aria-label') }));
+      const hi = await p.evaluate(() => ({ h: document.getElementById('dl-sub-title').textContent, b: document.getElementById('dl-sub-btn').textContent, m: document.getElementById('dl-sub-msg').textContent, photos: document.querySelectorAll('.hx-show img').length, ways: document.querySelectorAll('#how-to-participate .hw-opt').length, video: document.querySelector('.dl-video-play').getAttribute('aria-label') }));
       check('Hindi page: the subscribe band is in Hindi, says it came from the Hindi page, and thanks in Hindi', body.source === 'home-hi' && body.email === 'hindi.reader@example.com' && hi.h === 'ताज़ा अपडेट के लिए सब्सक्राइब करें' && hi.b === 'सब्सक्राइब करें' && hi.m === 'धन्यवाद। हम दिल्ली 2027 के अपडेट hindi.reader@example.com पर ईमेल करेंगे।', JSON.stringify([body, hi]));
-      check('Hindi page: the same hero photos, photo tiles and video', hi.photos === 8 && hi.tiles === 7 && /^वीडियो चलाएँ: /.test(hi.video), JSON.stringify(hi));
+      check('Hindi page: the same hero photos, the eight ways to take part and the video', hi.photos === 8 && hi.ways === 8 && /^वीडियो चलाएँ: /.test(hi.video), JSON.stringify(hi));
       await c.close();
     }
 

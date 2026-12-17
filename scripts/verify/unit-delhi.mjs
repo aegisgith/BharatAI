@@ -152,13 +152,26 @@ const visibleQs = (html.match(/<summary>/g) || []).length;
 check('one answer in the search data for each question on the page', faq.length === visibleQs, faq.length + ' / ' + visibleQs);
 check('thirteen questions, the new ones included (who it is for, the passes, the team, the app, who has spoken, getting there, hotels, visas)', visibleQs === 13 && ['Who is it for?', 'What does each pass include?', 'Can I book passes for my team?', 'Will there be an app to meet people?', 'Who has spoken at your events before?', 'How do I get to Bharat Mandapam?', 'Where can I stay?', 'Can you help with a visa?'].every((q) => body.includes(q)), visibleQs);
 
-// ---- 16 Dec 2026: How to participate, right under the hero: three steps, then one card per way ----
+// ---- How to participate, right under the hero. 17 Dec 2026: first who you are, then the ways that fit:
+// two panels, attend (four ways) and organisation (four ways + media and embassies), each way one link ----
 {
   const a = html.indexOf('id="how-to-participate"');
   const how = a < 0 ? '' : html.slice(a, html.indexOf('</section>', a));
-  const cards = how.split('<li class="hw-card').slice(1);
+  const panel = (id) => { const i = how.indexOf('id="' + id + '"'); return i < 0 ? '' : how.slice(i, how.indexOf('</article>', i)); };
+  const you = panel('hw-attend');
+  const org = panel('take-part');
+  const ways = (p) => [...p.matchAll(/<a class="hw-opt" href="([^"]+)"[^>]*><b>([^<]+)<\/b><span>([^<]+)<\/span><span class="hw-go">([^<]+)<\/span><\/a>/g)].map((m) => ({ href: m[1], name: m[2], what: m[3], go: m[4] }));
+  const yw = ways(you), ow = ways(org);
   check('How to participate sits right under the hero, before the PM\'s words', a > html.indexOf('class="dl-hero"') && a < html.indexOf('id="pm-vision"'));
-  check('How to participate: three steps, eight ways, each with its How and one button, no icons and no prices', (how.match(/<ol class="hw-steps[\s\S]*?<\/ol>/) || [''])[0].split('<li>').length - 1 === 3 && cards.length === 8 && cards.every((c) => (c.match(/class="btn btn-outline"/g) || []).length === 1 && c.includes('<b>How:</b>')) && !/<i class="fa|₹|Rs\.? ?\d|GST|price/i.test(how), cards.length);
+  check('How to participate: two panels, attend first, then the organisation (which keeps the #take-part address for old links)', how.split('<article class="hw-door').length - 1 === 2 && you && org && how.indexOf('id="hw-attend"') < how.indexOf('id="take-part"') && html.split('id="take-part"').length === 2);
+  check('the attend panel: the exhibition, the conference, students and faculty, speaking; then Get your pass', yw.map((w) => w.name).join('|') === 'Visit the exhibition|Attend the conference|Students and faculty|Speak on stage' && /class="btn btn-primary">Get your pass<\/a>/.test(you), yw.map((w) => w.name).join('|'));
+  check('the organisation panel: booths, sponsorship, startups, government; media and embassies in one line; then Talk to our team', ow.map((w) => w.name).join('|') === 'Exhibit with a booth|Sponsor or partner|Startups|Government' && /data-item="Media Partner"/.test(org) && /data-item="Country pavilion or delegation"/.test(org) && /class="btn btn-secondary">Talk to our team<\/a>/.test(org), ow.map((w) => w.name).join('|'));
+  check('each way says what it gets you in a sentence or two, and has one action', [...yw, ...ow].every((w) => w.what.length >= 60 && w.what.length <= 140 && w.go.length > 4), [...yw, ...ow].map((w) => w.what.length).join(','));
+  check('the ways go where they did: the waiting list, the pass page, the Academic Pass, the talk form, the booth form, /partner, the Startup Pod, /government', [...yw, ...ow].map((w) => w.href).join(' ') === '#updates /delhi-register?source=home-how /delhi-register?source=home-how#academic /conference#speak /delhi-exhibit?source=home-how /partner#delhi /delhi-exhibit?booth=Startup%20Pod /government', [...yw, ...ow].map((w) => w.href).join(' '));
+  check('Government includes the public sector companies', org.includes('Ministries, state governments, departments and public sector companies'));
+  check('no icons, no prices and no partnership tier names in How to participate; no three-step strip', !/<i class="fa|₹|Rs\.? ?\d|GST|price|Title Partner|Associate Partner|Innovation Partner|Enterprise Booth|hw-steps/i.test(how));
+  check('the old Take part photo tiles are gone (folded into the organisation panel)', !html.includes('tp-tile') && !html.includes('class="dl-take'));
+  check('phones get two links at the top that jump to each panel', /<nav class="hw-pick"[^>]*><a href="#hw-attend">[^<]+<\/a><a href="#take-part">[^<]+<\/a><\/nav>/.test(how));
 }
 
 // ---- 7 Dec 2026: one button in the hero, what the pass gets you, Mumbai under the PM's words ----
@@ -217,10 +230,9 @@ check('the PM is named with his title, as the organiser asked on 10 Dec 2026', h
   check('the "Heartiest Welcome" minister photo, with the Data Science Congress banner across it, is gone from the hero', !show.includes('dsc-minister-welcome'));
   // 11 Dec 2026, the organiser: the title, the Hindi line and the date "over the image", "shift it upward toward top in mobile view"
   check('on a phone the words start just under the menu, on the photo, and the photo runs on under them: no pill on the photo\'s edge, the date on one line', /\.hx-show \{ position: absolute; left: 0; right: 0; top: 0;[^}]*height: calc\(var\(--hx-top\) \+ 380px\)/.test(html) && /\.dl-hero-copy \{[^}]*padding: var\(--hx-top\) 1rem/.test(html) && html.includes('.dl-hero { --hx-top: calc(var(--nav-h) + 0.9rem); }') && !/--hx-top: clamp\(/.test(html) && /\.dl-hero \.dl-kicker \{ display: block;[^}]*border: 0;[^}]*background: none;/.test(html) && !/max-height: 780px/.test(html));
-  // 11 Dec 2026: on a phone Take part is a swipe row of cards 84% wide, so each card asks for the 720px photo, not all
-  // seven 1600px ones at once (810 KB, slow enough on a live phone that the cards sat empty)
-  const tpSizes = [...html.matchAll(/<img class="tp-photo"[^>]*sizes="([^"]*)"/g)].map((m) => m[1]);
-  check('Take part card photos say their phone width (min(84vw, 340px)), so a phone takes the 720px file', tpSizes.length === 7 && tpSizes.every((s) => s.endsWith(', min(84vw, 340px)')), tpSizes.join(' | '));
+  // 17 Dec 2026: the two How to participate panel photos sit behind the heading; a phone takes the 720px file, not the 1600px one
+  const hwImgs = [...html.matchAll(/<div class="hw-door-top">\s*<img [^>]*src="([^"]+)"[^>]*sizes="([^"]*)"/g)];
+  check('How to participate panel photos exist and say a phone width of 360px, so a phone takes the 720px file', hwImgs.length === 2 && hwImgs.every((m) => m[2] === '(min-width: 960px) 50vw, 360px' && existsSync(new URL('../../public/' + m[1], import.meta.url))), hwImgs.map((m) => m[2]).join(' | '));
   check('Our vision clips with overflow: clip, so its scroll effects follow the screen', /\.dl-who \{ overflow: clip; \}/.test(html));
   const lost =[...new Set(files)].filter((f) => !existsSync(new URL('../../public/' + f, import.meta.url)));
   check('every hero photo file exists, in both sizes', files.length === 24 && lost.length === 0, lost.join(', '));
@@ -269,13 +281,6 @@ check('the hero lists the seven audiences, in the organiser\'s order, as a list 
 // 7 Dec 2026, the organiser: India Gate in India and the world (the Mandapam photo was shown twice); Media and Embassies; three more partnerships
 const intl = html.slice(html.indexOf('id="international"'), html.indexOf('</section>', html.indexOf('id="international"')));
 check('India and the world shows India Gate with its credit, and the Bharat Mandapam day photo is shown only once', intl.includes('src="images/delhi/india-gate.webp"') && intl.includes('<p class="dl-photo-credit">Photo: Mike Fleming,') && intl.includes('creativecommons.org/licenses/by-sa/2.0/') && html.split('images/delhi/mandapam-day.webp').length === 2);
-const take = html.slice(html.indexOf('id="take-part"'), html.indexOf('</section>', html.indexOf('id="take-part"')));
-// 10 Dec 2026, the organiser: "remove icons as it appears made by ai" and "remove tag mumbai, data scienc eongrese": photo tiles, no icons, no event tags
-const roleTiles = [...take.matchAll(/<li class="tp-tile[^"]*">([\s\S]*?)<\/li>\s*(?=<li class="tp-tile|<\/ul>\s*<\/div>)/g)].map((m) => m[1]);
-const roles = roleTiles.map((t) => (t.match(/<h3>(.*?)<\/h3>/) || [])[1]);
-check('the ways to take part are photo tiles: every one a photo that exists, its points and one button; no icons and no event tags', roleTiles.length === 7 && roleTiles.every((t) => { const f = (t.match(/<img class="tp-photo"[^>]* src="([^"]+)"/) || [])[1]; return f && existsSync(new URL('../../public/' + f, import.meta.url)) && (t.match(/<a href="[^"]+" class="btn btn-outline"/g) || []).length === 1 && /<p class="tp-for">[^<]{20,}<\/p>/.test(t); }) && !/<i class="fa|dl-role-icon|tp-tag|Mumbai 2026|Data Science Congress/.test(take) && !/dl-pass-grid|dl-role|\.dl-pass[ .{:]/.test(html), roleTiles.length);
-check('seven ways to take part, Media and Embassies last', roles.join('|') === 'Corporates|Government|Startups|MSMEs|Academia|Media|Embassies', roles.join('|'));
-check('Government includes the public sector companies, and the subtitle names the media and embassies', take.includes('Central ministries, state governments and their departments, and public sector companies.') && take.includes('campuses, the media and embassies.'));
 const chips = [...html.slice(html.indexOf('id="partner"')).matchAll(/<li>([^<]+)<\/li>/g)].slice(0, 14).map((m) => m[1]);
 check('the partnerships include AI Partner, Banking Partner and University Partner', ['AI Partner', 'Banking Partner', 'University Partner'].every((c) => chips.includes(c)), chips.join('|'));
 

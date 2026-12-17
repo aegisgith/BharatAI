@@ -168,7 +168,7 @@ check('the earlier Mumbai prices are the ones charged', JSON.stringify(table) ==
 const inr = (n) => n.toLocaleString('en-IN');
 const money = (n) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const delhi = read('public/index.html');
-check('the home page sends people to the pass form', delhi.includes('href="/delhi-register?source=home-hero"') && delhi.includes('/delhi-register?source=home-academia#academic'));
+check('the home page sends people to the pass form', delhi.includes('href="/delhi-register?source=home-hero"') && delhi.includes('/delhi-register?source=home-how#academic'));
 for (const p of PASSES) {
   const base = table[p.value];
   const total = base + Math.round(base * 18) / 100;

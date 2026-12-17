@@ -244,35 +244,48 @@
         .dl-sale-row p { text-align: right; }
     }
 
-    /* --- How to participate (16 Dec 2026): three steps, then one card per way, no icons --- */
+    /* --- How to participate (17 Dec 2026): two panels, "I'm coming to attend" and "I'm representing an
+       organisation", so a visitor first picks who they are, then sees only the ways that fit. Each way says what
+       it gets you, then one action. Replaces the 16 Dec three steps + eight cards and the Take part photo tiles. --- */
     .dl-how { background: var(--off-white); }
-    .hw-steps { list-style: none; counter-reset: hw; margin: 0 auto 2rem; padding: 0; display: grid; gap: 0.75rem; max-width: 72rem; }
-    .hw-steps li { counter-increment: hw; position: relative; padding: 0.95rem 1.1rem 0.95rem 3.6rem; background: #fff; border: 1.5px solid #E3E6F6; border-radius: 14px; line-height: 1.45; }
-    .hw-steps li::before { content: counter(hw); position: absolute; left: 1rem; top: 0.95rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: #C84F00; color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
-    .hw-steps b { display: block; font-family: var(--font-display); font-size: 1.05rem; color: var(--charcoal); margin-bottom: 0.15rem; }
-    .hw-steps span { font-size: 0.93rem; color: var(--dark-grey); }
-    .hw-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
-    .hw-card { display: flex; flex-direction: column; padding: 1.2rem 1.2rem 1.25rem; background: #fff; border: 1.5px solid #E3E6F6; border-top: 4px solid #C84F00; border-radius: 16px; transition: border-color var(--t-fast, 0.2s), box-shadow var(--t-fast, 0.2s); }
-    .hw-card:hover, .hw-card:focus-within { border-color: #F2C3A0; border-top-color: #C84F00; box-shadow: 0 12px 30px rgba(10,12,28,0.08); }
-    .hw-card h3 { margin: 0 0 0.5rem; font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; line-height: 1.2; color: var(--charcoal); }
-    .hw-what { margin: 0 0 0.65rem; font-size: 0.93rem; line-height: 1.5; color: var(--dark-grey); }
-    .hw-step { margin: 0 0 1rem; flex: 1; font-size: 0.93rem; line-height: 1.5; color: var(--charcoal); }
-    .hw-step b { color: var(--ink-orange); }
-    .hw-card .btn { justify-content: center; min-height: 46px; width: 100%; }
+    .hw-doors { display: grid; gap: 1.25rem; max-width: 76rem; margin: 0 auto; }
+    .hw-door { --hw-accent: var(--ink-orange); --hw-tint: #FFF4EC; display: flex; flex-direction: column; min-width: 0; background: #fff; border: 1.5px solid #E3E6F6; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(10,12,28,0.05); scroll-margin-top: calc(var(--nav-h, 72px) + 16px); }
+    .hw-door-org { --hw-accent: var(--indigo); --hw-tint: #EEF0FB; }
+    .hw-door-top { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: 12.5rem; padding: 1.3rem 1.5rem 1.2rem; border-bottom: 4px solid var(--hw-accent); background: var(--dl-night); }
+    .hw-door-top img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+    .hw-door-top::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,12,28,0.1) 15%, rgba(10,12,28,0.88) 100%); }
+    .hw-door h3 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 2.3vw, 2rem); font-weight: 800; line-height: 1.15; color: #fff; text-wrap: balance; }
+    .hw-door-for { margin: 0.35rem 0 0; font-size: 0.95rem; line-height: 1.45; color: rgba(255,255,255,0.88); }
+    .hw-opts { list-style: none; margin: 0; padding: 0.5rem 0.65rem 0.25rem; flex: 1; }
+    .hw-opts li + li { border-top: 1px solid #ECEEF7; }
+    .hw-opt { display: block; padding: 0.95rem 0.85rem 1rem; border-radius: 12px; color: inherit; text-decoration: none; transition: background-color 0.2s ease; }
+    .hw-opt:hover, .hw-opt:focus-visible { background: var(--hw-tint); }
+    .hw-opt:focus-visible { outline: 2px solid var(--hw-accent); outline-offset: -2px; }
+    .hw-opt b { display: block; margin-bottom: 0.2rem; font-family: var(--font-display); font-size: 1.1rem; font-weight: 800; line-height: 1.25; color: var(--charcoal); }
+    .hw-opt span { display: block; font-size: 0.94rem; line-height: 1.5; color: var(--dark-grey); text-wrap: pretty; }
+    .hw-opt .hw-go { display: inline-block; margin-top: 0.4rem; font-size: 0.92rem; font-weight: 700; color: var(--hw-accent); }
+    .hw-go::after { content: "\2192"; display: inline-block; margin-left: 0.35rem; transition: transform 0.2s ease; }
+    .hw-opt:hover .hw-go::after, .hw-opt:focus-visible .hw-go::after { transform: translateX(3px); }
+    .hw-also { margin: 0 1.5rem; padding: 0.85rem 0 0.2rem; border-top: 1px solid #ECEEF7; font-size: 0.92rem; line-height: 1.55; color: var(--dark-grey); }
+    .hw-also a { color: var(--hw-accent); font-weight: 700; }
+    .hw-door-foot { padding: 1rem 1.5rem 1.5rem; }
+    .hw-door-foot .btn { justify-content: center; min-height: 48px; min-width: 15rem; }
+    .hw-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; max-width: 34rem; margin: -0.5rem auto 1.25rem; }
+    .hw-pick a { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0.5rem 0.75rem; border-radius: 14px; background: #fff; border: 1.5px solid #E3E6F6; font-family: var(--font-display); font-size: 0.95rem; font-weight: 700; line-height: 1.2; text-align: center; color: var(--charcoal); text-decoration: none; }
+    .hw-pick a:first-child { border-bottom: 3px solid var(--ink-orange); }
+    .hw-pick a:last-child { border-bottom: 3px solid var(--indigo); }
     .hw-note { margin: 1.5rem auto 0; max-width: 62ch; text-align: center; font-size: 0.95rem; line-height: 1.6; color: var(--dark-grey); text-wrap: pretty; }
     .hw-note a { color: var(--ink-orange); font-weight: 700; }
-    @media (min-width: 640px) { .hw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (min-width: 900px) { .hw-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (min-width: 1100px) { .hw-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; } }
-    @media (max-width: 639px) {
-        .hw-grid { --hw-pad: 1.25rem; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; gap: 0.85rem; margin-inline: calc(-1 * var(--hw-pad)); padding: 0.25rem var(--hw-pad) 0.75rem; scroll-padding-inline: var(--hw-pad); }
-        .hw-grid::-webkit-scrollbar { display: none; }
-        .hw-card { flex: 0 0 min(84%, 320px); scroll-snap-align: start; }
+    @media (min-width: 960px) { .hw-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; } .hw-door-top { min-height: 14rem; } .hw-pick { display: none; } }
+    @media (max-width: 480px) {
+        .hw-door-top { min-height: 10.5rem; padding: 1.1rem 1.1rem 1rem; }
+        .hw-opts { padding: 0.35rem 0.35rem 0.2rem; }
+        .hw-also { margin: 0 1.1rem; }
+        .hw-door-foot { padding: 0.9rem 1.1rem 1.15rem; }
+        .hw-door-foot .btn { width: 100%; min-width: 0; }
     }
-    @media (max-width: 480px) { .hw-grid { --hw-pad: 1rem; } } /* the page's side margin is 1rem up to 480px */
 
-    /* --- Take part, the plan, the call rows (24 Nov 2026) --- */
-    .dl-take { background: var(--paper); }
+    /* --- The plan, the call rows (24 Nov 2026) --- */
     .dl-plan-head { margin: 0 0 0.35rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.62); }
     .dl-cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
     .dl-partners .dl-chips li { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.18); color: #fff; }
@@ -710,48 +723,6 @@
         .dl-hero #heroGlobe.hx-globe { inset: 0 0 auto 0; height: calc(100% - 21vw); opacity: 0.42; }
     }
 
-    /* Take part (10 Dec 2026): photo tiles, no icons. A phone: the photo with the name on it, the
-       details under it. A mouse: the details slide up over the photo in saffron on hover or keyboard focus. */
-    .tp-grid { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
-    .tp-tile { flex: 0 1 100%; min-width: 0; position: relative; display: grid; grid-template-areas: "pic" "more"; grid-template-rows: auto 1fr; background: #fff; border: 1.5px solid #E3E6F6; border-radius: 16px; overflow: hidden; }
-    .tp-photo { grid-area: pic; display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: var(--dl-night); }
-    .tp-tile::before { content: ""; grid-area: pic; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(10,12,28,0) 38%, rgba(10,12,28,0.82) 100%); }
-    .tp-body { display: contents; }
-    .tp-body h3 { grid-area: pic; z-index: 2; align-self: end; margin: 0; padding: 0 1.1rem 0.85rem; font-family: var(--font-display); font-size: 1.55rem; font-weight: 800; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,0.35); }
-    .tp-more { grid-area: more; display: flex; }
-    .tp-more-in { display: flex; flex-direction: column; flex: 1; padding: 1rem 1.1rem 1.15rem; }
-    .tp-for { font-size: 0.92rem; color: var(--dark-grey); line-height: 1.45; margin: 0 0 0.7rem; }
-    .tp-more ul { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.4rem; flex: 1; align-content: start; }
-    .tp-more ul li { position: relative; padding-left: 1.2rem; font-size: 0.9rem; line-height: 1.4; color: var(--charcoal); }
-    .tp-more ul li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 0.5rem; height: 0.28rem; border-left: 2px solid #138808; border-bottom: 2px solid #138808; transform: rotate(-45deg); }
-    .tp-more .btn { justify-content: center; min-height: 46px; width: 100%; }
-    @media (min-width: 640px) { .tp-tile { flex-basis: calc((100% - 1rem) / 2); } }
-    @media (min-width: 900px) { .tp-tile { flex-basis: calc((100% - 2rem) / 3); } }
-    @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
-        .tp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
-        .tp-tile { display: block; height: 340px; border: 0; background: var(--dl-night); }
-        .tp-wide { grid-column: span 2; }
-        .tp-photo { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; transition: transform 0.7s var(--ease-out, ease); }
-        .tp-tile::before { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,12,28,0) 42%, rgba(10,12,28,0.85) 100%); }
-        .tp-body { display: flex; position: absolute; inset: 0; z-index: 2; flex-direction: column; justify-content: flex-end; padding: 1.5rem 1.6rem; background: rgba(181,72,0,0); transition: background-color 0.35s ease; }
-        .tp-body h3 { align-self: stretch; text-align: left; padding: 0; font-size: clamp(1.7rem, 2.3vw, 2.3rem); }
-        .tp-more { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.4s var(--ease-out, ease), opacity 0.3s ease; }
-        .tp-more-in { min-height: 0; overflow: hidden; padding: 0; }
-        .tp-for { color: #fff; margin: 0.8rem 0 0.6rem; max-width: 36rem; }
-        .tp-more ul { margin-bottom: 1.1rem; gap: 0.3rem; }
-        .tp-more ul li { color: #fff; }
-        .tp-more ul li::before { border-color: #fff; }
-        .tp-more .btn, .tp-more .btn:hover { width: auto; align-self: flex-start; padding-left: 1.6rem; padding-right: 1.6rem; background: #fff; color: var(--ink-orange); border-color: #fff; }
-        .tp-tile:hover .tp-body, .tp-tile:focus-within .tp-body { background: rgba(181,72,0,0.94); }
-        .tp-tile:hover .tp-more, .tp-tile:focus-within .tp-more { grid-template-rows: 1fr; opacity: 1; }
-        .tp-tile:hover .tp-photo { transform: scale(1.04); }
-        /* less motion asked for (the organiser's own PC): keep the colour and the fade, drop the zoom */
-        @media (prefers-reduced-motion: reduce) {
-            .tp-body { transition: background-color 0.35s ease !important; }
-            .tp-more { transition: opacity 0.3s ease !important; }
-            .tp-tile:hover .tp-photo { transform: none; }
-        }
-    }
 
     /* The subscribe band (10 Dec 2026): saffron deep enough that white text passes (#C84F00 is 4.6:1).
        .dl-sub .dl-sub-btn: style.css gives every phone button:not(.bar) min-height 44px, which a lone class loses to. */
@@ -825,16 +796,6 @@
         .dl-intl .dl-photo-credit { position: static; margin: 0.5rem 0 0; padding: 0; background: none; font-size: 0.75rem; color: rgba(255,255,255,0.6); text-align: right; }
         /* footer: the two-column phone footer is in style.css for every page since 11 Dec 2026 */
     }
-    /* Take part on a phone: the seven cards side by side, swiped, like the past speakers (stacked, they
-       were 3,570px, four screens). The next card shows at the edge so it is plain there are more. */
-    @media (max-width: 639px) {
-        /* --tp-pad is the page's side margin (style.css: 1rem to 480px, 1.25rem above) */
-        .tp-grid { --tp-pad: 1.25rem; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; gap: 0.85rem; margin-inline: calc(-1 * var(--tp-pad)); padding: 0.25rem var(--tp-pad) 0.75rem; scroll-padding-inline: var(--tp-pad); }
-        .tp-grid::-webkit-scrollbar { display: none; }
-        .tp-tile { flex: 0 0 min(84%, 340px); scroll-snap-align: start; }
-        .tp-grid .tp-tile.reveal { opacity: 1; transform: none; animation: none; }
-    }
-    @media (max-width: 480px) { .tp-grid { --tp-pad: 1rem; } }
     /* Past speakers on a phone (11 Dec 2026, the organiser: "these photos on mobile are looking big"): two cards and
        the edge of a third across the screen, not one and a half. The whole card is the link, so the round arrow goes. */
     @media (max-width: 640px) {
@@ -861,7 +822,7 @@
         .dl-who-short { display: block; margin: 0; max-width: 30ch; font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; line-height: 1.4; color: #fff; text-wrap: pretty; }
         .pm-vision-inspired, .dl-who-lead, .dl-rows span, .dl-tile > div > span, .dl-past-lead,
         .dl-gov .dl-split-lead:not(.m-only), .dl-intl .dl-split-lead:not(.m-only), .dl-gov .dl-checks, .dl-intl .dl-checks,
-        #take-part .section-subtitle, .tp-for, #partner .section-subtitle, #partner .dl-chips li:nth-child(n+7),
+        #partner .section-subtitle, #partner .dl-chips li:nth-child(n+7),
         .dl-apply-words, .dl-venue-lead, .footer-description, .dl-what .dl-photo-note:not(.m-only) { display: none !important; }
         /* and no Questions section on a phone (the organiser, 11 Dec 2026: "remove fnq on mobile phone") */
         .dl-qs { display: none !important; }
@@ -972,70 +933,49 @@
         </div>
     </section>
 
-    <!-- ===== HOW TO PARTICIPATE (16 Dec 2026): for a first-time visitor, every way to take part
-         with its first step and one button, right under the hero. The words come from the
-         questions below, /conference#speak and /partner#delhi; no prices here. ===== -->
+    <!-- ===== HOW TO PARTICIPATE (17 Dec 2026): first who you are, then the ways that fit. Two panels:
+         "I'm coming to attend" (passes, speaking) and "I'm representing an organisation" (booths, sponsorship,
+         startups, government; media and embassies in one line). Each way: what it gets you, then one action.
+         It replaces the 16 Dec three steps + eight cards and the Take part photo tiles further down
+         (#take-part now names the organisation panel, so old links still land). No prices here. ===== -->
     <section class="dl-how dl-sec" id="how-to-participate" aria-labelledby="dl-how-h">
         <div class="container">
             <div class="section-header reveal">
-                <h2 class="section-title" id="dl-how-h">कैसे <span class="accent">भाग लें</span></h2>
-                <p class="section-subtitle">अपने लिए सही तरीका चुनें। हर तरीका ऑनलाइन शुरू होता है और कुछ ही मिनट लेता है।</p>
+                <h2 class="section-title" id="dl-how-h">आप कैसे <span class="accent">भाग लेंगे?</span></h2>
+                <p class="section-subtitle">बताइए कि आप कौन हैं, हम दिखाएँगे कि आपके लिए क्या सही है।</p>
             </div>
-            <ol class="hw-steps reveal">
-                <li><b>चुनें कि आप कैसे भाग लेंगे</b><span>प्रदर्शनी देखें, कॉन्फ़्रेंस में शामिल हों, मंच पर बोलें, बूथ लगाएँ, प्रायोजक बनें या अपनी सरकार का एआई काम दिखाएँ।</span></li>
-                <li><b>ऑनलाइन बुक करें या आवेदन करें</b><span>पास, पास वाले पेज पर बुक और भुगतान होते हैं। बूथ, टॉक और पार्टनरशिप एक छोटे फ़ॉर्म से शुरू होते हैं।</span></li>
-                <li><b>हम आपको जवाब देंगे</b><span>पास की रसीद तुरंत ईमेल पर आती है। बूथ के लिए हम 2 कार्यदिवसों में जवाब देते हैं।</span></li>
-            </ol>
-            <ul class="hw-grid">
-                <li class="hw-card reveal">
-                    <h3>प्रदर्शनी देखें</h3>
-                    <p class="hw-what">मुफ़्त विज़िटर पास, केवल प्रदर्शनी के लिए, तय समय-स्लॉट में प्रवेश।</p>
-                    <p class="hw-step"><b>कैसे:</b> प्रतीक्षा सूची में नाम जोड़ें। मुफ़्त पास पक्का होने पर हम आपको ईमेल करेंगे।</p>
-                    <a href="#updates" class="btn btn-outline">मुफ़्त प्रतीक्षा सूची में जुड़ें</a>
-                </li>
-                <li class="hw-card reveal">
-                    <h3>कॉन्फ़्रेंस में शामिल हों</h3>
-                    <p class="hw-what">डेलीगेट, प्रीमियम डेलीगेट या वीआईपी पास में दोनों दिन कॉन्फ़्रेंस और प्रदर्शनी शामिल हैं।</p>
-                    <p class="hw-step"><b>कैसे:</b> अपना पास चुनें और ऑनलाइन भुगतान करें। रसीद तुरंत ईमेल पर आती है।</p>
-                    <a href="/delhi-register?source=home-how" class="btn btn-outline">पास चुनें</a>
-                </li>
-                <li class="hw-card reveal">
-                    <h3>छात्र और शिक्षक</h3>
-                    <p class="hw-what">एकेडमिक पास, मान्य पहचान पत्र वाले छात्रों और शिक्षकों के लिए।</p>
-                    <p class="hw-step"><b>कैसे:</b> इसे पास वाले पेज पर बुक करें, बाकी पास की तरह ही।</p>
-                    <a href="/delhi-register?source=home-how#academic" class="btn btn-outline">एकेडमिक पास बुक करें</a>
-                </li>
-                <li class="hw-card reveal">
-                    <h3>मंच पर बोलें</h3>
-                    <p class="hw-what">बोलना मुफ़्त है। वक्ताओं को दोनों दिनों का मुफ़्त स्पीकर पास मिलता है।</p>
-                    <p class="hw-step"><b>कैसे:</b> कॉन्फ़्रेंस पेज पर प्रस्ताव भेजें। इसमें लगभग पाँच मिनट लगते हैं।</p>
-                    <a href="/conference#speak" class="btn btn-outline">टॉक का प्रस्ताव भेजें</a>
-                </li>
-                <li class="hw-card reveal">
-                    <h3>बूथ के साथ प्रदर्शन करें</h3>
-                    <p class="hw-what">प्रदर्शनी में ख़रीदारों को अपने एआई उत्पाद और सेवाएँ दिखाएँ।</p>
-                    <p class="hw-step"><b>कैसे:</b> आवेदन करें और बताएँ कि आप क्या दिखाएँगे। हम 2 कार्यदिवसों में जवाब देते हैं।</p>
-                    <a href="/delhi-exhibit?source=home-how" class="btn btn-outline">बूथ के लिए आवेदन करें</a>
-                </li>
-                <li class="hw-card reveal">
-                    <h3>स्टार्टअप पॉड और पिच</h3>
-                    <p class="hw-what">इनोवेशन टॉक के साथ एक स्टार्टअप पॉड, और मंच पर स्टार्टअप पिच।</p>
-                    <p class="hw-step"><b>कैसे:</b> पॉड के लिए आवेदन करें। हम हर आवेदन देखते हैं और 2 कार्यदिवसों में जवाब देते हैं।</p>
-                    <a href="/delhi-exhibit?booth=Startup%20Pod" class="btn btn-outline">स्टार्टअप के रूप में आवेदन करें</a>
-                </li>
-                <li class="hw-card reveal">
-                    <h3>पार्टनर या प्रायोजक बनें</h3>
-                    <p class="hw-what">अपना ब्रांड उन लोगों के सामने रखें जो एआई ख़रीदते हैं, उसे बनाते हैं और उसके नियम लिखते हैं।</p>
-                    <p class="hw-step"><b>कैसे:</b> देखें कि आप क्या प्रायोजित कर सकते हैं और अपना विवरण दें। हमारी टीम आपसे संपर्क करेगी।</p>
-                    <a href="/partner#delhi" class="btn btn-outline">देखें कि आप क्या प्रायोजित कर सकते हैं</a>
-                </li>
-                <li class="hw-card reveal">
-                    <h3>सरकार का एआई काम</h3>
-                    <p class="hw-what">मंत्रालय, राज्य सरकारें और विभाग वह एआई दिखाएँ जिसने जन सेवाओं को बेहतर बनाया।</p>
-                    <p class="hw-step"><b>कैसे:</b> सरकार वाले पेज पर अपनी पहल नामांकित करें।</p>
-                    <a href="/government" class="btn btn-outline">पहल नामांकित करें</a>
-                </li>
-            </ul>
+            <nav class="hw-pick" aria-label="अपने हिस्से पर जाएँ"><a href="#hw-attend">शामिल होने आ रहे हैं</a><a href="#take-part">किसी संस्था की ओर से आ रहे हैं</a></nav>
+            <div class="hw-doors">
+                <article class="hw-door hw-door-you reveal" id="hw-attend" aria-labelledby="hw-you-h">
+                    <div class="hw-door-top">
+                        <img width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-full-house-720.webp" srcset="img/gallery/mumbai-2026/hall-full-house-720.webp 720w, img/gallery/mumbai-2026/hall-full-house.webp 1600w" sizes="(min-width: 960px) 50vw, 360px" alt="">
+                        <h3 id="hw-you-h">शामिल होने आ रहे हैं</h3>
+                        <p class="hw-door-for">पेशेवरों, व्यवसाय मालिकों, छात्रों और शोधकर्ताओं के लिए।</p>
+                    </div>
+                    <ul class="hw-opts">
+                        <li><a class="hw-opt" href="#updates" data-interest="attend"><b>प्रदर्शनी देखें</b><span>वह एआई देखें जो पहले से काम कर रहा है। विज़िटर पास मुफ़्त है, केवल प्रदर्शनी के लिए, तय समय-स्लॉट में प्रवेश।</span><span class="hw-go">मुफ़्त प्रतीक्षा सूची में जुड़ें</span></a></li>
+                        <li><a class="hw-opt" href="/delhi-register?source=home-how"><b>कॉन्फ़्रेंस में शामिल हों</b><span>दोनों दिन मुख्य वक्तव्य और पैनल चर्चाएँ, साथ में प्रदर्शनी भी। डेलीगेट, प्रीमियम डेलीगेट या वीआईपी पास चुनें।</span><span class="hw-go">पास चुनें</span></a></li>
+                        <li><a class="hw-opt" href="/delhi-register?source=home-how#academic"><b>छात्र और शिक्षक</b><span>एआई बनाने और उसका उपयोग करने वालों से सीखें। एकेडमिक पास मान्य छात्र या शिक्षक पहचान पत्र वाले हर व्यक्ति के लिए है।</span><span class="hw-go">एकेडमिक पास बुक करें</span></a></li>
+                        <li><a class="hw-opt" href="/conference#speak"><b>मंच पर बोलें</b><span>आपने जो बनाया या सीखा है, उसे साझा करें। बोलना मुफ़्त है, और वक्ताओं को दोनों दिनों का मुफ़्त स्पीकर पास मिलता है।</span><span class="hw-go">टॉक का प्रस्ताव भेजें</span></a></li>
+                    </ul>
+                    <div class="hw-door-foot"><a href="/delhi-register?source=home-how-btn" class="btn btn-primary">अपना पास लें</a></div>
+                </article>
+                <article class="hw-door hw-door-org reveal" id="take-part" aria-labelledby="hw-org-h">
+                    <div class="hw-door-top">
+                        <img width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/expo-branded-aisle-720.webp" srcset="img/gallery/mumbai-2026/expo-branded-aisle-720.webp 720w, img/gallery/mumbai-2026/expo-branded-aisle.webp 1600w" sizes="(min-width: 960px) 50vw, 360px" alt="">
+                        <h3 id="hw-org-h">किसी संस्था की ओर से आ रहे हैं</h3>
+                        <p class="hw-door-for">कंपनियों, स्टार्टअप्स, सरकारी संस्थाओं और विश्वविद्यालयों के लिए।</p>
+                    </div>
+                    <ul class="hw-opts">
+                        <li><a class="hw-opt" href="/delhi-exhibit?source=home-how"><b>बूथ के साथ प्रदर्शन करें</b><span>उद्यमों और सरकार के ख़रीदारों को अपने एआई उत्पाद और सेवाएँ दिखाएँ। हम हर आवेदन का जवाब 2 कार्यदिवसों में देते हैं।</span><span class="hw-go">बूथ के लिए आवेदन करें</span></a></li>
+                        <li><a class="hw-opt" href="/partner#delhi"><b>प्रायोजक या पार्टनर बनें</b><span>अपना ब्रांड उन लोगों के सामने रखें जो एआई ख़रीदते हैं, उसे बनाते हैं और उसके नियम लिखते हैं। सीएक्सओ पैनल या गोलमेज़ बैठक की मेज़बानी करें।</span><span class="hw-go">देखें कि आप क्या प्रायोजित कर सकते हैं</span></a></li>
+                        <li><a class="hw-opt" href="/delhi-exhibit?booth=Startup%20Pod"><b>स्टार्टअप्स</b><span>प्रदर्शनी में अपने स्टार्टअप पॉड पर ख़रीदारों से मिलें, फिर इनोवेशन टॉक दें और मंच पर स्टार्टअप पिच में भाग लें।</span><span class="hw-go">स्टार्टअप के रूप में आवेदन करें</span></a></li>
+                        <li><a class="hw-opt" href="/government"><b>सरकार</b><span>मंत्रालय, राज्य सरकारें, विभाग और सार्वजनिक क्षेत्र की कंपनियाँ वह एआई दिखाएँ जिसने जन सेवाओं को बेहतर बनाया।</span><span class="hw-go">पहल नामांकित करें</span></a></li>
+                    </ul>
+                    <p class="hw-also">मीडिया और दूतावास: <a href="#updates" data-interest="sponsor" data-item="Media Partner">मीडिया पार्टनर बनें</a> या <a href="#updates" data-interest="exhibit" data-item="Country pavilion or delegation">अपने देश का प्रतिनिधिमंडल लाएँ</a>।</p>
+                    <div class="hw-door-foot"><a href="/contact" class="btn btn-secondary">हमारी टीम से बात करें</a></div>
+                </article>
+            </div>
             <p class="hw-note reveal">टीम के साथ आ रहे हैं? हर व्यक्ति को अपने नाम का अलग पास चाहिए। बताएँ कि कितने लोग आ रहे हैं और कौन-सा पास, हमारी टीम बुकिंग में मदद करेगी। <a href="/contact">हमसे संपर्क करें</a></p>
         </div>
     </section>
@@ -1398,125 +1338,6 @@
                     <a href="/delhi-visa" class="btn btn-ghost btn-lg">वीज़ा पत्र</a>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <!-- ===== TAKE PART: who comes, and how. No prices on the home page (the organiser,
-         24 Nov 2026): pass prices are on /delhi-register, booths on /exhibition#delhi,
-         partnerships on /partner#delhi. ===== -->
-    <section class="dl-take dl-sec" id="take-part">
-        <div class="container">
-            <div class="section-header reveal">
-                <h2 class="section-title"><span class="accent">नई दिल्ली</span> में भाग लें</h2>
-                <p class="section-subtitle">सरकार, कंपनियों, स्टार्टअप्स, छोटे व्यवसायों, शिक्षण संस्थानों, मीडिया और दूतावासों के लिए।</p>
-            </div>
-            <ul class="tp-grid">
-                <li class="tp-tile tp-wide reveal">
-                    <img class="tp-photo" style="object-position:50% 62%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/dsc-2017/dsc-panel-banking-720.webp" srcset="img/gallery/dsc-2017/dsc-panel-banking-720.webp 720w, img/gallery/dsc-2017/dsc-panel-banking.webp 1600w" sizes="(min-width: 900px) 66vw, (min-width: 640px) 50vw, min(84vw, 340px)" alt="">
-                    <div class="tp-body">
-                        <h3>कॉर्पोरेट</h3>
-                        <div class="tp-more"><div class="tp-more-in">
-                            <p class="tp-for">उद्यम, और वे कंपनियाँ जो उन तक एआई पहुँचाती हैं।</p>
-                            <ul>
-                                <li>सीएक्सओ पैनल में बोलें या गोलमेज़ बैठक की मेज़बानी करें</li>
-                                <li>ख़रीदारों को अपने एआई उत्पाद दिखाएँ</li>
-                                <li>आयोजन के पार्टनर बनें</li>
-                            </ul>
-                            <a href="/partner#delhi" class="btn btn-outline">हमारे पार्टनर बनें</a>
-                        </div></div>
-                    </div>
-                </li>
-                <li class="tp-tile reveal">
-                    <img class="tp-photo" style="object-position:50% 55%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/dsc-2017/dsc-panel-governance-720.webp" srcset="img/gallery/dsc-2017/dsc-panel-governance-720.webp 720w, img/gallery/dsc-2017/dsc-panel-governance.webp 1600w" sizes="(min-width: 900px) 33vw, (min-width: 640px) 50vw, min(84vw, 340px)" alt="">
-                    <div class="tp-body">
-                        <h3>सरकार</h3>
-                        <div class="tp-more"><div class="tp-more-in">
-                            <p class="tp-for">केंद्रीय मंत्रालय, राज्य सरकारें और उनके विभाग, और सार्वजनिक क्षेत्र की कंपनियाँ।</p>
-                            <ul>
-                                <li>मंच पर अपना एआई काम दिखाएँ</li>
-                                <li>लाइव प्रदर्शन के साथ एक पवेलियन</li>
-                                <li>उद्योग के साथ बंद कमरे में गोलमेज़ बैठकें</li>
-                            </ul>
-                            <a href="/government" class="btn btn-outline">अपनी पहल नामांकित करें</a>
-                        </div></div>
-                    </div>
-                </li>
-                <li class="tp-tile reveal">
-                    <img class="tp-photo" style="object-position:35% 50%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/startup-pavilion-booths-720.webp" srcset="img/gallery/mumbai-2026/startup-pavilion-booths-720.webp 720w, img/gallery/mumbai-2026/startup-pavilion-booths.webp 1600w" sizes="(min-width: 900px) 33vw, (min-width: 640px) 50vw, min(84vw, 340px)" alt="">
-                    <div class="tp-body">
-                        <h3>स्टार्टअप्स</h3>
-                        <div class="tp-more"><div class="tp-more-in">
-                            <p class="tp-for">एआई उत्पाद बनाने वाले स्टार्टअप्स।</p>
-                            <ul>
-                                <li>इनोवेशन टॉक के साथ एक स्टार्टअप पॉड</li>
-                                <li>मंच पर स्टार्टअप पिच</li>
-                                <li>उद्यमों और सरकार के ख़रीदारों से मिलें</li>
-                            </ul>
-                            <a href="/delhi-exhibit?booth=Startup%20Pod" class="btn btn-outline">स्टार्टअप पॉड के लिए आवेदन करें</a>
-                        </div></div>
-                    </div>
-                </li>
-                <li class="tp-tile reveal">
-                    <img class="tp-photo" style="object-position:38% 50%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/booth-robot-crowd-720.webp" srcset="img/gallery/mumbai-2026/booth-robot-crowd-720.webp 720w, img/gallery/mumbai-2026/booth-robot-crowd.webp 1600w" sizes="(min-width: 900px) 33vw, (min-width: 640px) 50vw, min(84vw, 340px)" alt="">
-                    <div class="tp-body">
-                        <h3>एमएसएमई</h3>
-                        <div class="tp-more"><div class="tp-more-in">
-                            <p class="tp-for">एआई अपनाने को तैयार छोटे और मध्यम व्यवसाय।</p>
-                            <ul>
-                                <li>ऐसे एआई टूल देखें जिन्हें आप अभी उपयोग कर सकते हैं</li>
-                                <li>आपकी टीम के लिए व्यावहारिक वर्कशॉप</li>
-                                <li>तय मीटिंग में वेंडरों से मिलें</li>
-                            </ul>
-                            <a href="/delhi-register?source=home-msme" class="btn btn-outline">अपना पास लें</a>
-                        </div></div>
-                    </div>
-                </li>
-                <li class="tp-tile reveal">
-                    <img class="tp-photo" style="object-position:50% 50%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/panel-learning-outcomes-720.webp" srcset="img/gallery/mumbai-2026/panel-learning-outcomes-720.webp 720w, img/gallery/mumbai-2026/panel-learning-outcomes.webp 1600w" sizes="(min-width: 900px) 33vw, (min-width: 640px) 50vw, min(84vw, 340px)" alt="">
-                    <div class="tp-body">
-                        <h3>शिक्षा जगत</h3>
-                        <div class="tp-more"><div class="tp-more-in">
-                            <p class="tp-for">विश्वविद्यालय, कॉलेज, शिक्षक और छात्र।</p>
-                            <ul>
-                                <li>छात्रों और शिक्षकों के लिए एकेडमिक पास</li>
-                                <li>हैकथॉन और वर्कशॉप</li>
-                                <li>एआई का उपयोग करने और उसे बनाने वाली कंपनियों से मिलें</li>
-                            </ul>
-                            <a href="/delhi-register?source=home-academia#academic" class="btn btn-outline">एकेडमिक पास लें</a>
-                        </div></div>
-                    </div>
-                </li>
-                <li class="tp-tile reveal">
-                    <img class="tp-photo" style="object-position:45% 50%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/hall-media-panel-720.webp" srcset="img/gallery/mumbai-2026/hall-media-panel-720.webp 720w, img/gallery/mumbai-2026/hall-media-panel.webp 1600w" sizes="(min-width: 900px) 33vw, (min-width: 640px) 50vw, min(84vw, 340px)" alt="">
-                    <div class="tp-body">
-                        <h3>मीडिया</h3>
-                        <div class="tp-more"><div class="tp-more-in">
-                            <p class="tp-for">अख़बार, टीवी चैनल, ऑनलाइन मीडिया और पत्रकार।</p>
-                            <ul>
-                                <li>आयोजन के मीडिया पार्टनर बनें</li>
-                                <li>कॉन्फ़्रेंस और प्रदर्शनी की कवरेज करें</li>
-                                <li>वक्ताओं, संस्थापकों और ख़रीदारों से मिलें</li>
-                            </ul>
-                            <a href="#updates" class="btn btn-outline" data-interest="sponsor" data-item="Media Partner">मीडिया पार्टनर बनें</a>
-                        </div></div>
-                    </div>
-                </li>
-                <li class="tp-tile tp-wide reveal">
-                    <img class="tp-photo" style="object-position:50% 38%" width="1600" height="1067" loading="lazy" decoding="async" src="img/gallery/mumbai-2026/guests-booth-tour-720.webp" srcset="img/gallery/mumbai-2026/guests-booth-tour-720.webp 720w, img/gallery/mumbai-2026/guests-booth-tour.webp 1600w" sizes="(min-width: 900px) 66vw, (min-width: 640px) 50vw, min(84vw, 340px)" alt="">
-                    <div class="tp-body">
-                        <h3>दूतावास</h3>
-                        <div class="tp-more"><div class="tp-more-in">
-                            <p class="tp-for">दूतावास, उच्चायोग, व्यापार कार्यालय और देशों के प्रतिनिधिमंडल।</p>
-                            <ul>
-                                <li>प्रदर्शनी में अपने देश का पवेलियन</li>
-                                <li>व्यापार या सरकारी प्रतिनिधिमंडल लेकर आएँ</li>
-                                <li>देशों के बीच गोलमेज़ बैठकें</li>
-                            </ul>
-                            <a href="#updates" class="btn btn-outline" data-interest="exhibit" data-item="Country pavilion or delegation">प्रतिनिधिमंडल लाएँ</a>
-                        </div></div>
-                    </div>
-                </li>
-            </ul>
         </div>
     </section>
 

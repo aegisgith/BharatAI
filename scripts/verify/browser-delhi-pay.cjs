@@ -40,10 +40,10 @@ const fill = async (p, v) => {
       await page.goto(BASE + '/', { waitUntil: 'load' });
       // 24 Nov 2026: the home page shows no price; its buttons go to the pass form, where the prices are.
       check('the hero button goes to the pass form', (await page.getAttribute('.dl-hero-actions .btn-primary', 'href')) === '/delhi-register?source=home-hero');
-      await page.locator('#take-part a', { hasText: 'Get an Academic Pass' }).click();
-      await page.waitForURL('**/delhi-register?source=home-academia#academic');
+      await page.locator('#hw-attend a.hw-opt', { hasText: 'Students and faculty' }).click();
+      await page.waitForURL('**/delhi-register?source=home-how#academic');
       await page.waitForLoadState('load');
-      check('the Academia card opens the form on the Academic Pass, with what it costs', await page.locator('input[value="Academic Pass"]').isChecked() && (await page.textContent('#dr-total')).includes('₹1,178.82'), await page.textContent('#dr-total'));
+      check('Students and faculty (How to participate) opens the form on the Academic Pass, with what it costs', await page.locator('input[value="Academic Pass"]').isChecked() && (await page.textContent('#dr-total')).includes('₹1,178.82'), await page.textContent('#dr-total'));
       const geo = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, tap: [...document.querySelectorAll('.dr-field input:not(#dr-website):not([type=checkbox]), .dr-field label.wa-yes, .dr-field select, .dr-submit, .dr-pass > span, .dr-goal > span')].filter((e) => { const h = e.getBoundingClientRect().height; return h > 0 && h < 44; }).map((e) => e.id || e.textContent.slice(0, 20)) }));
       check('390px: no sideways scroll, and every box is big enough to tap', geo.over <= 0 && geo.tap.length === 0, JSON.stringify(geo));
       await page.click('#dr-submit');
@@ -152,11 +152,11 @@ const fill = async (p, v) => {
       for (const u of ['/delhi-register', '/delhi-exhibit', '/']) {
         await p.goto(BASE + u, { waitUntil: 'load' });
         await p.waitForTimeout(400);
-        // the past speakers and, since 11 Dec 2026, Take part are swipe rows on a phone: their cards sit off to the side by design
+        // the past speakers are a swipe row on a phone: their cards sit off to the side by design
         const r = await p.evaluate(() => ({
           over: document.documentElement.scrollWidth - innerWidth,
-          bad: [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,label,.dl-sale-row *')].filter((e) => !e.closest('.dl-hp, .dr-hp, .da-hp, .sp-row') && !(e.closest('.tp-grid, .hw-grid') && getComputedStyle(e.closest('.tp-grid, .hw-grid')).overflowX === 'auto')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30)),
-          short: [...document.querySelectorAll('.dl-sale-row .btn, .tp-tile .btn')].filter((e) => e.getBoundingClientRect().height < 44).length,
+          bad: [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,label,.dl-sale-row *')].filter((e) => !e.closest('.dl-hp, .dr-hp, .da-hp, .sp-row')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30)),
+          short: [...document.querySelectorAll('.dl-sale-row .btn, .hw-door-foot .btn, .hw-opt')].filter((e) => e.getBoundingClientRect().height < 44).length,
         }));
         check(`${w}px ${u}: nothing runs off the screen, every button big enough`, r.over <= 0 && r.bad.length === 0 && r.short === 0, JSON.stringify(r));
       }
@@ -169,11 +169,11 @@ const fill = async (p, v) => {
       const errs = [];
       p.on('pageerror', (e) => errs.push(e.message));
       await p.goto(BASE + '/', { waitUntil: 'load' });
-      for (const sel of ['#take-part .tp-tile', '#booths .dl-also li', '#partner .dl-chips li']) {
+      for (const sel of ['#take-part .hw-opt', '#booths .dl-also li', '#partner .dl-chips li']) {
         await p.locator(sel).first().scrollIntoViewIfNeeded();
         await p.waitForTimeout(900);
       }
-      check('animations on: the ways to take part, the booths and the partnerships appear', await p.evaluate(() => ['#take-part .tp-tile', '#booths .dl-also li', '#partner .dl-chips li'].every((s) => getComputedStyle(document.querySelector(s)).opacity === '1')));
+      check('animations on: the ways to take part, the booths and the partnerships appear', await p.evaluate(() => ['#take-part .hw-opt', '#booths .dl-also li', '#partner .dl-chips li'].every((s) => getComputedStyle(document.querySelector(s)).opacity === '1')));
       check('no errors', errs.length === 0, errs.join(' | '));
       await c.close();
     }
