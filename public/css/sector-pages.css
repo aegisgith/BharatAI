@@ -177,3 +177,29 @@
 
 @media (prefers-reduced-motion: reduce) { .sx-sector, .sx-sector:hover { transition: none; transform: none; } }
 @media print { .sx-hero { background: none; color: #000; } .sx-title, .sx-desc { color: #000; } }
+
+/* ===== DESIGN PASS (17 Dec 2026, Unslop + Hallmark review) =====
+   Same rules as the home, Exhibition and Conference pages: no pill label in spaced
+   capitals, labels in sentence case, headings in one colour, no orange wash behind the
+   hero, one plain hairline on the cards (the three-colour tops read as decoration), no
+   lift on hover, and on wide screens headings on the left (centred stacks read as a
+   template). */
+.sx-hero { background: var(--sx-night); }
+.sx-kicker { display: none; }
+.sx-title .num, .sx-sec .section-title .accent { background: none; -webkit-text-fill-color: currentColor; color: inherit; }
+.sx-label, .sx-short h2.sx-label, .sx-facts dt, .sx-when, .sx-sector-k { text-transform: none; letter-spacing: 0; }
+.sx-label { font-size: 0.95rem; }
+.sx-short h2.sx-label { font-size: 0.95rem !important; }
+.sx-card, .sx-card:nth-child(3n+2), .sx-card:nth-child(3n) { border-top: 1px solid var(--sx-line); box-shadow: none; }
+.sx-facts, .sx-take-card, .sx-sector { box-shadow: none; }
+.sx-sector:hover { transform: none; box-shadow: none; }
+@media (min-width: 1100px) {
+    .sx-sec .container > .section-header { max-width: none; margin-left: 0; margin-right: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: end; text-align: left; }
+    .sx-sec .container > .section-header > .section-title { margin: 0; text-align: left; }
+    .sx-sec .container > .section-header > .section-subtitle { grid-column: 2; margin: 0; max-width: none; text-align: left; }
+    .sx-chips { justify-content: flex-start; }
+    .sx-center { text-align: left; }
+    .sx-qs .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: start; }
+    .sx-qs .container > .section-header { display: block; position: sticky; top: calc(var(--nav-h, 72px) + 2rem); }
+    .sx-qs .sx-faq { max-width: none; margin: 0; }
+}
