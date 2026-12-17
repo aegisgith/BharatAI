@@ -55,7 +55,7 @@ for (const slug of slugs) {
 // ---- The way in: home, /sectors, /conference, /exhibition, footers --------------------------
 const home = read('public/index.html')
 check('home: the title says AI conference and exhibition in India', /<title>[^<]*AI Conference &amp; Exhibition in India[^<]*<\/title>/.test(home))
-check('home: the sector strip links every sector page', SECTORS.every((s) => home.includes(`<li><a href="/${s.slug}">`)) && home.includes('<a href="/sectors">All 17 sectors'))
+check('home: the sector strip links every sector page', SECTORS.every((s) => home.includes(`<li><a href="/${s.slug}">`)) && home.includes('<a href="/sectors">All sector tracks and pavilions'))
 check('home: the footer links /sectors', /<h4>Quick Links<\/h4>[\s\S]*?href="\/sectors">AI by sector<\/a>/.test(home))
 const footed = readdirSync(join(ROOT, 'public')).filter((f) => f.endsWith('.html') && read('public/' + f).includes('<li><a href="/exhibition">Exhibition</a></li>'))
 const unlinked = footed.filter((f) => !/<li><a href="\/exhibition">Exhibition<\/a><\/li>\r?\n[ \t]*<li><a href="\/sectors">AI by sector<\/a><\/li>/.test(read('public/' + f)))
