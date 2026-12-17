@@ -68,7 +68,7 @@
 // 17 Dec 2026 (bhai-v56): style.css?v=20261217, the flat menu button and sentence-case footer labels.
 // 17 Dec 2026 (bhai-v57): style.css?v=20261218, design pass 2 on every page (flat button, one-colour headings, split section heads).
 // 17 Dec 2026 (bhai-v58): style.css?v=20261218b, the flat secondary button.
-const VERSION = 'bhai-v58';
+const VERSION = 'bhai-v59';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${VERSION}`;
 // The badge desk's scanner page, kept so it opens with no internet (12 Nov 2026).
