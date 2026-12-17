@@ -18,7 +18,7 @@
 (function (w) {
   'use strict';
 
-  var opts = null, host = null, data = null, filter = 'open', openId = 0, busy = false, links = {}, use = null;
+  var opts = null, host = null, data = null, filter = 'open', openId = 0, busy = false, links = {}, use = null, rem = null, previews = {};
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -76,6 +76,13 @@
       '.dbd-panels{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}',
       '.dbd-panels li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding:6px 8px;border-radius:8px;background:var(--soft)}',
       '.dbd-panels li b{min-width:110px}',
+      '.dbd-rem{margin:8px 0 0;font-size:13px;color:var(--muted);background:var(--soft);border-radius:8px;padding:8px 10px}',
+      '.dbd-rem b{color:var(--ink)}',
+      '.dbd-switch{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}',
+      '.dbd-switch p{margin:0;flex:1;min-width:220px;font-size:13px;color:var(--muted)}',
+      '.dbd-preview{margin:10px 0 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}',
+      '.dbd-preview div{font-size:12.5px;padding:8px 10px;background:var(--soft)}',
+      '.dbd-preview iframe{width:100%;height:520px;border:0;background:#f5f5f5}',
       '.dbd-tag{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#12306e;color:#fff}',
       '.dbd-empty{color:var(--muted);padding:16px;text-align:center}',
       '.dbd-stat small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}',
@@ -155,6 +162,41 @@
       '<div class="dbd-actions">' + acts.join('') + '</div>' + form + link + '</article>';
   }
 
+  // ---------- Reminders for the logo and artwork (17 Dec 2026): /api/admin/delhi-booths/reminders.
+  function remSwitch() {
+    if (!rem) return '<div class="dbd-switch"><p>Loading the reminders…</p></div>';
+    if (rem.error) return '<div class="dbd-switch"><p>Could not load the reminders: ' + esc(rem.error) + '</p></div>';
+    return '<div class="dbd-switch"><p><b>' + (rem.on ? 'Reminders are on.' : 'Reminders are off.') + '</b> When on, a company that has not sent its logo gets an email 2 and 7 days after the sale. Anything still missing (the logo, a wall, a file sent back) is asked for 21 days after the sale, then 30 and 7 days before the deadline. At most one email a booth in 3 days, 9 am to 9 pm India, each with the booth page link. Aegis group booths are left out. Ask for a change always emails the company at once.</p>' +
+      '<button class="dbd-btn' + (rem.on ? '' : ' primary') + '" data-act="' + (rem.on ? 'remoff' : 'remon') + '">' + (rem.on ? 'Turn reminders off' : 'Turn reminders on') + '</button></div>';
+  }
+  function remDay(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? String(iso || '') : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+  }
+  function remLine(code) {
+    var r = rem && rem.booths ? rem.booths[code] : null;
+    if (!r) return '';
+    var m = r.missing || {}, need = [];
+    if (m.logo) need.push('logo');
+    if (m.walls && m.walls.length) need.push(m.walls.join(', '));
+    if (m.changes && m.changes.length) need.push(m.changes.length + (m.changes.length > 1 ? ' files' : ' file') + ' sent back');
+    var sent = (r.sent || []).map(function (x) { return remDay(x.at) + ' (' + x.words + ')'; });
+    var next = '';
+    if (need.length && r.next) next = 'Next reminder: ' + (r.why === 'due now' ? 'within a minute' : remDay(r.next.at) + ' (' + r.next.words + ')') + (rem.on ? '' : ', once reminders are on') + '. ';
+    else if (need.length) next = r.why.charAt(0).toUpperCase() + r.why.slice(1) + '. ';
+    var line = '<div class="dbd-rem">' + (need.length ? '<b>Still missing:</b> ' + esc(need.join('; ')) + '. ' : '<b>Everything is in.</b> ') +
+      (r.to ? 'Reminders go to ' + esc(r.to) + '. ' : '') +
+      (sent.length ? 'Sent: ' + esc(sent.join(', ')) + '. ' : (need.length && r.to ? 'None sent yet. ' : '')) + esc(next) +
+      (r.failed ? '<span style="color:#8a1c12">The last send failed: ' + esc(r.failed.error) + '.</span>' : '') + '</div>';
+    var acts = need.length && r.to ? '<div class="dbd-actions"><button class="dbd-btn" data-act="rempreview" data-code="' + esc(code) + '">' + (previews[code] ? 'Hide the email' : 'Preview the reminder') + '</button><button class="dbd-btn" data-act="remsend" data-code="' + esc(code) + '">Send a reminder now</button></div>' : '';
+    var pv = previews[code] ? '<div class="dbd-preview"><div>To ' + esc(previews[code].to) + ' · ' + esc(previews[code].subject) + '</div><iframe sandbox="" title="Reminder email" srcdoc="' + esc(previews[code].html) + '"></iframe></div>' : '';
+    return line + acts + pv;
+  }
+  async function loadRem() {
+    try { rem = ok(await opts.api.get('/api/admin/delhi-booths/reminders')); } catch (err) { rem = { error: err.message || String(err) }; }
+    if (data) render();
+  }
+
   function boothCard(b) {
     var files = (b.panels || []).map(function (p) {
       var f = p.file;
@@ -165,6 +207,7 @@
       return '<li><b>' + esc(p.label) + '</b><span>' + (p.id === 'design' ? 'space ' + p.w + ' x ' + p.h + ' m' : Math.round(p.w * 1000) + ' x ' + Math.round(p.h * 1000) + ' mm') + '</span>' + st + (f ? '<span class="dbd-sub">' + esc(f.name) + '</span>' : '') + acts + '</li>';
     }).join('');
     var link = links['page' + b.code] ? '<div class="dbd-link"><input readonly value="' + esc(links['page' + b.code]) + '"><button class="dbd-btn" data-act="copy" data-v="page' + esc(b.code) + '">Copy</button></div>' : '';
+    link += remLine(b.code);
     return '<div class="dbd-booth"><div class="dbd-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : 'no logo yet') + '</div><div><div class="dbd-app-top"><div><h3>' + esc(b.code + ' · ' + b.company) + '</h3><p class="dbd-sub">' + esc(b.name) + '</p></div>' + (b.house ? '<span class="dbd-tag">Bharat AI Innovation design</span>' : '') + '</div>' +
       '<ul class="dbd-panels">' + files + '</ul><div class="dbd-actions"><button class="dbd-btn" data-act="page" data-code="' + esc(b.code) + '">Booth page link</button><a class="dbd-btn" target="_blank" rel="noopener" href="/delhi-floor?booth=' + encodeURIComponent(b.code) + '">See it in 3D</a></div>' + link + '</div></div>';
   }
@@ -192,7 +235,8 @@
       '<section class="dbd-card"><h2><i class="fas fa-file-signature"></i> Applications</h2><div class="dbd-tabs">' +
       tabs.map(function (t) { return '<button class="dbd-tab" data-act="filter" data-v="' + t[0] + '" aria-pressed="' + (filter === t[0]) + '">' + esc(t[1]) + ' (' + t[2] + ')</button>'; }).join('') + '</div>' +
       (list.length ? list.map(appCard).join('') : '<p class="dbd-empty">Nothing here.</p>') + '</section>' +
-      '<section class="dbd-card"><h2><i class="fas fa-image"></i> Sold booths: logos and artwork</h2><p class="dbd-lead">Each company sends its logo and one file per wall from its booth page. Open a file, then approve it or say what to change (they see your note on their page).</p>' +
+      '<section class="dbd-card"><h2><i class="fas fa-image"></i> Sold booths: logos and artwork</h2><p class="dbd-lead">Each company sends its logo and one file per wall from its booth page. Open a file, then approve it or say what to change (they see your note on their page and get it by email).</p>' +
+      remSwitch() +
       ((data.sold || []).length ? data.sold.map(boothCard).join('') : '<p class="dbd-empty">No booth is sold yet.</p>') + '</section>' +
       useCard() + '</div>';
   }
@@ -238,6 +282,7 @@
   async function load() {
     data = ok(await opts.api.get('/api/admin/delhi-booths'));
     render();
+    loadRem();
   }
 
   async function act(el) {
@@ -276,11 +321,30 @@
         var pr = ok(await opts.api.post('/api/admin/delhi-booths/booth/' + encodeURIComponent(pc) + '/page-link', {}));
         links['page' + pc] = pr.link;
         render();
+      } else if (a === 'remon' || a === 'remoff') {
+        if (a === 'remon' && !w.confirm('Turn on the logo and artwork reminders? A booth that is due gets its email within a minute (9 am to 9 pm India), one booth a minute.')) return;
+        rem = ok(await opts.api.post('/api/admin/delhi-booths/reminders', { on: a === 'remon' }));
+        toast(rem.on ? 'Reminders are on.' : 'Reminders are off.');
+        render();
+      } else if (a === 'rempreview') {
+        var rc = el.getAttribute('data-code');
+        if (previews[rc]) { delete previews[rc]; render(); return; }
+        var pvr = ok(await opts.api.get('/api/admin/delhi-booths/booth/' + encodeURIComponent(rc) + '/reminder'));
+        if (pvr.none) { toast(pvr.why || 'Nothing to remind.'); return; }
+        previews[rc] = pvr;
+        render();
+      } else if (a === 'remsend') {
+        var sc = el.getAttribute('data-code');
+        var who = rem && rem.booths && rem.booths[sc] ? rem.booths[sc].to : 'the booth contact';
+        if (!w.confirm('Email ' + who + ' a reminder now, with what is still missing and the booth page link?')) return;
+        var sr = ok(await opts.api.post('/api/admin/delhi-booths/booth/' + encodeURIComponent(sc) + '/reminder', {}));
+        toast('Reminder sent to ' + sr.to + '.');
+        await loadRem();
       } else if (a === 'artok' || a === 'artchange') {
         var note = '';
         if (a === 'artchange') { note = w.prompt('What should they change? They see this on their booth page.') || ''; if (!note.trim()) return; }
-        ok(await opts.api.post('/api/admin/delhi-booths/booth/' + encodeURIComponent(el.getAttribute('data-code')) + '/art/' + encodeURIComponent(el.getAttribute('data-panel')), { state: a === 'artok' ? 'approved' : 'change', note: note }));
-        toast(a === 'artok' ? 'Approved.' : 'Saved. They see your note on their page.');
+        var ar = ok(await opts.api.post('/api/admin/delhi-booths/booth/' + encodeURIComponent(el.getAttribute('data-code')) + '/art/' + encodeURIComponent(el.getAttribute('data-panel')), { state: a === 'artok' ? 'approved' : 'change', note: note }));
+        toast(a === 'artok' ? 'Approved.' : ar.emailed ? 'Saved and emailed to ' + ar.emailed + '. They also see your note on their page.' : 'Saved. They see your note on their page, but the email did not go (no contact address?): tell them yourself.');
         await load();
       } else if (a === 'file') {
         var res = await fetch('/api/admin/delhi-booths/booth/' + encodeURIComponent(el.getAttribute('data-code')) + '/art/' + encodeURIComponent(el.getAttribute('data-panel')), { headers: opts.authHeaders ? opts.authHeaders() : {} });

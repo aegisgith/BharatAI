@@ -993,7 +993,14 @@ app.post('/api/admin/delhi-booths/booth/:code/art/:panel', async (c) => {
   f.checked_at = new Date().toISOString().slice(0, 19).replace('T', ' ')
   await writeArt(c, code, art)
   await h.audit(c, 'delhi.booth.art.' + state, 'booth', code, { panel, note: f.note || undefined })
-  return c.json({ ok: true, file: f })
+  // A change asked for is emailed to the company at once (17 Dec 2026), not only shown on its page.
+  let emailed = ''
+  if (state === 'change' && f.note) {
+    const booth = await boothRow(c, code).catch(() => null)
+    const label = (booth ? boothPanels(code, booth.type_key) : []).find((p) => p.id === panel)?.label || panel
+    emailed = await nudgeChangeEmail(c, code, label, f.note).catch(() => '')
+  }
+  return c.json({ ok: true, file: f, emailed })
 })
 
 app.get('/api/admin/delhi-booths/booth/:code/art/:panel', async (c) => {
@@ -1537,10 +1544,10 @@ h1{font-size:24px;margin:0 0 4px;line-height:1.25}h2{font-size:18px;margin:0 0 1
 .plate{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #d8dbe6;border-radius:12px;padding:14px 16px;box-shadow:0 10px 24px rgba(18,48,110,.12);max-width:460px;margin:10px 0 14px}
 .plate img{max-height:56px;max-width:150px;object-fit:contain}.plate .nm{font-weight:800;font-size:18px}.plate .cd{font-size:12px;color:#5b6178}
 .plate .ph{width:120px;height:56px;border:2px dashed #c4c9d8;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8a90a6;text-align:center}
-.panels{list-style:none;padding:0;margin:0;display:grid;gap:12px}.panel{border:1px solid #e3e6ef;border-radius:12px;padding:14px}
+.panels{list-style:none;padding:0;margin:0;display:grid;gap:12px}.panel{border:1px solid #e3e6ef;border-radius:12px;padding:14px;min-width:0}
 .panel-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.what{margin:6px 0;color:#5b6178;font-size:14px}
 .size{margin:6px 0;font-size:14px}.size span{color:#5b6178;font-size:13px}.file{margin:6px 0;font-size:13.5px}
-.st{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}.st-none{background:#f1f2f6;color:#5b6178}.st-ok{background:#e6f6ec;color:#16632f}.st-change{background:#fdecea;color:#8a1c12}.st-wait{background:#fff4e0;color:#7a4a00}
+.st{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:12px;max-width:100%}.st-none{background:#f1f2f6;color:#5b6178}.st-ok{background:#e6f6ec;color:#16632f}.st-change{background:#fdecea;color:#8a1c12}.st-wait{background:#fff4e0;color:#7a4a00}
 .up{display:inline-flex;align-items:center;min-height:46px;margin-top:6px;padding:10px 18px;border-radius:10px;border:2px solid #c84f00;color:#c84f00;font-weight:800;cursor:pointer;font-size:14px}
 .up input{position:absolute;width:1px;height:1px;opacity:0}.up:focus-within{outline:3px solid #ffb27a;outline-offset:2px}.msg{margin:6px 0 0;font-size:13.5px;min-height:1px}.msg.err{color:#8a1c12}.msg.ok{color:#16632f}
 ul.rules{margin:0;padding-left:18px;font-size:14px;color:#3a3f57}ul.rules li{margin:4px 0}
@@ -1657,3 +1664,326 @@ app.post('/api/delhi-booth/upload', async (c) => {
   try { c.executionCtx.waitUntil(note) } catch { await note }
   return c.json({ ok: true })
 })
+
+// ==================== REMINDERS: THE LOGO AND THE ARTWORK (17 Dec 2026) ====================
+//
+// The organiser, 17 Dec 2026, after the first Delhi booth was sold online (C3-02): "automate this
+// process". The paid email already links the booth page, but nobody chased a company that never
+// sent its files. The minute clock (POST /api/cron/tick -> delhiBoothArtTick) now emails the
+// booth contact what is still missing, with the booth page link:
+//   - 2 and 7 days after the sale, only while the logo is missing (the name board on the 3D floor
+//     and in the app needs it now);
+//   - 21 days after the sale, then 30 and 7 days before the deadline (ART_BY, or DESIGN_BY for
+//     bare space), for anything missing: the logo, a wall with no file, a file sent back.
+// At most one email a booth in NUDGE_GAP_DAYS, one email a minute in all, 9 am to 9 pm India.
+// When several steps are due at once (the switch was off), only the latest is sent and the
+// others are skipped: switching on never sends a pile. Nothing after the deadline. Booths of the
+// Aegis group ([HOUSE]) and booths with no contact address are left out.
+// Off until switched on in Admin -> Delhi booths (app_settings delhi_booth_art_reminders = 'on').
+// "Ask for a change" on a file emails the company at once, switch or not: a person asked for it.
+// State: app_settings delhi_booth_art_nudges, written by compare-and-swap, so of two clocks in
+// the same minute one sends and the other does nothing. No migration.
+
+const NUDGE_SWITCH = 'delhi_booth_art_reminders'
+const NUDGE_LOG = 'delhi_booth_art_nudges'
+const NUDGE_DAY = 86400000
+const NUDGE_GAP_DAYS = 3
+const NUDGE_RETRY_MIN = 60
+const NUDGE_HAND_GAP_MIN = 60
+const ART_BY_MS = Date.parse('2027-06-30T23:59:59+05:30')
+const DESIGN_BY_MS = Date.parse('2027-06-15T23:59:59+05:30')
+const NUDGE_EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
+
+export type NudgeStep = { id: string; logoOnly: boolean; at: (since: number, deadline: number) => number; words: string }
+export const NUDGE_STEPS: NudgeStep[] = [
+  { id: 'd2', logoOnly: true, at: (s) => s + 2 * NUDGE_DAY, words: '2 days after the sale' },
+  { id: 'd7', logoOnly: true, at: (s) => s + 7 * NUDGE_DAY, words: '7 days after the sale' },
+  { id: 'd21', logoOnly: false, at: (s) => s + 21 * NUDGE_DAY, words: '21 days after the sale' },
+  { id: 'due30', logoOnly: false, at: (_s, d) => d - 30 * NUDGE_DAY, words: '30 days before the deadline' },
+  { id: 'due7', logoOnly: false, at: (_s, d) => d - 7 * NUDGE_DAY, words: '7 days before the deadline' },
+]
+export type NudgeEntry = { since?: string; sent?: { step: string; at: string }[]; skipped?: string[]; failed_at?: string; error?: string }
+export type NudgeMissing = { logo: boolean; walls: string[]; changes: { label: string; note: string }[] }
+export type NudgeDecision =
+  | { send: NudgeStep; skip: string[] }
+  | { send: null; next: { step: string; at: number } | null; why: string }
+
+// What is still missing for one booth. Pure.
+export function nudgeMissing(panels: Panel[], files: Record<string, { state?: string; note?: string }>, hasLogo: boolean): NudgeMissing {
+  const walls: string[] = []
+  const changes: { label: string; note: string }[] = []
+  for (const p of panels) {
+    const f = files[p.id]
+    if (!f) walls.push(p.label)
+    else if (f.state === 'change') changes.push({ label: p.label, note: String(f.note || '') })
+  }
+  return { logo: !hasLogo, walls, changes }
+}
+export const nudgeMissingAny = (m: NudgeMissing) => m.logo || m.walls.length > 0 || m.changes.length > 0
+
+// Which step to send now, or why none. Pure: the tests drive it with a clock.
+export function nudgeDecide(e: NudgeEntry | undefined, since: number, deadline: number, m: NudgeMissing, now: number): NudgeDecision {
+  if (!nudgeMissingAny(m)) return { send: null, next: null, why: 'everything is in' }
+  if (now > deadline) return { send: null, next: null, why: 'the deadline has passed' }
+  const sent = e?.sent || []
+  const done = new Set([...sent.map((x) => x.step), ...(e?.skipped || [])])
+  const open = NUDGE_STEPS.filter((s) => !done.has(s.id) && (!s.logoOnly || m.logo))
+    .map((s) => ({ s, at: s.at(since, deadline) }))
+    .sort((a, b) => a.at - b.at)
+  const due = open.filter((x) => x.at <= now)
+  const later = open.find((x) => x.at > now)
+  const next = later ? { step: later.s.id, at: later.at } : null
+  if (!due.length) return { send: null, next, why: next ? 'not due yet' : 'no reminder left' }
+  const pick = due[due.length - 1]
+  const last = Math.max(0, ...sent.map((x) => Date.parse(x.at) || 0))
+  if (last && now - last < NUDGE_GAP_DAYS * NUDGE_DAY) {
+    return { send: null, next: { step: pick.s.id, at: last + NUDGE_GAP_DAYS * NUDGE_DAY }, why: 'a reminder went in the last ' + NUDGE_GAP_DAYS + ' days' }
+  }
+  const failed = e?.failed_at ? Date.parse(e.failed_at) || 0 : 0
+  if (failed && now - failed < NUDGE_RETRY_MIN * 60000) {
+    return { send: null, next: { step: pick.s.id, at: failed + NUDGE_RETRY_MIN * 60000 }, why: 'the last send failed: ' + String(e?.error || 'no answer') }
+  }
+  return { send: pick.s, skip: due.slice(0, -1).map((x) => x.s.id) }
+}
+
+function nudgeParse(raw: string): Record<string, NudgeEntry> {
+  try { const v = JSON.parse(raw || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} } catch { return {} }
+}
+async function nudgeRaw(c: any): Promise<string> {
+  const r = await c.env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(NUDGE_LOG).first().catch(() => null) as any
+  return r ? String(r.value || '') : ''
+}
+// Writes the log only if it is still what was read.
+async function nudgeSwap(c: any, expectRaw: string, next: string): Promise<boolean> {
+  const r = await c.env.DB.prepare(
+    "UPDATE app_settings SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ? AND value = ?"
+  ).bind(next, NUDGE_LOG, expectRaw).run()
+  if ((r.meta?.changes ?? 0) > 0) return true
+  if (expectRaw) return false
+  const ins = await c.env.DB.prepare(
+    "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO NOTHING"
+  ).bind(NUDGE_LOG, next).run()
+  return (ins.meta?.changes ?? 0) > 0
+}
+// Read, change, swap; three tries. For the failure note and the hand send.
+async function nudgeUpdate(c: any, id: string, f: (e: NudgeEntry) => NudgeEntry): Promise<boolean> {
+  for (let i = 0; i < 3; i++) {
+    const raw = await nudgeRaw(c)
+    const log = nudgeParse(raw)
+    log[id] = f(log[id] || {})
+    if (await nudgeSwap(c, raw, JSON.stringify(log))) return true
+  }
+  return false
+}
+
+const nudgeUtc = (v: any): number => {
+  const t = String(v || '').trim()
+  if (!t) return 0
+  const ms = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : t.replace(' ', 'T') + 'Z')
+  return Number.isFinite(ms) ? ms : 0
+}
+
+export type NudgeBooth = {
+  alloc_id: number; code: string; type_key: string; company: string; contact_name: string; email: string
+  house: boolean; build: string; panels: Panel[]; missing: NudgeMissing; since: number; deadline: number; by: string
+}
+// Every sold Delhi booth with what it still lacks. Three reads in all (booths, every artwork row,
+// nothing per booth), because the clock asks every minute.
+async function nudgeBooths(c: any): Promise<NudgeBooth[]> {
+  const live = await h.lifecycle(c).catch(() => false)
+  let rows: any[] = []
+  try {
+    rows = ((await c.env.DB.prepare(
+      `SELECT ba.id AS alloc_id, ba.company_name, ba.contact_name, ba.email, ba.notes, ba.created_at, ba.updated_at,
+              b.code, b.type_key, e.logo_url, e.contact_email
+         FROM booth_allocations ba JOIN booths b ON b.id = ba.booth_id
+         LEFT JOIN exhibitors e ON e.id = ba.exhibitor_id
+        WHERE ba.event_id = ? AND ba.status = 'confirmed'${live ? ' AND ba.released_at IS NULL' : ''}
+        ORDER BY ba.id LIMIT 300`
+    ).bind(DELHI_BOOTH_EVENT).all()).results || []) as any[]
+  } catch (e: any) {
+    if (!/no such (table|column)/i.test(String(e?.message || ''))) throw e
+    return []
+  }
+  if (!rows.length) return []
+  const arts = new Map<string, Art>()
+  const artRows = ((await c.env.DB.prepare("SELECT key, value FROM app_settings WHERE key LIKE 'delhi_booth_art:%'").all().catch(() => ({ results: [] }))).results || []) as any[]
+  for (const r of artRows) {
+    const a = parseMeta(r.value)
+    arts.set(String(r.key).slice(ART_KEY('').length), { logo: a.logo || null, files: a.files && typeof a.files === 'object' ? a.files : {} })
+  }
+  return rows.map((r) => {
+    const code = String(r.code)
+    const art = arts.get(code) || { logo: null, files: {} }
+    const panels = boothPanels(code, String(r.type_key))
+    const k = kindOf(r.type_key)
+    const space = !!k && k.build === 'space'
+    const addr = [r.email, r.contact_email].map((v) => String(v || '').trim().toLowerCase()).find((v) => NUDGE_EMAIL_RE.test(v)) || ''
+    return {
+      alloc_id: Number(r.alloc_id), code, type_key: String(r.type_key || ''), company: String(r.company_name || ''),
+      contact_name: String(r.contact_name || ''), email: addr, house: /^\[HOUSE\]/.test(String(r.notes || '')),
+      build: k ? k.build : '', panels,
+      missing: nudgeMissing(panels, art.files, !!((art.logo && art.logo.url) || r.logo_url)),
+      since: nudgeUtc(r.updated_at) || nudgeUtc(r.created_at) || Date.now(),
+      deadline: space ? DESIGN_BY_MS : ART_BY_MS, by: space ? DESIGN_BY : ART_BY,
+    }
+  })
+}
+
+// The email: what is missing, the booth page button, the deadline.
+async function nudgeEmail(c: any, b: NudgeBooth): Promise<{ subject: string; html: string }> {
+  const link = await delhiBoothPageLink(c, b.alloc_id)
+  const m = b.missing
+  const name = boothName({ type_key: b.type_key, name: '' })
+  const items: string[] = []
+  if (m.logo) items.push('<strong>Your logo</strong>, for the name board on your booth. PNG, JPG or WebP, up to 5 MB. It shows on the 3D floor and in the app as soon as you send it.')
+  if (m.walls.length) {
+    items.push(b.build === 'space'
+      ? '<strong>Your stand design</strong>: drawings with sizes and 3D views, as a PDF. We check it with the venue.'
+      : '<strong>Artwork for ' + esc(m.walls.join(', ')) + '</strong>. Your booth page gives the exact print size of each.')
+  }
+  for (const ch of m.changes) items.push('<strong>A new file for ' + esc(ch.label) + '</strong>.' + (ch.note ? ' Our team asked: &ldquo;' + esc(ch.note) + '&rdquo;' : ''))
+  const subject = m.logo
+    ? 'Your logo for your booth at ' + EVENT_NAME
+    : 'Artwork for your booth at ' + EVENT_NAME + ', due by ' + b.by
+  const html = mail('Your booth: ' + (items.length > 1 ? 'a few things left' : 'one thing left'),
+    `<p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(titledName(b.contact_name) || b.contact_name || 'there')},</p>` +
+    P('Thank you for booking your ' + esc(name) + ' at ' + EVENT_NAME + '. To get ' + esc(b.company || 'your booth') + ' ready, we still need:') +
+    `<ul style="margin:0 0 16px 18px;padding:0;font-size:14px;line-height:1.7;color:#444;">${items.map((l) => '<li style="margin:0 0 6px;">' + l + '</li>').join('')}</ul>` +
+    BTN(link, 'Open your booth page') +
+    P('Everything goes up on that page. ' + (b.build === 'space' ? 'Please send the design by ' : 'Please send the artwork by ') + esc(b.by) + '. Our team checks every file and tells you if anything needs a change.') +
+    P('Questions? Reply to this email or call +91 89765 80367.'))
+  return { subject, html }
+}
+
+// The minute clock's part. One email per call at most.
+export async function delhiBoothArtTick(c: any): Promise<Record<string, any>> {
+  if ((await h.settingValue(c, NUDGE_SWITCH).catch(() => '')) !== 'on') return { on: false, sent: 0 }
+  const now = Date.now()
+  const hour = new Date(now + 5.5 * 3600000).getUTCHours()
+  if (hour < 9 || hour >= 21) return { on: true, sent: 0, waiting: 'outside 9 am to 9 pm India' }
+  const booths = (await nudgeBooths(c)).filter((b) => !b.house && b.email)
+  if (!booths.length) return { on: true, sent: 0, booths: 0 }
+  const raw = await nudgeRaw(c)
+  const log = nudgeParse(raw)
+  // The sale time is kept the first time the clock sees a booth, so a later edit of the
+  // allocation (which moves updated_at) never moves the reminders.
+  let pinned = false
+  for (const b of booths) {
+    const id = String(b.alloc_id)
+    if (!log[id] || !log[id].since) { log[id] = { ...(log[id] || {}), since: new Date(b.since).toISOString() }; pinned = true }
+  }
+  for (const b of booths) {
+    const id = String(b.alloc_id)
+    const e = log[id]
+    const d = nudgeDecide(e, nudgeUtc(e.since) || b.since, b.deadline, b.missing, now)
+    if (!d.send) continue
+    const step = d.send.id
+    const at = new Date(now).toISOString()
+    log[id] = { ...e, sent: [...(e.sent || []), { step, at }], skipped: [...(e.skipped || []), ...d.skip], failed_at: undefined, error: undefined }
+    // Marked before it is sent, and only if the log is still what was read.
+    if (!(await nudgeSwap(c, raw, JSON.stringify(log)))) return { on: true, sent: 0, waiting: 'another clock is sending' }
+    let res: any
+    try {
+      const em = await nudgeEmail(c, b)
+      res = await h.sendEmail(c, b.email, em.subject, em.html, { unsubscribe: false })
+    } catch (err: any) { res = { ok: false, error: String(err?.message || err) } }
+    if (res && res.ok === false) {
+      // Not counted: the same step is tried again in an hour.
+      await nudgeUpdate(c, id, (x) => ({ ...x, sent: (x.sent || []).filter((s) => !(s.step === step && s.at === at)), failed_at: at, error: String(res.error || '').slice(0, 160) }))
+      return { on: true, sent: 0, booth: b.code, error: res.error }
+    }
+    await h.audit(c, 'delhi.booth.art.reminder', 'booth', b.code,
+      { to: b.email, step, skipped: d.skip.length ? d.skip : undefined, logo: b.missing.logo, walls: b.missing.walls.length, changes: b.missing.changes.length },
+      { actor: 'automatic', kind: 'system' })
+    return { on: true, sent: 1, booth: b.code, step }
+  }
+  if (pinned) await nudgeSwap(c, raw, JSON.stringify(log)).catch(() => false)
+  return { on: true, sent: 0, booths: booths.length }
+}
+
+// For the desk: per booth, whom it goes to, what was sent, what comes next and why.
+async function nudgeView(c: any): Promise<{ on: boolean; booths: Record<string, any> }> {
+  const [on, booths, raw] = await Promise.all([h.settingValue(c, NUDGE_SWITCH).catch(() => ''), nudgeBooths(c), nudgeRaw(c)])
+  const log = nudgeParse(raw)
+  const now = Date.now()
+  const out: Record<string, any> = {}
+  for (const b of booths) {
+    const e = log[String(b.alloc_id)]
+    const sent = (e?.sent || []).map((s) => ({ step: s.step, at: s.at, words: s.step === 'hand' ? 'sent by hand' : (NUDGE_STEPS.find((x) => x.id === s.step)?.words || s.step) }))
+    let next: any = null, why = ''
+    if (b.house) why = 'Aegis group booth: no reminders'
+    else if (!b.email) why = 'No contact email on this booth'
+    else {
+      const d = nudgeDecide(e, nudgeUtc(e?.since) || b.since, b.deadline, b.missing, now)
+      if (d.send) { next = { step: d.send.id, at: new Date(now).toISOString(), words: d.send.words }; why = 'due now' }
+      else {
+        why = d.why
+        const n = d.next
+        // Held by the 3-day gap or a failed send: say that, not the step's own reason.
+        const held = /^a reminder went/.test(d.why) ? NUDGE_GAP_DAYS + ' days after the last one' : /^the last send failed/.test(d.why) ? 'trying again after a failed send' : ''
+        if (n) next = { step: n.step, at: new Date(n.at).toISOString(), words: held || NUDGE_STEPS.find((x) => x.id === n.step)?.words || '' }
+      }
+    }
+    out[b.code] = { to: b.email, missing: b.missing, sent, next, why, failed: e?.failed_at ? { at: e.failed_at, error: e.error || '' } : null }
+  }
+  return { on: on === 'on', booths: out }
+}
+
+app.get('/api/admin/delhi-booths/reminders', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  return c.json(await nudgeView(c))
+})
+app.post('/api/admin/delhi-booths/reminders', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as any
+  const on = b.on === true || b.on === 'on' || b.on === 1
+  await c.env.DB.prepare(
+    "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP"
+  ).bind(NUDGE_SWITCH, on ? 'on' : 'off').run()
+  await h.audit(c, 'delhi.booth.art.reminders', 'setting', NUDGE_SWITCH, { on })
+  return c.json(await nudgeView(c))
+})
+// The email the booth would get now, exactly. Sends nothing.
+app.get('/api/admin/delhi-booths/booth/:code/reminder', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const code = String(c.req.param('code')).toUpperCase()
+  const b = (await nudgeBooths(c)).find((x) => x.code === code)
+  if (!b) return c.json({ error: 'Booth ' + code + ' is not sold.' }, 404)
+  if (!nudgeMissingAny(b.missing)) return c.json({ none: true, why: 'Everything is in: nothing to remind.' })
+  const em = await nudgeEmail(c, b)
+  return c.json({ to: b.email, subject: em.subject, html: em.html })
+})
+// Send one now, by hand. Counts as a reminder (the 3-day gap starts again).
+app.post('/api/admin/delhi-booths/booth/:code/reminder', async (c) => {
+  const code = String(c.req.param('code')).toUpperCase()
+  const b = (await nudgeBooths(c)).find((x) => x.code === code)
+  if (!b) return c.json({ error: 'Booth ' + code + ' is not sold.' }, 404)
+  if (!b.email) return c.json({ error: 'This booth has no contact email. Add it in Admin -> Booths first.' }, 400)
+  if (!nudgeMissingAny(b.missing)) return c.json({ error: 'Everything is in: nothing to remind.' }, 409)
+  const e = nudgeParse(await nudgeRaw(c))[String(b.alloc_id)]
+  const last = Math.max(0, ...(e?.sent || []).map((s) => Date.parse(s.at) || 0))
+  if (last && Date.now() - last < NUDGE_HAND_GAP_MIN * 60000) return c.json({ error: 'A reminder went to ' + b.email + ' less than an hour ago.' }, 409)
+  const em = await nudgeEmail(c, b)
+  const res = await h.sendEmail(c, b.email, em.subject, em.html, { unsubscribe: false }).catch((err: any) => ({ ok: false, error: String(err?.message || err) }))
+  if (res && res.ok === false) return c.json({ error: 'The email did not go: ' + String(res.error || 'no answer') }, 502)
+  const at = new Date().toISOString()
+  await nudgeUpdate(c, String(b.alloc_id), (x) => ({ ...x, since: x.since || new Date(b.since).toISOString(), sent: [...(x.sent || []), { step: 'hand', at }] }))
+  await h.audit(c, 'delhi.booth.art.reminder', 'booth', code, { to: b.email, step: 'hand' })
+  return c.json({ ok: true, to: b.email })
+})
+
+// "Ask for a change": the company hears at once (the art/:panel route calls this).
+async function nudgeChangeEmail(c: any, code: string, label: string, note: string): Promise<string> {
+  const b = (await nudgeBooths(c)).find((x) => x.code === code)
+  if (!b || !b.email) return ''
+  const link = await delhiBoothPageLink(c, b.alloc_id)
+  const html = mail('Please send a new file',
+    `<p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(titledName(b.contact_name) || b.contact_name || 'there')},</p>` +
+    P('Thank you for the file for your <strong>' + esc(label) + '</strong>. Our team checked it and asked for one change:') +
+    `<p style="margin:0 0 16px;padding:12px 14px;background:#fff7f0;border-left:3px solid #C84F00;font-size:14px;line-height:1.6;color:#1E2140;">${esc(note)}</p>` +
+    P('Please send the new file from your booth page. It replaces the old one.') +
+    BTN(link, 'Open your booth page') +
+    P('Questions? Reply to this email or call +91 89765 80367.'))
+  const res = await h.sendEmail(c, b.email, 'Please send a new file for your ' + label + ': ' + EVENT_NAME, html, { unsubscribe: false }).catch(() => ({ ok: false }))
+  return res && res.ok === false ? '' : b.email
+}

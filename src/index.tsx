@@ -27,7 +27,7 @@ import segmentsRoutes, { configureSegments } from './routes/segments'
 import { inquiryMail, configureInquiryMail, withInquiryPixel, inquiryMailMarks } from './routes/inquiry-mail'
 // @ts-ignore: plain JavaScript shared with site-live.ts, delhi-booths.ts and the tests.
 import { boothPriceAt } from '../scripts/lib/booth-phases.mjs'
-import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult, delhiBoothChoices, delhiBoothPayState, delhiBoothsFree } from './routes/delhi-booths'
+import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult, delhiBoothChoices, delhiBoothPayState, delhiBoothsFree, delhiBoothArtTick } from './routes/delhi-booths'
 import talkSelf, { configureTalkSelf, talkDetailsLink } from './routes/talk-self'
 import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-media'
 import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes, whatsappBoothMarks, whatsappTeamMessage, whatsappTeamState, whatsappTeamSent, teamTypedText, TEAM_TEXT_MAX } from './routes/whatsapp'
@@ -5344,6 +5344,27 @@ async function pendingPaymentsJSON(c: any) {
       ...(isDelhiOrder(o) ? { pass_type: 'Delhi 2027: ' + o.pass_type, item_desc: o.pass_type + ' - ' + DELHI_EVENT_NAME } : {}),
       ...(isSummitOrder(o) ? { pass_type: 'AI Agent Summit: ' + o.pass_type, item_desc: o.pass_type + ' - ' + SUMMIT_EVENT_NAME } : {}),
     }))
+    // The GST details the buyer typed at checkout (billing:<attendee id>), so the invoice form
+    // opens filled in and a person only checks it and presses Issue (17 Dec 2026, the organiser:
+    // "automate this process", after the first Delhi booth was paid online). Read in chunks:
+    // D1 takes at most 100 bound values. A failed read leaves the form as it was (empty).
+    try {
+      const ids = Array.from(new Set(paidOnline.map((o: any) => Number(o.id)).filter((n) => n > 0)))
+      const billed = new Map<number, Billing>()
+      for (let i = 0; i < ids.length; i += 90) {
+        const part = ids.slice(i, i + 90)
+        const got = await c.env.DB.prepare(
+          `SELECT key, value FROM app_settings WHERE key IN (${part.map(() => '?').join(',')})`
+        ).bind(...part.map((n) => billingKey(n))).all() as any
+        for (const r of got.results || []) {
+          try {
+            const b = JSON.parse(String(r.value || ''))
+            if (b && b.legal_name) billed.set(Number(String(r.key).slice('billing:'.length)), { legal_name: String(b.legal_name), gstin: String(b.gstin || ''), address: String(b.address || '') })
+          } catch { /* a broken row: that form opens empty */ }
+        }
+      }
+      paidOnline = paidOnline.map((o: any) => billed.has(Number(o.id)) ? { ...o, billing: billed.get(Number(o.id)) } : o)
+    } catch (e: any) { console.error('paid online billing read failed', e?.message) }
   }
 
   return c.json({
@@ -7020,7 +7041,8 @@ function financeHTML(me: any): string {
        '<div class="sub">' + esc(o.order_id) + ' &middot; CCAvenue ' + esc(o.tracking_id) + ' &middot; ' + esc(o.paid_on) + '</div></div>' +
        '<span class="pill">' + esc(o.pass_type) + '</span>' +
        '<span class="sub">paid &#8377;' + Number(o.amount).toLocaleString('en-IN') + '</span>' +
-       '<button onclick="openForm(' + i + ', true)">Raise invoice</button></div>';
+       (o.billing && o.billing.gstin ? '<span class="sub">GSTIN from checkout</span>' : '') +
+       '<button onclick="openForm(' + i + ', true)">' + (o.billing ? 'Check &amp; send invoice' : 'Raise invoice') + '</button></div>';
    }).join('');
    document.getElementById('pending').innerHTML = pending.length ? pending.map(function (a, i) {
      return '<div class="row"><div class="grow"><div class="nm">' + esc(a.name) + '</div>' +
@@ -7047,17 +7069,18 @@ function financeHTML(me: any): string {
  function openForm(i, fromOnline){
    var a = i >= 0 ? (fromOnline ? online[i] : pending[i]) : null;
    var paid = fromOnline && a ? a : null;
+   var bill = paid && paid.billing ? paid.billing : null;
    var d = document.createElement('div');
    d.className = 'modal'; d.id = 'modal';
    d.innerHTML = '<div><h2 style="margin:0 0 3px;font-size:16px;">Confirm payment &amp; issue invoice</h2>' +
      '<p class="muted">' + (paid
-       ? 'Paid online through CCAvenue. The order number and reference came from the gateway, so there is nothing to copy. Add the GSTIN and address if the buyer sent them.'
+       ? (bill ? 'Paid online through CCAvenue. Everything below came from the payment and from the GST details the buyer gave at checkout. Check it, then Issue.' : 'Paid online through CCAvenue. The order number and reference came from the gateway, so there is nothing to copy. Add the GSTIN and address if the buyer sent them.')
        : 'Copy the order number or the payment reference from the report it is in. An invoice cannot be raised without one &mdash; it has to point at a payment somebody can check.') + '</p>' +
      '<div class="grid">' +
        field('f-name', 'Buyer name', a ? a.name : '') +
        field('f-email', 'Email', a ? a.email : '') +
-       field('f-company', 'Registered company name', a ? a.company : '') +
-       field('f-gstin', 'Buyer GSTIN', '', '29AAICS0944E1ZB') +
+       field('f-company', 'Registered company name', bill ? bill.legal_name : (a ? a.company : '')) +
+       field('f-gstin', 'Buyer GSTIN', bill ? bill.gstin : '', '29AAICS0944E1ZB') +
        field('f-phone', 'Mobile', a ? a.mobile : '') +
        field('f-amount', 'Amount charged (INR)', paid ? paid.amount : (a ? a.expected : ''), '5898.82') +
        field('f-order', 'Order number', paid ? paid.order_id : '', 'BAI1432-MG3X0A1BK9ZQ') +
@@ -7065,7 +7088,7 @@ function financeHTML(me: any): string {
        field('f-paid', paid ? 'Paid on (UTC, leave as it is)' : 'Paid on', paid ? paid.paid_at : '', 'YYYY-MM-DD HH:MM') +
        field('f-pos', 'Place of supply', '', 'taken from the GSTIN if left blank') +
      '</div>' +
-     '<div style="margin-top:12px;">' + field('f-address', 'Billing address', '', 'as it should print on the invoice') + '</div>' +
+     '<div style="margin-top:12px;">' + field('f-address', 'Billing address', bill ? bill.address : '', 'as it should print on the invoice') + '</div>' +
      '<div style="margin-top:12px;">' + field('f-item', 'Description', a ? (a.item_desc || (a.badge_type + ' @ Bharat AI Innovation 2026')) : 'Delegate Pass @ Bharat AI Innovation 2026') + '</div>' +
      '<input type="hidden" id="f-att" value="' + (a ? a.id : '') + '">' +
      '<p class="err" id="f-msg"></p>' +
@@ -19094,8 +19117,10 @@ app.post('/api/cron/tick', async (c) => {
   const whatsappSends = await whatsappTick(c, { budgetMs: 12000 }).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   // Exhibitors' emails to attendees that the organisers approved (routes/exhibitor-mail.ts), 9 am to 9 pm in India.
   const exhibitorMailSends = await exhibitorMailTick(c, { budgetMs: 12000 }).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
+  // Delhi booths: the logo and artwork still missing, one email a minute when switched on (routes/delhi-booths.ts, 17 Dec 2026).
+  const boothArtReminders = await delhiBoothArtTick(c).catch((e: any) => ({ error: String(e?.message || e).slice(0, 200) }))
   const out = await tickMailJobs(c, Number(body.max_seconds) || 0, true)
-  return c.json({ ...out, whatsapp: whatsappSends, exhibitor_mail: exhibitorMailSends, campaigns: await tickCampaigns(c), meeting_reminders: meetingReminders, meeting_nudges: meetingNudges, waiting_summary: waitingSummary, net_followups: netFollowups, pay_reminders: payReminders, delhi_pay_reminders: delhiPayReminders, help_mail: helpMail, notify_mail: notifyMail, networking_mail: netMail, inquiry_digest: inquiryDigestRun, talk_requests: talkRequests, talk_sessions: talkSessions, workshop_mail: workshopMail, sat_reminders: satReminders })
+  return c.json({ ...out, whatsapp: whatsappSends, exhibitor_mail: exhibitorMailSends, booth_art_reminders: boothArtReminders, campaigns: await tickCampaigns(c), meeting_reminders: meetingReminders, meeting_nudges: meetingNudges, waiting_summary: waitingSummary, net_followups: netFollowups, pay_reminders: payReminders, delhi_pay_reminders: delhiPayReminders, help_mail: helpMail, notify_mail: notifyMail, networking_mail: netMail, inquiry_digest: inquiryDigestRun, talk_requests: talkRequests, talk_sessions: talkSessions, workshop_mail: workshopMail, sat_reminders: satReminders })
 })
 
 // The admin page's view and its own ticking while it is open.
@@ -47253,7 +47278,7 @@ function adminPageScript(): string {
     }
     // Delhi booths (9 Dec 2026): applications, approval and payment links, logos and artwork, in
     // /js/admin-delhi-booths.js (one global, DelhiBoothsDesk, styles inside). Bump its version on any change.
-    var DELHI_BOOTHS_DESK_VERSION = '20261215a';
+    var DELHI_BOOTHS_DESK_VERSION = '20261217a';
     var delhiBoothsDeskAsset = null;
     function delhiBoothsDeskLoad() {
       if (window.DelhiBoothsDesk) return Promise.resolve();
@@ -47830,7 +47855,8 @@ function adminPageScript(): string {
               '<div class="text-[11px] text-gray-500">' + deskEsc(o.order_id) + ' &middot; CCAvenue ' + deskEsc(o.tracking_id) + ' &middot; ' + deskEsc(o.paid_on) + '</div></div>' +
             '<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300">' + deskEsc(o.pass_type) + '</span>' +
             '<span class="text-[11px] text-gray-400">paid &#8377;' + Number(o.amount).toLocaleString('en-IN') + '</span>' +
-            '<button onclick="openInvoiceFor(' + i + ', true)" class="px-3 py-1.5 rounded-lg text-[11px] bg-primary-500/20 text-primary-300 hover:bg-primary-500/30">Raise invoice</button>' +
+            (o.billing && o.billing.gstin ? '<span class="text-[10px] text-green-400">GSTIN from checkout</span>' : '') +
+            '<button onclick="openInvoiceFor(' + i + ', true)" class="px-3 py-1.5 rounded-lg text-[11px] bg-primary-500/20 text-primary-300 hover:bg-primary-500/30">' + (o.billing ? 'Check &amp; send invoice' : 'Raise invoice') + '</button>' +
             '</div>';
         }).join('');
 
@@ -47899,6 +47925,7 @@ function adminPageScript(): string {
     function openInvoiceFor(idx, fromOnline) {
       var a = idx >= 0 ? (fromOnline ? _paidOnline[idx] : _pendingPayments[idx]) : null;
       var paid = fromOnline && a ? a : null;
+      var bill = paid && paid.billing ? paid.billing : null;
       var f = function (id, label, value, ph) {
         return '<div><label class="block text-[11px] text-gray-400 mb-1">' + label + '</label>' +
           '<input id="' + id + '" autocomplete="off" value="' + deskEsc(value || '') + '" placeholder="' + (ph || '') + '" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm"></div>';
@@ -47911,20 +47938,20 @@ function adminPageScript(): string {
         '<div class="glass rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto border border-white/10">' +
           '<h3 class="font-bold text-lg mb-1">Confirm payment &amp; issue invoice</h3>' +
           '<p class="text-[11px] text-gray-500 mb-4">' + (paid
-            ? 'Paid online through CCAvenue. The order number and reference came from the gateway, so there is nothing to copy. Add the GSTIN and address if the buyer sent them.'
+            ? (bill ? 'Paid online through CCAvenue. Everything below came from the payment and from the GST details the buyer gave at checkout. Check it, then Issue.' : 'Paid online through CCAvenue. The order number and reference came from the gateway, so there is nothing to copy. Add the GSTIN and address if the buyer sent them.')
             : 'Copy the order number or the payment reference from the report it is in. The invoice cannot be issued without one &mdash; it has to point at a payment somebody can check.') + '</p>' +
           '<div class="grid grid-cols-2 gap-3">' +
             f('iv-name', 'Buyer name', a ? a.name : '') +
             f('iv-email', 'Email', a ? a.email : '') +
-            f('iv-company', 'Organisation', a ? a.company : '') +
+            f('iv-company', 'Organisation', bill ? bill.legal_name : (a ? a.company : '')) +
             f('iv-phone', 'Mobile', a ? a.mobile : '') +
-            f('iv-gstin', 'Buyer GSTIN (for their input credit)', '', 'optional') +
+            f('iv-gstin', 'Buyer GSTIN (for their input credit)', bill ? bill.gstin : '', 'optional') +
             f('iv-amount', 'Amount charged (INR)', paid ? paid.amount : (a ? a.expected : ''), '5898.82') +
             f('iv-order', 'Order number', paid ? paid.order_id : '', 'BAI1432-MG3X0A1BK9ZQ') +
             f('iv-payref', 'CCAvenue reference', paid ? 'CCAvenue ' + paid.tracking_id : '', '114772182155') +
             f('iv-paid', paid ? 'Paid on (UTC, leave as it is)' : 'Paid on', paid ? paid.paid_at : '', 'YYYY-MM-DD HH:MM') +
           '</div>' +
-          '<div class="mt-3">' + f('iv-address', 'Billing address', '', 'optional, for their finance team') + '</div>' +
+          '<div class="mt-3">' + f('iv-address', 'Billing address', bill ? bill.address : '', 'optional, for their finance team') + '</div>' +
           '<div class="mt-3">' + f('iv-item', 'Description', a ? (a.item_desc || (a.badge_type + ' - Bharat AI Innovation Conference & Exhibition 2026')) : 'Delegate Pass - Bharat AI Innovation Conference & Exhibition 2026') + '</div>' +
           '<input type="hidden" id="iv-attendee" value="' + (a ? a.id : '') + '">' +
           '<p id="iv-msg" class="text-[11px] text-amber-300 mt-3 min-h-4"></p>' +
