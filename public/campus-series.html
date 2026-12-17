@@ -483,6 +483,33 @@
     @media (max-width: 480px) {
         .cs-panel-row, .cs-watch, .cs-format-grid { --gut: 1rem; }
     }
+
+    /* ===== DESIGN PASS (Dec 2026): flat dark bands, no orbs or glows, labels in sentence case,
+       headings one colour, and on a laptop the hero and the closing band use the whole width. */
+    .cs-hero, .cs-close { background: #0D0F1E !important; }
+    .cs-hero::after, .cs-host::before { display: none; }
+    .cs-host { background: #0D0F1E; }
+    .cs-hero-title .accent, .cs-host h2 .accent, .section-title .accent { color: inherit; background: none; -webkit-text-fill-color: currentColor; }
+    .cs-eyebrow { background: none; border: 0; padding: 0; border-radius: 0; text-transform: none; letter-spacing: 0; font-size: 0.95rem; font-weight: 600; color: rgba(255,255,255,0.7); }
+    .cs-eyebrow i { color: var(--saffron); }
+    .cs-panel-flag { text-transform: none; letter-spacing: 0; font-size: 0.8rem; font-weight: 700; box-shadow: none; }
+    .cs-panel-host { text-transform: none; letter-spacing: 0; font-size: 0.9rem; color: #C84F00; }
+    .cs-soon { background: #fff; }
+    .cs-format-icon { background: #C84F00; box-shadow: none; }
+    @media (min-width: 1100px) {
+        .cs-hero .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: start; }
+        .cs-hero .container > * { grid-column: 2; }
+        .cs-hero .container > .cs-eyebrow { grid-column: 1; grid-row: 1; }
+        .cs-hero .container > .cs-hero-title { grid-column: 1; grid-row: 2 / span 2; margin: 0; max-width: none; }
+        .cs-hero .container > .cs-hero-desc { grid-row: 2; margin-top: 0.4rem; }
+        .cs-hero .container > .cs-hero-actions { grid-row: 3; align-self: start; }
+        .cs-hero .container > .cs-roadline { grid-column: 1 / -1; grid-row: 4; }
+        .cs-close { text-align: left !important; }
+        .cs-close .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: start; }
+        .cs-close .container > * { grid-column: 2; justify-self: start; }
+        .cs-close .container > h2 { grid-column: 1; grid-row: 1 / span 3; margin: 0 !important; }
+        .cs-close .container > p { margin: 0 0 2rem !important; max-width: none !important; }
+    }
     </style>
 </head>
 <body>
@@ -556,7 +583,7 @@
     <!-- ===== HERO ===== -->
     <section class="cs-hero" id="main-content">
         <div class="container">
-            <div class="cs-eyebrow"><i class="fas fa-graduation-cap"></i> Campus Series · Delhi 2027</div>
+            <div class="cs-eyebrow"><i class="fas fa-graduation-cap"></i> Campus Series, Delhi 2027</div>
             <h1 class="cs-hero-title">Pre-Event <span class="accent">Panel Discussions</span></h1>
             <p class="cs-hero-desc cs-d">
                 Next stop: Bharat Mandapam. Before Bharat AI Innovation Delhi 2027, on <span style="white-space:nowrap">28–29 July 2027</span>,
@@ -614,7 +641,7 @@
                             <i class="fas fa-university"></i> Dwarkadas J. Sanghvi College of Engineering
                         </div>
                         <h3 class="cs-panel-title">AI and Employability</h3>
-                        <p class="cs-panel-sub cs-d">Opportunities, Challenges and the Future of Work — how AI is reshaping entry-level hiring, which skills hold their value, and what students should do about it before they graduate.</p>
+                        <p class="cs-panel-sub cs-d">Opportunities, Challenges and the Future of Work. How AI is reshaping entry-level hiring, which skills hold their value, and what students should do about it before they graduate.</p>
                         <div class="cs-panel-meta">
                             <div><i class="fas fa-calendar-day"></i> Monday, 21 September 2026</div>
                             <div><i class="fas fa-clock"></i> 11:00 AM – 12:30 PM IST</div>
@@ -641,7 +668,7 @@
                             <i class="fas fa-university"></i> Jawaharlal Nehru University
                         </div>
                         <h3 class="cs-panel-title">AI and Employability</h3>
-                        <p class="cs-panel-sub cs-d">Opportunities, Challenges and the Future of Work — how AI is reshaping entry-level hiring, which skills hold their value, and what students should do about it before they graduate.</p>
+                        <p class="cs-panel-sub cs-d">Opportunities, Challenges and the Future of Work. How AI is reshaping entry-level hiring, which skills hold their value, and what students should do about it before they graduate.</p>
                         <div class="cs-panel-meta">
                             <div><i class="fas fa-calendar-day"></i> Wednesday, 30 September 2026</div>
                             <div><i class="fas fa-clock"></i> 3:00 PM – 4:30 PM IST</div>
@@ -724,7 +751,7 @@
                 <div class="cs-format-card reveal">
                     <div class="cs-format-icon"><i class="fas fa-comments"></i></div>
                     <h3>A real panel</h3>
-                    <p>Three to five practitioners from industry, academia and policy — not a product pitch, and not a single-speaker lecture.</p>
+                    <p>Three to five practitioners from industry, academia and policy. Not a product pitch, and not a single-speaker lecture.</p>
                 </div>
                 <div class="cs-format-card reveal reveal-delay-1">
                     <div class="cs-format-icon"><i class="fas fa-hand"></i></div>
@@ -752,7 +779,7 @@
             <div class="cs-host reveal">
                 <div class="cs-host-inner">
                     <div>
-                        <div class="cs-eyebrow"><i class="fas fa-building-columns"></i> For Institutions</div>
+                        <div class="cs-eyebrow"><i class="fas fa-building-columns"></i> For institutions</div>
                         <h2>Host a pre-event panel at <span class="accent">your campus</span></h2>
                         <p class="cs-d">
                             We are now looking for colleges to host the panels before Delhi 2027.

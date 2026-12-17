@@ -437,3 +437,25 @@
   .cp-report .btn { width: 100%; justify-content: center; }
   .cp-report-ext { margin-right: 1rem; }
 }
+
+/* ===== DESIGN PASS (Dec 2026): flat dark bands, no orbs or glows, labels in sentence case,
+   headings one colour, and on a laptop the closing band uses the whole width. ===== */
+.cp-hero, .cp-closing, .cp-hostcta { background: #0D0F1E; }
+.cp-hero::after, .cp-hostcta::before { display: none; }
+.cp-title .accent, .cp-hostcta h2 .accent, .cp-reg h2 .accent, .section-title .accent { color: inherit; background: none; -webkit-text-fill-color: currentColor; }
+.cp-eyebrow { background: none; border: 0; padding: 0; border-radius: 0; text-transform: none; letter-spacing: 0; font-size: 0.95rem; font-weight: 600; color: rgba(255,255,255,0.7); }
+.cp-eyebrow i { color: var(--saffron); }
+.cp-hero .cp-back { display: flex; width: max-content; margin-bottom: 0.9rem; }
+.cp-eyebrow--light { color: var(--dark-grey); }
+.cp-eyebrow--light i { color: #C84F00; }
+.cp-report-label, .cp-related-host { text-transform: none; letter-spacing: 0; font-size: 0.85rem; color: #C84F00; }
+.cp-field label, .cp-role legend { text-transform: none; letter-spacing: 0; font-size: 0.88rem; }
+.cp-spk-pending, .cp-related-card--all { background: #fff; }
+.cp-spk-pending-icon, .cp-reg-done-icon { background: #C84F00; box-shadow: none; }
+@media (min-width: 1100px) {
+  .cp-closing { text-align: left; }
+  .cp-closing .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: start; }
+  .cp-closing .container > * { grid-column: 2; justify-self: start; }
+  .cp-closing .container > h2 { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
+  .cp-closing .container > p { margin: 0 0 2rem; max-width: none; }
+}
