@@ -229,7 +229,7 @@ const postPass = (o, headers = {}) => api('/api/delhi/register', { method: 'POST
 const routes = JSON.parse(readFileSync(new URL('../../dist/_routes.json', import.meta.url), 'utf8'));
 // A rule may hold a wildcard (/*.html, 12 Dec 2026): read it as Cloudflare does.
 const covered = (p) => routes.exclude.some((r) => new RegExp('^' + r.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(p));
-for (const p of ['/', '/index.html', '/delhi-register', '/delhi-register.html', '/delhi-exhibit.html', '/delhi-2027.ics', '/images/*', '/delhi-floor/*']) check(`${p} is served by Cloudflare Pages, not the worker`, covered(p), JSON.stringify(routes.exclude.slice(0, 5)));
+for (const p of ['/', '/index.html', '/delhi-register', '/delhi-register.html', '/delhi-exhibit.html', '/delhi-2027.ics', '/images/*', '/delhi-floor/walk.js', '/delhi-floor/walk.css']) check(`${p} is served by Cloudflare Pages, not the worker`, covered(p), JSON.stringify(routes.exclude.slice(0, 5)));
 // Since 17 Dec 2026 the worker serves the pages that show a booth price (booth price phases).
 for (const p of ['/delhi-exhibit', '/delhi-floor', '/llms.txt']) check(`${p} is served by the worker (booth price phases)`, !covered(p), JSON.stringify(routes.exclude.filter((r) => r.includes('delhi') || r.includes('llms'))));
 // Since 24 Nov 2026 Delhi is the home page and /delhi has no file: the worker sends it home (site-live.ts).

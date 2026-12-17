@@ -68,7 +68,14 @@ for (const name of entries) {
   if (name === WORKER || name === ROUTES) continue
   const full = join(DIST, name)
   if (statSync(full).isDirectory()) {
-    if (!FORCE_DYNAMIC_DIRS.has(name)) exclude.add(`/${name}/*`)
+    if (FORCE_DYNAMIC_DIRS.has(name)) continue
+    // Cloudflare reads /delhi-floor/* as covering /delhi-floor itself too (17 Dec 2026: the live
+    // page kept coming from Pages). A folder named like a page the Worker serves is excluded by
+    // its files' types instead, so the page reaches the Worker and its files stay on Pages.
+    if (FORCE_DYNAMIC.has(`/${name}`)) {
+      const types = new Set(readdirSync(full, { recursive: true }).map(String).filter((n) => /\.[a-z0-9]+$/i.test(n)).map((n) => n.slice(n.lastIndexOf('.'))))
+      for (const t of types) exclude.add(`/${name}/*${t}`)
+    } else exclude.add(`/${name}/*`)
   } else {
     if (name.endsWith('.html')) exclude.add('/*.html')
     else if (!FORCE_DYNAMIC.has(`/${name}`)) exclude.add(`/${name}`)
