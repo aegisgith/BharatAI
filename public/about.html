@@ -87,6 +87,7 @@
     </script>
 
     <link rel="preload" href="/fonts/manrope-latin-300-800.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=1">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
     <link rel="stylesheet" href="css/style.css?v=20261218b">
@@ -326,6 +327,41 @@
         @media (max-width: 480px) {
             .advantage-grid { --gut: 1rem; }
         }
+
+        /* ===== DESIGN PASS (18 Dec 2026, Unslop + Hallmark review; shown on a preview first).
+           Same rules as the home page. Undo = delete this block. ===== */
+        /* The headings' brand font. --font-display names it but fonts.css does not carry it, so the
+           headings fell back to the system font (the same fix as /mumbai, organiser 5 Nov 2026). */
+        @font-face {
+            font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 400 800; font-stretch: 100%; font-display: swap;
+            src: url(/fonts/bricolage-grotesque-latin-400-800.woff2) format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        /* Flat dark surfaces: no gradient, no grid lines */
+        .org-profile, .about-cta { background: #0D0F1E !important; }
+        .org-profile::before, .about-cta::before { display: none !important; }
+        .about-cta h2 .accent, .org-profile .accent { color: inherit !important; background: none !important; -webkit-text-fill-color: currentColor !important; }
+        /* The organiser's four facts: labels in sentence case */
+        .org-profile .ab-tiles > div > div:last-child { text-transform: none !important; letter-spacing: normal !important; font-size: 0.85rem !important; }
+        /* Cards stay put on hover */
+        .india-stat-card:hover, .advantage-item:hover { transform: none; }
+        @media (min-width: 1100px) {
+            /* Vision: the heading on the left, the words on the right (it sat in a narrow column with the right half empty) */
+            .vision-section .vision-grid { max-width: none !important; }
+            .vision-section .vision-grid > .reveal { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: start; }
+            .vision-section .vision-grid > .reveal > h2 { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
+            .vision-section .vision-grid > .reveal > :not(h2) { grid-column: 2; }
+            .vision-section .vision-text { margin-top: 0; }
+            /* The four pillars: the text lines up under the section's own intro line */
+            .pillar-row { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; }
+            .pillar-body p { max-width: 60ch; }
+            /* Closing band: the heading on the left, the line and buttons on the right */
+            .about-cta { text-align: left; }
+            .about-cta .cta-content { max-width: none; text-align: left; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: center; }
+            .about-cta .cta-content h2 { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
+            .about-cta .cta-content > p { grid-column: 2; margin: 0 0 1.5rem; max-width: 52ch; }
+            .about-cta .cta-buttons { grid-column: 2; justify-content: flex-start; }
+        }
     </style>
 </head>
 <body>
@@ -402,7 +438,7 @@
         <div class="page-header-content container">
             <span class="page-header-eyebrow"><i class="fas fa-info-circle"></i> About the Event</span>
             <h1>About Bharat AI<br>Innovation</h1>
-            <p>Pioneering India's AI Revolution for a Viksit Bharat by 2047</p>
+            <p>Pioneering India's AI revolution for a Viksit Bharat by 2047</p>
         </div>
     </section>
 
@@ -411,18 +447,18 @@
         <div class="container">
             <div class="vision-grid" style="grid-template-columns:1fr;max-width:780px;">
                 <div class="reveal">
-                    <h2 class="section-title" style="text-align:left;">India as a Global<br><span class="accent">AI Superpower</span></h2>
+                    <h2 class="section-title" style="text-align:left;">India as a global<br><span class="accent">AI superpower</span></h2>
                     <p class="vision-text ab-m">By 2047: Indian AI that improves 1.4 billion lives and solves problems the whole world shares.</p>
                     <p class="vision-text ab-d">
                         To position India as a global AI superpower by 2047, driving innovation that transforms
                         1.4 billion lives and establishes Bharat as the world's most advanced AI ecosystem.
-                        We envision a future where Indian AI solutions solve global challenges — from healthcare
+                        We envision a future where Indian AI solutions solve global challenges, from healthcare
                         and education to climate change and space exploration.
                     </p>
                     <dl class="about-cred-list reveal">
                         <div class="about-cred-row">
                             <dt>Global</dt>
-                            <dd>Indian AI solutions that earn global adoption — not just domestic relevance</dd>
+                            <dd>Indian AI solutions that earn global adoption, not just domestic relevance</dd>
                         </div>
                         <div class="about-cred-row">
                             <dt>Inclusive</dt>
@@ -442,7 +478,7 @@
     <section class="mission-section">
         <div class="container">
             <div class="section-header reveal">
-                <h2 class="section-title">Accelerating India's <span class="accent">AI Transformation</span></h2>
+                <h2 class="section-title">Accelerating India's <span class="accent">AI transformation</span></h2>
                 <p class="section-subtitle ab-d">Through innovation, collaboration, and excellence across industry, academia, and government</p>
                 <p class="section-subtitle ab-m">Across industry, academia and government.</p>
             </div>
@@ -465,7 +501,7 @@
                     <div class="pillar-label">Capability</div>
                     <div class="pillar-body">
                         <p class="ab-m">Train India's workforce in applied AI, from leaders to graduates.</p>
-                        <p class="ab-d">Educate and train India's workforce in applied AI — from enterprise executives to fresh graduates. Hands-on workshops, certified programmes, and practitioner-led sessions that build real skills.</p>
+                        <p class="ab-d">Educate and train India's workforce in applied AI, from enterprise executives to fresh graduates. Hands-on workshops, certified programmes, and practitioner-led sessions that build real skills.</p>
                     </div>
                 </div>
                 <div class="pillar-row">
@@ -483,71 +519,71 @@
     <section class="section-pad" style="background:var(--paper);">
         <div class="container">
             <div class="section-header reveal">
-                <h2 class="section-title">AI Opportunity <span class="accent">in India</span></h2>
+                <h2 class="section-title">AI opportunity <span class="accent">in India</span></h2>
                 <p class="section-subtitle">Unlocking India's potential as the world's AI laboratory</p>
             </div>
             <div class="india-stats-row reveal" style="margin-bottom:3rem;">
                 <div class="india-stat-card">
                     <div class="india-stat-num">$1T</div>
-                    <div class="india-stat-label">Economic Impact by 2030</div>
+                    <div class="india-stat-label">Economic impact by 2030</div>
                 </div>
                 <div class="india-stat-card">
                     <div class="india-stat-num" data-count="500" data-suffix="M+">500M+</div>
-                    <div class="india-stat-label">Digital Citizens</div>
+                    <div class="india-stat-label">Digital citizens</div>
                 </div>
                 <div class="india-stat-card">
                     <div class="india-stat-num" data-count="1000" data-suffix="+">1,000+</div>
-                    <div class="india-stat-label">AI Startups</div>
+                    <div class="india-stat-label">AI startups</div>
                 </div>
                 <div class="india-stat-card">
                     <div class="india-stat-num" data-count="20" data-suffix="+">20+</div>
-                    <div class="india-stat-label">Industry Sectors</div>
+                    <div class="india-stat-label">Industry sectors</div>
                 </div>
             </div>
             <div class="section-header reveal" style="margin-bottom:2rem;">
-                <h3 style="font-size:1.6rem;color:var(--charcoal);">India's Competitive <span class="accent">Advantages</span></h3>
+                <h3 style="font-size:1.6rem;color:var(--charcoal);">India's competitive <span class="accent">advantages</span></h3>
             </div>
             <div class="advantage-grid reveal">
                 <div class="advantage-item">
                     <div class="advantage-num">01</div>
                     <div>
-                        <h4>Large English-Speaking Population</h4>
+                        <h4>Large English-speaking population</h4>
                         <p>A massive talent pool with strong English proficiency enabling global AI collaboration</p>
                     </div>
                 </div>
                 <div class="advantage-item">
                     <div class="advantage-num">02</div>
                     <div>
-                        <h4>Strong IT Infrastructure</h4>
+                        <h4>Strong IT infrastructure</h4>
                         <p>Decades of IT leadership providing the backbone for advanced AI development</p>
                     </div>
                 </div>
                 <div class="advantage-item">
                     <div class="advantage-num">03</div>
                     <div>
-                        <h4>Government Policy Support</h4>
+                        <h4>Government policy support</h4>
                         <p>National AI strategy with ₹20,000 crore funding creating a fertile ecosystem</p>
                     </div>
                 </div>
                 <div class="advantage-item">
                     <div class="advantage-num">04</div>
                     <div>
-                        <h4>Cost-Effective Talent Pool</h4>
+                        <h4>Cost-effective talent pool</h4>
                         <p>World-class engineers at competitive costs making India the AI development hub</p>
                     </div>
                 </div>
                 <div class="advantage-item">
                     <div class="advantage-num">05</div>
                     <div>
-                        <h4>Diverse Data for Training</h4>
+                        <h4>Diverse data for training</h4>
                         <p>22+ official languages and 1.4B population producing uniquely rich datasets</p>
                     </div>
                 </div>
                 <div class="advantage-item">
                     <div class="advantage-num">06</div>
                     <div>
-                        <h4>Young Demographics</h4>
-                        <p>65% of India's population is under 35 — fuelling innovation and AI adoption</p>
+                        <h4>Young demographics</h4>
+                        <p>65% of India's population is under 35, fuelling innovation and AI adoption</p>
                     </div>
                 </div>
             </div>
@@ -576,7 +612,7 @@
                                 Aegis brings decades of experience, credibility, and an unparalleled network to
                                 Bharat AI Innovation.
                             </p>
-                            <a href="/contact" class="btn btn-primary">Partner with Us <i class="fas fa-arrow-right"></i></a>
+                            <a href="/contact" class="btn btn-primary">Partner with us <i class="fas fa-arrow-right"></i></a>
                         </div>
                         <div class="ab-tiles" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
                             <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:1.5rem;text-align:center;">
@@ -606,12 +642,12 @@
     <section class="about-cta">
         <div class="container">
             <div class="cta-content reveal">
-                <h2>Be Part of India's <span class="accent">AI Revolution</span></h2>
+                <h2>Be part of India's <span class="accent">AI revolution</span></h2>
                 <p class="ab-m">Next: Delhi 2027, 28–29 July, Bharat Mandapam, New Delhi.</p>
                 <p class="ab-d">Join us in creating a Viksit Bharat through AI innovation. Next: Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi.</p>
                 <div class="cta-buttons">
                     <a href="/delhi-register?source=about" class="btn btn-primary btn-xl">Get your Delhi 2027 pass <i class="fas fa-arrow-right"></i></a>
-                    <a href="/contact" class="btn btn-ghost btn-xl">Partner with Us</a>
+                    <a href="/contact" class="btn btn-ghost btn-xl">Partner with us</a>
                 </div>
             </div>
         </div>
