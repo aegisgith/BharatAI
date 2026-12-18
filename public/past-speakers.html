@@ -263,6 +263,25 @@
         .pstrip .pstrip-role { font-size: 12px; letter-spacing: 0.04em; }
     }
     @media (max-width: 480px) { .ps-grid, .ps-chips { --ps-gut: 1rem; } }
+    /* ===== DESIGN PASS (18 Dec 2026): flat dark bands, no caps labels, no accent words ===== */
+    .ps-hero { background: #0D0F1E; }
+    .ps-hero::after { display: none; }
+    .ps-eyebrow { display: none !important; }
+    .ps-hero-title .accent { color: inherit; }
+    .ps-stat-lbl { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 0.9rem; color: rgba(255,255,255,0.62); }
+    .ps-chip.active { background: #C84F00; border-color: #C84F00; }
+    .ps-cat-count { background: none; border: 0; padding: 0; font-size: 0.9rem; font-weight: 500; color: var(--mid-grey); }
+    .ps-card .ps-topic { font-style: normal; }
+    .ps-credits h4 { text-transform: none; letter-spacing: 0; font-size: 0.95rem; }
+    .ps-note { border-left: 1px solid var(--light); }
+    .ps-cta { background: #0D0F1E !important; border-top: 1px solid rgba(255,255,255,0.08); }
+    @media (min-width: 1100px) {
+        .ps-cta .container { display: grid; grid-template-columns: 5fr 6fr; gap: 1rem 4rem; align-items: start; text-align: left; }
+        .ps-cta h2 { grid-row: 1 / span 2; margin: 0 !important; }
+        .ps-cta p { margin: 0 0 2rem !important; }
+        .ps-cta .container > div { justify-content: flex-start !important; }
+    }
+    @media (max-width: 1099px) { .ps-cta { text-align: left !important; } .ps-cta p { margin-left: 0 !important; } .ps-cta .container > div { justify-content: flex-start !important; } }
     </style>
 </head>
 <body>
@@ -1415,7 +1434,7 @@
                 <div class="speakers-grid ps-grid">
                     <article class="speaker-card ps-card" data-search="hon’ble minister shri sanjay dhotre then union minister of state for human resource development, communications, electronics &amp; information technology government of india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/speaker-sanjay-dhotre.jpg" alt="Hon’ble Minister Shri Sanjay Dhotre — then Union Minister of State for Human Resource Development, Communications, Electronics &amp; Information Technology, Government of India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/speaker-sanjay-dhotre.jpg" alt="Hon’ble Minister Shri Sanjay Dhotre, then Union Minister of State for Human Resource Development, Communications, Electronics &amp; Information Technology, Government of India" class="speaker-photo">
                         </div>
                         <h4>Hon’ble Minister Shri Sanjay Dhotre</h4>
                         <p class="ps-role">then Union Minister of State for Human Resource Development, Communications, Electronics &amp; Information Technology</p>
@@ -1423,7 +1442,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="hon’ble minister shri vijay goel then minister of state for statistics &amp; programme implementation government of india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vijay-goel.jpg" alt="Hon’ble Minister Shri Vijay Goel — then Minister of State for Statistics &amp; Programme Implementation, Government of India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vijay-goel.jpg" alt="Hon’ble Minister Shri Vijay Goel, then Minister of State for Statistics &amp; Programme Implementation, Government of India" class="speaker-photo">
                         </div>
                         <h4>Hon’ble Minister Shri Vijay Goel</h4>
                         <p class="ps-role">then Minister of State for Statistics &amp; Programme Implementation</p>
@@ -1431,7 +1450,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="hon’ble minister shri y. s. chowdary then minister of state for science &amp; technology and earth sciences government of india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ys-chowdary.jpg" alt="Hon’ble Minister Shri Y. S. Chowdary — then Minister of State for Science &amp; Technology and Earth Sciences, Government of India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ys-chowdary.jpg" alt="Hon’ble Minister Shri Y. S. Chowdary, then Minister of State for Science &amp; Technology and Earth Sciences, Government of India" class="speaker-photo">
                         </div>
                         <h4>Hon’ble Minister Shri Y. S. Chowdary</h4>
                         <p class="ps-role">then Minister of State for Science &amp; Technology and Earth Sciences</p>
@@ -1439,7 +1458,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="retired justice b. n. srikrishna chief architect of india’s first data protection bill supreme court of india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/speaker-bn-srikrishna.jpg" alt="Retired Justice B. N. Srikrishna — Chief Architect of India’s First Data Protection Bill, Supreme Court of India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/speaker-bn-srikrishna.jpg" alt="Retired Justice B. N. Srikrishna, Chief Architect of India’s First Data Protection Bill, Supreme Court of India" class="speaker-photo">
                         </div>
                         <h4>Retired Justice B. N. Srikrishna</h4>
                         <p class="ps-role">Chief Architect of India’s First Data Protection Bill</p>
@@ -1447,7 +1466,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="j. a. chowdary special chief secretary &amp; it advisor to the chief minister government of andhra pradesh">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/j-a-chowdary.jpg" alt="J. A. Chowdary — Special Chief Secretary &amp; IT Advisor to the Chief Minister, Government of Andhra Pradesh" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/j-a-chowdary.jpg" alt="J. A. Chowdary, Special Chief Secretary &amp; IT Advisor to the Chief Minister, Government of Andhra Pradesh" class="speaker-photo">
                         </div>
                         <h4>J. A. Chowdary</h4>
                         <p class="ps-role">Special Chief Secretary &amp; IT Advisor to the Chief Minister</p>
@@ -1455,39 +1474,39 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="s. m. sahai joint secretary, national security council secretariat (nscs) government of india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sm-sahai.jpg" alt="S. M. Sahai — Joint Secretary, National Security Council Secretariat (NSCS), Government of India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sm-sahai.jpg" alt="S. M. Sahai, Joint Secretary, National Security Council Secretariat (NSCS), Government of India" class="speaker-photo">
                         </div>
                         <h4>S. M. Sahai</h4>
                         <p class="ps-role">Joint Secretary, National Security Council Secretariat (NSCS)</p>
                         <p class="ps-org">Government of India</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="dr. avik sarkar head — data analytics cell niti aayog, government of india">
+                    <article class="speaker-card ps-card" data-search="dr. avik sarkar head, data analytics cell niti aayog, government of india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/avik-sarkar.jpg" alt="Dr. Avik Sarkar — Head — Data Analytics Cell, NITI Aayog, Government of India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/avik-sarkar.jpg" alt="Dr. Avik Sarkar, Head, Data Analytics Cell, NITI Aayog, Government of India" class="speaker-photo">
                         </div>
                         <h4>Dr. Avik Sarkar</h4>
-                        <p class="ps-role">Head — Data Analytics Cell</p>
+                        <p class="ps-role">Head, Data Analytics Cell</p>
                         <p class="ps-org">NITI Aayog, Government of India</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="sushila augustine director — data management &amp; dissemination (chief data officer) reserve bank of india">
+                    <article class="speaker-card ps-card" data-search="sushila augustine director, data management &amp; dissemination (chief data officer) reserve bank of india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sushila-augustine.jpg" alt="Sushila Augustine — Director — Data Management &amp; Dissemination (Chief Data Officer), Reserve Bank of India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sushila-augustine.jpg" alt="Sushila Augustine, Director, Data Management &amp; Dissemination (Chief Data Officer), Reserve Bank of India" class="speaker-photo">
                         </div>
                         <h4>Sushila Augustine</h4>
-                        <p class="ps-role">Director — Data Management &amp; Dissemination (Chief Data Officer)</p>
+                        <p class="ps-role">Director, Data Management &amp; Dissemination (Chief Data Officer)</p>
                         <p class="ps-org">Reserve Bank of India</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="praveen chakravarthy chairman — data analytics department indian national congress">
+                    <article class="speaker-card ps-card" data-search="praveen chakravarthy chairman, data analytics department indian national congress">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/praveen-chakravarthy.jpg" alt="Praveen Chakravarthy — Chairman — Data Analytics Department, Indian National Congress" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/praveen-chakravarthy.jpg" alt="Praveen Chakravarthy, Chairman, Data Analytics Department, Indian National Congress" class="speaker-photo">
                         </div>
                         <h4>Praveen Chakravarthy</h4>
-                        <p class="ps-role">Chairman — Data Analytics Department</p>
+                        <p class="ps-role">Chairman, Data Analytics Department</p>
                         <p class="ps-org">Indian National Congress</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. tutan ahmed consultant united nations development programme">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/tutan-ahmed.jpg" alt="Dr. Tutan Ahmed — Consultant, United Nations Development Programme" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/tutan-ahmed.jpg" alt="Dr. Tutan Ahmed, Consultant, United Nations Development Programme" class="speaker-photo">
                         </div>
                         <h4>Dr. Tutan Ahmed</h4>
                         <p class="ps-role">Consultant</p>
@@ -1505,7 +1524,7 @@
                 <div class="speakers-grid ps-grid">
                     <article class="speaker-card ps-card" data-search="dr. vint cerf father of the internet &amp; co-creator of tcp/ip google">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vint-cerf.jpg" alt="Dr. Vint Cerf — Father of the Internet &amp; Co-Creator of TCP/IP, Google" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vint-cerf.jpg" alt="Dr. Vint Cerf, Father of the Internet &amp; Co-Creator of TCP/IP, Google" class="speaker-photo">
                         </div>
                         <h4>Dr. Vint Cerf</h4>
                         <p class="ps-role">Father of the Internet &amp; Co-Creator of TCP/IP</p>
@@ -1513,7 +1532,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. juergen schmidhuber father of modern artificial intelligence co-creator of lstm idsia &amp;middot; kaust">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/juergen-schmidhuber.jpg" alt="Dr. Juergen Schmidhuber — Father of Modern Artificial Intelligence, IDSIA &amp;middot; KAUST" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/juergen-schmidhuber.jpg" alt="Dr. Juergen Schmidhuber, Father of Modern Artificial Intelligence, IDSIA &amp;middot; KAUST" class="speaker-photo">
                         </div>
                         <h4>Dr. Juergen Schmidhuber</h4>
                         <p class="ps-role">Father of Modern Artificial Intelligence · Co-creator of LSTM</p>
@@ -1521,7 +1540,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="prof. toby walsh ai researcher and founder, campaign against killer robots unsw sydney">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/toby-walsh.jpg" alt="Prof. Toby Walsh — AI Researcher and Founder, Campaign Against Killer Robots, UNSW Sydney" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/toby-walsh.jpg" alt="Prof. Toby Walsh, AI Researcher and Founder, Campaign Against Killer Robots, UNSW Sydney" class="speaker-photo">
                         </div>
                         <h4>Prof. Toby Walsh</h4>
                         <p class="ps-role">AI Researcher and Founder, Campaign Against Killer Robots</p>
@@ -1529,7 +1548,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="rama akkiraju ai technology executive ibm fellow">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/rama-akkiraju.jpg" alt="Rama Akkiraju — AI Technology Executive, IBM Fellow" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/rama-akkiraju.jpg" alt="Rama Akkiraju, AI Technology Executive, IBM Fellow" class="speaker-photo">
                         </div>
                         <h4>Rama Akkiraju</h4>
                         <p class="ps-role">AI Technology Executive</p>
@@ -1537,7 +1556,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. ruchir puri chief scientist ibm research &amp; chief architect, ibm watson">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ruchir-puri.jpg" alt="Dr. Ruchir Puri — Chief Scientist, IBM Research" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ruchir-puri.jpg" alt="Dr. Ruchir Puri, Chief Scientist, IBM Research" class="speaker-photo">
                         </div>
                         <h4>Dr. Ruchir Puri</h4>
                         <p class="ps-role">Chief Scientist</p>
@@ -1545,7 +1564,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="rajat monga co-creator, tensorflow google">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/rajat-monga.jpg" alt="Rajat Monga — Co-creator, TensorFlow, Google" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/rajat-monga.jpg" alt="Rajat Monga, Co-creator, TensorFlow, Google" class="speaker-photo">
                         </div>
                         <h4>Rajat Monga</h4>
                         <p class="ps-role">Co-creator, TensorFlow</p>
@@ -1553,7 +1572,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. azalia mirhoseini ai researcher known for teaching ai to design ai chips">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/azalia-mirhoseini.jpg" alt="Dr. Azalia Mirhoseini — AI researcher known for teaching AI to design AI chips" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/azalia-mirhoseini.jpg" alt="Dr. Azalia Mirhoseini, AI researcher known for teaching AI to design AI chips" class="speaker-photo">
                         </div>
                         <h4>Dr. Azalia Mirhoseini</h4>
                         <p class="ps-role">AI researcher</p>
@@ -1561,7 +1580,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. amit kumar pandey president, cso &amp; cto hanson robotics, makers of the sophia robot">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/amit-kumar-pandey.jpg" alt="Dr. Amit Kumar Pandey — President, CSO &amp; CTO, Hanson Robotics" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/amit-kumar-pandey.jpg" alt="Dr. Amit Kumar Pandey, President, CSO &amp; CTO, Hanson Robotics" class="speaker-photo">
                         </div>
                         <h4>Dr. Amit Kumar Pandey</h4>
                         <p class="ps-role">President, CSO &amp; CTO</p>
@@ -1569,7 +1588,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. manish gupta director, research google research india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/manish-gupta-google.jpg" alt="Dr. Manish Gupta — Director, Google Research India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/manish-gupta-google.jpg" alt="Dr. Manish Gupta, Director, Google Research India" class="speaker-photo">
                         </div>
                         <h4>Dr. Manish Gupta</h4>
                         <p class="ps-role">Director, Research</p>
@@ -1577,7 +1596,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. dina zielinski researcher storing digital data in dna">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/dina-zielinski.jpg" alt="Dr. Dina Zielinski — researcher on storing digital data in DNA" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/dina-zielinski.jpg" alt="Dr. Dina Zielinski, researcher on storing digital data in DNA" class="speaker-photo">
                         </div>
                         <h4>Dr. Dina Zielinski</h4>
                         <p class="ps-role">Researcher</p>
@@ -1585,7 +1604,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="sella nevo lead, flood forecasting initiative google">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sella-nevo.jpg" alt="Sella Nevo — Lead, Google Flood Forecasting Initiative" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sella-nevo.jpg" alt="Sella Nevo, Lead, Google Flood Forecasting Initiative" class="speaker-photo">
                         </div>
                         <h4>Sella Nevo</h4>
                         <p class="ps-role">Lead, Flood Forecasting Initiative</p>
@@ -1593,7 +1612,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="prof. anil d. sahasrabudhe chairman national assessment and accreditation council (naac)">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/anil-sahasrabudhe.jpg" alt="Prof. Anil D. Sahasrabudhe — Chairman, National Assessment and Accreditation Council (NAAC)" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/anil-sahasrabudhe.jpg" alt="Prof. Anil D. Sahasrabudhe, Chairman, National Assessment and Accreditation Council (NAAC)" class="speaker-photo">
                         </div>
                         <h4>Prof. Anil D. Sahasrabudhe</h4>
                         <p class="ps-role">Chairman</p>
@@ -1601,7 +1620,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="prof. faujdar ram former director international institute for population sciences, mumbai">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/faujdar-ram.jpg" alt="Prof. Faujdar Ram — Former Director, International Institute for Population Sciences, Mumbai" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/faujdar-ram.jpg" alt="Prof. Faujdar Ram, Former Director, International Institute for Population Sciences, Mumbai" class="speaker-photo">
                         </div>
                         <h4>Prof. Faujdar Ram</h4>
                         <p class="ps-role">Former Director</p>
@@ -1609,39 +1628,39 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. usama fayyad world’s first chief data officer founder and chairman open insights northeastern university">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/usama-fayyad.jpg" alt="Dr. Usama Fayyad — World’s First Chief Data Officer; Founder and Chairman, Open Insights" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/usama-fayyad.jpg" alt="Dr. Usama Fayyad, World’s First Chief Data Officer; Founder and Chairman, Open Insights" class="speaker-photo">
                         </div>
                         <h4>Dr. Usama Fayyad</h4>
                         <p class="ps-role">World’s First Chief Data Officer (at Yahoo!, 2004–2008)</p>
                         <p class="ps-org">Founder and Chairman, Open Insights · Northeastern University</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="dr. sougata mukherjea chief technologist &amp; head — telecom &amp; mobile research ibm india research lab">
+                    <article class="speaker-card ps-card" data-search="dr. sougata mukherjea chief technologist &amp; head, telecom &amp; mobile research ibm india research lab">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sougata-mukherjea.jpg" alt="Dr. Sougata Mukherjea — Chief Technologist &amp; Head — Telecom &amp; Mobile Research, IBM India Research Lab" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sougata-mukherjea.jpg" alt="Dr. Sougata Mukherjea, Chief Technologist &amp; Head, Telecom &amp; Mobile Research, IBM India Research Lab" class="speaker-photo">
                         </div>
                         <h4>Dr. Sougata Mukherjea</h4>
-                        <p class="ps-role">Chief Technologist &amp; Head — Telecom &amp; Mobile Research</p>
+                        <p class="ps-role">Chief Technologist &amp; Head, Telecom &amp; Mobile Research</p>
                         <p class="ps-org">IBM India Research Lab</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. manish gupta principal applied scientist microsoft">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/manish-gupta-microsoft.jpg" alt="Dr. Manish Gupta — Principal Applied Scientist, Microsoft" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/manish-gupta-microsoft.jpg" alt="Dr. Manish Gupta, Principal Applied Scientist, Microsoft" class="speaker-photo">
                         </div>
                         <h4>Dr. Manish Gupta</h4>
                         <p class="ps-role">Principal Applied Scientist</p>
                         <p class="ps-org">Microsoft</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="dr. vikram vij svp — voice intelligence samsung research">
+                    <article class="speaker-card ps-card" data-search="dr. vikram vij svp, voice intelligence samsung research">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vikram-vij.jpg" alt="Dr. Vikram Vij — SVP — Voice Intelligence, Samsung Research" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vikram-vij.jpg" alt="Dr. Vikram Vij, SVP, Voice Intelligence, Samsung Research" class="speaker-photo">
                         </div>
                         <h4>Dr. Vikram Vij</h4>
-                        <p class="ps-role">SVP — Voice Intelligence</p>
+                        <p class="ps-role">SVP, Voice Intelligence</p>
                         <p class="ps-org">Samsung Research</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. tetiana kodliuk data scientist v.i.tech">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/tetiana-kodliuk.jpg" alt="Dr. Tetiana Kodliuk — Data Scientist, V.I.Tech" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/tetiana-kodliuk.jpg" alt="Dr. Tetiana Kodliuk, Data Scientist, V.I.Tech" class="speaker-photo">
                         </div>
                         <h4>Dr. Tetiana Kodliuk</h4>
                         <p class="ps-role">Data Scientist</p>
@@ -1649,7 +1668,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. praphul chandra principal data scientist hewlett packard enterprise">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/praphul-chandra.jpg" alt="Dr. Praphul Chandra — Principal Data Scientist, Hewlett Packard Enterprise" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/praphul-chandra.jpg" alt="Dr. Praphul Chandra, Principal Data Scientist, Hewlett Packard Enterprise" class="speaker-photo">
                         </div>
                         <h4>Dr. Praphul Chandra</h4>
                         <p class="ps-role">Principal Data Scientist</p>
@@ -1657,23 +1676,23 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. venu gopal jarugumalli sr. principal data scientist ca technologies">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/venu-gopal-jarugumalli.jpg" alt="Dr. Venu Gopal Jarugumalli — Sr. Principal Data Scientist, CA Technologies" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/venu-gopal-jarugumalli.jpg" alt="Dr. Venu Gopal Jarugumalli, Sr. Principal Data Scientist, CA Technologies" class="speaker-photo">
                         </div>
                         <h4>Dr. Venu Gopal Jarugumalli</h4>
                         <p class="ps-role">Sr. Principal Data Scientist</p>
                         <p class="ps-org">CA Technologies</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="dr. kingshuk banerjee director — cognitive computing ibm">
+                    <article class="speaker-card ps-card" data-search="dr. kingshuk banerjee director, cognitive computing ibm">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/kingshuk-banerjee.jpg" alt="Dr. Kingshuk Banerjee — Director — Cognitive Computing, IBM" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/kingshuk-banerjee.jpg" alt="Dr. Kingshuk Banerjee, Director, Cognitive Computing, IBM" class="speaker-photo">
                         </div>
                         <h4>Dr. Kingshuk Banerjee</h4>
-                        <p class="ps-role">Director — Cognitive Computing</p>
+                        <p class="ps-role">Director, Cognitive Computing</p>
                         <p class="ps-org">IBM</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. vinay kulkarni director, aegis school of data science &amp; adjunct professor iit bombay">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vinay-kulkarni.jpg" alt="Dr. Vinay Kulkarni — Director, Aegis School of Data Science &amp; Adjunct Professor, IIT Bombay" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vinay-kulkarni.jpg" alt="Dr. Vinay Kulkarni, Director, Aegis School of Data Science &amp; Adjunct Professor, IIT Bombay" class="speaker-photo">
                         </div>
                         <h4>Dr. Vinay Kulkarni</h4>
                         <p class="ps-role">Director, Aegis School of Data Science &amp; Adjunct Professor</p>
@@ -1681,18 +1700,18 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. abhijit gangopadhyay dean aegis school of data science">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/abhijit-gangopadhyay.jpg" alt="Dr. Abhijit Gangopadhyay — Dean, Aegis School of Data Science" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/abhijit-gangopadhyay.jpg" alt="Dr. Abhijit Gangopadhyay, Dean, Aegis School of Data Science" class="speaker-photo">
                         </div>
                         <h4>Dr. Abhijit Gangopadhyay</h4>
                         <p class="ps-role">Dean</p>
                         <p class="ps-org">Aegis School of Data Science</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="prof. minta thomas former head — analytics aegis school of data science">
+                    <article class="speaker-card ps-card" data-search="prof. minta thomas former head, analytics aegis school of data science">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/minta-thomas.jpg" alt="Prof. Minta Thomas — Former Head — Analytics, Aegis School of Data Science" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/minta-thomas.jpg" alt="Prof. Minta Thomas, Former Head, Analytics, Aegis School of Data Science" class="speaker-photo">
                         </div>
                         <h4>Prof. Minta Thomas</h4>
-                        <p class="ps-role">Former Head — Analytics</p>
+                        <p class="ps-role">Former Head, Analytics</p>
                         <p class="ps-org">Aegis School of Data Science</p>
                     </article>
                 </div>
@@ -1707,7 +1726,7 @@
                 <div class="speakers-grid ps-grid">
                     <article class="speaker-card ps-card" data-search="tareq amin ceo humain saudi arabia formerly reliance jio">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/tareq-amin.jpg" alt="Tareq Amin — CEO, HUMAIN" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/tareq-amin.jpg" alt="Tareq Amin, CEO, HUMAIN" class="speaker-photo">
                         </div>
                         <h4>Tareq Amin</h4>
                         <p class="ps-role">CEO</p>
@@ -1715,7 +1734,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="jim keravala co-founder &amp; ceo offworld ai">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/jim-keravala.jpg" alt="Jim Keravala — Co-founder &amp; CEO, OffWorld" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/jim-keravala.jpg" alt="Jim Keravala, Co-founder &amp; CEO, OffWorld" class="speaker-photo">
                         </div>
                         <h4>Jim Keravala</h4>
                         <p class="ps-role">Co-founder &amp; CEO</p>
@@ -1723,7 +1742,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="srikanth velamakanni co-founder &amp; group chief executive fractal · chairperson, nasscom">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/srikanth-velamakanni.jpg" alt="Srikanth Velamakanni — Co-founder &amp; Group Chief Executive, Fractal, Chairperson, Nasscom" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/srikanth-velamakanni.jpg" alt="Srikanth Velamakanni, Co-founder &amp; Group Chief Executive, Fractal, Chairperson, Nasscom" class="speaker-photo">
                         </div>
                         <h4>Srikanth Velamakanni</h4>
                         <p class="ps-role">Co-founder &amp; Group Chief Executive</p>
@@ -1731,7 +1750,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. geetha manjunath co-founder &amp; ceo niramai health analytix">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/geetha-manjunath.jpg" alt="Dr. Geetha Manjunath — Co-founder &amp; CEO, NIRAMAI Health Analytix" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/geetha-manjunath.jpg" alt="Dr. Geetha Manjunath, Co-founder &amp; CEO, NIRAMAI Health Analytix" class="speaker-photo">
                         </div>
                         <h4>Dr. Geetha Manjunath</h4>
                         <p class="ps-role">Co-founder &amp; CEO</p>
@@ -1739,7 +1758,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="nidhi mathur co-founder &amp; coo niramai">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/nidhi-mathur.jpg" alt="Nidhi Mathur — Co-founder &amp; COO, Niramai" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/nidhi-mathur.jpg" alt="Nidhi Mathur, Co-founder &amp; COO, Niramai" class="speaker-photo">
                         </div>
                         <h4>Nidhi Mathur</h4>
                         <p class="ps-role">Co-founder &amp; COO</p>
@@ -1747,7 +1766,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="umesh sachdev co-founder &amp; ceo uniphore">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/umesh-sachdev.jpg" alt="Umesh Sachdev — Co-founder &amp; CEO, Uniphore" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/umesh-sachdev.jpg" alt="Umesh Sachdev, Co-founder &amp; CEO, Uniphore" class="speaker-photo">
                         </div>
                         <h4>Umesh Sachdev</h4>
                         <p class="ps-role">Co-founder &amp; CEO</p>
@@ -1755,7 +1774,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="nishith rastogi founder &amp; ceo locus">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/nishith-rastogi.jpg" alt="Nishith Rastogi — Founder &amp; CEO, Locus" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/nishith-rastogi.jpg" alt="Nishith Rastogi, Founder &amp; CEO, Locus" class="speaker-photo">
                         </div>
                         <h4>Nishith Rastogi</h4>
                         <p class="ps-role">Founder &amp; CEO</p>
@@ -1763,7 +1782,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="kunal jain founder analytics vidhya">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/kunal-jain.jpg" alt="Kunal Jain — Founder, Analytics Vidhya" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/kunal-jain.jpg" alt="Kunal Jain, Founder, Analytics Vidhya" class="speaker-photo">
                         </div>
                         <h4>Kunal Jain</h4>
                         <p class="ps-role">Founder</p>
@@ -1771,7 +1790,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. vijay gabale co-founder &amp; cto huew">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vijay-gabale.jpg" alt="Dr. Vijay Gabale — Co-founder &amp; CTO, Huew" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vijay-gabale.jpg" alt="Dr. Vijay Gabale, Co-founder &amp; CTO, Huew" class="speaker-photo">
                         </div>
                         <h4>Dr. Vijay Gabale</h4>
                         <p class="ps-role">Co-founder &amp; CTO</p>
@@ -1779,7 +1798,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="pradeep gulipalli co-founder tiger analytics">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/pradeep-gulipalli.jpg" alt="Pradeep Gulipalli — Co-founder, Tiger Analytics" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/pradeep-gulipalli.jpg" alt="Pradeep Gulipalli, Co-founder, Tiger Analytics" class="speaker-photo">
                         </div>
                         <h4>Pradeep Gulipalli</h4>
                         <p class="ps-role">Co-founder</p>
@@ -1787,7 +1806,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="anand s head of innovation &amp; llm psychologist straive · co-founder, gramener">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/anand-s.jpg" alt="Anand S — Head of Innovation &amp; LLM Psychologist, Straive, Co-founder, Gramener" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/anand-s.jpg" alt="Anand S, Head of Innovation &amp; LLM Psychologist, Straive, Co-founder, Gramener" class="speaker-photo">
                         </div>
                         <h4>Anand S</h4>
                         <p class="ps-role">Head of Innovation &amp; LLM Psychologist</p>
@@ -1795,7 +1814,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. ruchi dass managing director healthcursor consulting group">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ruchi-dass.jpg" alt="Dr. Ruchi Dass — Managing Director, HealthCursor Consulting Group" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ruchi-dass.jpg" alt="Dr. Ruchi Dass, Managing Director, HealthCursor Consulting Group" class="speaker-photo">
                         </div>
                         <h4>Dr. Ruchi Dass</h4>
                         <p class="ps-role">Managing Director</p>
@@ -1803,7 +1822,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="sajit bhaskaran founder, ceo &amp; chief architect ack3 bionetics">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sajit-bhaskaran.jpg" alt="Sajit Bhaskaran — Founder, CEO &amp; Chief Architect, Ack3 Bionetics" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sajit-bhaskaran.jpg" alt="Sajit Bhaskaran, Founder, CEO &amp; Chief Architect, Ack3 Bionetics" class="speaker-photo">
                         </div>
                         <h4>Sajit Bhaskaran</h4>
                         <p class="ps-role">Founder, CEO &amp; Chief Architect</p>
@@ -1811,7 +1830,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="ramakrishnan subramanian founder &amp; ceo sportsmechanics india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ramakrishnan-subramanian.jpg" alt="Ramakrishnan Subramanian — Founder &amp; CEO, SportsMechanics India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ramakrishnan-subramanian.jpg" alt="Ramakrishnan Subramanian, Founder &amp; CEO, SportsMechanics India" class="speaker-photo">
                         </div>
                         <h4>Ramakrishnan Subramanian</h4>
                         <p class="ps-role">Founder &amp; CEO</p>
@@ -1819,7 +1838,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. sarabjot singh co-founder &amp; chief data scientist tatras data">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sarabjot-singh.jpg" alt="Dr. Sarabjot Singh — Co-founder &amp; Chief Data Scientist, Tatras Data" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sarabjot-singh.jpg" alt="Dr. Sarabjot Singh, Co-founder &amp; Chief Data Scientist, Tatras Data" class="speaker-photo">
                         </div>
                         <h4>Dr. Sarabjot Singh</h4>
                         <p class="ps-role">Co-founder &amp; Chief Data Scientist</p>
@@ -1827,7 +1846,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="kamal kishore das co-founder &amp; coo pentation analytics">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/kamal-kishore-das.jpg" alt="Kamal Kishore Das — Co-founder &amp; COO, Pentation Analytics" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/kamal-kishore-das.jpg" alt="Kamal Kishore Das, Co-founder &amp; COO, Pentation Analytics" class="speaker-photo">
                         </div>
                         <h4>Kamal Kishore Das</h4>
                         <p class="ps-role">Co-founder &amp; COO</p>
@@ -1835,7 +1854,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="neerav parekh founder &amp; ceo vphrase">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/neerav-parekh.jpg" alt="Neerav Parekh — Founder &amp; CEO, vPhrase" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/neerav-parekh.jpg" alt="Neerav Parekh, Founder &amp; CEO, vPhrase" class="speaker-photo">
                         </div>
                         <h4>Neerav Parekh</h4>
                         <p class="ps-role">Founder &amp; CEO</p>
@@ -1843,7 +1862,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="neelima vobugari founder tarah ai">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/neelima-vobugari.jpg" alt="Neelima Vobugari — Founder, Tarah AI" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/neelima-vobugari.jpg" alt="Neelima Vobugari, Founder, Tarah AI" class="speaker-photo">
                         </div>
                         <h4>Neelima Vobugari</h4>
                         <p class="ps-role">Founder</p>
@@ -1851,7 +1870,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. sumit d. chowdhury founder &amp; ceo gaia smart cities">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sumit-chowdhury.jpg" alt="Dr. Sumit D. Chowdhury — Founder &amp; CEO, Gaia Smart Cities" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sumit-chowdhury.jpg" alt="Dr. Sumit D. Chowdhury, Founder &amp; CEO, Gaia Smart Cities" class="speaker-photo">
                         </div>
                         <h4>Dr. Sumit D. Chowdhury</h4>
                         <p class="ps-role">Founder &amp; CEO</p>
@@ -1859,7 +1878,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="satyakam mohanty ceo lymbyc">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/satyakam-mohanty.jpg" alt="Satyakam Mohanty — CEO, Lymbyc" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/satyakam-mohanty.jpg" alt="Satyakam Mohanty, CEO, Lymbyc" class="speaker-photo">
                         </div>
                         <h4>Satyakam Mohanty</h4>
                         <p class="ps-role">CEO</p>
@@ -1867,7 +1886,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="rajan sethuraman ceo latentview analytics">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/rajan-sethuraman.jpg" alt="Rajan Sethuraman — CEO, LatentView Analytics" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/rajan-sethuraman.jpg" alt="Rajan Sethuraman, CEO, LatentView Analytics" class="speaker-photo">
                         </div>
                         <h4>Rajan Sethuraman</h4>
                         <p class="ps-role">CEO</p>
@@ -1875,7 +1894,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="jürgen hase ceo unlimit by reliance">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/jurgen-hase.jpg" alt="Jürgen Hase — CEO, Unlimit by Reliance" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/jurgen-hase.jpg" alt="Jürgen Hase, CEO, Unlimit by Reliance" class="speaker-photo">
                         </div>
                         <h4>Jürgen Hase</h4>
                         <p class="ps-role">CEO</p>
@@ -1883,7 +1902,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="milan desai cto ezdatamunch">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/milan-desai.jpg" alt="Milan Desai — CTO, EzDataMunch" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/milan-desai.jpg" alt="Milan Desai, CTO, EzDataMunch" class="speaker-photo">
                         </div>
                         <h4>Milan Desai</h4>
                         <p class="ps-role">CTO</p>
@@ -1891,7 +1910,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="bhupesh daheria ceo aegis school of data science">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/bhupesh-daheria.jpg" alt="Bhupesh Daheria — CEO, Aegis School of Data Science" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/bhupesh-daheria.jpg" alt="Bhupesh Daheria, CEO, Aegis School of Data Science" class="speaker-photo">
                         </div>
                         <h4>Bhupesh Daheria</h4>
                         <p class="ps-role">CEO</p>
@@ -1909,7 +1928,7 @@
                 <div class="speakers-grid ps-grid">
                     <article class="speaker-card ps-card" data-search="vishal dhupar managing director nvidia south asia">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vishal-dhupar.jpg" alt="Vishal Dhupar — Managing Director, NVIDIA South Asia" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vishal-dhupar.jpg" alt="Vishal Dhupar, Managing Director, NVIDIA South Asia" class="speaker-photo">
                         </div>
                         <h4>Vishal Dhupar</h4>
                         <p class="ps-role">Managing Director</p>
@@ -1917,7 +1936,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. gabor melli senior director, ml &amp; ai sony playstation">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/gabor-melli.jpg" alt="Dr. Gabor Melli — Senior Director, ML &amp; AI, Sony PlayStation" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/gabor-melli.jpg" alt="Dr. Gabor Melli, Senior Director, ML &amp; AI, Sony PlayStation" class="speaker-photo">
                         </div>
                         <h4>Dr. Gabor Melli</h4>
                         <p class="ps-role">Senior Director, ML &amp; AI</p>
@@ -1925,7 +1944,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. rohini srivathsa national technology officer microsoft india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/rohini-srivathsa.jpg" alt="Dr. Rohini Srivathsa — National Technology Officer, Microsoft India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/rohini-srivathsa.jpg" alt="Dr. Rohini Srivathsa, National Technology Officer, Microsoft India" class="speaker-photo">
                         </div>
                         <h4>Dr. Rohini Srivathsa</h4>
                         <p class="ps-role">National Technology Officer</p>
@@ -1933,7 +1952,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. shailesh kumar chief data scientist jio">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/shailesh-kumar.jpg" alt="Dr. Shailesh Kumar — Chief Data Scientist, Jio" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/shailesh-kumar.jpg" alt="Dr. Shailesh Kumar, Chief Data Scientist, Jio" class="speaker-photo">
                         </div>
                         <h4>Dr. Shailesh Kumar</h4>
                         <p class="ps-role">Chief Data Scientist</p>
@@ -1941,7 +1960,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. santanu bhattacharya chief data scientist airtel x labs">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/santanu-bhattacharya.jpg" alt="Dr. Santanu Bhattacharya — Chief Data Scientist, Airtel X Labs" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/santanu-bhattacharya.jpg" alt="Dr. Santanu Bhattacharya, Chief Data Scientist, Airtel X Labs" class="speaker-photo">
                         </div>
                         <h4>Dr. Santanu Bhattacharya</h4>
                         <p class="ps-role">Chief Data Scientist</p>
@@ -1949,111 +1968,111 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="dr. satnam singh chief data scientist acalvio technologies">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/satnam-singh.jpg" alt="Dr. Satnam Singh — Chief Data Scientist, Acalvio Technologies" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/satnam-singh.jpg" alt="Dr. Satnam Singh, Chief Data Scientist, Acalvio Technologies" class="speaker-photo">
                         </div>
                         <h4>Dr. Satnam Singh</h4>
                         <p class="ps-role">Chief Data Scientist</p>
                         <p class="ps-org">Acalvio Technologies</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="dr. ravi vijayaraghavan vice president &amp; head — analytics flipkart">
+                    <article class="speaker-card ps-card" data-search="dr. ravi vijayaraghavan vice president &amp; head, analytics flipkart">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ravi-vijayaraghavan.jpg" alt="Dr. Ravi Vijayaraghavan — Vice President &amp; Head — Analytics, Flipkart" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ravi-vijayaraghavan.jpg" alt="Dr. Ravi Vijayaraghavan, Vice President &amp; Head, Analytics, Flipkart" class="speaker-photo">
                         </div>
                         <h4>Dr. Ravi Vijayaraghavan</h4>
-                        <p class="ps-role">Vice President &amp; Head — Analytics</p>
+                        <p class="ps-role">Vice President &amp; Head, Analytics</p>
                         <p class="ps-org">Flipkart</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="dr. madhu gopinathan vice president — data science makemytrip">
+                    <article class="speaker-card ps-card" data-search="dr. madhu gopinathan vice president, data science makemytrip">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/madhu-gopinathan.jpg" alt="Dr. Madhu Gopinathan — Vice President — Data Science, MakeMyTrip" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/madhu-gopinathan.jpg" alt="Dr. Madhu Gopinathan, Vice President, Data Science, MakeMyTrip" class="speaker-photo">
                         </div>
                         <h4>Dr. Madhu Gopinathan</h4>
-                        <p class="ps-role">Vice President — Data Science</p>
+                        <p class="ps-role">Vice President, Data Science</p>
                         <p class="ps-org">MakeMyTrip</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="dr. manish gupta director — machine learning &amp; data science american express">
+                    <article class="speaker-card ps-card" data-search="dr. manish gupta director, machine learning &amp; data science american express">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/manish-gupta-amex.jpg" alt="Dr. Manish Gupta — Director — Machine Learning &amp; Data Science, American Express" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/manish-gupta-amex.jpg" alt="Dr. Manish Gupta, Director, Machine Learning &amp; Data Science, American Express" class="speaker-photo">
                         </div>
                         <h4>Dr. Manish Gupta</h4>
-                        <p class="ps-role">Director — Machine Learning &amp; Data Science</p>
+                        <p class="ps-role">Director, Machine Learning &amp; Data Science</p>
                         <p class="ps-org">American Express</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="dr. nishant chandra sr. director — data products visa">
+                    <article class="speaker-card ps-card" data-search="dr. nishant chandra sr. director, data products visa">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/nishant-chandra.jpg" alt="Dr. Nishant Chandra — Sr. Director — Data Products, VISA" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/nishant-chandra.jpg" alt="Dr. Nishant Chandra, Sr. Director, Data Products, VISA" class="speaker-photo">
                         </div>
                         <h4>Dr. Nishant Chandra</h4>
-                        <p class="ps-role">Sr. Director — Data Products</p>
+                        <p class="ps-role">Sr. Director, Data Products</p>
                         <p class="ps-org">VISA</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="dimple sadhwani data science leader walmart labs">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/dimple-sadhwani.jpg" alt="Dimple Sadhwani — Data Science Leader, Walmart Labs" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/dimple-sadhwani.jpg" alt="Dimple Sadhwani, Data Science Leader, Walmart Labs" class="speaker-photo">
                         </div>
                         <h4>Dimple Sadhwani</h4>
                         <p class="ps-role">Data Science Leader</p>
                         <p class="ps-org">Walmart Labs</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="bhanu ramgopal vp — engineering &amp; analytics myntra">
+                    <article class="speaker-card ps-card" data-search="bhanu ramgopal vp, engineering &amp; analytics myntra">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/bhanu-ramgopal.jpg" alt="Bhanu Ramgopal — VP — Engineering &amp; Analytics, Myntra" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/bhanu-ramgopal.jpg" alt="Bhanu Ramgopal, VP, Engineering &amp; Analytics, Myntra" class="speaker-photo">
                         </div>
                         <h4>Bhanu Ramgopal</h4>
-                        <p class="ps-role">VP — Engineering &amp; Analytics</p>
+                        <p class="ps-role">VP, Engineering &amp; Analytics</p>
                         <p class="ps-org">Myntra</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="dr. soudip roy chowdhury director of data science — fractal products fractal analytics">
+                    <article class="speaker-card ps-card" data-search="dr. soudip roy chowdhury director of data science, fractal products fractal analytics">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/soudip-roy-chowdhury.jpg" alt="Dr. Soudip Roy Chowdhury — Director of Data Science — Fractal Products, Fractal Analytics" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/soudip-roy-chowdhury.jpg" alt="Dr. Soudip Roy Chowdhury, Director of Data Science, Fractal Products, Fractal Analytics" class="speaker-photo">
                         </div>
                         <h4>Dr. Soudip Roy Chowdhury</h4>
-                        <p class="ps-role">Director of Data Science — Fractal Products</p>
+                        <p class="ps-role">Director of Data Science, Fractal Products</p>
                         <p class="ps-org">Fractal Analytics</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="sameer dhanrajani chief strategy officer fractal analytics">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sameer-dhanrajani.jpg" alt="Sameer Dhanrajani — Chief Strategy Officer, Fractal Analytics" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sameer-dhanrajani.jpg" alt="Sameer Dhanrajani, Chief Strategy Officer, Fractal Analytics" class="speaker-photo">
                         </div>
                         <h4>Sameer Dhanrajani</h4>
                         <p class="ps-role">Chief Strategy Officer</p>
                         <p class="ps-org">Fractal Analytics</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="dr. satya gautam vadlamudi vp — data science &amp; ai creditvidya">
+                    <article class="speaker-card ps-card" data-search="dr. satya gautam vadlamudi vp, data science &amp; ai creditvidya">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/satya-gautam-vadlamudi.jpg" alt="Dr. Satya Gautam Vadlamudi — VP — Data Science &amp; AI, CreditVidya" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/satya-gautam-vadlamudi.jpg" alt="Dr. Satya Gautam Vadlamudi, VP, Data Science &amp; AI, CreditVidya" class="speaker-photo">
                         </div>
                         <h4>Dr. Satya Gautam Vadlamudi</h4>
-                        <p class="ps-role">VP — Data Science &amp; AI</p>
+                        <p class="ps-role">VP, Data Science &amp; AI</p>
                         <p class="ps-org">CreditVidya</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="mukesh jain cto — insights, ai &amp; data capgemini india">
+                    <article class="speaker-card ps-card" data-search="mukesh jain cto, insights, ai &amp; data capgemini india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/mukesh-jain-capgemini.jpg" alt="Mukesh Jain — CTO — Insights, AI &amp; Data, Capgemini India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/mukesh-jain-capgemini.jpg" alt="Mukesh Jain, CTO, Insights, AI &amp; Data, Capgemini India" class="speaker-photo">
                         </div>
                         <h4>Mukesh Jain</h4>
-                        <p class="ps-role">CTO — Insights, AI &amp; Data</p>
+                        <p class="ps-role">CTO, Insights, AI &amp; Data</p>
                         <p class="ps-org">Capgemini India</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="madhumita ghosh practice leader — cognitive, big data &amp; advanced analytics ibm india">
+                    <article class="speaker-card ps-card" data-search="madhumita ghosh practice leader, cognitive, big data &amp; advanced analytics ibm india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/madhumita-ghosh.jpg" alt="Madhumita Ghosh — Practice Leader — Cognitive, Big Data &amp; Advanced Analytics, IBM India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/madhumita-ghosh.jpg" alt="Madhumita Ghosh, Practice Leader, Cognitive, Big Data &amp; Advanced Analytics, IBM India" class="speaker-photo">
                         </div>
                         <h4>Madhumita Ghosh</h4>
-                        <p class="ps-role">Practice Leader — Cognitive, Big Data &amp; Advanced Analytics</p>
+                        <p class="ps-role">Practice Leader, Cognitive, Big Data &amp; Advanced Analytics</p>
                         <p class="ps-org">IBM India</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="paul pallath head — data science vodafone idea">
+                    <article class="speaker-card ps-card" data-search="paul pallath head, data science vodafone idea">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/paul-pallath.jpg" alt="Paul Pallath — Head — Data Science, Vodafone Idea" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/paul-pallath.jpg" alt="Paul Pallath, Head, Data Science, Vodafone Idea" class="speaker-photo">
                         </div>
                         <h4>Paul Pallath</h4>
-                        <p class="ps-role">Head — Data Science</p>
+                        <p class="ps-role">Head, Data Science</p>
                         <p class="ps-org">Vodafone Idea</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="shailendra kumar chief evangelist sap">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/shailendra-kumar.jpg" alt="Shailendra Kumar — Chief Evangelist, SAP" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/shailendra-kumar.jpg" alt="Shailendra Kumar, Chief Evangelist, SAP" class="speaker-photo">
                         </div>
                         <h4>Shailendra Kumar</h4>
                         <p class="ps-role">Chief Evangelist</p>
@@ -2061,7 +2080,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="deepak ghodke country head tableau">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/deepak-ghodke.jpg" alt="Deepak Ghodke — Country Head, Tableau" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/deepak-ghodke.jpg" alt="Deepak Ghodke, Country Head, Tableau" class="speaker-photo">
                         </div>
                         <h4>Deepak Ghodke</h4>
                         <p class="ps-role">Country Head</p>
@@ -2069,23 +2088,23 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="atul batra cto manthan">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/atul-batra.jpg" alt="Atul Batra — CTO, Manthan" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/atul-batra.jpg" alt="Atul Batra, CTO, Manthan" class="speaker-photo">
                         </div>
                         <h4>Atul Batra</h4>
                         <p class="ps-role">CTO</p>
                         <p class="ps-org">Manthan</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="raju wadalkar cto — telecom tech mahindra">
+                    <article class="speaker-card ps-card" data-search="raju wadalkar cto, telecom tech mahindra">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/raju-wadalkar.jpg" alt="Raju Wadalkar — CTO — Telecom, Tech Mahindra" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/raju-wadalkar.jpg" alt="Raju Wadalkar, CTO, Telecom, Tech Mahindra" class="speaker-photo">
                         </div>
                         <h4>Raju Wadalkar</h4>
-                        <p class="ps-role">CTO — Telecom</p>
+                        <p class="ps-role">CTO, Telecom</p>
                         <p class="ps-org">Tech Mahindra</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="amit dubey author, national security expert &amp; deputy cto tech mahindra">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/amit-dubey.jpg" alt="Amit Dubey — Author, National Security Expert &amp; Deputy CTO, Tech Mahindra" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/amit-dubey.jpg" alt="Amit Dubey, Author, National Security Expert &amp; Deputy CTO, Tech Mahindra" class="speaker-photo">
                         </div>
                         <h4>Amit Dubey</h4>
                         <p class="ps-role">Author, National Security Expert &amp; Deputy CTO</p>
@@ -2093,7 +2112,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="prateek kapadia cto flytxt">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/prateek-kapadia.jpg" alt="Prateek Kapadia — CTO, Flytxt" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/prateek-kapadia.jpg" alt="Prateek Kapadia, CTO, Flytxt" class="speaker-photo">
                         </div>
                         <h4>Prateek Kapadia</h4>
                         <p class="ps-role">CTO</p>
@@ -2101,87 +2120,87 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="piyush chowhan vp &amp; cio arvind lifestyle brands">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/piyush-chowhan.jpg" alt="Piyush Chowhan — VP &amp; CIO, Arvind Lifestyle Brands" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/piyush-chowhan.jpg" alt="Piyush Chowhan, VP &amp; CIO, Arvind Lifestyle Brands" class="speaker-photo">
                         </div>
                         <h4>Piyush Chowhan</h4>
                         <p class="ps-role">VP &amp; CIO</p>
                         <p class="ps-org">Arvind Lifestyle Brands</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="paritosh anand svp — it reliance industries">
+                    <article class="speaker-card ps-card" data-search="paritosh anand svp, it reliance industries">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/paritosh-anand.jpg" alt="Paritosh Anand — SVP — IT, Reliance Industries" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/paritosh-anand.jpg" alt="Paritosh Anand, SVP, IT, Reliance Industries" class="speaker-photo">
                         </div>
                         <h4>Paritosh Anand</h4>
-                        <p class="ps-role">SVP — IT</p>
+                        <p class="ps-role">SVP, IT</p>
                         <p class="ps-org">Reliance Industries</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="parag vishnoi managing director deloitte india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/parag-vishnoi.jpg" alt="Parag Vishnoi — Managing Director, Deloitte India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/parag-vishnoi.jpg" alt="Parag Vishnoi, Managing Director, Deloitte India" class="speaker-photo">
                         </div>
                         <h4>Parag Vishnoi</h4>
                         <p class="ps-role">Managing Director</p>
                         <p class="ps-org">Deloitte India</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="balkrishna singhania managing director &amp; co-head — india analytics pwc">
+                    <article class="speaker-card ps-card" data-search="balkrishna singhania managing director &amp; co-head, india analytics pwc">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/balkrishna-singhania.jpg" alt="Balkrishna Singhania — Managing Director &amp; Co-Head — India Analytics, PwC" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/balkrishna-singhania.jpg" alt="Balkrishna Singhania, Managing Director &amp; Co-Head, India Analytics, PwC" class="speaker-photo">
                         </div>
                         <h4>Balkrishna Singhania</h4>
-                        <p class="ps-role">Managing Director &amp; Co-Head — India Analytics</p>
+                        <p class="ps-role">Managing Director &amp; Co-Head, India Analytics</p>
                         <p class="ps-org">PwC</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="moumita sarker vice president — client delivery cartesian consulting">
+                    <article class="speaker-card ps-card" data-search="moumita sarker vice president, client delivery cartesian consulting">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/moumita-sarker.jpg" alt="Moumita Sarker — Vice President — Client Delivery, Cartesian Consulting" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/moumita-sarker.jpg" alt="Moumita Sarker, Vice President, Client Delivery, Cartesian Consulting" class="speaker-photo">
                         </div>
                         <h4>Moumita Sarker</h4>
-                        <p class="ps-role">Vice President — Client Delivery</p>
+                        <p class="ps-role">Vice President, Client Delivery</p>
                         <p class="ps-org">Cartesian Consulting</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="sameer ratolikar chief information security officer hdfc bank">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sameer-ratolikar.jpg" alt="Sameer Ratolikar — Chief Information Security Officer, HDFC Bank" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sameer-ratolikar.jpg" alt="Sameer Ratolikar, Chief Information Security Officer, HDFC Bank" class="speaker-photo">
                         </div>
                         <h4>Sameer Ratolikar</h4>
                         <p class="ps-role">Chief Information Security Officer</p>
                         <p class="ps-org">HDFC Bank</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="sayan sen head — data labs hdfc life">
+                    <article class="speaker-card ps-card" data-search="sayan sen head, data labs hdfc life">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sayan-sen.jpg" alt="Sayan Sen — Head — Data Labs, HDFC Life" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sayan-sen.jpg" alt="Sayan Sen, Head, Data Labs, HDFC Life" class="speaker-photo">
                         </div>
                         <h4>Sayan Sen</h4>
-                        <p class="ps-role">Head — Data Labs</p>
+                        <p class="ps-role">Head, Data Labs</p>
                         <p class="ps-org">HDFC Life</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="anand k. sundaram group executive vp — credit info &amp; analytics yes bank">
+                    <article class="speaker-card ps-card" data-search="anand k. sundaram group executive vp, credit info &amp; analytics yes bank">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/anand-k-sundaram.jpg" alt="Anand K. Sundaram — Group Executive VP — Credit Info &amp; Analytics, Yes Bank" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/anand-k-sundaram.jpg" alt="Anand K. Sundaram, Group Executive VP, Credit Info &amp; Analytics, Yes Bank" class="speaker-photo">
                         </div>
                         <h4>Anand K. Sundaram</h4>
-                        <p class="ps-role">Group Executive VP — Credit Info &amp; Analytics</p>
+                        <p class="ps-role">Group Executive VP, Credit Info &amp; Analytics</p>
                         <p class="ps-org">Yes Bank</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="shivani venkatesh head — client insights rbl bank">
+                    <article class="speaker-card ps-card" data-search="shivani venkatesh head, client insights rbl bank">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/shivani-venkatesh.jpg" alt="Shivani Venkatesh — Head — Client Insights, RBL Bank" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/shivani-venkatesh.jpg" alt="Shivani Venkatesh, Head, Client Insights, RBL Bank" class="speaker-photo">
                         </div>
                         <h4>Shivani Venkatesh</h4>
-                        <p class="ps-role">Head — Client Insights</p>
+                        <p class="ps-role">Head, Client Insights</p>
                         <p class="ps-org">RBL Bank</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="gunjan gupta svp &amp; head — analytics bajaj allianz life">
+                    <article class="speaker-card ps-card" data-search="gunjan gupta svp &amp; head, analytics bajaj allianz life">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/gunjan-gupta.jpg" alt="Gunjan Gupta — SVP &amp; Head — Analytics, Bajaj Allianz Life" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/gunjan-gupta.jpg" alt="Gunjan Gupta, SVP &amp; Head, Analytics, Bajaj Allianz Life" class="speaker-photo">
                         </div>
                         <h4>Gunjan Gupta</h4>
-                        <p class="ps-role">SVP &amp; Head — Analytics</p>
+                        <p class="ps-role">SVP &amp; Head, Analytics</p>
                         <p class="ps-org">Bajaj Allianz Life</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="anthony devassy chief data officer sbi general insurance">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/anthony-devassy.jpg" alt="Anthony Devassy — Chief Data Officer, SBI General Insurance" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/anthony-devassy.jpg" alt="Anthony Devassy, Chief Data Officer, SBI General Insurance" class="speaker-photo">
                         </div>
                         <h4>Anthony Devassy</h4>
                         <p class="ps-role">Chief Data Officer</p>
@@ -2189,47 +2208,47 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="saurabh awasthi head of analytics manipalcigna health insurance">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/saurabh-awasthi.jpg" alt="Saurabh Awasthi — Head of Analytics, ManipalCigna Health Insurance" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/saurabh-awasthi.jpg" alt="Saurabh Awasthi, Head of Analytics, ManipalCigna Health Insurance" class="speaker-photo">
                         </div>
                         <h4>Saurabh Awasthi</h4>
                         <p class="ps-role">Head of Analytics</p>
                         <p class="ps-org">ManipalCigna Health Insurance</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="kaushik das evp — big data &amp; data science star india">
+                    <article class="speaker-card ps-card" data-search="kaushik das evp, big data &amp; data science star india">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/kaushik-das.jpg" alt="Kaushik Das — EVP — Big Data &amp; Data Science, Star India" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/kaushik-das.jpg" alt="Kaushik Das, EVP, Big Data &amp; Data Science, Star India" class="speaker-photo">
                         </div>
                         <h4>Kaushik Das</h4>
-                        <p class="ps-role">EVP — Big Data &amp; Data Science</p>
+                        <p class="ps-role">EVP, Big Data &amp; Data Science</p>
                         <p class="ps-org">Star India</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="ujjyaini mitra head — analytics viacom18">
+                    <article class="speaker-card ps-card" data-search="ujjyaini mitra head, analytics viacom18">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ujjyaini-mitra.jpg" alt="Ujjyaini Mitra — Head — Analytics, Viacom18" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/ujjyaini-mitra.jpg" alt="Ujjyaini Mitra, Head, Analytics, Viacom18" class="speaker-photo">
                         </div>
                         <h4>Ujjyaini Mitra</h4>
-                        <p class="ps-role">Head — Analytics</p>
+                        <p class="ps-role">Head, Analytics</p>
                         <p class="ps-org">Viacom18</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="sudeepta chaudhuri head — bi &amp; advanced analytics idea cellular">
+                    <article class="speaker-card ps-card" data-search="sudeepta chaudhuri head, bi &amp; advanced analytics idea cellular">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sudeepta-chaudhuri.jpg" alt="Sudeepta Chaudhuri — Head — BI &amp; Advanced Analytics, Idea Cellular" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/sudeepta-chaudhuri.jpg" alt="Sudeepta Chaudhuri, Head, BI &amp; Advanced Analytics, Idea Cellular" class="speaker-photo">
                         </div>
                         <h4>Sudeepta Chaudhuri</h4>
-                        <p class="ps-role">Head — BI &amp; Advanced Analytics</p>
+                        <p class="ps-role">Head, BI &amp; Advanced Analytics</p>
                         <p class="ps-org">Idea Cellular</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="vanitha d’silva head — data science oxigen services">
+                    <article class="speaker-card ps-card" data-search="vanitha d’silva head, data science oxigen services">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vanitha-dsilva.jpg" alt="Vanitha D’Silva — Head — Data Science, Oxigen Services" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vanitha-dsilva.jpg" alt="Vanitha D’Silva, Head, Data Science, Oxigen Services" class="speaker-photo">
                         </div>
                         <h4>Vanitha D’Silva</h4>
-                        <p class="ps-role">Head — Data Science</p>
+                        <p class="ps-role">Head, Data Science</p>
                         <p class="ps-org">Oxigen Services</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="vaidyanathan r. iyer business unit executive ibm security">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vaidyanathan-r-iyer.jpg" alt="Vaidyanathan R. Iyer — Business Unit Executive, IBM Security" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/vaidyanathan-r-iyer.jpg" alt="Vaidyanathan R. Iyer, Business Unit Executive, IBM Security" class="speaker-photo">
                         </div>
                         <h4>Vaidyanathan R. Iyer</h4>
                         <p class="ps-role">Business Unit Executive</p>
@@ -2237,7 +2256,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="navin mehra regional sales director fortinet">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/navin-mehra.jpg" alt="Navin Mehra — Regional Sales Director, Fortinet" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/navin-mehra.jpg" alt="Navin Mehra, Regional Sales Director, Fortinet" class="speaker-photo">
                         </div>
                         <h4>Navin Mehra</h4>
                         <p class="ps-role">Regional Sales Director</p>
@@ -2245,7 +2264,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="nikola sucevic telecom analytics specialist smartfren · jio">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/nikola-sucevic.jpg" alt="Nikola Sucevic — Telecom Analytics Specialist, Smartfren · Jio" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/nikola-sucevic.jpg" alt="Nikola Sucevic, Telecom Analytics Specialist, Smartfren · Jio" class="speaker-photo">
                         </div>
                         <h4>Nikola Sucevic</h4>
                         <p class="ps-role">Telecom Analytics Specialist</p>
@@ -2263,7 +2282,7 @@
                 <div class="speakers-grid ps-grid">
                     <article class="speaker-card ps-card" data-search="deepali gupta senior assistant editor the economic times">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/deepali-gupta.jpg" alt="Deepali Gupta — Senior Assistant Editor, The Economic Times" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/deepali-gupta.jpg" alt="Deepali Gupta, Senior Assistant Editor, The Economic Times" class="speaker-photo">
                         </div>
                         <h4>Deepali Gupta</h4>
                         <p class="ps-role">Senior Assistant Editor</p>
@@ -2271,7 +2290,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="madhavan narayanan senior editor, writer &amp; columnist formerly hindustan times">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/madhavan-narayanan.jpg" alt="Madhavan Narayanan — Senior Editor, Writer &amp; Columnist, formerly Hindustan Times" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/madhavan-narayanan.jpg" alt="Madhavan Narayanan, Senior Editor, Writer &amp; Columnist, formerly Hindustan Times" class="speaker-photo">
                         </div>
                         <h4>Madhavan Narayanan</h4>
                         <p class="ps-role">Senior Editor, Writer &amp; Columnist</p>
@@ -2279,7 +2298,7 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="raj aradhyula chief people officer fractal analytics">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/raj-aradhyula.jpg" alt="Raj Aradhyula — Chief People Officer, Fractal Analytics" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/raj-aradhyula.jpg" alt="Raj Aradhyula, Chief People Officer, Fractal Analytics" class="speaker-photo">
                         </div>
                         <h4>Raj Aradhyula</h4>
                         <p class="ps-role">Chief People Officer</p>
@@ -2287,39 +2306,39 @@
                     </article>
                     <article class="speaker-card ps-card" data-search="anand khot hr leader ibm">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/anand-khot.jpg" alt="Anand Khot — HR Leader, IBM" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/anand-khot.jpg" alt="Anand Khot, HR Leader, IBM" class="speaker-photo">
                         </div>
                         <h4>Anand Khot</h4>
                         <p class="ps-role">HR Leader</p>
                         <p class="ps-org">IBM</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="nasir shaikh head — hr atos">
+                    <article class="speaker-card ps-card" data-search="nasir shaikh head, hr atos">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/nasir-shaikh.jpg" alt="Nasir Shaikh — Head — HR, Atos" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/nasir-shaikh.jpg" alt="Nasir Shaikh, Head, HR, Atos" class="speaker-photo">
                         </div>
                         <h4>Nasir Shaikh</h4>
-                        <p class="ps-role">Head — HR</p>
+                        <p class="ps-role">Head, HR</p>
                         <p class="ps-org">Atos</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="riaz mulla head — leadership learning tech mahindra">
+                    <article class="speaker-card ps-card" data-search="riaz mulla head, leadership learning tech mahindra">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/riaz-mulla.jpg" alt="Riaz Mulla — Head — Leadership Learning, Tech Mahindra" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/riaz-mulla.jpg" alt="Riaz Mulla, Head, Leadership Learning, Tech Mahindra" class="speaker-photo">
                         </div>
                         <h4>Riaz Mulla</h4>
-                        <p class="ps-role">Head — Leadership Learning</p>
+                        <p class="ps-role">Head, Leadership Learning</p>
                         <p class="ps-org">Tech Mahindra</p>
                     </article>
-                    <article class="speaker-card ps-card" data-search="p. dasgupta program manager — career education, india &amp; south asia ibm">
+                    <article class="speaker-card ps-card" data-search="p. dasgupta program manager, career education, india &amp; south asia ibm">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/p-dasgupta.jpg" alt="P. Dasgupta — Program Manager — Career Education, India &amp; South Asia, IBM" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/p-dasgupta.jpg" alt="P. Dasgupta, Program Manager, Career Education, India &amp; South Asia, IBM" class="speaker-photo">
                         </div>
                         <h4>P. Dasgupta</h4>
-                        <p class="ps-role">Program Manager — Career Education, India &amp; South Asia</p>
+                        <p class="ps-role">Program Manager, Career Education, India &amp; South Asia</p>
                         <p class="ps-org">IBM</p>
                     </article>
                     <article class="speaker-card ps-card" data-search="kallol kanungo director muniversity">
                         <div class="speaker-photo-wrap">
-                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/kallol-kanungo.jpg" alt="Kallol Kanungo — Director, mUniversity" class="speaker-photo">
+                            <img loading="lazy" decoding="async" width="360" height="440" src="images/past-speakers/kallol-kanungo.jpg" alt="Kallol Kanungo, Director, mUniversity" class="speaker-photo">
                         </div>
                         <h4>Kallol Kanungo</h4>
                         <p class="ps-role">Director</p>
@@ -2367,7 +2386,7 @@
     </section>
 
     <!-- ===== CLOSING CTA ===== -->
-    <section style="padding:5.5rem 0;background:var(--grad-hero);text-align:center;">
+    <section class="ps-cta" style="padding:5.5rem 0;background:var(--grad-hero);text-align:center;">
         <div class="container">
             <h2 style="font-family:var(--font-display);font-size:clamp(1.8rem,3.5vw,2.6rem);font-weight:800;color:#fff;margin-bottom:1rem;">Next stage: Delhi 2027.</h2>
             <p style="color:rgba(255,255,255,0.65);font-size:1.05rem;line-height:1.75;max-width:56ch;margin:0 auto 2rem;">
