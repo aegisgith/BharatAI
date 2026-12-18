@@ -866,6 +866,62 @@
             .mb-faq, .mb-seo { display: none; }
         }
         @media (max-width: 480px) { #confirmed-speakers .speakers-grid, .b2b-aud { --mb-gut: 1rem; } }
+
+    /* ===== DESIGN PASS (17 Dec 2026, Unslop + Hallmark review; shown on a preview first).
+       Same rules as the home page. The hero stays centred over its photographs (the organiser
+       asked for that). Undo = delete this block. ===== */
+    /* Hero: "Bharat AI" in one solid colour, no spaced capitals, no dots between links, no network drawing */
+    .hero .hero-title .line-saffron { background: none !important; -webkit-text-fill-color: currentColor !important; color: var(--saffron-light) !important; }
+    .hero-dateline { text-transform: none !important; letter-spacing: normal !important; font-size: 0.95rem !important; gap: 0.35em !important; }
+    .hero .hero-dateline .hero-dateline-sep { display: none !important; }
+    .hero .hero-dateline > span:first-child::after { content: ","; }
+    .hero-powered span { text-transform: none !important; letter-spacing: normal !important; font-size: 0.9rem !important; font-weight: 600 !important; }
+    .hero-powered img { box-shadow: none !important; }
+    #heroGlobe { display: none !important; }
+    .hero-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.4rem; }
+    .hero-alt .sep { display: none; }
+    /* Labels in sentence case */
+    .ptile-role, .kn-tag, .np-h, .np-slot b { text-transform: none !important; letter-spacing: normal !important; }
+    .ptile-role { font-size: 0.75rem !important; font-weight: 600 !important; }
+    .kn-tag { font-size: 0.8rem !important; font-weight: 700 !important; }
+    .np-h, .np-slot b { font-size: 0.78rem !important; font-weight: 700 !important; }
+    /* Flat dark bands: no gradients, glow patterns, grid lines or orbs */
+    .pm-vision-section, .cm-vision-section, .wpband, .mb-faq, .mb-seo, .registration-cta { background: #0D0F1E !important; }
+    .pm-vision-bg-pattern, .cm-vision-bg-pattern, .pm-vision-divider, .registration-cta::before, .registration-cta-orb,
+    .mb-faq > div[style*="position:absolute"], .mb-seo > div[style*="position:absolute"] { display: none !important; }
+    .pm-vision-img-frame::before, .cm-vision-img-frame::before { display: none !important; }
+    /* Dark bands that now meet in one colour get a hairline between them; the FAQ band needs no clipping (its sticky heading needs it off) */
+    .cm-vision-section, .mb-seo, .registration-cta { border-top: 1px solid rgba(255,255,255,0.08); }
+    .mb-faq { overflow: visible !important; }
+    .pm-vision-img-frame img, .cm-vision-img-frame img { box-shadow: none !important; border: 1px solid rgba(255,255,255,0.12); }
+    /* Quotes in roman, not italics */
+    .pm-vision-quote, .pm-vision-quote *, .cm-vision-quote, .cm-vision-quote *, .cm-vision-highlight-box p { font-style: normal !important; }
+    /* Headings in one colour */
+    .wpband h2 .accent, .cta-content h2 .accent { color: inherit !important; background: none !important; -webkit-text-fill-color: currentColor !important; }
+    .wpband-eyebrow { display: none !important; }
+    /* FAQ: one property in the hover change, not every property */
+    .mb-faq details { transition: border-color 0.2s ease !important; }
+    /* Event at a glance: labels in sentence case, the two columns start at the top, a flat button */
+    .mb-seo h3, .mb-seo span[style*="uppercase"] { text-transform: none !important; letter-spacing: normal !important; }
+    .mb-seo h3 { font-size: 1rem !important; color: rgba(255,255,255,0.7) !important; }
+    .mb-seo span[style*="uppercase"] { font-size: 0.85rem !important; color: rgba(255,255,255,0.55) !important; }
+    .mb-seo .seo-editorial-grid { align-items: start !important; }
+    .mb-seo a[href="/"] { background: #C84F00 !important; border-color: #C84F00 !important; color: #fff !important; }
+    .mb-seo a[href="/"]:hover { background: #B04500 !important; }
+    @media (min-width: 1100px) {
+        /* Headings and their buttons on the left, like the rest of the page */
+        .b2b-mech-title { text-align: left !important; }
+        .b2b-ctas, .gallery-foot, .exh-strip-ctas { justify-content: flex-start !important; }
+        .exh-strip-foot { text-align: left !important; }
+        /* FAQ: the heading sticky on the left, the questions on the right */
+        .mb-faq .container > div { max-width: none !important; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: 4rem; align-items: start; }
+        .mb-faq .container > div > div:first-child { text-align: left !important; margin: 0 !important; position: sticky; top: calc(var(--nav-h, 72px) + 2rem); }
+        /* Closing band: the heading on the left, the line and buttons on the right */
+        .registration-cta .cta-content { max-width: none; text-align: left; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 4rem; align-items: center; }
+        .registration-cta .cta-content h2 { grid-column: 1; grid-row: 1 / span 2; margin: 0; }
+        .registration-cta .cta-content p { grid-column: 2; margin: 0 0 1.5rem; max-width: 52ch; }
+        .registration-cta .cta-buttons { grid-column: 2; justify-content: flex-start; }
+    }
     </style>
 </head>
 <body>
@@ -1075,7 +1131,7 @@
         <div class="cm-vision-bg-pattern"></div>
         <div class="container">
             <div class="section-header reveal" style="margin-bottom:2rem;">
-                <h2 class="section-title" style="color:#fff;">Maharashtra's <span class="accent">AI Leadership</span></h2>
+                <h2 class="section-title" style="color:#fff;">Maharashtra's <span class="accent">AI leadership</span></h2>
             </div>
             <div class="cm-vision-card reveal">
                 <div class="cm-vision-media">
@@ -1112,15 +1168,15 @@
             <ul class="keynotes" aria-label="Ministers on the stage">
                 <li class="keynote">
                     <img width="495" height="619" loading="lazy" decoding="async" src="images/eknath-shinde.webp" alt="Hon’ble Shri Eknath Shinde, Deputy Chief Minister of Maharashtra" style="--pos:50% 18%;">
-                    <div><span class="kn-tag">Special address · 21 Nov, 5:30 pm</span><b>Hon’ble Shri Eknath Shinde</b><span class="kn-role">Deputy Chief Minister of Maharashtra</span></div>
+                    <div><span class="kn-tag">Special address, 21 Nov, 5:30 pm</span><b>Hon’ble Shri Eknath Shinde</b><span class="kn-role">Deputy Chief Minister of Maharashtra</span></div>
                 </li>
                 <li class="keynote">
                     <img width="640" height="480" loading="lazy" decoding="async" src="images/mangal-prabhat-lodha.webp" alt="Hon’ble Shri Mangal Prabhat Lodha, Minister of Skill, Employment, Entrepreneurship and Innovation, Government of Maharashtra" style="--pos:47% 22%;">
-                    <div><span class="kn-tag">Keynote · skills and jobs</span><b>Hon’ble Shri Mangal Prabhat Lodha</b><span class="kn-role">Minister of Skill, Employment, Entrepreneurship &amp; Innovation, Maharashtra</span></div>
+                    <div><span class="kn-tag">Keynote on skills and jobs</span><b>Hon’ble Shri Mangal Prabhat Lodha</b><span class="kn-role">Minister of Skill, Employment, Entrepreneurship &amp; Innovation, Maharashtra</span></div>
                 </li>
                 <li class="keynote">
                     <img width="1013" height="675" loading="lazy" decoding="async" src="images/aditi-tatkare.jpg" alt="Hon’ble Smt. Aditi Tatkare, Minister of Women and Child Development, Government of Maharashtra" style="--pos:46% 18%;">
-                    <div><span class="kn-tag">Keynote · women and children</span><b>Hon’ble Smt. Aditi Tatkare</b><span class="kn-role">Minister of Women &amp; Child Development, Maharashtra</span></div>
+                    <div><span class="kn-tag">Keynote on women and children</span><b>Hon’ble Smt. Aditi Tatkare</b><span class="kn-role">Minister of Women &amp; Child Development, Maharashtra</span></div>
                 </li>
             </ul>
             <!-- Speakers Grid: three rows show, the first 9 (phone) or 18; "See all" opens the rest -->
@@ -2028,7 +2084,7 @@
                         <div class="np-row"><span class="np-av" style="--c:#2B8CFF;">AK</span><span class="np-who"><b>Chief Information Officer</b><small>Private bank</small></span><span class="np-pill">Book</span></div>
                         <div class="np-row"><span class="np-av" style="--c:#00996C;">RS</span><span class="np-who"><b>Founder</b><small>GenAI startup</small></span><span class="np-pill">Book</span></div>
                         <div class="np-row"><span class="np-av" style="--c:#7C5CFF;">MP</span><span class="np-who"><b>Director, IT</b><small>State department</small></span><span class="np-pill is-done">Booked</span></div>
-                        <div class="np-slot"><b>Meeting confirmed</b>Fri 20 Nov · 11:30</div>
+                        <div class="np-slot"><b>Meeting confirmed</b>Fri 20 Nov, 11:30</div>
                     </div>
                 </div>
             </div>
@@ -2481,7 +2537,7 @@
         <div class="container" style="position:relative;z-index:1;">
             <div style="max-width:900px;margin:0 auto;">
                 <div style="text-align:center;margin-bottom:3rem;" class="reveal">
-                    <h2 style="font-family:var(--font-display);font-size:clamp(1.6rem,3vw,2.2rem);font-weight:900;color:white;margin-bottom:0;">Frequently Asked Questions</h2>
+                    <h2 style="font-family:var(--font-display);font-size:clamp(1.6rem,3vw,2.2rem);font-weight:900;color:white;margin-bottom:0;">Frequently asked questions</h2>
                 </div>
                 
                 <div style="display:grid;gap:1rem;" class="reveal">
@@ -2489,7 +2545,7 @@
                         <summary style="font-size:1.05rem;font-weight:700;color:white;cursor:pointer;list-style:none;display:flex;align-items:center;gap:0.75rem;">
                             <span style="color:#FF7A00;font-size:1.2rem;flex-shrink:0;">▸</span> What is Bharat AI Innovation 2026?
                         </summary>
-                        <p style="margin-top:1rem;color:rgba(255,255,255,0.55);line-height:1.8;padding-left:2rem;font-size:0.9rem;">Bharat AI Innovation 2026 is India's B2B platform for AI, held Nov 20-21, 2026 at World Trade Center Mumbai. It puts the organisations already running AI in production, the companies providing it, and the policymakers shaping it in one building for two days — across a conference programme, an exhibition floor and private meeting space.</p>
+                        <p style="margin-top:1rem;color:rgba(255,255,255,0.55);line-height:1.8;padding-left:2rem;font-size:0.9rem;">Bharat AI Innovation 2026 is India's B2B platform for AI, held Nov 20-21, 2026 at World Trade Center Mumbai. It puts the organisations already running AI in production, the companies providing it, and the policymakers shaping it in one building for two days, with a conference programme, an exhibition floor and private meeting space.</p>
                     </details>
                     
                     <details style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:1.5rem;transition:all 0.3s;" onmouseover="this.style.borderColor='rgba(255,107,0,0.2)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.08)'">
@@ -2556,7 +2612,7 @@
                         </details>
                     </div>
                     <div>
-                        <h3 style="font-family:var(--font-display);font-size:0.75rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.3);margin:0 0 1.5rem;">Event at a Glance</h3>
+                        <h3 style="font-family:var(--font-display);font-size:0.75rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.3);margin:0 0 1.5rem;">Event at a glance</h3>
                         <div style="display:flex;flex-direction:column;gap:1.25rem;margin-bottom:2.5rem;">
                             <div style="display:flex;gap:1rem;">
                                 <span style="width:2px;background:var(--saffron);border-radius:2px;flex-shrink:0;align-self:stretch;min-height:1rem;"></span>
@@ -2575,8 +2631,8 @@
                             <div style="display:flex;gap:1rem;">
                                 <span style="width:2px;background:var(--saffron);border-radius:2px;flex-shrink:0;align-self:stretch;min-height:1rem;"></span>
                                 <div>
-                                    <span style="font-size:0.75rem;font-weight:700;color:rgba(255,255,255,0.4);display:block;margin-bottom:0.2rem;text-transform:uppercase;letter-spacing:0.06em;">Exhibition Floor</span>
-                                    <span style="color:rgba(255,255,255,0.85);font-size:0.88rem;">8 Industry Zones · 93 Booths</span>
+                                    <span style="font-size:0.75rem;font-weight:700;color:rgba(255,255,255,0.4);display:block;margin-bottom:0.2rem;text-transform:uppercase;letter-spacing:0.06em;">Exhibition floor</span>
+                                    <span style="color:rgba(255,255,255,0.85);font-size:0.88rem;">8 industry zones, 93 booths</span>
                                 </div>
                             </div>
                             <div style="display:flex;gap:1rem;">
@@ -2590,14 +2646,14 @@
                                 <span style="width:2px;background:var(--saffron);border-radius:2px;flex-shrink:0;align-self:stretch;min-height:1rem;"></span>
                                 <div>
                                     <span style="font-size:0.75rem;font-weight:700;color:rgba(255,255,255,0.4);display:block;margin-bottom:0.2rem;text-transform:uppercase;letter-spacing:0.06em;">Passes</span>
-                                    <span style="color:rgba(255,255,255,0.85);font-size:0.88rem;">Delegate · Premium Delegate · VIP · Student · Academic · Expo (the exhibition floor) · guaranteed entry on both days · <a href="/passes" style="color:#FF8C40;">current prices on the Passes page</a></span>
+                                    <span style="color:rgba(255,255,255,0.85);font-size:0.88rem;">Delegate, Premium Delegate, VIP, Student, Academic and Expo (the exhibition floor), with guaranteed entry on both days. See the <a href="/passes" style="color:#FF8C40;">current prices on the Passes page</a>.</span>
                                 </div>
                             </div>
                             <div style="display:flex;gap:1rem;">
                                 <span style="width:2px;background:var(--saffron);border-radius:2px;flex-shrink:0;align-self:stretch;min-height:1rem;"></span>
                                 <div>
                                     <span style="font-size:0.75rem;font-weight:700;color:rgba(255,255,255,0.4);display:block;margin-bottom:0.2rem;text-transform:uppercase;letter-spacing:0.06em;">Organised by</span>
-                                    <span style="color:rgba(255,255,255,0.85);font-size:0.88rem;">Aegis Knowledge Trust · info@bharataiinnovation.com</span>
+                                    <span style="color:rgba(255,255,255,0.85);font-size:0.88rem;">Aegis Knowledge Trust, info@bharataiinnovation.com</span>
                                 </div>
                             </div>
                         </div>
