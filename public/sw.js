@@ -68,7 +68,7 @@
 // 17 Dec 2026 (bhai-v56): style.css?v=20261217, the flat menu button and sentence-case footer labels.
 // 17 Dec 2026 (bhai-v57): style.css?v=20261218, design pass 2 on every page (flat button, one-colour headings, split section heads).
 // 17 Dec 2026 (bhai-v58): style.css?v=20261218b, the flat secondary button.
-const VERSION = 'bhai-v59';
+const VERSION = 'bhai-v60';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${VERSION}`;
 // The badge desk's scanner page, kept so it opens with no internet (12 Nov 2026).
@@ -122,7 +122,7 @@ const PRECACHE_OPTIONAL = [
   // No tailwind.css: its ?v= is a hash of the build (TW_CSS), so no key written
   // here could match; the first page that loads it puts it in this cache.
   '/css/fa-subset.css?v=2',
-  '/css/fonts.css?v=1',             // the marketing site
+  '/css/fonts.css?v=2',             // the marketing site
   '/css/fonts-app.css?v=1',         // /app, /admin and the other worker pages
   '/css/app-design.css?v=20261106', // /app: the website's design
   '/css/app-motion.css?v=20261106', // /app: its motion

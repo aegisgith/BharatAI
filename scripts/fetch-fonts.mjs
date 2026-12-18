@@ -8,8 +8,8 @@
 //
 // What it writes: public/fonts/<family>-<subset>-<weight>.woff2 (one file per
 // @font-face block Google serves) and two stylesheets, Google's own CSS with the
-// URLs pointed at /fonts/: public/css/fonts.css for the marketing site (Manrope
-// and Mukta, exactly what those pages loaded from Google before, so that
+// URLs pointed at /fonts/: public/css/fonts.css for the marketing site (Bricolage
+// Grotesque for headings, Manrope and Mukta, exactly what those pages loaded from Google before, so that
 // style.css rules naming Montserrat keep falling back to Arial as they always
 // did) and public/css/fonts-app.css for the pages the worker renders (/app,
 // /admin, /register and the rest), with every family their @import named. The
@@ -31,7 +31,9 @@ const FAMILIES = [
   'Playfair+Display:wght@600;700',
   'Mukta:wght@500;600;700',
 ]
-const SITE_FAMILIES = ['Manrope', 'Mukta']
+// Bricolage Grotesque added 18 Dec 2026: --font-display names it on every page, and
+// without it here the headings of most pages fell back to the system font.
+const SITE_FAMILIES = ['Bricolage Grotesque', 'Manrope', 'Mukta']
 const CSS_URL = 'https://fonts.googleapis.com/css2?' + FAMILIES.map((f) => 'family=' + f).join('&') + '&display=swap'
 // A current Chrome: Google answers woff2 with unicode-range subsets only to a
 // browser it knows supports them.
