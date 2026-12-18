@@ -87,6 +87,7 @@
     </script>
 
     <link rel="preload" href="/fonts/manrope-latin-300-800.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=1">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
     <link rel="stylesheet" href="css/style.css?v=20261218b">
@@ -329,6 +330,13 @@
 
         /* ===== DESIGN PASS (18 Dec 2026, Unslop + Hallmark review; shown on a preview first).
            Same rules as the home page. Undo = delete this block. ===== */
+        /* The headings' brand font. --font-display names it but fonts.css does not carry it, so the
+           headings fell back to the system font (the same fix as /mumbai, organiser 5 Nov 2026). */
+        @font-face {
+            font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 400 800; font-stretch: 100%; font-display: swap;
+            src: url(/fonts/bricolage-grotesque-latin-400-800.woff2) format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
         /* Flat dark surfaces: no gradient, no grid lines */
         .org-profile, .about-cta { background: #0D0F1E !important; }
         .org-profile::before, .about-cta::before { display: none !important; }
