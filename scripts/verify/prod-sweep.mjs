@@ -222,7 +222,7 @@ r = await hit('/app.js?v=' + ((/\/app\.js\?v=([0-9a-f]{8})/.exec(r.text) || [])[
 check('/app.js?v= is JavaScript a phone may keep for a year', r.status === 200 && /javascript/.test(r.h['content-type'] || '') && /max-age=31536000/.test(r.h['cache-control'] || ''), r.status + ' ' + r.h['content-type'] + ' ' + r.h['cache-control']);
 r = await hit('/app.js');
 check('bare /app.js is never kept for a year', r.status === 200 && /javascript/.test(r.h['content-type'] || '') && !/immutable|max-age=31536000/.test(r.h['cache-control'] || ''), r.status + ' ' + r.h['cache-control']);
-r = await hit('/css/fonts.css?v=1');
+r = await hit('/css/fonts.css?v=2');
 check('the fonts come from this origin', r.status === 200 && r.text.includes('url(/fonts/manrope-latin-300-800.woff2)'), r.status);
 r = await hit('/fonts/manrope-latin-300-800.woff2');
 check('the body font is served and kept for a year', r.status === 200 && /immutable/.test(r.h['cache-control'] || ''), r.status + ' ' + r.h['cache-control']);
