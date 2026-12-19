@@ -97,3 +97,22 @@ img.bhd-face { width: 56px; height: 56px; object-fit: cover; background: #fff; b
   .bhd-search { flex-direction: column; }
   .bhd-tab { flex: 1 1 auto; padding: 0 12px; }
 }
+/* To review (Bharti learns, 19 Dec 2026): Claude's drafts, what people asked, the note now. */
+.bhd-count-review { background: var(--bh-accent); }
+.bhd-summary { -webkit-line-clamp: unset; display: block; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--bh-soft); font-size: 13.5px; }
+.bhd-inline { margin-top: 12px; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.bhd-draft { padding: 14px 16px; }
+.bhd-why { margin: 0 0 8px; color: var(--bh-ink); font-size: 13.5px; overflow-wrap: anywhere; }
+.bhd-label { margin: 12px 0 6px; font-size: 12.5px; font-weight: 800; color: var(--bh-muted); }
+.bhd-asked { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bhd-asked li { padding: 10px 12px; border-radius: 10px; background: var(--bh-soft); min-width: 0; }
+.bhd-asked .bhd-a span { font-weight: 700; color: var(--bh-muted); }
+.bhd-link { margin-top: 4px; padding: 0; min-height: 32px; border: 0; background: none; color: var(--bh-accent); font-weight: 700; font-size: 13px; cursor: pointer; }
+.bhd-now { padding: 10px 12px; border-radius: 10px; border: 1px dashed #cfd3e0; }
+.bhd-now .bhd-a { -webkit-line-clamp: unset; display: block; }
+.bhd-draft .bhd-form { max-width: none; }
+.bhd-draft .bhd-form textarea { min-height: 120px; }
+.bhd-form textarea.bhd-fill { border-color: #f79009; background: #fffcf5; }
+.bhd-sum { cursor: pointer; font-weight: 800; min-height: 32px; }
+.bhd-decided { margin-top: 10px; }
+@media (max-width: 640px) { .bhd-inline { grid-template-columns: 1fr; } }

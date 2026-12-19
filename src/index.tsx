@@ -47162,7 +47162,7 @@ function adminPageScript(): string {
     // Bharti, the AI assistant: her screen lives in /js/admin-bharti.js (one global, BhartiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump
     // BHARTI_DESK_VERSION on any change to either.
-    var BHARTI_DESK_VERSION = '20261215b';
+    var BHARTI_DESK_VERSION = '20261219a';
     var bhartiDeskAssets = null;
     function bhartiDeskLoadAssets() {
       if (window.BhartiDesk) return Promise.resolve();

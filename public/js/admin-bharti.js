@@ -6,6 +6,10 @@
  * What Bharti knows: the team's own notes (question, answer, a page), on or off, edited, removed.
  *                   She also answers from the website's own summary (/llms.txt) and the booth
  *                   sizes, which change with the site, not here.
+ * To review:        Bharti learns (19 Dec 2026). Every 36 hours Claude reads the new questions,
+ *                   checks her answers against the website and the notes, and drafts what she
+ *                   should say. Each draft is approved (as written or edited), or rejected,
+ *                   here. Nothing reaches visitors before that. Server: /api/admin/bharti/review.
  * Try Bharti:       ask as a visitor would, or as on WhatsApp; kept apart from the numbers.
  * Settings:         on the website, in the app, answering on WhatsApp by herself; her first
  *                   words, the suggestion buttons, the WhatsApp number, her picture.
@@ -35,6 +39,9 @@
   var talk = null;       // the chat open on Live chats: GET /api/admin/bharti/chat/:chat
   var draft = '';        // the reply being written, kept across redraws
   var liveTimer = 0, liveBusy = false, alerted = 0, baseTitle = '';
+  var RV = null;         // GET /api/admin/bharti/review: { ready, state, secret, waiting, decided }
+  var rvEdit = {};       // the review drafts being edited, by id, kept across redraws
+  var rvBusy = 0;        // the draft being approved or rejected now
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -68,7 +75,11 @@
   async function load() {
     busy = true;
     try {
-      D = await opts.api.get('/api/admin/bharti?view=' + encodeURIComponent(view) + (q ? '&q=' + encodeURIComponent(q) : ''));
+      var both = await Promise.all([
+        opts.api.get('/api/admin/bharti?view=' + encodeURIComponent(view) + (q ? '&q=' + encodeURIComponent(q) : '')),
+        opts.api.get('/api/admin/bharti/review').catch(function () { return RV; })
+      ]);
+      D = both[0]; RV = both[1] || RV;
     } catch (err) {
       D = D || null;
       toast(err && err.message ? err.message : 'Bharti did not load.', 'error');
@@ -108,11 +119,13 @@
     }
     html += '</div>';
     var waiting = LV ? (LV.chats || []).filter(function (x) { return x.state === 'waiting' || x.unread; }).length : 0;
-    html += '<div class="bhd-tabs" role="tablist">' + [['live', 'Live chats'], ['questions', 'Questions'], ['knows', 'What Bharti knows'], ['try', 'Try Bharti'], ['settings', 'Settings']].map(function (t) {
+    html += '<div class="bhd-tabs" role="tablist">' + [['live', 'Live chats'], ['review', 'To review'], ['questions', 'Questions'], ['knows', 'What Bharti knows'], ['try', 'Try Bharti'], ['settings', 'Settings']].map(function (t) {
       return '<button type="button" role="tab" class="bhd-tab' + (tab === t[0] ? ' bhd-tab-on' : '') + '" aria-selected="' + (tab === t[0]) + '" data-tab="' + t[0] + '">' + t[1]
-        + (t[0] === 'live' ? '<span class="bhd-count" data-live-count' + (waiting ? '' : ' hidden') + '>' + num(waiting) + '</span>' : '') + '</button>';
+        + (t[0] === 'live' ? '<span class="bhd-count" data-live-count' + (waiting ? '' : ' hidden') + '>' + num(waiting) + '</span>' : '')
+        + (t[0] === 'review' && RV && (RV.waiting || []).length ? '<span class="bhd-count bhd-count-review">' + num(RV.waiting.length) + '</span>' : '') + '</button>';
     }).join('') + '</div>';
     if (tab === 'live') html += drawLive();
+    else if (tab === 'review') html += drawReview();
     else if (tab === 'questions') html += drawQuestions();
     else if (tab === 'knows') html += drawKnows();
     else if (tab === 'try') html += drawTry();
@@ -295,6 +308,79 @@
     livePoll(50);
   }
 
+  // ---------- To review (Bharti learns) ----------
+  var KIND = { 'new': ['New note', 'good'], fix: ['Change a note', 'sale'], off: ['Switch a note off', 'bad'] };
+  function drawReview() {
+    var st = (RV && RV.state) || {};
+    var out = '<div class="bhd-card"><h3>Bharti learns</h3>'
+      + '<p class="bhd-note">Every 36 hours Claude reads the questions Bharti was asked since the last review: the ones she could not answer, the thumbs down, and answers that were wrong or too thin. It checks the website, the event details and the team&rsquo;s notes, and drafts the answer she should give. Nothing changes for visitors until you approve a draft here. Change the words first if you like.</p>';
+    if (!RV) out += '<p class="bhd-note">Loading...</p>';
+    else if (!RV.ready) out += '<p class="bhd-warn">The review table is not in the database yet. Run this once:</p><pre class="bhd-code">' + esc(RV.command || '') + '</pre>';
+    if (RV && !RV.secret) out += '<p class="bhd-warn">Claude cannot reach Bharti yet: the site has no BHARTI_REVIEW_SECRET.</p>';
+    if (st.last_run_at) out += '<p class="bhd-sub">Last review: ' + esc(when(String(st.last_run_at).replace('T', ' ').replace(/\.\d+Z$/, ''))) + ' &middot; read up to question #' + num(st.reviewed_to) + ' &middot; ' + num(st.last_count) + ' draft' + (st.last_count === 1 ? '' : 's') + '</p>'
+      + (st.last_summary ? '<p class="bhd-a bhd-summary">' + esc(st.last_summary) + '</p>' : '');
+    else if (RV && RV.ready) out += '<p class="bhd-sub">No review has run yet.</p>';
+    out += '<form class="bhd-form bhd-inline" data-form="review-email"><label>Email me when drafts are waiting<input name="email" type="email" maxlength="160" value="' + esc(st.email || '') + '" placeholder="you@aegis.edu.in"></label>'
+      + '<button type="submit" class="bhd-btn bhd-ghost">Save</button></form></div>';
+    var list = (RV && RV.waiting) || [];
+    out += '<div class="bhd-card"><h3>Waiting for you (' + num(list.length) + ')</h3>';
+    if (!list.length) out += '<p class="bhd-note">Nothing to review. The next review will put its drafts here.</p>';
+    else out += '<ul class="bhd-list">' + list.map(reviewRow).join('') + '</ul>';
+    out += '</div>';
+    var done = (RV && RV.decided) || [];
+    if (done.length) {
+      out += '<div class="bhd-card"><details><summary class="bhd-sum">Decided (' + num(done.length) + ')</summary><ul class="bhd-list bhd-decided">' + done.map(function (x) {
+        var k = KIND[x.kind] || KIND['new'];
+        return '<li class="bhd-row"><div class="bhd-row-head">' + (x.status === 'approved' ? chip('Approved', 'good') : chip('Rejected', 'muted')) + chip(k[0], 'muted')
+          + '<span class="bhd-when">' + esc(when(x.decided_at)) + (x.decided_by ? ' &middot; ' + esc(x.decided_by) : '') + (x.decided_note ? ' &middot; ' + esc(x.decided_note) : '') + '</span></div>'
+          + '<p class="bhd-q">' + esc(x.question) + '</p>' + (x.answer ? '<p class="bhd-a">' + esc(x.answer) + '</p>' : '') + '</li>';
+      }).join('') + '</ul></details></div>';
+    }
+    return out;
+  }
+  function reviewRow(x) {
+    var k = KIND[x.kind] || KIND['new'];
+    var e = rvEdit[x.id] || {};
+    var qv = e.question != null ? e.question : x.question, av = e.answer != null ? e.answer : x.answer, lv = e.link != null ? e.link : (x.link || '');
+    var fill = /\[FILL\b[^\]]*\]/i.test(av);
+    var out = '<li class="bhd-row bhd-draft"><div class="bhd-row-head">' + chip(k[0], k[1]) + '<span class="bhd-when">Drafted ' + esc(when(x.created_at)) + '</span></div>';
+    if (x.reason) out += '<p class="bhd-why">' + esc(x.reason) + '</p>';
+    if ((x.asked || []).length) {
+      out += '<p class="bhd-label">What people asked</p><ul class="bhd-asked">' + x.asked.map(function (m) {
+        return '<li><p class="bhd-q">' + esc(m.question) + ' ' + (m.answered ? '' : chip('Could not answer', 'bad')) + (m.helpful === -1 ? chip('Did not help', 'bad') : '') + '</p>'
+          + (m.answer ? '<p class="bhd-a"><span>Bharti said:</span> ' + esc(m.answer) + '</p>' : '')
+          + '<button type="button" class="bhd-link" data-chat="' + esc(m.chat) + '">The whole chat</button></li>';
+      }).join('') + '</ul>';
+    }
+    if (x.kind !== 'new' && x.note_question) {
+      out += '<p class="bhd-label">The note now' + (x.note_active ? '' : ' (switched off)') + '</p><div class="bhd-now"><p class="bhd-q">' + esc(x.note_question) + '</p><p class="bhd-a">' + esc(x.note_answer || '') + '</p></div>';
+    }
+    if (x.kind === 'off') {
+      out += '<div class="bhd-acts"><button type="button" class="bhd-btn bhd-primary" data-review-off="' + x.id + '"' + (rvBusy ? ' disabled' : '') + '>Switch the note off</button>'
+        + '<button type="button" class="bhd-btn bhd-ghost" data-review-reject="' + x.id + '"' + (rvBusy ? ' disabled' : '') + '>Keep the note, reject</button></div>';
+    } else {
+      out += '<p class="bhd-label">' + (x.kind === 'fix' ? 'Claude&rsquo;s new wording' : 'Claude&rsquo;s draft') + '</p>'
+        + '<form class="bhd-form" data-form="review" data-id="' + x.id + '">'
+        + '<label>The question<input name="question" maxlength="300" required value="' + esc(qv) + '"></label>'
+        + '<label>Bharti&rsquo;s answer<textarea name="answer" maxlength="1200" required' + (fill ? ' class="bhd-fill"' : '') + '>' + esc(av) + '</textarea></label>'
+        + (fill || x.needs_fact ? '<p class="bhd-warn">' + esc(x.needs_fact || 'Write the missing fact where it says [FILL].') + (fill ? ' Approve works once no [FILL] is left.' : '') + '</p>' : '')
+        + '<label>A page to point to (optional)<input name="link" maxlength="200" value="' + esc(lv) + '"></label>'
+        + ((x.sources || []).length ? '<p class="bhd-sub">Checked against: ' + x.sources.map(esc).join(' &middot; ') + '</p>' : '')
+        + '<div class="bhd-acts"><button type="submit" class="bhd-btn bhd-primary"' + (rvBusy ? ' disabled' : '') + '>' + (x.kind === 'fix' ? 'Approve the change' : 'Approve, Bharti answers from it') + '</button>'
+        + '<button type="button" class="bhd-btn bhd-ghost" data-review-reject="' + x.id + '"' + (rvBusy ? ' disabled' : '') + '>Reject</button></div></form>';
+    }
+    return out + '</li>';
+  }
+  async function reviewDecide(id, path, body, msg) {
+    rvBusy = id; draw();
+    try {
+      var r = await opts.api.post('/api/admin/bharti/review/' + id + '/' + path, body || {});
+      if (r && r.error) { toast(r.error, 'error'); rvBusy = 0; draw(); return; }
+      delete rvEdit[id]; toast(msg);
+    } catch (err) { toast(err && err.message ? err.message : 'Not saved.', 'error'); }
+    rvBusy = 0; load();
+  }
+
   // ---------- What Bharti knows ----------
   function drawKnows() {
     var list = D.knowledge || [];
@@ -377,9 +463,21 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest ? e.target.closest('[data-tab],[data-view],[data-chat],[data-chat-close],[data-teach],[data-teach-try],[data-note-edit],[data-note-toggle],[data-note-del],[data-note-cancel],[data-try-new],[data-talk],[data-talk-close],[data-handback],[data-notify]') : null;
+    var t = e.target.closest ? e.target.closest('[data-tab],[data-view],[data-chat],[data-chat-close],[data-teach],[data-teach-try],[data-note-edit],[data-note-toggle],[data-note-del],[data-note-cancel],[data-try-new],[data-talk],[data-talk-close],[data-handback],[data-notify],[data-review-reject],[data-review-off]') : null;
     if (!t) return;
     if (t.hasAttribute('data-talk')) { openTalk(t.getAttribute('data-talk')); return; }
+    if (t.hasAttribute('data-review-reject')) {
+      var rid = Number(t.getAttribute('data-review-reject'));
+      var why = w.prompt('Reject this draft? Claude will not propose it again.\n\nWhy (optional, Claude reads this next time):', '');
+      if (why === null) return;
+      reviewDecide(rid, 'reject', { why: why }, 'Rejected.');
+      return;
+    }
+    if (t.hasAttribute('data-review-off')) {
+      if (!w.confirm('Switch this note off? Bharti stops answering from it.')) return;
+      reviewDecide(Number(t.getAttribute('data-review-off')), 'approve', {}, 'Switched off. Bharti no longer answers from it.');
+      return;
+    }
     if (t.hasAttribute('data-talk-close')) { talk = null; draft = ''; draw(); return; }
     if (t.hasAttribute('data-notify')) { try { w.Notification.requestPermission().then(function () { draw(); }); } catch (err) { /* not offered here */ } return; }
     if (t.hasAttribute('data-handback') && talk) {
@@ -391,7 +489,7 @@
     }
     if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); draw(); return; }
     if (t.hasAttribute('data-view')) { view = t.getAttribute('data-view'); tab = 'questions'; chat = null; load(); return; }
-    if (t.hasAttribute('data-chat')) { openChat(t.getAttribute('data-chat')); return; }
+    if (t.hasAttribute('data-chat')) { if (tab === 'review') tab = 'questions'; openChat(t.getAttribute('data-chat')); return; }
     if (t.hasAttribute('data-chat-close')) { chat = null; draw(); return; }
     if (t.hasAttribute('data-teach')) {
       var id = Number(t.getAttribute('data-teach'));
@@ -436,6 +534,22 @@
     e.preventDefault();
     var val = function (n) { var x = f.elements.namedItem(n); return x ? String(x.value || '').trim() : ''; };
     if (kind === 'reply') { if (talk) sendReply(f); return; }
+    if (kind === 'review') {
+      var did = Number(f.getAttribute('data-id'));
+      var ans = val('answer');
+      if (/\[FILL\b[^\]]*\]/i.test(ans)) { toast('The answer still says [FILL]. Write the missing fact in first.', 'error'); var fa = f.elements.namedItem('answer'); if (fa) fa.focus(); return; }
+      reviewDecide(did, 'approve', { question: val('question'), answer: ans, link: val('link') }, 'Approved. Bharti answers from it now.');
+      return;
+    }
+    if (kind === 'review-email') {
+      try {
+        var er = await opts.api.put('/api/admin/bharti/review/settings', { email: val('email') });
+        if (er && er.error) { toast(er.error, 'error'); return; }
+        toast(er.email ? 'Saved. A note goes to ' + er.email + ' when drafts are waiting.' : 'Saved. No email.');
+        load();
+      } catch (err) { toast(err && err.message ? err.message : 'Not saved.', 'error'); }
+      return;
+    }
     if (kind === 'search') { q = String(f.querySelector('input').value || '').trim(); chat = null; load(); return; }
     if (kind === 'settings') {
       saveSettings({ welcome: val('welcome'), chips: val('chips').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 6), wa_number: val('wa_number'), face: val('face') }, 'Settings saved. Visitors see them within two minutes.');
@@ -473,7 +587,12 @@
         host.addEventListener('click', onClick);
         host.addEventListener('change', onChange);
         host.addEventListener('submit', onSubmit);
-        host.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('[data-form="reply"]')) draft = e.target.value; });
+        host.addEventListener('input', function (e) {
+          if (!e.target || !e.target.closest) return;
+          if (e.target.closest('[data-form="reply"]')) draft = e.target.value;
+          var rf = e.target.closest('[data-form="review"]');
+          if (rf && e.target.name) { var rk = Number(rf.getAttribute('data-id')); rvEdit[rk] = rvEdit[rk] || {}; rvEdit[rk][e.target.name] = e.target.value; }
+        });
         host.addEventListener('keydown', function (e) {
           var f = e.target && e.target.closest ? e.target.closest('[data-form="reply"]') : null;
           if (f && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (talk) sendReply(f); }
@@ -481,6 +600,6 @@
       }
       if (!busy) return load();
     },
-    _t: { row: row, WHY: WHY, INTENT: INTENT, thread: thread }
+    _t: { row: row, WHY: WHY, INTENT: INTENT, thread: thread, reviewRow: reviewRow }
   };
 })(window);

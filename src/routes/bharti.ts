@@ -76,7 +76,10 @@ import { boothPhaseText, boothPhaseAt } from '../../scripts/lib/booth-phases.mjs
 // Admin:   GET  /api/admin/bharti    GET /api/admin/bharti/chat/:chat   PUT /api/admin/bharti/settings
 //          POST /api/admin/bharti/knowledge   PUT|DELETE /api/admin/bharti/knowledge/:id   POST /api/admin/bharti/try
 //          GET  /api/admin/bharti/live   POST /api/admin/bharti/chat/:chat/reply   POST /api/admin/bharti/chat/:chat/handback
+// Review (Bharti learns, 19 Dec 2026, Bearer BHARTI_REVIEW_SECRET): GET /api/bharti-review/questions   POST /api/bharti-review/drafts
+//          Admin: GET /api/admin/bharti/review   PUT /api/admin/bharti/review/settings   POST /api/admin/bharti/review/:id/approve|reject
 // Test: scripts/verify/smoke-bharti.mjs (and browser-bharti.cjs on a phone).
+//       scripts/verify/smoke-bharti-review.mjs (Bharti learns).
 
 export type Lead = { type: string; name: string; email: string; phone: string; organization: string; subject: string; message: string; metadata: Record<string, any>; noAck?: boolean }
 type Hooks = {
@@ -1551,6 +1554,242 @@ bh.post('/api/admin/bharti/chat/:chat/handback', async (c) => {
   const id = await keep(c, { chat, surface: 'team', question: '', answer: name + ' handed the chat back to Bharti. Ask her anything, or tap Chat with a person to reach the team again.', answered: 1, intent: 'handback', facts: JSON.stringify({ by }) })
   try { await hooks.audit?.(c, 'bharti.live.handback', 'bharti_chat', chat, { by }) } catch { /* done either way */ }
   return c.json({ success: true, id })
+})
+
+// ---------- Bharti learns: Claude's review every 36 hours (19 Dec 2026) ----------
+//
+// The organiser, 19 Dec 2026: "make bharti in self learning mode ... after every 24 hrs or 36 hrs
+// claude can analyse the answers and questions asked and gaps, than draft the right answers, show
+// it to me, than update it so bharti remains updated". They chose: Claude drafts on the organiser's
+// PC every 36 hours (scripts/bharti-review/), the team approves in Admin -> Bharti -> To review.
+//
+//  - Claude's door is /api/bharti-review/*, Bearer BHARTI_REVIEW_SECRET (its own secret, not the
+//    admin one: the job runs unattended, so it can read questions and propose drafts, nothing else).
+//    Without the secret on the site both answer 503.
+//  - GET  /api/bharti-review/questions: the questions after the last review (or ?after=), the
+//    team's notes, and the drafts still waiting or rejected, so a draft is never proposed twice.
+//  - POST /api/bharti-review/drafts: up to 25 drafts, kept as 'proposed'; the review's mark moves
+//    to reviewed_to. Nothing reaches Bharti here.
+//  - Admin approves, edits or rejects each draft. Approving writes the note exactly as "What Bharti
+//    knows" does (audit included). A draft whose answer still holds [FILL: ...] cannot be approved
+//    until the team writes the missing fact in.
+// Table: bharti_suggestions (migration 0078). Until it runs, everything else works as before.
+
+export const REVIEW_COMMAND = 'npx wrangler d1 execute bharatai-production --remote --file=./migrations/0078_bharti_review.sql'
+const REVIEW_KEY = 'bharti_review'
+export const REVIEW_MAX_DRAFTS = 25
+const FILL_RE = /\[FILL\b[^\]]*\]/i
+type ReviewState = { reviewed_to: number; last_run_at: string; last_run: string; last_summary: string; last_count: number; email: string }
+
+function reviewSecretOk(c: any): 'ok' | 'unset' | 'bad' {
+  const want = String(c.env?.BHARTI_REVIEW_SECRET || '')
+  if (want.length < 24) return 'unset'
+  const h = c.req.header('Authorization') || ''
+  const got = h.startsWith('Bearer ') ? h.slice(7) : ''
+  if (got.length !== want.length) return 'bad'
+  let diff = 0
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i)
+  return diff === 0 ? 'ok' : 'bad'
+}
+function reviewGate(c: any): Response | null {
+  const s = reviewSecretOk(c)
+  if (s === 'unset') return c.json({ error: 'The review door is closed: BHARTI_REVIEW_SECRET is not set on the site.' }, 503)
+  if (s === 'bad') return c.json({ error: 'unauthorized' }, 401)
+  return null
+}
+async function reviewReady(c: any): Promise<boolean> {
+  try { await c.env.DB.prepare('SELECT 1 FROM bharti_suggestions LIMIT 1').first(); return true } catch { return false }
+}
+async function loadReview(c: any): Promise<ReviewState> {
+  const d: ReviewState = { reviewed_to: 0, last_run_at: '', last_run: '', last_summary: '', last_count: 0, email: '' }
+  try {
+    const r = await c.env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(REVIEW_KEY).first() as any
+    const v = r?.value ? JSON.parse(String(r.value)) : {}
+    return { ...d, ...v, reviewed_to: Number(v?.reviewed_to || 0) || 0, last_count: Number(v?.last_count || 0) || 0, email: String(v?.email || '') }
+  } catch { return d }
+}
+async function saveReview(c: any, s: ReviewState): Promise<void> {
+  await c.env.DB.prepare("INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+    .bind(REVIEW_KEY, JSON.stringify(s)).run()
+}
+const ids = (v: any, max: number) => (Array.isArray(v) ? v : []).map((x: any) => Math.floor(Number(x))).filter((n: number) => n > 0).slice(0, max)
+const strs = (v: any, n: number, len: number) => (Array.isArray(v) ? v : []).map((x: any) => line(x, len)).filter(Boolean).slice(0, n)
+const parseList = (v: any) => { try { const a = JSON.parse(String(v || '[]')); return Array.isArray(a) ? a : [] } catch { return [] } }
+const qKey = (q: string) => String(q || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ]+/g, ' ').trim()
+
+// The draft as Claude sent it, checked. An answer may hold [FILL: ...]; approving needs it gone.
+export function cleanDraft(d: any, notes: Map<number, any>): { ok: any } | { error: string } {
+  const kind = ['new', 'fix', 'off'].includes(String(d?.kind)) ? String(d.kind) : 'new'
+  const knowledge_id = Math.floor(Number(d?.knowledge_id || 0)) || null
+  if (kind !== 'new' && (!knowledge_id || !notes.has(knowledge_id))) return { error: 'a ' + kind + ' draft names a note that is not there (' + knowledge_id + ')' }
+  const was = knowledge_id ? notes.get(knowledge_id) : null
+  const question = line(d?.question || was?.question, 300)
+  const answer = String(d?.answer ?? (kind === 'off' ? '' : '')).replace(/\r/g, '').trim().slice(0, 1200)
+  let link = line(d?.link, 200)
+  if (link && link.startsWith('/')) link = SITE + link
+  if (link && !/^https:\/\/[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(link)) link = ''
+  if (question.length < 4) return { error: 'a draft has no question' }
+  if (kind !== 'off' && answer.length < 4) return { error: 'a draft has no answer: ' + question }
+  return { ok: { kind, knowledge_id, question, answer, link: link || null, reason: line(d?.reason, 400), needs_fact: line(d?.needs_fact, 300) || (FILL_RE.test(answer) ? 'Write the missing fact where it says [FILL].' : ''),
+    sources: JSON.stringify(strs(d?.sources, 8, 200)), message_ids: JSON.stringify(ids(d?.message_ids, 20)) } }
+}
+
+bh.get('/api/bharti-review/questions', async (c) => {
+  const no = reviewGate(c); if (no) return no
+  if (!(await ready(c))) return notReady(c)
+  if (!(await reviewReady(c))) return c.json({ ready: false, error: 'Run migration 0078 once.', command: REVIEW_COMMAND }, 409)
+  const st = await loadReview(c)
+  const after = c.req.query('after') !== undefined ? Math.max(0, Math.floor(Number(c.req.query('after')) || 0)) : st.reviewed_to
+  const questions = ((await c.env.DB.prepare(`SELECT id, chat, surface, page, question, answer, answered, intent, helpful, facts, created_at FROM bharti_messages
+      WHERE id > ? AND surface NOT IN ('try', 'team') AND ${NOT_Q_SQL} ORDER BY id LIMIT 400`).bind(after).all()).results || []) as any[]
+  // The turn before each question in its chat, so a short follow-up ("whats process") can be read.
+  const chats = [...new Set(questions.map(q => q.chat))].slice(0, 200)
+  const before: Record<string, any[]> = {}
+  for (const ch of chats) {
+    before[ch] = ((await c.env.DB.prepare(`SELECT id, question, answer FROM bharti_messages WHERE chat = ? AND surface NOT IN ('try', 'team') AND ${NOT_Q_SQL} ORDER BY id`).bind(ch).all()).results || []) as any[]
+  }
+  const knowledge = ((await c.env.DB.prepare('SELECT id, question, answer, link, active, updated_at FROM bharti_knowledge ORDER BY id').all()).results || []) as any[]
+  const drafts = ((await c.env.DB.prepare("SELECT id, kind, knowledge_id, question, status, decided_note, created_at FROM bharti_suggestions WHERE status IN ('proposed', 'approving', 'rejected') ORDER BY id DESC LIMIT 300").all()).results || []) as any[]
+  return c.json({ after, reviewed_to: st.reviewed_to, last_run_at: st.last_run_at, last_id: questions.length ? questions[questions.length - 1].id : after,
+    questions: questions.map(q => {
+      const turns = before[q.chat] || []
+      const i = turns.findIndex(t => t.id === q.id)
+      const prev = i > 0 ? turns[i - 1] : null
+      return { ...q, facts: (() => { try { return JSON.parse(String(q.facts || '[]')) } catch { return [] } })(), before: prev ? { question: prev.question, answer: String(prev.answer || '').slice(0, 600) } : null }
+    }),
+    knowledge, drafts, max_drafts: REVIEW_MAX_DRAFTS })
+})
+
+bh.post('/api/bharti-review/drafts', async (c) => {
+  const no = reviewGate(c); if (no) return no
+  if (!(await ready(c))) return notReady(c)
+  if (!(await reviewReady(c))) return c.json({ ready: false, error: 'Run migration 0078 once.', command: REVIEW_COMMAND }, 409)
+  const b = (await c.req.json().catch(() => ({}))) as any
+  const list = Array.isArray(b?.drafts) ? b.drafts : []
+  if (list.length > REVIEW_MAX_DRAFTS) return c.json({ error: 'At most ' + REVIEW_MAX_DRAFTS + ' drafts in one review.' }, 400)
+  const reviewedTo = Math.max(0, Math.floor(Number(b?.reviewed_to) || 0))
+  const lastId = Number(((await c.env.DB.prepare('SELECT MAX(id) AS m FROM bharti_messages').first()) as any)?.m || 0)
+  if (reviewedTo > lastId) return c.json({ error: 'reviewed_to is past the last question (' + lastId + ').' }, 400)
+  const run = line(b?.run, 60) || new Date().toISOString().slice(0, 16)
+  const notes = new Map<number, any>((((await c.env.DB.prepare('SELECT id, question, answer, link, active FROM bharti_knowledge').all()).results || []) as any[]).map(k => [Number(k.id), k]))
+  const open = ((await c.env.DB.prepare("SELECT kind, knowledge_id, question FROM bharti_suggestions WHERE status IN ('proposed', 'approving', 'rejected')").all()).results || []) as any[]
+  const seen = new Set(open.map(o => o.kind + '|' + (o.knowledge_id || '') + '|' + qKey(o.question)))
+  const added: number[] = [], skipped: string[] = []
+  for (const d of list) {
+    const r = cleanDraft(d, notes)
+    if ('error' in r) { skipped.push(r.error); continue }
+    const k = r.ok.kind + '|' + (r.ok.knowledge_id || '') + '|' + qKey(r.ok.question)
+    if (seen.has(k)) { skipped.push('already proposed or rejected: ' + r.ok.question); continue }
+    seen.add(k)
+    const res = await c.env.DB.prepare(`INSERT INTO bharti_suggestions (kind, knowledge_id, question, answer, link, reason, sources, message_ids, needs_fact, run, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'proposed')`).bind(r.ok.kind, r.ok.knowledge_id, r.ok.question, r.ok.answer, r.ok.link, r.ok.reason || null, r.ok.sources, r.ok.message_ids, r.ok.needs_fact || null, run).run()
+    added.push(Number(res?.meta?.last_row_id || 0))
+  }
+  const st = await loadReview(c)
+  const next: ReviewState = { ...st, reviewed_to: Math.max(st.reviewed_to, reviewedTo), last_run_at: new Date().toISOString(), last_run: run, last_summary: String(b?.summary ?? '').replace(/\r/g, '').trim().slice(0, 1500), last_count: added.length }
+  try { await saveReview(c, next) } catch { return c.json({ error: 'The drafts were kept but the review mark was not saved.', added: added.length }, 500) }
+  let emailed = false
+  const to = next.email
+  if (added.length && to && EMAIL_RE.test(to) && hooks.sendEmail) {
+    const head = hooks.emailHeader ? hooks.emailHeader('Bharti: answers to review', added.length + ' new') : ''
+    const html = head + '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1e2140;padding:20px">'
+      + '<p>Claude read Bharti&rsquo;s latest questions and drafted ' + added.length + ' answer' + (added.length === 1 ? '' : 's') + ' for you to check.</p>'
+      + (next.last_summary ? '<p style="white-space:pre-line">' + next.last_summary.replace(/[&<>]/g, (ch: string) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' } as any)[ch]) + '</p>' : '')
+      + '<p>Nothing changes for visitors until you approve them.</p>'
+      + '<p><a href="' + SITE + '/admin" style="color:#c84f00;font-weight:bold">Open Admin &rarr; Bharti &rarr; To review</a></p></div>'
+    try { const r = await hooks.sendEmail(c, to, 'Bharti: ' + added.length + ' answer' + (added.length === 1 ? '' : 's') + ' to review', html, { unsubscribe: false, personal: true }); emailed = !!r?.ok } catch { /* the drafts are in Admin either way */ }
+  }
+  return c.json({ success: true, added: added.length, ids: added, skipped, reviewed_to: next.reviewed_to, emailed }, 201)
+})
+
+// ---------- Admin -> Bharti -> To review ----------
+
+bh.get('/api/admin/bharti/review', async (c) => {
+  const st = await loadReview(c)
+  const secret = reviewSecretOk(c) !== 'unset'
+  if (!(await ready(c)) || !(await reviewReady(c))) return c.json({ ready: false, command: REVIEW_COMMAND, state: st, secret, waiting: [], decided: [] })
+  const all = ((await c.env.DB.prepare(`SELECT s.*, k.question AS note_question, k.answer AS note_answer, k.link AS note_link, k.active AS note_active
+      FROM bharti_suggestions s LEFT JOIN bharti_knowledge k ON k.id = s.knowledge_id
+      ORDER BY CASE WHEN s.status IN ('proposed', 'approving') THEN 0 ELSE 1 END, s.id DESC LIMIT 120`).all()).results || []) as any[]
+  const asked = new Map<number, any>()
+  const want = [...new Set(all.flatMap(s => parseList(s.message_ids).map(Number)))].slice(0, 400)
+  for (let i = 0; i < want.length; i += 50) {
+    const part = want.slice(i, i + 50)
+    const rows = ((await c.env.DB.prepare(`SELECT id, chat, surface, question, answer, answered, helpful, created_at FROM bharti_messages WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []) as any[]
+    for (const r of rows) asked.set(Number(r.id), { ...r, answer: String(r.answer || '').slice(0, 700) })
+  }
+  const shape = (s: any) => ({ ...s, sources: parseList(s.sources), message_ids: undefined, asked: parseList(s.message_ids).map(Number).map((id: number) => asked.get(id)).filter(Boolean), has_fill: FILL_RE.test(String(s.answer || '')) })
+  return c.json({ ready: true, state: st, secret,
+    waiting: all.filter(s => s.status === 'proposed' || s.status === 'approving').map(shape),
+    decided: all.filter(s => s.status === 'approved' || s.status === 'rejected').slice(0, 40).map(shape) })
+})
+
+bh.put('/api/admin/bharti/review/settings', async (c) => {
+  const b = (await c.req.json().catch(() => ({}))) as any
+  const email = String(b?.email ?? '').trim().toLowerCase().slice(0, 160)
+  if (email && !EMAIL_RE.test(email)) return c.json({ error: emailProblem(email), field: 'email' }, 400)
+  const st = await loadReview(c)
+  try { await saveReview(c, { ...st, email }) } catch { return c.json({ error: 'Not saved. Please try again.' }, 500) }
+  try { await hooks.audit?.(c, 'bharti.review.settings', 'setting', REVIEW_KEY, { email: email ? 'set' : 'none', by: actorOf(c) }) } catch { /* saved */ }
+  return c.json({ success: true, email })
+})
+
+bh.post('/api/admin/bharti/review/:id/approve', async (c) => {
+  if (!(await ready(c))) return notReady(c)
+  if (!(await reviewReady(c))) return c.json({ error: 'Run migration 0078 once.', command: REVIEW_COMMAND }, 409)
+  const id = Math.floor(Number(c.req.param('id') || 0))
+  const s = await c.env.DB.prepare('SELECT * FROM bharti_suggestions WHERE id = ?').bind(id).first() as any
+  if (!s) return c.json({ error: 'That draft is not there any more.' }, 404)
+  if (s.status === 'approved' || s.status === 'rejected') return c.json({ error: 'Someone has already ' + s.status + ' this draft.', status: s.status }, 409)
+  const b = (await c.req.json().catch(() => ({}))) as any
+  const by = actorOf(c)
+  const kind = String(s.kind || 'new')
+  let e: { question: string; answer: string; link: string } | null = null
+  if (kind !== 'off') {
+    const r = cleanEntry({ question: b?.question ?? s.question, answer: b?.answer ?? s.answer, link: b?.link ?? s.link ?? '' })
+    if ('error' in r) return c.json(r, 400)
+    if (FILL_RE.test(r.answer)) return c.json({ error: 'The answer still says [FILL]. Write the missing fact in first, or reject the draft.', field: 'answer' }, 400)
+    e = r
+  }
+  const note = s.knowledge_id ? await c.env.DB.prepare('SELECT * FROM bharti_knowledge WHERE id = ?').bind(s.knowledge_id).first() as any : null
+  if (kind !== 'new' && !note) return c.json({ error: 'The note this draft changes has been removed. Reject the draft, or add it as a new note.' }, 409)
+  // One approval only, even with two people on the tab: the row is claimed first.
+  const claim = await c.env.DB.prepare("UPDATE bharti_suggestions SET status = 'approving', decided_by = ?, decided_at = datetime('now') WHERE id = ? AND (status = 'proposed' OR (status = 'approving' AND decided_at < datetime('now', '-2 minutes')))").bind(by, id).run()
+  if (Number(claim?.meta?.changes || 0) !== 1) return c.json({ error: 'Someone else is approving this draft right now.' }, 409)
+  let noteId = Number(s.knowledge_id || 0)
+  try {
+    if (kind === 'new' && e) {
+      const from = parseList(s.message_ids).map(Number).filter((n: number) => n > 0)[0] || null
+      const r = await c.env.DB.prepare("INSERT INTO bharti_knowledge (question, answer, link, active, from_message, updated_by, updated_at) VALUES (?, ?, ?, 1, ?, ?, datetime('now'))")
+        .bind(e.question, e.answer, e.link || null, from, by).run()
+      noteId = Number(r?.meta?.last_row_id || 0)
+      try { await hooks.audit?.(c, 'bharti.knowledge.add', 'bharti_knowledge', noteId, { question: e.question, by, via: 'review', draft: id }) } catch { /* saved */ }
+    } else if (kind === 'fix' && e) {
+      await c.env.DB.prepare("UPDATE bharti_knowledge SET question = ?, answer = ?, link = ?, active = 1, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(e.question, e.answer, e.link || null, by, noteId).run()
+      try { await hooks.audit?.(c, 'bharti.knowledge.edit', 'bharti_knowledge', noteId, { was: { question: note.question, answer: note.answer, link: note.link, active: note.active }, by, via: 'review', draft: id }) } catch { /* saved */ }
+    } else {
+      await c.env.DB.prepare("UPDATE bharti_knowledge SET active = 0, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(by, noteId).run()
+      try { await hooks.audit?.(c, 'bharti.knowledge.edit', 'bharti_knowledge', noteId, { was: { active: note.active }, active: 0, by, via: 'review', draft: id }) } catch { /* saved */ }
+    }
+  } catch (err) {
+    await c.env.DB.prepare("UPDATE bharti_suggestions SET status = 'proposed', decided_by = NULL, decided_at = NULL WHERE id = ?").bind(id).run().catch(() => null)
+    return c.json({ error: 'The note was not saved. Please try again.' }, 500)
+  }
+  const edited = !!e && (e.question !== s.question || e.answer !== s.answer || (e.link || '') !== (s.link || ''))
+  await c.env.DB.prepare("UPDATE bharti_suggestions SET status = 'approved', knowledge_id = ?, question = ?, answer = ?, link = ?, decided_note = ?, decided_at = datetime('now') WHERE id = ?")
+    .bind(noteId || null, e ? e.question : s.question, e ? e.answer : s.answer, e ? e.link || null : s.link, edited ? 'edited before approving' : null, id).run()
+  return c.json({ success: true, knowledge_id: noteId, kind, edited })
+})
+
+bh.post('/api/admin/bharti/review/:id/reject', async (c) => {
+  if (!(await reviewReady(c))) return c.json({ error: 'Run migration 0078 once.', command: REVIEW_COMMAND }, 409)
+  const id = Math.floor(Number(c.req.param('id') || 0))
+  const b = (await c.req.json().catch(() => ({}))) as any
+  const r = await c.env.DB.prepare("UPDATE bharti_suggestions SET status = 'rejected', decided_by = ?, decided_note = ?, decided_at = datetime('now') WHERE id = ? AND status = 'proposed'")
+    .bind(actorOf(c), line(b?.why, 300) || null, id).run()
+  if (Number(r?.meta?.changes || 0) !== 1) return c.json({ error: 'That draft has already been decided.' }, 409)
+  try { await hooks.audit?.(c, 'bharti.review.reject', 'bharti_suggestion', id, { by: actorOf(c) }) } catch { /* rejected either way */ }
+  return c.json({ success: true })
 })
 
 export default bh
