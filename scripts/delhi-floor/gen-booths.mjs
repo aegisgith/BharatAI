@@ -62,13 +62,19 @@ const m = (v) => Math.round(v * 100) / 100
 const dimOf = (b) => (b.front === 'E' || b.front === 'W' ? m(b.d) + 'm x ' + m(b.w) : m(b.w) + 'm x ' + m(b.d)) + 'm'
 const q = (v) => v == null ? 'NULL' : typeof v === 'number' ? String(v) : "'" + String(v).replace(/'/g, "''") + "'"
 
-const booths = data.booths.map((b, i) => {
+// Hall 3 is on the 3D floor since 20 Dec 2026 (gen.py, `h3`), but is booked only from Phase 3, 1 April 2027 (the
+// organiser: "we sell only hall 2 not hall 3", "booking open in 3rd phase"). Its stands never go into the booking
+// database from here: that needs its own plan, its own kinds (the custom stand) and the organiser's go-ahead.
+const booths = data.booths.filter((b) => !b.h3).map((b, i) => {
   const k = KINDS[b.p]
   if (!k) throw new Error('unknown booth kind ' + b.p + ' on ' + b.c)
   return { code: b.c, kind: b.p, type_key: k.type, name: k.name, price: k.price, w: m(b.w), d: m(b.h), sqm: m(b.w * b.h),
     open: String(b.op || ''), front: String(b.fr || ''), pavilion: b.pv || '', phase: b.ph || 1, x: b.x, y: b.y, sort: i + 1 }
 })
-if (booths.length !== 158) throw new Error('expected 158 booths, found ' + booths.length)
+// The floor has 155 Hall 2 booths since 20 Dec 2026: A2-06, A3-01 and A4-01 became the two ways through to Hall 3.
+// Production still lists all 158; the three are kept off the market with Admin -> Delhi Booths -> Block. Before
+// running this again, decide with the organiser whether production drops the three; until then it stops here.
+if (booths.length !== 158) throw new Error('expected 158 booths, found ' + booths.length + (booths.length === 155 ? ' (A2-06, A3-01 and A4-01 are the ways through to Hall 3 since 20 Dec 2026: see the note above)' : ''))
 const codes = new Set(booths.map((b) => b.code))
 if (codes.size !== booths.length) throw new Error('two booths share a code')
 for (const h of HOUSE) if (!codes.has(h.code)) throw new Error('house booth ' + h.code + ' is not on the plan')
