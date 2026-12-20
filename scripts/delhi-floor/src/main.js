@@ -398,6 +398,8 @@ function buildShell() {
   });
   // doors on the other walls: stairs, exits, the lift lobby, the bridge to Hall 1, the corridors
   D.wallDoors.forEach(r => top.box(r[0], 0, r[1], r[2], 2.6, r[3], C('#5a4632')));
+  // the movable partition's panels, stacked at its ends now that it is open (Halls 2 and 3 are one floor)
+  (D.stacks || []).forEach(r => top.box(r[0], 0, r[1], r[2], 6.2, r[3], C('#8f8a80')));
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex(), roughness: .9 });
   scene.add(hf.mesh(wallMat));
   stoneGroup = new THREE.Group();
@@ -759,7 +761,7 @@ function hashOf(s) { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(
 const PLATE_KIND = QS.has('debug') ? QS.get('plate') : null;
 let plateBooth;
 function samplePick(k) {
-  return booths.filter(x => x.p === k && !x.col && x.status !== 'confirmed' && x.status !== 'held').sort((a, c) => (c.o - a.o) || (a.ph - c.ph))[0];
+  return booths.filter(x => x.p === k && !x.h3 && !x.col && x.status !== 'confirmed' && x.status !== 'held').sort((a, c) => (c.o - a.o) || (a.ph - c.ph))[0];
 }
 function boothText(b) {
   const sold = b.status === 'confirmed' && b.company ? b.company : '';
@@ -968,8 +970,10 @@ function buildHalls() {
   const indigo = C('#1A237E'), drape = C('#1b1c21');
   Object.entries(D.halls).forEach(([id, H]) => {
     const z = zById[id], big = id === 'HJB';
-    zoneWalls(wallG, z, 4, .15, drape, 2.7);
-    wallRects(z, .16, (r, door) => { if (!door) wallG.box(r[0], 3.84, r[1], r[2], 4, r[3], indigo); });
+    if (!H.open) {   // Hall 3's Innovation Stage is open: no walls, people see it from the aisles
+      zoneWalls(wallG, z, 4, .15, drape, 2.7);
+      wallRects(z, .16, (r, door) => { if (!door) wallG.box(r[0], 3.84, r[1], r[2], 4, r[3], indigo); });
+    }
     floorOf(inG, z, C('#1f3f9e'));
     // the hall in its own terms: u along the stage, v from the stage's back towards the seats (dir: +1 or -1 in the world)
     const zd = H.face === 'N' || H.face === 'S', dir = H.face === 'N' || H.face === 'W' ? 1 : -1;
@@ -1018,6 +1022,7 @@ function buildHalls() {
       [1, 3].forEach(k => { const [px, pz] = Wp(du0 + k, pv); person(px, pz, back); });
     }
     // the sign over the doors on the aisle side
+    if (H.open) return;
     const sd = H.sign || 'S', along = sd === 'N' || sd === 'S', wl = along ? z.w : z.h, sw2 = Math.min(big ? 9 : 6.2, wl - .6);
     const sx2 = sd === 'W' ? z.x : sd === 'E' ? z.x + z.w : z.x + z.w / 2, sz2 = sd === 'N' ? z.y : sd === 'S' ? z.y + z.h : z.y + z.h / 2;
     const t = hallSign(z.no, z.n, big ? 'Main conference hall' : 'Conference theatre', sw2, .95);
@@ -1160,15 +1165,15 @@ function buildRooms() {
   // service rooms along the top wall
   zones.filter(z => z.k === 'service').forEach(z => { zoneWalls(g, z, 3, .1, C('#d6d8dc'), 2.5); floorOf(g, z, C('#b9bcc2')); });
   const md = zById.MEDIA; if (md) for (let k = 0; k < Math.floor((md.w - .6) / 1.3); k++) { furnG.box(md.x + .6 + k * 1.3, 0, md.y + 1, md.x + 1.6 + k * 1.3, .76, md.y + 1.7, WHITE); person(md.x + 1.1 + k * 1.3, md.y + 2.15, 0, true); }
-  ['SPK', 'DIG'].forEach(id => { const sp = zById[id]; if (!sp) return; const w = Math.min(2.8, sp.w - 1.2); furnG.box(sp.x + .6, 0, sp.y + .6, sp.x + .6 + w, .45, sp.y + 1.4, C('#2b2e35')); furnG.box(sp.x + .6, 0, sp.y + sp.h - 1.4, sp.x + .6 + w, .45, sp.y + sp.h - .6, C('#2b2e35')); });
-  ['BOH', 'STORE'].forEach(id => { const bo = zById[id]; if (!bo) return; for (let k = 0; k < Math.floor((bo.w - .5) / 1.4); k++) furnG.box(bo.x + .5 + k * 1.4, 0, bo.y + .5, bo.x + 1.5 + k * 1.4, .9 + (k % 3) * .4, bo.y + 1.5, C('#b08a5a')); });
+  ['SPK', 'DIG', 'GRN'].forEach(id => { const sp = zById[id]; if (!sp) return; const w = Math.min(2.8, sp.w - 1.2); furnG.box(sp.x + .6, 0, sp.y + .6, sp.x + .6 + w, .45, sp.y + 1.4, C('#2b2e35')); furnG.box(sp.x + .6, 0, sp.y + sp.h - 1.4, sp.x + .6 + w, .45, sp.y + sp.h - .6, C('#2b2e35')); });
+  ['BOH', 'STORE', 'KST1', 'KST3'].forEach(id => { const bo = zById[id]; if (!bo) return; for (let k = 0; k < Math.floor((bo.w - .5) / 1.4); k++) furnG.box(bo.x + .5 + k * 1.4, 0, bo.y + .5, bo.x + 1.5 + k * 1.4, .9 + (k % 3) * .4, bo.y + 1.5, C('#b08a5a')); });
   { const of = zById.OFF; if (of) { furnG.box(of.x + 1, 0, of.y + 1, of.x + 2.6, .76, of.y + of.h - 1, WHITE); person(of.x + 3.1, of.y + of.h / 2, faceTo(-1, 0), true); } }
-  { const ai = zById.AID; if (ai) furnG.box(ai.x + .8, 0, ai.y + .5, ai.x + 2.7, .6, ai.y + 1.3, C('#e9eef2')); }
+  ['AID', 'AID3'].forEach(id => { const ai = zById[id]; if (ai) furnG.box(ai.x + .8, 0, ai.y + .5, ai.x + 2.7, .6, ai.y + 1.3, C('#e9eef2')); });
 
   // Café round the column; in the evening, the bar, the DJ and the dance floor (buildEvening)
   if (EVE) buildEvening(g); else {
   const cf = zById.CAFE, CF = D.cafe;
-  g.box(cf.x + .02, 0, cf.y + .02, cf.x + cf.w - .02, .03, cf.y + cf.h - .02, C('#b48a5f'));
+  zones.filter(z => z.k === 'cafe').forEach(z => g.box(z.x + .02, 0, z.y + .02, z.x + z.w - .02, .03, z.y + z.h - .02, C('#b48a5f')));
   CF.counters.forEach(([qx, qy, qw, qh, side]) => {
     // a buffet counter under a white cloth; the staff stand behind it (side), guests come to its other face
     g.box(qx, 0, qy, qx + qw, 1.0, qy + qh, C('#6b4423')); g.box(qx - .06, 1.0, qy - .06, qx + qw + .06, 1.06, qy + qh + .06, WHITE);
@@ -1776,6 +1781,7 @@ function buildObstacles() {
   });
   zones.filter(z => z.k === 'service').forEach(z => OB.push([z.x + .3, z.y + .3, z.x + z.w - .3, z.y + z.h - .3]));
   D.columns.forEach(c => OB.push(c));
+  (D.stacks || []).forEach(c => OB.push(c));
   OB.push([D.reg.x, D.reg.y, D.reg.x + D.reg.w, D.reg.y + D.reg.h]);
   { const R = D.reg, bl = R.h + 4; OB.push([R.x - 3.3, R.y + R.h / 2 - bl / 2, R.x - 3.0, R.y + R.h / 2 + bl / 2]); }
   { const gv = zById.GOV, at = D.gov.at; OB.push(D.gov.axis === 'z' ? [at - .2, gv.y, at + .2, gv.y + gv.h] : [gv.x, at - .2, gv.x + gv.w, at + .2]); }
@@ -1819,6 +1825,7 @@ function buildBanners() {
   D.banners.forEach(b => bannerSprite(b[0], 0, b[1], b[2], 6.4, .85));
   zones.filter(z => z.no).forEach(z => bannerSprite(z.n, z.no, z.x + z.w / 2, z.y + z.h / 2, 7.2, 1.15));
   bannerSprite('Registration', 0, D.reg.x - 1.1, D.reg.y + D.reg.h / 2, 4.8, .8);
+  if (H3) bannerSprite(H3.sign[1] + ': ' + H3.sign[2], 0, H3.sign[0][0], H3.sign[0][1], 8.2, 1.3);
 }
 function updateBanners() {
   const d = camera.position.distanceTo(camTarget), k = clamp(d / 45, .9, 2.4), low = camera.position.y < 3;
@@ -1867,8 +1874,9 @@ const AREAS = [...new Set(booths.map(b => b.pv))];
 
 // ------------------------------------------------------------------ the whole expo as a flat plan (2D)
 const PLAN = { built: false, zoom: 1, svg: null, moved: false };
-const VB = D.plan.vb;   // the plan's viewBox: x, z, width, height
-const ZP = { hall: ['#1A237E', '#fff'], vip: ['#b8902f', '#fff'], meet: ['#0E6F68', '#fff'], govt: ['#f6e7d3', '#5a3200'], cafe: ['#c9a77e', '#3a2411'], service: ['#c9ccd3', '#2b2e35'], foyer: ['#2f6b47', '#fff'], room: ['#d9cdb8', '#3a2f1c'], plot: ['#fbf3e8', '#8a4a00'] };
+const VB = D.plan.vb;
+const H3 = D.hall3;   // Hall 3, shown on the website, booked from Phase 3 (gen.py)   // the plan's viewBox: x, z, width, height
+const ZP = { hall: ['#1A237E', '#fff'], stage: ['#3949AB', '#fff'], vip: ['#b8902f', '#fff'], meet: ['#0E6F68', '#fff'], govt: ['#f6e7d3', '#5a3200'], cafe: ['#c9a77e', '#3a2411'], service: ['#c9ccd3', '#2b2e35'], foyer: ['#2f6b47', '#fff'], room: ['#d9cdb8', '#3a2f1c'], plot: ['#fbf3e8', '#8a4a00'] };
 function buildPlan() {
   if (PLAN.built) return; PLAN.built = true;
   const R = (x, y, w, h, f, ex) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '"' + (ex || '') + '/>';
@@ -1900,11 +1908,22 @@ function buildPlan() {
   D.columns.forEach(c => { s += R(c[0], c[1], c[2] - c[0], c[3] - c[1], '#6f747d'); });
   booths.forEach(b => {
     const pk = PK[b.p], booked = b.status === 'confirmed', held = b.status === 'held';
-    s += '<g class="pb" data-b="' + b.c + '" data-k="' + b.p + '" tabindex="0" role="button" aria-label="' + esc(b.c + ', ' + pk.name + (booked ? ', booked' : '')) + '">' +
-      R(b.x + .05, b.y + .05, b.w - .1, b.h - .1, booked ? '#a3a8b3' : pk.color, ' rx=".12"' + (held ? ' stroke="#14161b" stroke-width=".1" stroke-dasharray=".3 .2"' : '')) +
+    s += '<g class="pb" data-b="' + b.c + '" data-k="' + b.p + '" tabindex="0" role="button" aria-label="' + esc(b.c + ', ' + pk.name + (booked ? ', booked' : b.h3 ? ', Hall 3, booking opens in Phase 3' : '')) + '">' +
+      R(b.x + .05, b.y + .05, b.w - .1, b.h - .1, booked ? '#a3a8b3' : pk.color, ' rx=".12"' + (held ? ' stroke="#14161b" stroke-width=".1" stroke-dasharray=".3 .2"' : '') + (b.h3 ? ' fill-opacity=".72"' : '')) +
       T(b.x + b.w / 2, b.y + b.h / 2, b.c, b.p === 'mega' ? 1.1 : (Math.min(b.w, b.h) < 2 ? .36 : .52), pk.light || booked ? '#14161b' : '#fff') + '</g>';
   });
   D.foyerDoors.forEach(d => { const m = (d[0] + d[1]) / 2; s += '<path d="M' + (FW - 1.9) + ' ' + (m - .5) + 'L' + (FW - .5) + ' ' + m + 'L' + (FW - 1.9) + ' ' + (m + .5) + 'z" fill="#C84F00"/>'; });
+  if (H3) {
+    // Hall 3: its own doors from Foyer 3F, and what the hall is for now
+    D.wallDoors.filter(r => r[0] === 0 && r[1] < -12 && r[3] - r[1] > 4).forEach(r => { const m = (r[1] + r[3]) / 2; s += '<path d="M-1.9 ' + (m - .5) + 'L-.5 ' + m + 'L-1.9 ' + (m + .5) + 'z" fill="#2E8B83"/>'; });
+    const [tx, tz] = H3.plan.t, [hx, hz] = H3.plan.h2, ink = ' style="fill:var(--pl-ink)"';
+    s += '<g pointer-events="none"><text x="' + tx + '" y="' + (tz - 2.6) + '" font-size="3.2" font-weight="800" text-anchor="middle"' + ink + '>Hall 3</text>' +
+      '<text x="' + tx + '" y="' + (tz + .6) + '" font-size="1.15" font-weight="700" text-anchor="middle"' + ink + '>Booking opens in Phase 3,</text>' +
+      '<text x="' + tx + '" y="' + (tz + 2.2) + '" font-size="1.15" font-weight="700" text-anchor="middle"' + ink + '>from 1 April 2027</text>' +
+      '<text x="' + tx + '" y="' + (tz + 4.6) + '" font-size=".95" text-anchor="middle"' + ink + '>Entry from Foyer 3F</text>' +
+      '<text x="' + hx + '" y="' + hz + '" font-size="3.2" font-weight="800" text-anchor="middle"' + ink + '>Hall 2</text>' +
+      '<text x="' + hx + '" y="' + (hz + 2.8) + '" font-size="1.15" font-weight="700" text-anchor="middle"' + ink + '>Booking open now</text></g>';
+  }
   FOY.entry.forEach(p => { s += '<text x="' + p[0] + '" y="' + p[1] + '" font-size=".95" font-weight="700" text-anchor="middle" dominant-baseline="central" style="fill:var(--pl-ink)">Entry</text>'; });
   s += '</svg>';
   const host = el('planin'), pl = el('plan'); host.innerHTML = s; PLAN.svg = host.firstChild;
@@ -1920,7 +1939,7 @@ function buildPlan() {
   window.addEventListener('pointerup', () => { if (dr) { dr = null; setTimeout(() => { PLAN.moved = false; }, 0); } });
   pl.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); planZoom(PLAN.zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e); }, { passive: false });
   el('pz-in').onclick = () => planZoom(PLAN.zoom * 1.5); el('pz-out').onclick = () => planZoom(PLAN.zoom / 1.5); el('pz-fit').onclick = () => planZoom(1);
-  el('plegend').innerHTML = ['pod', 'sbo', 'exp', 'inn', 'ent', 'acc', 'flag', 'mega'].map(k => '<button type="button" data-k="' + k + '" aria-pressed="' + (k === filterKey) + '"><i style="background:' + PK[k].color + '"></i>' + esc(PK[k].name) + '</button>').join('');
+  el('plegend').innerHTML = ['pod', 'sbo', 'exp', 'inn', 'ent', 'acc', 'flag', 'mega'].concat(PK.cst ? ['cst'] : []).map(k => '<button type="button" data-k="' + k + '" aria-pressed="' + (k === filterKey) + '"><i style="background:' + PK[k].color + '"></i>' + esc(PK[k].name) + '</button>').join('');
   el('plegend').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt) setFilter(bt.dataset.k); });
   const fw = Math.min(pl.clientWidth - 20, (pl.clientHeight - 20) * VB[2] / VB[3]);
   planZoom(SMALL ? clamp((pl.clientHeight - 20) / (fw * VB[3] / VB[2]), 1, 2.4) : 1);
@@ -2208,6 +2227,7 @@ function showBooth(b, fly) {
   if (!(selected && selected.type === 'b' && selected.b === b)) { count('booth'); count('booth_' + b.p); }
   selected = { type: 'b', b };
   const pk = PK[b.p], booked = b.status === 'confirmed', held = b.status === 'held';
+  if (b.h3) return showHall3(b, fly, pk);
   const st = booked ? 'Booked' + (b.company ? ' by ' + b.company : '') : held ? 'Not available just now' : 'Available';
   pbody.innerHTML = '<div class="p-code">' + esc(b.c) + '</div><div class="p-kind"><i style="background:' + pk.color + '"></i>' + esc(pk.name) + '</div>' +
     (SAMPLES[b.p] ? '<img class="p-img" data-smp="' + b.p + '" width="560" height="420" alt="A sample ' + esc(pk.name) + ' as built in the 3D model" src="' + SAMPLES[b.p] + '">' : '') +
@@ -2227,6 +2247,32 @@ function showBooth(b, fly) {
   if (selBox) {
     placeBox(selBox, b.x, b.y, b.w, b.h, 3.1); placeBox(selEdges, b.x, b.y, b.w, b.h, 3.1);
     pin.visible = true; pin.position.set(b.x + b.w / 2, b.p === 'mega' ? 6.6 : 4.4, b.y + b.h / 2);
+  }
+  setHash(b.c); planSel();
+  if (fly) { if (mode === 'plan') planFocus(b.x + b.w / 2, b.y + b.h / 2); else flyToBooth(b); }
+}
+// A booth or stand in Hall 3: shown, not sold yet. Hall 3 opens for booking in Phase 3, from 1 April 2027
+// (the organiser, 20 Dec 2026: sell Hall 2 first, show the whole floor).
+function showHall3(b, fly, pk) {
+  const a = b.w * b.h, ps = b.ps || pk.passes, tk = b.tk || pk.talk, same = b.p === 'cst' ? 'undecided' : encodeURIComponent(pk.name);
+  pbody.innerHTML = '<div class="p-code">' + esc(b.c) + '</div><div class="p-kind"><i style="background:' + pk.color + '"></i>' + esc(pk.name) + ', Hall 3</div>' +
+    (b.p !== 'cst' && SAMPLES[b.p] ? '<img class="p-img" data-smp="' + b.p + '" width="560" height="420" alt="A sample ' + esc(pk.name) + ' as built in the 3D model" src="' + SAMPLES[b.p] + '">' : '') +
+    '<dl><dt>Size</dt><dd>' + sizeLine(...frontDepth(b)) + '</dd>' +
+    '<dt>Frontage</dt><dd>' + sidesText(b) + '</dd><dt>Area</dt><dd>' + esc(b.pv) + '</dd>' +
+    '<dt>Includes</dt><dd>' + (pk.kit ? esc(pk.kit) + ', ' : '') + ps + ' exhibitor passes' + (tk ? ', a ' + tk + '-minute Innovation Talk' : '') + '</dd>' +
+    '<dt>Status</dt><dd>Booking opens in Phase 3, from 1 April 2027</dd></dl>' +
+    (b.p === 'cst' ? '<p class="p-note">A custom stand is priced by its area. Stands side by side can be joined into one.</p>' : '') +
+    (b.col ? '<p class="p-note">A 1.2 m column stands at the back of this stand.</p>' : '') +
+    '<a class="btn" target="_blank" rel="noopener" href="' + esc(BASE + '/delhi-exhibit?booth=' + same + '&source=3d-hall3#apply') + '">' + (b.p === 'cst' ? 'Book a booth in Hall 2 now' : 'Book this size in Hall 2 now') + '</a>' +
+    '<div class="p-row">' + (NO3D ? '' : '<button type="button" id="p-walk">' + (mode === 'plan' ? 'See it in 3D' : 'Walk to it') + '</button>') + '<button type="button" id="p-copy">Copy link</button></div>' +
+    '<p class="p-hint">Hall 3 opens through the partition from Hall 2, so the two halls are one floor. Its booths and stands are booked from Phase 3, once Hall 2 is filling. Every size in Hall 2 can be booked today.</p>';
+  void a;
+  panel.hidden = false;
+  if (el('p-walk')) el('p-walk').onclick = () => { if (mode === 'plan') { setMode('explore', true, true); flyToBooth(b); showBooth(b, false); } else walkToBooth(b); };
+  el('p-copy').onclick = e => copyLink(b.c, e.currentTarget);
+  if (selBox) {
+    placeBox(selBox, b.x, b.y, b.w, b.h, 3.1); placeBox(selEdges, b.x, b.y, b.w, b.h, 3.1);
+    pin.visible = true; pin.position.set(b.x + b.w / 2, 4.4, b.y + b.h / 2);
   }
   setHash(b.c); planSel();
   if (fly) { if (mode === 'plan') planFocus(b.x + b.w / 2, b.y + b.h / 2); else flyToBooth(b); }
@@ -2275,9 +2321,9 @@ function updateFlight(now) {
 }
 function syncLook() { const d = camTarget.clone().sub(camera.position); look.yaw = Math.atan2(d.z, d.x); look.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); }
 
-// Hall 2 (gen.py turns it so the foyer is at x < 0). No seat counts and no booth count here: the page is public.
+// Hall 2, and Hall 3 at z < 0 (gen.py turns the plan so the foyer is at x < 0). No seat counts and no booth count here: the page is public.
 const STOPS = [
-  { t: 'Delhi 2027 at Bharat Mandapam', p: 'Hall 2, on the first floor: booths of every size, four conference halls, a VIP Lounge with its own meeting room, and a café in the middle. 28 and 29 July 2027.', c: [6, 60, 100], g: [30, 0, 35] },
+  { t: 'Delhi 2027 at Bharat Mandapam', p: 'Halls 2 and 3 on the first floor, opened into one floor: booths of every size, four conference halls, a VIP Lounge with its own meeting room, a café, and an open Innovation Stage in Hall 3. 28 and 29 July 2027.', c: [6, 60, 100], g: [30, 0, 35] },
   { t: 'Registration in the foyer', p: 'The registration counters face the doors into the hall. Visitors collect their badges here, and volunteers scan each pass at the doors.', c: [-3.4, 3.4, 42], g: [-14, 1.4, 30] },
   { t: 'Mega Pavilions on the entrance avenue', p: 'The first thing visitors see through the doors: Mega Pavilions, 7.7 × 7 m, open on all four sides.', c: [1.2, EYE, 21.2], g: [9.5, 1.9, 24.2] },
   { t: 'Government AI Showcase', p: 'Government pavilions face the foyer doors, on the path of everyone who walks in.', c: [0.6, 9, 40], g: [10, 0, 38] },
@@ -2291,6 +2337,7 @@ const STOPS = [
   { t: 'Global Pavilion', p: 'Rows of booths for companies and delegations from outside India, round Aryabhata Theatre and beside the Startup Pavilion.', c: [27, 14, -5], g: [27, 0, 11] },
   { t: 'Generative AI & Agents', p: 'Accelerator, Flagship, Innovator and Explorer booths round Raman Theatre, between the café and the far wall.', c: [27, 13, 74], g: [27, 0, 54] },
   { t: 'Cloud, Compute & Chips', p: 'Booths for infrastructure, cloud and chip companies, below Kalam Theatre on the conference side of the hall.', c: [50, 14, -5], g: [50, 0, 11] },
+  { t: 'Hall 3, through the partition', p: 'The partition between the halls is opened, so Hall 3 is part of the same floor: large custom stands, an open Innovation Stage and a coffee point. Its booths and stands open for booking in Phase 3, from 1 April 2027.', c: [-6, 48, -36], g: [36, 0, -35] },
   { t: 'Choose your booth size', p: 'Tap any booth to see its size, what it includes and how to apply. Or walk the floor yourself.', c: [8, 72, 100], g: [30, 0, 35] },
 ];
 if (EVE) STOPS.splice(0, STOPS.length, ...EVE_STOPS);
@@ -2492,7 +2539,7 @@ function buildChips() {
 function findIt(q) {
   q = String(q || '').trim(); if (!q) return false;
   const unfilter = () => { if (filterKey) setFilter(filterKey); };   // a booth or a room found: an earlier highlight goes
-  const m = q.toUpperCase().replace(/\s+/g, '').match(/^([A-F])([1-5])-?(\d{1,2})$/);
+  const m = q.toUpperCase().replace(/\s+/g, '').match(/^([A-HJK])([1-5])-?(\d{1,2})$/);
   if (m) { const code = m[1] + m[2] + '-' + m[3].padStart(2, '0'); if (byCode[code]) { unfilter(); showBooth(byCode[code], true); return true; } }
   const ql = q.toLowerCase();
   const z = zones.find(z => z.n.toLowerCase().includes(ql) || z.id.toLowerCase() === ql);
@@ -2588,7 +2635,7 @@ function liteNow() {
 // The way through the floor for a keyboard or a screen reader, by size; no totals (9 Dec 2026).
 function buildList() {
   const host = el('blistin'); if (!host || host.dataset.built) return; host.dataset.built = '1';
-  const st = b => b.status === 'confirmed' ? 'Booked' + (b.company ? ' by ' + b.company : '') : b.status === 'held' ? 'Not available just now' : 'Available';
+  const st = b => b.h3 ? 'Hall 3, booking opens 1 April 2027' : b.status === 'confirmed' ? 'Booked' + (b.company ? ' by ' + b.company : '') : b.status === 'held' ? 'Not available just now' : 'Available';
   host.innerHTML = Object.keys(PK).map(k => {
     const list = booths.filter(b => b.p === k).sort((a, c) => a.c.localeCompare(c.c, 'en', { numeric: true }));
     return list.length ? '<h3><i style="background:' + PK[k].color + '"></i>' + esc(PK[k].name) + '</h3><ul>' +
@@ -2692,7 +2739,7 @@ async function main() {
   const sun = new THREE.DirectionalLight('#fff6ea', 1.6); sun.position.set(D.views.centre[0] - 24, 80, D.views.centre[2] - 18); sun.target.position.set(...D.views.centre);
   if (!SMALL) {
     sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
-    Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 62, bottom: -62, near: 10, far: 160 });
+    Object.assign(sun.shadow.camera, H3 ? { left: -105, right: 105, top: 90, bottom: -90, near: 10, far: 230 } : { left: -72, right: 72, top: 62, bottom: -62, near: 10, far: 160 });
     sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
   }
   scene.add(sun, sun.target);

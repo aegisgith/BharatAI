@@ -1,6 +1,6 @@
 """Builds the data for the Delhi 2027 3D walkthrough from the Hall 2 floor plan.
 
-Usage: python -I gen.py <plan work dir> <out json>
+Usage: python -I gen.py <plan work dir> <out json> [<Hall 3 layout.json>]
 Reads layout.json, made by layout_h2.py from ITPO's "Standard stall layout, Exhibition Halls 2, 3, 4 & 5
 (first floor)" (Downloads/delhi-2027-floor-plan-hall2). The plan is in metres on ITPO's 1 m grid: x from
 the movable partition to Hall 3, y from the top wall down to the foyer wall at y 71.
@@ -17,6 +17,13 @@ import sys, json
 
 WORK, OUT = sys.argv[1], sys.argv[2]
 L = json.load(open(WORK + '/layout.json'))
+# Hall 3 (optional third argument: Downloads/delhi-2027-floor-plan-hall3/work/layout.json, plan B approved by the organiser
+# on 20 Dec 2026). The partition between Hall 2 and Hall 3 is opened, so the two halls are one floor. Hall 3 is shown on the
+# website but sold only from Phase 3 (1 April 2027): its booths are not in the booking database.
+H3 = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None
+# Hall 2's three Accelerators on the partition wall that become the two ways through to Hall 3 (unsold on 20 Dec 2026)
+THROUGH = {'A2-06', 'A3-01', 'A4-01'} if H3 else set()
+L['booths'] = [b for b in L['booths'] if b['c'] not in THROUGH]
 FY = 71.0                       # the foyer wall, in the plan's y
 TURN = {'N': 'E', 'S': 'W', 'W': 'N', 'E': 'S'}
 r3 = lambda v: round(v, 3)
@@ -270,9 +277,118 @@ views = dict(hall=[[2.2, 1.65, 29.6], [40, 4, 29.6]], foyer=foy['view'], walk=[[
              centre=[30, 0, 35], over=[[10, 72, 100], [30, 0, 35]])
 plan = dict(vb=[-24, -1.5, 97, 73])
 
+
+# ------------------------------------------------------------------ Hall 3, beside Hall 2 across the opened partition
+# Hall 3's plan has its own x (u): 0 at the Hall 4 wall, 64 at the edge of the partition, which runs to u 67.6, Hall 2's x 0.
+# So Hall 2's x = u - 67.6, and Hall 3 lies at z3 < 0. y is the same in both plans (top wall 0, foyer wall 71).
+stacks = [RA(0.47, 7.81, 1.89, 10.09), RA(0.47, 67, 1.89, 69.29)]       # Hall 2's partition panels, stacked
+hall3 = None
+if H3:
+    DX = -67.6
+    P3 = lambda x, y: P(x + DX, y)
+    R3 = lambda x, y, w, h: R(x + DX, y, w, h)
+    RA3 = lambda x0, y0, x1, y1: RA(x0 + DX, y0, x1 + DX, y1)
+    HALL3 = H3['hall']
+    solid3 = [(b['x'], b['y'], b['x'] + b['w'], b['y'] + b['h'], b['c']) for b in H3['booths']]
+    solid3 += [(z['x'], z['y'], z['x'] + z['w'], z['y'] + z['h'], z['id']) for z in H3['zones']]
+
+    def open3(b, side, d=0.5, trim=0.2):
+        x0, y0, x1, y1 = b['x'], b['y'], b['x'] + b['w'], b['y'] + b['h']
+        r = {'N': (x0 + trim, y0 - d, x1 - trim, y0), 'S': (x0 + trim, y1, x1 - trim, y1 + d),
+             'W': (x0 - d, y0 + trim, x0, y1 - trim), 'E': (x1, y0 + trim, x1 + d, y1 - trim)}[side]
+        if r[0] < HALL3[0] - 1e-6 or r[1] < HALL3[1] - 1e-6 or r[2] > HALL3[2] + 1e-6 or r[3] > HALL3[3] + 1e-6:
+            return False
+        return not any(hit(r, s[:4]) for s in solid3 if s[4] != b['c'])
+
+    COLOR['cst'] = '#2E8B83'
+    PK['cst'] = dict(name='Custom stand', w=0, d=0, passes=0, talk=0, color=COLOR['cst'], light=False,   # no price: priced per stand when Hall 3 opens
+                     kit='Space only, or with shell walls and fittings')
+    n3 = 0
+    for b in H3['booths']:
+        op = [s for s in 'NSWE' if open3(b, s)]
+        front = b['f'] if b['f'] in ('N', 'S', 'W', 'E') else ('W' if 'W' in op else op[0])
+        assert front in op, (b['c'], front, op)
+        x, z, w, h = R3(b['x'], b['y'], b['w'], b['h'])
+        e = dict(c=b['c'], p=b['p'], x=x, y=z, w=w, h=h, op=''.join(sorted(TURN[s] for s in op)), fr=TURN[front],
+                 o=len(op), ph=3, pv=b['pv'], col=b['col'], isl=False, h3=1)
+        if b['p'] == 'cst':
+            a_ = b['w'] * b['h']
+            e['ps'] = max(4, round(a_ / 3.6))
+            e['tk'] = 20 if a_ < 30 else 30 if a_ < 50 else 40
+        booths.append(e)
+        n3 += 1
+    PUB3 = {
+        'STG': ('Innovation Stage', 'stage', 'Talks, pitches and launches',
+                'An open stage in Hall 3 for the Innovation Talks, the startup pitches and the product launches. It has no walls, '
+                'so people see it from the cross avenue and stop. Seats in three blocks, a sound desk at the back and standing room behind.'),
+        'COF': ('Coffee point', 'cafe', 'Coffee, tea and snacks',
+                'Coffee, tea and snacks on the far wall of Hall 3, across the aisle from the Innovation Stage.'),
+        'GRN': ('Stage green room', 'service', '', 'Where the next speakers wait and get their microphones, a few steps from the Innovation Stage.'),
+        'KST1': ('Exhibitor stores', 'service', '', "Lockable stores for exhibitors' boxes and stock."),
+        'KST3': ('Exhibitor stores', 'service', '', "Lockable stores for exhibitors' boxes and stock, beside the stair door."),
+        'AID3': ('First aid, Hall 3', 'service', '', 'A second first-aid point, for Hall 3, beside the door in the top wall.'),
+    }
+    # doors of Hall 3's rooms, on the plan's u and y: [side, from, to]
+    DOORS3 = {'GRN': [('E', 41.8, 43.2)], 'KST1': [('E', 12.3, 13.7)], 'KST3': [('E', 3.6, 5.0)], 'AID3': [('S', 34.4, 35.8)]}
+    Z3 = {z['id']: z for z in H3['zones']}
+    for zid, (nm, k, cap, d) in PUB3.items():
+        z = Z3[zid]
+        x, y, w, h = R3(z['x'], z['y'], z['w'], z['h'])
+        dd = []
+        for s, a0, a1 in DOORS3.get(zid, []):
+            if s in ('N', 'S'):
+                dd.append([TURN[s], r3(a0 + DX), r3(a1 + DX)])
+            else:
+                dd.append([TURN[s], r3(FY - a1), r3(FY - a0)])
+        zones.append(dict(id=zid, k=k, n=nm, x=x, y=y, w=w, h=h, cap=cap, d=d, no=None, doors=dd, h3=1))
+    f3 = {}
+    for f in H3['furn']:
+        f3.setdefault((f['z'], f['t']), []).append(f)
+    st3, led3, dk3 = f3[('STG', 'stage')][0], f3[('STG', 'led')][0], f3[('STG', 'desk')][0]
+    lx = R3(led3['x'], led3['y'], led3['w'], led3['h'])
+    halls['STG'] = dict(stage=R3(st3['x'], st3['y'], st3['w'], st3['h']), seats=[P3(p[0] + .22, p[1] + .2) for p in f3[('STG', 'seats')][0]['pts']],
+                        face=TURN['E'], sign=None, lw=6, led=[lx[0], lx[2]], open=True, desk=R3(dk3['x'], dk3['y'], dk3['w'], dk3['h']))
+    cq = f3[('COF', 'desk')][0]
+    cc = R3(cq['x'], cq['y'], cq['w'], cq['h'])
+    cc[1] = r3(cc[1] + .6)          # room for the staff between the counter and the wall
+    cafe['counters'].append(cc + ['N'])
+    cafe['tables'] += [P3(*p) for p in f3[('COF', 'hightables')][0]['pts']]
+    columns += [RA3(*c) for c in H3['columns']] + [RA3(*c) for c in H3['pcols'] if c[0] >= 0]
+    stacks += [RA3(*c[:4]) for c in H3['clear'] if c[4] == 'Partition stack' and c[0] > 32]
+    # doors: the top wall (stairs and exits), the foyer wall (Hall 3's own doors from Foyer 3F, and the corridors)
+    for u0, u1 in ((5, 7), (10, 11), (20, 21), (37, 39), (52, 54)):
+        wallDoors.append([70.92, r3(u0 + DX), 71, r3(u1 + DX)])
+    for u0, u1 in ((5, 7), (57, 59), (18.2, 23.1), (24.6, 30.3), (33.3, 39.7), (40.4, 45.3)):
+        wallDoors.append([0, r3(u0 + DX), .08, r3(u1 + DX)])
+    outline[0] = [0, DX]
+    outline[1] = [FY, DX]
+    # saffron runners: the front aisle and the two cross avenues run on through Hall 3
+    runs[0][1] = r3(DX + 1)
+    runs[1][1] = r3(DX + 1)
+    runs[2][1] = r3(DX + 1)
+    for zc in (8.5, 31.5, 54.5, 64.8):
+        for x0, x1 in ((6, 14), (17, 37), (40, 62)):
+            aisles.append([x0, r3(zc + DX - 1.2), x1, r3(zc + DX + 1.2)])
+    lanes += [[1, 3.0, -65, -6], [1, 15.5, -65, -1], [1, 38.5, -65, -1], [1, 63.5, -64, -6], [0, r3(8.5 + DX), 1.5, 62],
+              [0, r3(30 + DX), 1.5, 62], [0, r3(54.5 + DX), 1.5, 62], [0, -4.6, 6, 60]]
+    banners += [[t, *P3(x, y)] for t, x, y in [
+        ['Health & Life Sciences', 19.5, 20], ['Banking, Finance & Insurance', 43.5, 20], ['Manufacturing, Robotics & Physical AI', 43.5, 44],
+        ['Innovation Stage', 21, 40], ['Coffee point', 3.5, 37.5], ['State & Country stands', 3.5, 58], ['Sector stands', 59, 42],
+        ['Sector stands', 19.5, 61], ['Sector stands', 43.5, 61], ['Way through to Hall 2', 65.8, 32], ['Way through to Hall 2', 65.8, 55.5]]]
+    hall3 = dict(sign=[P3(32, 32.5), 'Hall 3', 'Booking opens in Phase 3, from 1 April 2027'],
+                 plan=dict(t=[-12, r3(32 + DX)], h2=[-12, 4]),
+                 view=[[2.2, 1.65, r3(31.5 + DX)], [40, 4, r3(31.5 + DX)]],
+                 over=[[-6, 48, r3(32 + DX)], [36, 0, r3(32 + DX)]])
+    views['centre'] = [35, 0, 1]
+    views['over'] = [[-30, 105, 1], [35, 0, 1]]
+    plan['vb'] = [-24, r3(DX - 2), 97, r3(71.5 - DX + 2)]
+    print('hall 3 booths', n3)
+
 data = dict(outline=outline, columns=columns, pk=PK, booths=booths, zones=zones, halls=halls, vip=vip, mz=mz, cafe=cafe, reg=reg,
             banners=banners, foyerDoors=foyerDoors, foy=foy, gov=gov, lanes=lanes, plants=plants, runs=runs, aisles=aisles,
-            wallDoors=wallDoors, eve=eve, views=views, plan=plan, hall='Hall 2')
+            wallDoors=wallDoors, eve=eve, views=views, plan=plan, hall='Hall 2' if not H3 else 'Halls 2 and 3')
+if H3:
+    data.update(stacks=stacks, hall3=hall3)
 s = json.dumps(data, separators=(',', ':'), ensure_ascii=False)
 assert '</script' not in s.lower()
 open(OUT, 'w', encoding='utf-8').write(s)
