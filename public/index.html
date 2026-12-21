@@ -803,16 +803,27 @@
     @media print { .dl-social { display: none; } }
         /* The Prime Minister's quote (style.css), shorter on a phone as it was on the old home page */
         @media (max-width: 768px) { .pm-vision-section { padding: 2.75rem 0 !important; } }
-        /* The Special Address card under it: the Mumbai page's Chief Minister card, with a name and an office in place of a quote */
-        .sa-section { background: var(--deep) !important; padding-top: 0 !important; }
-        .sa-section .cm-vision-card { grid-template-columns: minmax(260px, 0.85fr) 1.4fr; gap: 3rem; padding: 3rem; }
-        .sa-tag { margin: 0 0 0.6rem; font-size: 1rem; font-weight: 700; color: #FF8A3D; }
-        .sa-name { margin: 0 0 0.6rem; font-size: clamp(1.45rem, 2.6vw, 2.05rem); font-weight: 800; line-height: 1.2; color: #fff; text-wrap: balance; }
-        .sa-role { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.6; color: rgba(255,255,255,0.92); }
-        .sa-role span { font-weight: 500; color: rgba(255,255,255,0.72); }
-        .sa-line { margin: 1.2rem 0 0; padding-top: 1.2rem; border-top: 1px solid rgba(255,255,255,0.16); font-size: 1rem; line-height: 1.65; color: rgba(255,255,255,0.8); max-width: 52ch; }
-        @media (max-width: 900px) { .sa-section .cm-vision-card { grid-template-columns: 1fr; gap: 2rem; padding: 2rem; } .sa-line { margin-inline: auto; } }
-        @media (max-width: 768px) { .sa-section { padding-bottom: 2.75rem !important; } }
+        /* Confirmed speakers: a white band with upright portraits, so nobody reads the Prime Minister's quote as a speaker's card */
+        .cf-sec { background: #fff; }
+        .cf-sec .container { display: grid; gap: 1.75rem; }
+        .cf-head .section-title { text-align: left; margin: 0 0 0.75rem; text-wrap: balance; }
+        .cf-head p { margin: 0; max-width: 34ch; font-size: 1.05rem; line-height: 1.65; color: #4a4f63; }
+        .cf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
+        .cf-card { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: center; background: #F3F5FA; border-radius: 16px; overflow: hidden; }
+        .cf-card img { display: block; width: 100%; height: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 0; }
+        .cf-card > div { padding: 1.5rem 2rem; }
+        .cf-tag { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 700; color: #C84F00; }
+        .cf-card h3 { margin: 0 0 0.6rem; font-size: clamp(1.3rem, 2.1vw, 1.7rem); font-weight: 800; line-height: 1.2; color: #1A237E; text-wrap: balance; }
+        .cf-role { margin: 0; font-size: 1.02rem; font-weight: 600; line-height: 1.6; color: #22263a; }
+        .cf-gov { margin: 0.2rem 0 0; font-size: 1rem; color: #545a6e; }
+        @media (min-width: 960px) { .cf-sec .container { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); gap: 4rem; align-items: center; } }
+        @media (max-width: 560px) {
+            .cf-card { grid-template-columns: 116px minmax(0, 1fr); }
+            .cf-card > div { padding: 1rem; }
+            .cf-tag { font-size: 0.88rem; margin-bottom: 0.3rem; }
+            .cf-card h3 { font-size: 1.15rem; margin-bottom: 0.4rem; }
+            .cf-role, .cf-gov { font-size: 0.88rem; line-height: 1.45; }
+        }
     
     /* The hero (10 Dec 2026): grand stage photos behind the words, a turning globe over them, Bharat Mandapam below.
        The loop and the globe are js/home-hero.js. The dark layer keeps white text at 11:1 or better on every photo. */
@@ -1194,23 +1205,26 @@
         </div>
     </section>
 
-    <!-- ===== SPECIAL ADDRESS (21 Dec 2026, the organiser: he has confirmed, announce him below the Prime Minister,
-         as the Mumbai page did with the Chief Minister's card; same .cm-vision card from style.css) ===== -->
-    <section class="cm-vision-section sa-section section-pad-sm" id="special-address" aria-labelledby="sa-name">
+    <!-- ===== CONFIRMED FOR DELHI 2027 (21 Dec 2026, the organiser: the Prime Minister's words and the ministers who have
+         confirmed as speakers must look different). The Prime Minister is quoted and is NOT a speaker, so he stays in the
+         dark band above; confirmed ministers go here, on white, one <li> each, in order of rank. ===== -->
+    <section class="cf-sec dl-sec" id="confirmed" aria-labelledby="cf-h">
         <div class="container">
-            <div class="cm-vision-card reveal">
-                <div class="cm-vision-media">
-                    <div class="cm-vision-img-frame">
-                        <img width="584" height="438" loading="lazy" decoding="async" src="images/shripad-naik.webp" alt="Hon’ble Shri Shripad Yesso Naik, Minister of State for Power and for New and Renewable Energy, Government of India">
-                    </div>
-                </div>
-                <div class="cm-vision-content">
-                    <p class="sa-tag">Special Address</p>
-                    <h2 class="sa-name" id="sa-name">Hon’ble Shri Shripad Yesso Naik</h2>
-                    <p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p>
-                    <p class="sa-line">Shri Naik will deliver the Special Address at the Bharat AI Innovation Conference, 28–29&nbsp;July&nbsp;2027, Bharat Mandapam, New Delhi.</p>
-                </div>
+            <div class="cf-head reveal">
+                <h2 class="section-title" id="cf-h">Confirmed for <span class="accent">Delhi 2027</span></h2>
+                <p>Speaking at the Bharat AI Innovation Conference, <span style="white-space:nowrap">28–29 July 2027</span>, Bharat Mandapam, New Delhi.</p>
             </div>
+            <ul class="cf-list">
+                <li class="cf-card reveal">
+                    <img width="416" height="520" loading="lazy" decoding="async" src="images/shripad-naik.webp" alt="Hon’ble Shri Shripad Yesso Naik">
+                    <div>
+                        <p class="cf-tag">Special Address</p>
+                        <h3>Hon’ble Shri Shripad Yesso Naik</h3>
+                        <p class="cf-role">Minister of State, Power<br>Minister of State, New and Renewable Energy</p>
+                        <p class="cf-gov">Government of India</p>
+                    </div>
+                </li>
+            </ul>
         </div>
     </section>
 
