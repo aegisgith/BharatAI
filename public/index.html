@@ -59,7 +59,7 @@
           },
           "organizer": { "@id": "https://bharataiinnovation.com/#organization" },
           "performer": [
-            { "@type": "Person", "name": "Shri Shripad Yesso Naik", "jobTitle": "Minister of State for Power and Minister of State for New and Renewable Energy", "worksFor": { "@type": "GovernmentOrganization", "name": "Government of India" }, "image": "https://bharataiinnovation.com/images/shripad-naik.webp" }
+            { "@type": "Person", "name": "Shri Shripad Yesso Naik", "jobTitle": "Minister of State for Power and Minister of State for New and Renewable Energy", "worksFor": { "@type": "GovernmentOrganization", "name": "Government of India" }, "image": "https://bharataiinnovation.com/images/shripad-naik-special-address.webp" }
           ],
           "offers": {
             "@type": "Offer",
@@ -803,26 +803,28 @@
     @media print { .dl-social { display: none; } }
         /* The Prime Minister's quote (style.css), shorter on a phone as it was on the old home page */
         @media (max-width: 768px) { .pm-vision-section { padding: 2.75rem 0 !important; } }
-        /* Confirmed speakers: a white band with upright portraits, so nobody reads the Prime Minister's quote as a speaker's card */
-        .cf-sec { background: #fff; }
-        .cf-sec .container { display: grid; gap: 1.75rem; }
-        .cf-head .section-title { text-align: left; margin: 0 0 0.75rem; text-wrap: balance; }
-        .cf-head p { margin: 0; max-width: 34ch; font-size: 1.05rem; line-height: 1.65; color: #4a4f63; }
-        .cf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
-        .cf-card { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: center; background: #F3F5FA; border-radius: 16px; overflow: hidden; }
-        .cf-card img { display: block; width: 100%; height: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 0; }
-        .cf-card > div { padding: 1.5rem 2rem; }
-        .cf-tag { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 700; color: #C84F00; }
-        .cf-card h3 { margin: 0 0 0.6rem; font-size: clamp(1.3rem, 2.1vw, 1.7rem); font-weight: 800; line-height: 1.2; color: #1A237E; text-wrap: balance; }
-        .cf-role { margin: 0; font-size: 1.02rem; font-weight: 600; line-height: 1.6; color: #22263a; }
-        .cf-gov { margin: 0.2rem 0 0; font-size: 1rem; color: #545a6e; }
-        @media (min-width: 960px) { .cf-sec .container { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); gap: 4rem; align-items: center; } }
-        @media (max-width: 560px) {
-            .cf-card { grid-template-columns: 116px minmax(0, 1fr); }
-            .cf-card > div { padding: 1rem; }
-            .cf-tag { font-size: 0.88rem; margin-bottom: 0.3rem; }
-            .cf-card h3 { font-size: 1.15rem; margin-bottom: 0.4rem; }
-            .cf-role, .cf-gov { font-size: 0.88rem; line-height: 1.45; }
+        /* The Special Address: a navy band with a big name and the photo to the edge of the screen, so nobody reads the
+           Prime Minister's quote above it as a speaker's card */
+        .sa-banner { position: relative; overflow: hidden; background: #1A237E; color: #fff; }
+        .sa-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+        .sa-tag { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700; color: #FFB27A; }
+        .sa-banner h2 { margin: 0 0 1.2rem; font-family: var(--font-display); font-size: clamp(1.9rem, 4.2vw, 3.4rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; color: #fff; text-wrap: balance; }
+        .sa-role { margin: 0; font-size: 1.12rem; font-weight: 600; line-height: 1.6; color: #fff; }
+        .sa-role span { font-weight: 500; color: rgba(255,255,255,0.8); }
+        .sa-when { margin: 1.5rem 0 0; font-size: 1rem; line-height: 1.6; color: rgba(255,255,255,0.88); }
+        .sa-when span { white-space: nowrap; }
+        @media (min-width: 769px) {
+            .sa-photo { position: absolute; top: 0; right: 0; bottom: 0; width: min(43vw, 760px); }
+            .sa-words { box-sizing: border-box; min-height: 470px; padding: 4rem 0; width: 50%; display: flex; flex-direction: column; justify-content: center; }
+        }
+        @media (max-width: 768px) {
+            .sa-photo { aspect-ratio: 5 / 4; }
+            .sa-words { padding: 1.75rem 0 2.5rem; }
+            .sa-tag { font-size: 1.02rem; margin-bottom: 0.6rem; }
+            .sa-banner h2 { margin-bottom: 0.9rem; }
+            .sa-role { font-size: 1.02rem; }
+            .sa-when { margin-top: 1.1rem; }
+            .sa-when br { display: none; }
         }
     
     /* The hero (10 Dec 2026): grand stage photos behind the words, a turning globe over them, Bharat Mandapam below.
@@ -1205,26 +1207,18 @@
         </div>
     </section>
 
-    <!-- ===== CONFIRMED FOR DELHI 2027 (21 Dec 2026, the organiser: the Prime Minister's words and the ministers who have
-         confirmed as speakers must look different). The Prime Minister is quoted and is NOT a speaker, so he stays in the
-         dark band above; confirmed ministers go here, on white, one <li> each, in order of rank. ===== -->
-    <section class="cf-sec dl-sec" id="confirmed" aria-labelledby="cf-h">
+    <!-- ===== SPECIAL ADDRESS (21 Dec 2026, the organiser: announce him below the Prime Minister's photo, and the Prime
+         Minister's message and the ministers who confirm as speakers must look different; he chose this banner, "B").
+         The Prime Minister is quoted and is NOT a speaker: he stays in the dark band above, never in here. ===== -->
+    <section class="sa-banner" id="confirmed" aria-labelledby="sa-name">
+        <div class="sa-photo"><img width="634" height="560" loading="lazy" decoding="async" src="images/shripad-naik-special-address.webp" alt="Hon’ble Shri Shripad Yesso Naik at his desk"></div>
         <div class="container">
-            <div class="cf-head reveal">
-                <h2 class="section-title" id="cf-h">Confirmed for <span class="accent">Delhi 2027</span></h2>
-                <p>Speaking at the Bharat AI Innovation Conference, <span style="white-space:nowrap">28–29 July 2027</span>, Bharat Mandapam, New Delhi.</p>
+            <div class="sa-words reveal">
+                <p class="sa-tag">Special Address, Delhi 2027</p>
+                <h2 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h2>
+                <p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p>
+                <p class="sa-when">Speaking at the Bharat AI Innovation Conference, <br><span>28–29 July 2027</span>, Bharat Mandapam, New&nbsp;Delhi</p>
             </div>
-            <ul class="cf-list">
-                <li class="cf-card reveal">
-                    <img width="416" height="520" loading="lazy" decoding="async" src="images/shripad-naik.webp" alt="Hon’ble Shri Shripad Yesso Naik">
-                    <div>
-                        <p class="cf-tag">Special Address</p>
-                        <h3>Hon’ble Shri Shripad Yesso Naik</h3>
-                        <p class="cf-role">Minister of State, Power<br>Minister of State, New and Renewable Energy</p>
-                        <p class="cf-gov">Government of India</p>
-                    </div>
-                </li>
-            </ul>
         </div>
     </section>
 

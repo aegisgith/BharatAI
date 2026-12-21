@@ -220,8 +220,8 @@ check('the vision ends with the organiser\'s sentence', html.includes('so that g
 // 21 Dec 2026, the organiser: he has confirmed, "announce it on home page below prime minister's photo"
 {
   const cf = html.slice(html.indexOf('id="confirmed"'), html.indexOf('</section>', html.indexOf('id="confirmed"')));
-  check('Confirmed for Delhi 2027 comes right under the PM and above the vision', html.indexOf('id="confirmed"') > html.indexOf('id="pm-vision"') && html.indexOf('id="confirmed"') < html.indexOf('id="vision"'));
-  check('the Special Address: Shri Shripad Yesso Naik, with both offices and his photo', cf.includes('<h3>Hon’ble Shri Shripad Yesso Naik</h3>') && cf.includes('Minister of State, Power<br>Minister of State, New and Renewable Energy') && existsSync(new URL('../../public/images/shripad-naik.webp', import.meta.url)));
+  check('the Special Address banner comes right under the PM and above the vision', html.indexOf('id="confirmed"') > html.indexOf('id="pm-vision"') && html.indexOf('id="confirmed"') < html.indexOf('id="vision"'));
+  check('the Special Address: Shri Shripad Yesso Naik, with both offices and his photo', cf.includes('<h2 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h2>') && cf.includes('Minister of State, Power<br>Minister of State, New and Renewable Energy') && existsSync(new URL('../../public/images/shripad-naik-special-address.webp', import.meta.url)));
   check('the PM is quoted, never listed as a speaker (not in the confirmed list, not a performer)', !/Modi|Prime Minister/.test(cf.replace(/<!--[\s\S]*?-->/g, '')) && !/"performer"[^\]]*Modi/.test(html));
 }
 check('the PM is named with his title, as the organiser asked on 10 Dec 2026', html.includes('<div class="pm-vision-name">Shri Narendra Modi</div>'));
