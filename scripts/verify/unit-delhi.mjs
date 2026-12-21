@@ -217,6 +217,8 @@ check('the hero paragraph is the organiser\'s own wording', html.includes('<p cl
 check('the date and venue come under the Hindi title, in plain case', hero.indexOf('class="hero-dateline"') > hero.indexOf('class="hero-title-hi"') && hero.indexOf('class="hero-dateline"') < hero.indexOf('class="dl-hero-desc"') && /\.dl-hero \.hero-dateline \{[^}]*text-transform: none;/.test(html));
 check('on a phone the long paragraph is not shown, and the photos reach below the Hindi title', /@media \(max-width: 768px\) \{[^@]*\.dl-hero \.dl-hero-desc \{ display: none; \}/.test(html));
 check('the vision ends with the organiser\'s sentence', html.includes('so that good ideas become real projects across India. Let us build AI that not only ignites but empowers the dreams of 1.4 billion Indians.</p>'));
+// 21 Dec 2026, the organiser: he has confirmed, "announce it on home page below prime minister's photo"
+check('the Special Address: Shri Shripad Yesso Naik, with both offices, right under the PM and above the vision', html.indexOf('id="special-address"') > html.indexOf('id="pm-vision"') && html.indexOf('id="special-address"') < html.indexOf('id="vision"') && html.includes('Hon’ble Shri Shripad Yesso Naik</h2>') && html.includes('Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span>') && existsSync(new URL('../../public/images/shripad-naik.webp', import.meta.url)));
 check('the PM is named with his title, as the organiser asked on 10 Dec 2026', html.includes('<div class="pm-vision-name">Shri Narendra Modi</div>'));
 // 10 Dec 2026, the organiser's own idea: stage photos behind the hero words, a globe over them, no buttons
 {

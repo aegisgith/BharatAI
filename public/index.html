@@ -58,6 +58,9 @@
             }
           },
           "organizer": { "@id": "https://bharataiinnovation.com/#organization" },
+          "performer": [
+            { "@type": "Person", "name": "Shri Shripad Yesso Naik", "jobTitle": "Minister of State for Power and Minister of State for New and Renewable Energy", "worksFor": { "@type": "GovernmentOrganization", "name": "Government of India" }, "image": "https://bharataiinnovation.com/images/shripad-naik.webp" }
+          ],
           "offers": {
             "@type": "Offer",
             "availability": "https://schema.org/InStock",
@@ -800,6 +803,16 @@
     @media print { .dl-social { display: none; } }
         /* The Prime Minister's quote (style.css), shorter on a phone as it was on the old home page */
         @media (max-width: 768px) { .pm-vision-section { padding: 2.75rem 0 !important; } }
+        /* The Special Address card under it: the Mumbai page's Chief Minister card, with a name and an office in place of a quote */
+        .sa-section { background: var(--deep) !important; padding-top: 0 !important; }
+        .sa-section .cm-vision-card { grid-template-columns: minmax(260px, 0.85fr) 1.4fr; gap: 3rem; padding: 3rem; }
+        .sa-tag { margin: 0 0 0.6rem; font-size: 1rem; font-weight: 700; color: #FF8A3D; }
+        .sa-name { margin: 0 0 0.6rem; font-size: clamp(1.45rem, 2.6vw, 2.05rem); font-weight: 800; line-height: 1.2; color: #fff; text-wrap: balance; }
+        .sa-role { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.6; color: rgba(255,255,255,0.92); }
+        .sa-role span { font-weight: 500; color: rgba(255,255,255,0.72); }
+        .sa-line { margin: 1.2rem 0 0; padding-top: 1.2rem; border-top: 1px solid rgba(255,255,255,0.16); font-size: 1rem; line-height: 1.65; color: rgba(255,255,255,0.8); max-width: 52ch; }
+        @media (max-width: 900px) { .sa-section .cm-vision-card { grid-template-columns: 1fr; gap: 2rem; padding: 2rem; } .sa-line { margin-inline: auto; } }
+        @media (max-width: 768px) { .sa-section { padding-bottom: 2.75rem !important; } }
     
     /* The hero (10 Dec 2026): grand stage photos behind the words, a turning globe over them, Bharat Mandapam below.
        The loop and the globe are js/home-hero.js. The dark layer keeps white text at 11:1 or better on every photo. */
@@ -1176,6 +1189,26 @@
                     <p class="pm-vision-inspired">
                         This conference is built on PM Modi's conviction that AI must strengthen innovation, empower citizens, and drive inclusive growth across every sector of the Indian economy.
                     </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== SPECIAL ADDRESS (21 Dec 2026, the organiser: he has confirmed, announce him below the Prime Minister,
+         as the Mumbai page did with the Chief Minister's card; same .cm-vision card from style.css) ===== -->
+    <section class="cm-vision-section sa-section section-pad-sm" id="special-address" aria-labelledby="sa-name">
+        <div class="container">
+            <div class="cm-vision-card reveal">
+                <div class="cm-vision-media">
+                    <div class="cm-vision-img-frame">
+                        <img width="584" height="438" loading="lazy" decoding="async" src="images/shripad-naik.webp" alt="Hon’ble Shri Shripad Yesso Naik, Minister of State for Power and for New and Renewable Energy, Government of India">
+                    </div>
+                </div>
+                <div class="cm-vision-content">
+                    <p class="sa-tag">Special Address</p>
+                    <h2 class="sa-name" id="sa-name">Hon’ble Shri Shripad Yesso Naik</h2>
+                    <p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p>
+                    <p class="sa-line">Shri Naik will deliver the Special Address at the Bharat AI Innovation Conference, 28–29&nbsp;July&nbsp;2027, Bharat Mandapam, New Delhi.</p>
                 </div>
             </div>
         </div>
