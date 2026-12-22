@@ -55,6 +55,9 @@
             }
           },
           "organizer": { "@id": "https://bharataiinnovation.com/#organization" },
+          "performer": [
+            { "@type": "Person", "name": "Shri Shripad Yesso Naik", "jobTitle": "Minister of State for Power and Minister of State for New and Renewable Energy", "worksFor": { "@type": "GovernmentOrganization", "name": "Government of India" }, "image": "https://bharataiinnovation.com/images/shripad-naik-special-address.webp" }
+          ],
           "offers": {
             "@type": "Offer",
             "availability": "https://schema.org/InStock",
@@ -247,6 +250,29 @@
     /* Our past speakers: the same cards as the home page */
     .cv-delhi-note { display: flex; align-items: flex-start; gap: 0.75rem; margin: 0 0 1.5rem; padding: 1rem 1.15rem; border-radius: 14px; background: #fff; border: 1px dashed #C6CBE0; font-size: 0.95rem; line-height: 1.5; color: var(--cv-text); }
     .cv-delhi-note i { margin-top: 0.2rem; color: var(--cv-acc); }
+    /* The Special Address (22 Dec 2026): the same navy banner as on the home page, so a confirmed minister reads as an
+       announcement and never as one of the past speakers below */
+    .sa-banner { position: relative; overflow: hidden; background: #1A237E; color: #fff; }
+    .sa-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+    .sa-tag { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700; color: #FFB27A; }
+    .sa-banner h2 { margin: 0 0 1.2rem; font-family: var(--cv-disp); font-size: clamp(1.9rem, 4.2vw, 3.4rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; color: #fff; text-wrap: balance; }
+    .sa-role { margin: 0; font-size: 1.12rem; font-weight: 600; line-height: 1.6; color: #fff; }
+    .sa-role span { font-weight: 500; color: rgba(255,255,255,0.8); }
+    .sa-when { margin: 1.5rem 0 0; font-size: 1rem; line-height: 1.6; color: rgba(255,255,255,0.88); }
+    .sa-when span { white-space: nowrap; }
+    @media (min-width: 769px) {
+        .sa-photo { position: absolute; top: 0; right: 0; bottom: 0; width: min(43vw, 760px); }
+        .sa-words { box-sizing: border-box; min-height: 470px; padding: 4rem 0; width: 50%; display: flex; flex-direction: column; justify-content: center; }
+    }
+    @media (max-width: 768px) {
+        .sa-photo { aspect-ratio: 5 / 4; }
+        .sa-words { padding: 1.75rem 0 2.5rem; }
+        .sa-tag { font-size: 1.02rem; margin-bottom: 0.6rem; }
+        .sa-banner h2 { margin-bottom: 0.9rem; }
+        .sa-role { font-size: 1.02rem; }
+        .sa-when { margin-top: 1.1rem; }
+        .sa-when br { display: none; }
+    }
     .cv-past .dl-past-group { margin: 0; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cv-muted); }
     /* 10 Dec 2026, the organiser: the speakers "same as on homepage and everywhere". The home page's tall
        photo cards (rules copied from index.html); on this light band the row buttons are dark. */
@@ -1261,6 +1287,20 @@
         </div>
     </nav>
 
+    <!-- ===== SPECIAL ADDRESS (22 Dec 2026, the organiser: add him on the conference page too; same banner "B" as on the
+         home page). Confirmed Delhi 2027 speakers go here; the past speakers stay in their own section below. ===== -->
+    <section class="sa-banner" id="confirmed" aria-labelledby="sa-name">
+        <div class="sa-photo"><img width="634" height="560" loading="lazy" decoding="async" src="images/shripad-naik-special-address.webp" alt="Hon’ble Shri Shripad Yesso Naik at his desk"></div>
+        <div class="container">
+            <div class="sa-words">
+                <p class="sa-tag">Special Address, Delhi 2027</p>
+                <h2 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h2>
+                <p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p>
+                <p class="sa-when">Speaking at the Bharat AI Innovation Conference, <br><span>28–29 July 2027</span>, Bharat Mandapam, New&nbsp;Delhi</p>
+            </div>
+        </div>
+    </section>
+
     <!-- THE TWO DAYS -->
     <section class="cv-sec cv-white" id="programme">
         <div class="container">
@@ -1330,7 +1370,7 @@
                 <p class="cv-lead cv-m">More than 200 have spoken at Mumbai 2026 and, before it, at Data Science Congress.</p>
                 <p class="cv-lead cv-d">More than 200 people have spoken at Bharat AI Innovation Mumbai 2026 and, before it, at Data Science Congress, the predecessor to Bharat AI Innovation, which started in 2017.</p>
             </div>
-            <p class="cv-delhi-note"><i class="fas fa-microphone-alt" aria-hidden="true"></i><span>Delhi 2027 speakers are announced here as they confirm. <a class="cv-link" style="min-height:0;display:inline" href="#speak">Want to be one of them?</a></span></p>
+            <p class="cv-delhi-note"><i class="fas fa-microphone-alt" aria-hidden="true"></i><span>Confirmed so far: <a class="cv-link" style="min-height:0;display:inline" href="#confirmed">Hon’ble Shri Shripad Yesso Naik, Special Address</a>. More Delhi 2027 speakers are announced here as they confirm. <a class="cv-link" style="min-height:0;display:inline" href="#speak">Want to be one of them?</a></span></p>
             <div class="cv-past">
                 <div class="sp-head">
                     <p class="dl-past-group" id="past-world">From around the world</p>
