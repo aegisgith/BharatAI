@@ -59,7 +59,9 @@
           },
           "organizer": { "@id": "https://bharataiinnovation.com/#organization" },
           "performer": [
-            { "@type": "Person", "name": "Shri Shripad Yesso Naik", "jobTitle": "Minister of State for Power and Minister of State for New and Renewable Energy", "worksFor": { "@type": "GovernmentOrganization", "name": "Government of India" }, "image": "https://bharataiinnovation.com/images/shripad-naik-special-address.webp" }
+            { "@type": "Person", "name": "Shri Shripad Yesso Naik", "jobTitle": "Minister of State for Power and Minister of State for New and Renewable Energy", "worksFor": { "@type": "GovernmentOrganization", "name": "Government of India" }, "image": "https://bharataiinnovation.com/images/shripad-naik-special-address.webp" },
+            { "@type": "Person", "name": "Dr. Manish Gupta", "jobTitle": "Senior Director", "worksFor": { "@type": "Organization", "name": "Google DeepMind" }, "image": "https://bharataiinnovation.com/images/past-speakers/cards/manish-gupta-google.webp" },
+            { "@type": "Person", "name": "Dr. Rajkumar Upadhyay", "jobTitle": "CEO and Chairman", "worksFor": { "@type": "GovernmentOrganization", "name": "C-DOT, Centre for Development of Telematics" }, "image": "https://bharataiinnovation.com/images/past-speakers/cards/rajkumar-upadhyay.webp" }
           ],
           "offers": {
             "@type": "Offer",
@@ -805,6 +807,19 @@
         @media (max-width: 768px) { .pm-vision-section { padding: 2.75rem 0 !important; } }
         /* The Special Address: a navy band with a big name and the photo to the edge of the screen, so nobody reads the
            Prime Minister's quote above it as a speaker's card */
+        /* Also confirmed (22 Dec 2026): speakers who are not ministers, in smaller cards on white under the banner.
+           The minister keeps the banner; a new name is one more <li> here and one more performer. */
+        .cfs-sec { background: #fff; padding: 2.5rem 0 1rem; }
+        .cfs-h { margin: 0 0 1.25rem; font-family: var(--font-display); font-size: clamp(1.35rem, 2.4vw, 1.75rem); font-weight: 800; line-height: 1.2; color: #1A237E; }
+        .cfs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+        .cfs-card { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; background: #F3F5FA; border-radius: 16px; overflow: hidden; }
+        .cfs-card img { display: block; width: 100%; height: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 0; }
+        .cfs-card > div { padding: 1.1rem 1.4rem; }
+        .cfs-card h3 { margin: 0 0 0.45rem; font-family: var(--font-display); font-size: clamp(1.15rem, 1.8vw, 1.4rem); font-weight: 800; line-height: 1.2; color: #1A237E; }
+        .cfs-role { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.5; color: #22263a; }
+        .cfs-org { margin: 0.15rem 0 0; font-size: 1rem; line-height: 1.5; color: #545a6e; }
+        @media (min-width: 769px) { .cfs-sec { padding: 3rem 0 1.5rem; } .cfs-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; } .cfs-card { grid-template-columns: 150px minmax(0, 1fr); } }
+        @media (max-width: 420px) { .cfs-card { grid-template-columns: 104px minmax(0, 1fr); } .cfs-card > div { padding: 0.9rem 1rem; } .cfs-role, .cfs-org { font-size: 0.92rem; } }
         .sa-banner { position: relative; overflow: hidden; background: #1A237E; color: #fff; }
         .sa-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
         .sa-tag { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700; color: #FFB27A; }
@@ -1219,6 +1234,17 @@
                 <p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p>
                 <p class="sa-when">Speaking at the Bharat AI Innovation Conference, <br><span>28–29 July 2027</span>, Bharat Mandapam, New&nbsp;Delhi</p>
             </div>
+        </div>
+    </section>
+
+    <!-- ALSO CONFIRMED (22 Dec 2026, the organiser: "add Dr. Manish Gupta ... and Dr. R.K. Upadhyay ... we got his confirmation") -->
+    <section class="cfs-sec" id="confirmed-speakers" aria-labelledby="cfs-h">
+        <div class="container">
+            <h2 class="cfs-h" id="cfs-h">Also confirmed for Delhi 2027</h2>
+            <ul class="cfs-list">
+                <li class="cfs-card"><img width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/manish-gupta-google.webp" alt="Dr. Manish Gupta"><div><h3>Dr. Manish Gupta</h3><p class="cfs-role">Senior Director</p><p class="cfs-org">Google DeepMind</p></div></li>
+                <li class="cfs-card"><img width="284" height="378" loading="lazy" decoding="async" src="images/past-speakers/cards/rajkumar-upadhyay.webp" alt="Dr. Rajkumar Upadhyay"><div><h3>Dr. Rajkumar Upadhyay</h3><p class="cfs-role">CEO and Chairman</p><p class="cfs-org">C-DOT, Centre for Development of Telematics</p></div></li>
+            </ul>
         </div>
     </section>
 

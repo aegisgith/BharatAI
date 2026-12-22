@@ -2,7 +2,7 @@
 // 2026). The form's own script runs in node:vm (delhi-world.mjs); the page's facts, the
 // calendar file and the menu are read from the shipped files.
 // Run:  node scripts/verify/unit-delhi.mjs
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { openPage, read } from './delhi-world.mjs';
 
 let fails = 0;
@@ -222,6 +222,14 @@ check('the vision ends with the organiser\'s sentence', html.includes('so that g
   const cf = html.slice(html.indexOf('id="confirmed"'), html.indexOf('</section>', html.indexOf('id="confirmed"')));
   check('the Special Address banner comes right under the PM and above the vision', html.indexOf('id="confirmed"') > html.indexOf('id="pm-vision"') && html.indexOf('id="confirmed"') < html.indexOf('id="vision"'));
   check('the Special Address: Shri Shripad Yesso Naik, with both offices and his photo', cf.includes('<h2 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h2>') && cf.includes('Minister of State, Power<br>Minister of State, New and Renewable Energy') && existsSync(new URL('../../public/images/shripad-naik-special-address.webp', import.meta.url)));
+  // 22 Dec 2026, the organiser: Dr. Manish Gupta and Dr. Rajkumar Upadhyay confirmed too; cards under the banner, home and conference
+  for (const page of ['index.html', 'conference.html']) {
+    const h = page === 'index.html' ? html : readFileSync(new URL('../../public/' + page, import.meta.url), 'utf8');
+    const at = h.indexOf('id="confirmed-speakers"'), more = h.slice(at, h.indexOf('</section>', at));
+    check(page + ': the "also confirmed" cards come right after the Special Address banner', at > h.indexOf('id="confirmed"') && h.indexOf('<section', h.indexOf('id="confirmed"') + 1) === h.lastIndexOf('<section', at));
+    check(page + ': Dr. Manish Gupta (Google DeepMind) and Dr. Rajkumar Upadhyay (C-DOT) with their photos, and both are performers', more.includes('<h3>Dr. Manish Gupta</h3>') && more.includes('Google DeepMind') && more.includes('<h3>Dr. Rajkumar Upadhyay</h3>') && more.includes('C-DOT') && ['manish-gupta-google', 'rajkumar-upadhyay'].every(f => existsSync(new URL('../../public/images/past-speakers/cards/' + f + '.webp', import.meta.url))) && /"performer"[^\]]*Manish Gupta[^\]]*Rajkumar Upadhyay/.test(h));
+    check(page + ': the PM is not in the "also confirmed" cards', !/Modi|Prime Minister/.test(more.replace(/<!--[\s\S]*?-->/g, '')));
+  }
   check('the PM is quoted, never listed as a speaker (not in the confirmed list, not a performer)', !/Modi|Prime Minister/.test(cf.replace(/<!--[\s\S]*?-->/g, '')) && !/"performer"[^\]]*Modi/.test(html));
 }
 check('the PM is named with his title, as the organiser asked on 10 Dec 2026', html.includes('<div class="pm-vision-name">Shri Narendra Modi</div>'));
