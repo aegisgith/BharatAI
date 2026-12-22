@@ -254,19 +254,19 @@
     .cv-delhi-note i { margin-top: 0.2rem; color: var(--cv-acc); }
     /* The Special Address (22 Dec 2026): the same navy banner as on the home page, so a confirmed minister reads as an
        announcement and never as one of the past speakers below */
-    /* Also confirmed (22 Dec 2026): speakers who are not ministers, in smaller cards on white under the banner.
+    /* Also confirmed (22 Dec 2026): speakers who are not ministers, in big cards on white under the banner (the organiser: "use bigger cards; once we have more speakers we can make it smaller").
        The minister keeps the banner; a new name is one more <li> here and one more performer. */
-    .cfs-sec { background: #fff; padding: 2.5rem 0 1rem; }
-    .cfs-h { margin: 0 0 1.25rem; font-family: var(--cv-disp); font-size: clamp(1.35rem, 2.4vw, 1.75rem); font-weight: 800; line-height: 1.2; color: #1A237E; }
-    .cfs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
-    .cfs-card { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; background: #F3F5FA; border-radius: 16px; overflow: hidden; }
+    .cfs-sec { background: #fff; padding: 3rem 0 1.5rem; }
+    .cfs-h { margin: 0 0 1.5rem; font-family: var(--cv-disp); font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; color: #1A237E; }
+    .cfs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
+    .cfs-card { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; background: #F3F5FA; border-radius: 18px; overflow: hidden; }
     .cfs-card img { display: block; width: 100%; height: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 0; }
-    .cfs-card > div { padding: 1.1rem 1.4rem; }
-    .cfs-card h3 { margin: 0 0 0.45rem; font-family: var(--cv-disp); font-size: clamp(1.15rem, 1.8vw, 1.4rem); font-weight: 800; line-height: 1.2; color: #1A237E; }
-    .cfs-role { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.5; color: #22263a; }
-    .cfs-org { margin: 0.15rem 0 0; font-size: 1rem; line-height: 1.5; color: #545a6e; }
-    @media (min-width: 769px) { .cfs-sec { padding: 3rem 0 1.5rem; } .cfs-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; } .cfs-card { grid-template-columns: 150px minmax(0, 1fr); } }
-    @media (max-width: 420px) { .cfs-card { grid-template-columns: 104px minmax(0, 1fr); } .cfs-card > div { padding: 0.9rem 1rem; } .cfs-role, .cfs-org { font-size: 0.92rem; } }
+    .cfs-card > div { padding: 1.25rem 1.4rem; }
+    .cfs-card h3 { margin: 0 0 0.6rem; font-family: var(--cv-disp); font-size: clamp(1.3rem, 2.4vw, 2rem); font-weight: 800; line-height: 1.15; color: #1A237E; text-wrap: balance; }
+    .cfs-role { margin: 0; font-size: 1.1rem; font-weight: 600; line-height: 1.5; color: #22263a; }
+    .cfs-org { margin: 0.2rem 0 0; font-size: 1.1rem; line-height: 1.5; color: #545a6e; }
+    @media (min-width: 769px) { .cfs-sec { padding: 4rem 0 2rem; } .cfs-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; } .cfs-card { grid-template-columns: 240px minmax(0, 1fr); } .cfs-card > div { padding: 1.75rem 2rem; } .cfs-role, .cfs-org { font-size: 1.2rem; } }
+    @media (max-width: 420px) { .cfs-card { grid-template-columns: 136px minmax(0, 1fr); } .cfs-card > div { padding: 1rem 1.1rem; } .cfs-role, .cfs-org { font-size: 1rem; } }
     .sa-banner { position: relative; overflow: hidden; background: #1A237E; color: #fff; }
     .sa-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
     .sa-tag { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700; color: #FFB27A; }
