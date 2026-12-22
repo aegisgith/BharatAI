@@ -683,6 +683,42 @@
     @media print { .dl-social { display: none; } }
         /* The Prime Minister's quote (style.css), shorter on a phone as it was on the old home page */
         @media (max-width: 768px) { .pm-vision-section { padding: 2.75rem 0 !important; } }
+        /* The Special Address: a navy band with a big name and the photo to the edge of the screen, so nobody reads the
+           Prime Minister's quote above it as a speaker's card */
+        /* Also confirmed (22 Dec 2026): speakers who are not ministers, in big cards on white under the banner (the organiser: "use bigger cards; once we have more speakers we can make it smaller").
+           The minister keeps the banner; a new name is one more <li> here and one more performer. */
+        .cfs-sec { background: #fff; padding: 3rem 0 1.5rem; }
+        .cfs-h { margin: 0 0 1.5rem; font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; color: #1A237E; }
+        .cfs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
+        .cfs-card { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; background: #F3F5FA; border-radius: 18px; overflow: hidden; }
+        .cfs-card img { display: block; width: 100%; height: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 0; }
+        .cfs-card > div { padding: 1.25rem 1.4rem; }
+        .cfs-card h3 { margin: 0 0 0.6rem; font-family: var(--font-display); font-size: clamp(1.3rem, 2.4vw, 2rem); font-weight: 800; line-height: 1.15; color: #1A237E; text-wrap: balance; }
+        .cfs-role { margin: 0; font-size: 1.1rem; font-weight: 600; line-height: 1.5; color: #22263a; }
+        .cfs-org { margin: 0.2rem 0 0; font-size: 1.1rem; line-height: 1.5; color: #545a6e; }
+        @media (min-width: 769px) { .cfs-sec { padding: 4rem 0 2rem; } .cfs-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; } .cfs-card { grid-template-columns: 240px minmax(0, 1fr); } .cfs-card > div { padding: 1.75rem 2rem; } .cfs-role, .cfs-org { font-size: 1.2rem; } }
+        @media (max-width: 420px) { .cfs-card { grid-template-columns: 136px minmax(0, 1fr); } .cfs-card > div { padding: 1rem 1.1rem; } .cfs-role, .cfs-org { font-size: 1rem; } }
+        .sa-banner { position: relative; overflow: hidden; background: #1A237E; color: #fff; }
+        .sa-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+        .sa-tag { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700; color: #FFB27A; }
+        .sa-banner h2 { margin: 0 0 1.2rem; font-family: var(--font-display); font-size: clamp(1.9rem, 4.2vw, 3.4rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; color: #fff; text-wrap: balance; }
+        .sa-role { margin: 0; font-size: 1.12rem; font-weight: 600; line-height: 1.6; color: #fff; }
+        .sa-role span { font-weight: 500; color: rgba(255,255,255,0.8); }
+        .sa-when { margin: 1.5rem 0 0; font-size: 1rem; line-height: 1.6; color: rgba(255,255,255,0.88); }
+        .sa-when span { white-space: nowrap; }
+        @media (min-width: 769px) {
+            .sa-photo { position: absolute; top: 0; right: 0; bottom: 0; width: min(43vw, 760px); }
+            .sa-words { box-sizing: border-box; min-height: 470px; padding: 4rem 0; width: 50%; display: flex; flex-direction: column; justify-content: center; }
+        }
+        @media (max-width: 768px) {
+            .sa-photo { aspect-ratio: 5 / 4; }
+            .sa-words { padding: 1.75rem 0 2.5rem; }
+            .sa-tag { font-size: 1.02rem; margin-bottom: 0.6rem; }
+            .sa-banner h2 { margin-bottom: 0.9rem; }
+            .sa-role { font-size: 1.02rem; }
+            .sa-when { margin-top: 1.1rem; }
+            .sa-when br { display: none; }
+        }
     
     /* The hero (10 Dec 2026): grand stage photos behind the words, a turning globe over them, Bharat Mandapam below.
        The loop and the globe are js/home-hero.js. The dark layer keeps white text at 11:1 or better on every photo. */
@@ -1061,6 +1097,32 @@
                     </p>
                 </div>
             </div>
+        </div>
+    </section>
+
+    <!-- ===== SPECIAL ADDRESS (21 Dec 2026, the organiser: announce him below the Prime Minister's photo, and the Prime
+         Minister's message and the ministers who confirm as speakers must look different; he chose this banner, "B").
+         The Prime Minister is quoted and is NOT a speaker: he stays in the dark band above, never in here. ===== -->
+    <section class="sa-banner" id="confirmed" aria-labelledby="sa-name">
+        <div class="sa-photo"><img width="634" height="560" loading="lazy" decoding="async" src="images/shripad-naik-special-address.webp" alt="माननीय श्री श्रीपाद येसो नाईक अपने कार्यालय में"></div>
+        <div class="container">
+            <div class="sa-words reveal">
+                <p class="sa-tag">विशेष संबोधन, दिल्ली 2027</p>
+                <h2 id="sa-name">माननीय श्री श्रीपाद येसो नाईक</h2>
+                <p class="sa-role">राज्य मंत्री, विद्युत<br>राज्य मंत्री, नवीन और नवीकरणीय ऊर्जा<br><span>भारत सरकार</span></p>
+                <p class="sa-when">भारत एआई इनोवेशन सम्मेलन में, <br><span>28–29 जुलाई 2027</span>, भारत मंडपम, नई&nbsp;दिल्ली</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ALSO CONFIRMED (22 Dec 2026, the organiser: "add Dr. Manish Gupta ... and Dr. R.K. Upadhyay ... we got his confirmation") -->
+    <section class="cfs-sec" id="confirmed-speakers" aria-labelledby="cfs-h">
+        <div class="container">
+            <h2 class="cfs-h" id="cfs-h">दिल्ली 2027 में ये भी बोलेंगे</h2>
+            <ul class="cfs-list">
+                <li class="cfs-card"><img width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/manish-gupta-google.webp" alt="डॉ. मनीष गुप्ता"><div><h3>डॉ. मनीष गुप्ता</h3><p class="cfs-role">वरिष्ठ निदेशक</p><p class="cfs-org">Google DeepMind</p></div></li>
+                <li class="cfs-card"><img width="284" height="378" loading="lazy" decoding="async" src="images/past-speakers/cards/rajkumar-upadhyay.webp" alt="डॉ. राजकुमार उपाध्याय"><div><h3>डॉ. राजकुमार उपाध्याय</h3><p class="cfs-role">सीईओ और अध्यक्ष</p><p class="cfs-org">C-DOT, दूरसंचार विकास केंद्र</p></div></li>
+            </ul>
         </div>
     </section>
 

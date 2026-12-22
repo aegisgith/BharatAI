@@ -61,6 +61,17 @@ swap('<a href="#main-content" class="skip-link">Skip to main content</a>', '<a h
 for (const [a, b] of siteMenuHindiPairs()) swap(a, b);
 swap('Get your pass', 'अपना पास लें', 4);
 
+// ---- the confirmed speakers (21-22 Dec 2026): the Special Address banner and the cards under it. Before the hero
+// pairs, so the banner's date line is swapped whole and the hero's date stays a single match ----
+swap('alt="Hon’ble Shri Shripad Yesso Naik at his desk"', 'alt="माननीय श्री श्रीपाद येसो नाईक अपने कार्यालय में"');
+swap('<p class="sa-tag">Special Address, Delhi 2027</p>', '<p class="sa-tag">विशेष संबोधन, दिल्ली 2027</p>');
+swap('<h2 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h2>', '<h2 id="sa-name">माननीय श्री श्रीपाद येसो नाईक</h2>');
+swap('<p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p>', '<p class="sa-role">राज्य मंत्री, विद्युत<br>राज्य मंत्री, नवीन और नवीकरणीय ऊर्जा<br><span>भारत सरकार</span></p>');
+swap('<p class="sa-when">Speaking at the Bharat AI Innovation Conference, <br><span>28–29 July 2027</span>, Bharat Mandapam, New&nbsp;Delhi</p>', '<p class="sa-when">भारत एआई इनोवेशन सम्मेलन में, <br><span>28–29 जुलाई 2027</span>, भारत मंडपम, नई&nbsp;दिल्ली</p>');
+swap('<h2 class="cfs-h" id="cfs-h">Also confirmed for Delhi 2027</h2>', '<h2 class="cfs-h" id="cfs-h">दिल्ली 2027 में ये भी बोलेंगे</h2>');
+swap('alt="Dr. Manish Gupta"><div><h3>Dr. Manish Gupta</h3><p class="cfs-role">Senior Director</p>', 'alt="डॉ. मनीष गुप्ता"><div><h3>डॉ. मनीष गुप्ता</h3><p class="cfs-role">वरिष्ठ निदेशक</p>');
+swap('alt="Dr. Rajkumar Upadhyay"><div><h3>Dr. Rajkumar Upadhyay</h3><p class="cfs-role">CEO and Chairman</p><p class="cfs-org">C-DOT, Centre for Development of Telematics</p>', 'alt="डॉ. राजकुमार उपाध्याय"><div><h3>डॉ. राजकुमार उपाध्याय</h3><p class="cfs-role">सीईओ और अध्यक्ष</p><p class="cfs-org">C-DOT, दूरसंचार विकास केंद्र</p>');
+
 // ---- the hero ----
 swap('<span>28–29 July 2027</span>', '<span>28–29 जुलाई 2027</span>');
 swap('<span>Bharat Mandapam<span class="dl-wide">, New Delhi</span></span>', '<span>भारत मंडपम<span class="dl-wide">, नई दिल्ली</span></span>');
