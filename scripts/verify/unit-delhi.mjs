@@ -221,7 +221,14 @@ check('the vision ends with the organiser\'s sentence', html.includes('so that g
 {
   const cf = html.slice(html.indexOf('id="confirmed"'), html.indexOf('</section>', html.indexOf('id="confirmed"')));
   check('the Special Address banner comes right under the PM and above the vision', html.indexOf('id="confirmed"') > html.indexOf('id="pm-vision"') && html.indexOf('id="confirmed"') < html.indexOf('id="vision"'));
-  check('the Special Address: Shri Shripad Yesso Naik, with both offices and his photo', cf.includes('<h2 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h2>') && cf.includes('Minister of State, Power<br>Minister of State, New and Renewable Energy') && existsSync(new URL('../../public/images/shripad-naik-special-address.webp', import.meta.url)));
+  check('the Special Address: Shri Shripad Yesso Naik, with both offices and his photo', cf.includes('<h3 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h3>') && cf.includes('Minister of State, Power<br>Minister of State, New and Renewable Energy') && existsSync(new URL('../../public/images/shripad-naik-special-address.webp', import.meta.url)));
+  // 23 Dec 2026, the organiser: Shri Chirag Paswan (Cabinet Minister) confirmed too; both ministers in the banner, the Cabinet Minister first
+  for (const page of ['index.html', 'conference.html']) {
+    const h = page === 'index.html' ? html : readFileSync(new URL('../../public/' + page, import.meta.url), 'utf8');
+    const at = h.indexOf('id="confirmed"'), ban = h.slice(at, h.indexOf('</section>', at));
+    check(page + ': the banner shows Shri Chirag Paswan first, then Shri Naik, with their photos', ban.indexOf('<h3>Hon’ble Shri Chirag Paswan</h3>') > 0 && ban.indexOf('<h3>Hon’ble Shri Chirag Paswan</h3>') < ban.indexOf('Shripad Yesso Naik</h3>') && ban.includes('Union Minister, Food Processing Industries') && ['chirag-paswan', 'shripad-naik'].every(f => existsSync(new URL('../../public/images/speakers-delhi/' + f + '.webp', import.meta.url))) && /"performer"[^\]]*Chirag Paswan/.test(h));
+    check(page + ': Prof. Ajay Kumar Sood is the first of the cards, with his photo, and a performer', h.slice(h.indexOf('id="confirmed-speakers"')).indexOf('<h3>Prof. Ajay Kumar Sood</h3>') < h.slice(h.indexOf('id="confirmed-speakers"')).indexOf('<h3>Dr. Manish Gupta</h3>') && h.includes('<p class="cfs-role">Principal Scientific Adviser</p>') && existsSync(new URL('../../public/images/speakers-delhi/ajay-sood.webp', import.meta.url)) && /"performer"[^\]]*Ajay Kumar Sood/.test(h));
+  }
   // 22 Dec 2026, the organiser: Dr. Manish Gupta and Dr. Rajkumar Upadhyay confirmed too; cards under the banner, home and conference
   for (const page of ['index.html', 'conference.html']) {
     const h = page === 'index.html' ? html : readFileSync(new URL('../../public/' + page, import.meta.url), 'utf8');
