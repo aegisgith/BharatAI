@@ -811,34 +811,45 @@
            Prime Minister's quote above it as a speaker's card */
         /* Also confirmed (22 Dec 2026): speakers who are not ministers, in big cards on white under the banner (the organiser: "use bigger cards; once we have more speakers we can make it smaller").
            The minister keeps the banner; a new name is one more <li> here and one more performer. */
-        .cfs-sec { background: #fff; padding: 3rem 0 1.5rem; }
-        .cfs-h { margin: 0 0 1.5rem; font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; color: #1A237E; }
-        .cfs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
-        .cfs-card { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; background: #F3F5FA; border-radius: 18px; overflow: hidden; }
-        .cfs-card img { display: block; width: 100%; height: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 0; }
-        .cfs-card > div { padding: 1.25rem 1.4rem; }
-        .cfs-card h3 { margin: 0 0 0.6rem; font-family: var(--font-display); font-size: clamp(1.3rem, 2.4vw, 2rem); font-weight: 800; line-height: 1.15; color: #1A237E; text-wrap: balance; }
-        .cfs-role { margin: 0; font-size: 1.1rem; font-weight: 600; line-height: 1.5; color: #22263a; }
-        .cfs-org { margin: 0.2rem 0 0; font-size: 1.1rem; line-height: 1.5; color: #545a6e; }
-        @media (min-width: 769px) { .cfs-sec { padding: 4rem 0 2rem; } .cfs-list { gap: 1.5rem; } .cfs-card { grid-template-columns: 240px minmax(0, 1fr); } .cfs-card > div { padding: 1.75rem 2rem; } .cfs-role, .cfs-org { font-size: 1.2rem; } }
-        @media (min-width: 1100px) { .cfs-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cfs-card { grid-template-columns: 1fr; align-items: stretch; align-content: start; } .cfs-card img { height: auto; aspect-ratio: 1 / 1; object-position: 50% 12%; } }
-        @media (max-width: 420px) { .cfs-card { grid-template-columns: 136px minmax(0, 1fr); } .cfs-card > div { padding: 1rem 1.1rem; } .cfs-role, .cfs-org { font-size: 1rem; } }
-        /* 23 Dec 2026: two ministers in the banner (the organiser), the Cabinet Minister first. Side by side on wide screens. */
-        .sa-banner { background: #1A237E; color: #fff; }
-        .sa-in { padding-top: 2.5rem; padding-bottom: 2.75rem; }
-        .sa-tag { margin: 0 0 1.5rem; font-family: var(--font-display); font-size: clamp(1.15rem, 1.7vw, 1.45rem); font-weight: 700; color: #FFB27A; }
-        .sa-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.75rem; }
-        .sa-min { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 1.1rem; align-items: center; }
-        .sa-min img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 0; border-radius: 14px; }
-        .sa-min h3 { margin: 0 0 0.7rem; font-family: var(--font-display); font-size: clamp(1.45rem, 2.7vw, 2.5rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #fff; text-wrap: balance; }
-        .sa-role { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.55; color: #fff; }
-        .sa-role span { font-weight: 500; color: rgba(255,255,255,0.8); }
-        .sa-when { margin: 2rem 0 0; padding-top: 1.4rem; border-top: 1px solid rgba(255,255,255,0.2); font-size: 1rem; line-height: 1.6; color: rgba(255,255,255,0.88); }
+        /* 23 Dec 2026 (the organiser chose this): one navy section. Each minister gets a full card with the Government of India
+           emblem and the ministry name, the Cabinet Minister first; the other confirmed speakers below in white cards, with
+           their organisation's logo (none for Google). */
+        .sa-banner { background: #1A237E; color: #fff; padding: 3rem 0; }
+        .sa-h { margin: 0 0 1.5rem; font-family: var(--font-display); font-size: clamp(1.7rem, 3.2vw, 2.6rem); font-weight: 800; line-height: 1.12; color: #fff; }
+        .sa-list, .cfs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
+        .sa-min { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 1.1rem; align-items: center; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15); border-radius: 18px; padding: 1rem; }
+        .sa-ph { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 0; border-radius: 12px; }
+        .sa-tag { display: inline-block; margin: 0 0 0.6rem; padding: 0.25rem 0.75rem; border-radius: 999px; background: #FF8A3D; color: #1A237E; font-size: 0.85rem; font-weight: 800; }
+        .sa-min h3 { margin: 0 0 0.6rem; font-family: var(--font-display); font-size: clamp(1.35rem, 2.8vw, 2.4rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; color: #fff; text-wrap: balance; }
+        .sa-role { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.5; color: #fff; }
+        .sa-role span { font-weight: 500; color: rgba(255,255,255,0.75); }
+        .gl { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.8rem; padding-top: 0.9rem; border-top: 1px solid rgba(255,255,255,0.18); }
+        .gl-emb { flex: none; width: 30px; height: auto; }
+        .gl p { margin: 0; font-size: 0.85rem; line-height: 1.35; color: rgba(255,255,255,0.8); }
+        .gl strong { display: block; font-size: 0.98rem; font-weight: 700; color: #fff; }
+        #confirmed-speakers { margin-top: 2.25rem; }
+        .cfs-h { margin: 0 0 1rem; font-family: var(--font-display); font-size: clamp(1.3rem, 2.2vw, 1.8rem); font-weight: 800; color: #fff; }
+        .cfs-card { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; background: #fff; border-radius: 16px; overflow: hidden; }
+        .cfs-card > img { display: block; width: 100%; height: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 0; }
+        .cfs-card > div { padding: 1rem 1.1rem; }
+        .cfs-card h3 { margin: 0 0 0.45rem; font-family: var(--font-display); font-size: clamp(1.15rem, 1.8vw, 1.4rem); font-weight: 800; line-height: 1.15; color: #1A237E; text-wrap: balance; }
+        .cfs-role { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.45; color: #22263a; }
+        .cfs-org { margin: 0.15rem 0 0; font-size: 0.95rem; line-height: 1.45; color: #545a6e; }
+        .cfs-logo { display: block; margin-top: 0.75rem; width: auto; max-width: 100%; height: 34px; object-fit: contain; object-position: 0 50%; }
+        .sa-when { margin: 2rem 0 0; padding-top: 1.3rem; border-top: 1px solid rgba(255,255,255,0.2); font-size: 1rem; line-height: 1.6; color: rgba(255,255,255,0.88); }
         .sa-when span { white-space: nowrap; }
-        @media (min-width: 600px) { .sa-min { grid-template-columns: 180px minmax(0, 1fr); gap: 1.5rem; } .sa-role { font-size: 1.12rem; } }
-        @media (min-width: 960px) { .sa-in { padding-top: 4rem; padding-bottom: 4rem; } .sa-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; } .sa-min { grid-template-columns: 190px minmax(0, 1fr); } }
-        @media (min-width: 1200px) { .sa-min { grid-template-columns: 240px minmax(0, 1fr); gap: 1.75rem; } }
-        @media (max-width: 768px) { .sa-when br { display: none; } }
+        @media (min-width: 600px) { .sa-min { grid-template-columns: 170px minmax(0, 1fr); gap: 1.5rem; padding: 1.25rem; } .sa-role { font-size: 1.1rem; } .cfs-card { grid-template-columns: 140px minmax(0, 1fr); } }
+        @media (min-width: 960px) {
+            .sa-banner { padding: 4rem 0; }
+            .sa-min { grid-template-columns: 230px minmax(0, 1fr) auto; gap: 2rem; padding: 1.5rem; }
+            .gl { grid-column: auto; flex-direction: column; align-items: center; text-align: center; gap: 0.7rem; width: 230px; padding: 0 0 0 2rem; border-top: 0; border-left: 1px solid rgba(255,255,255,0.18); align-self: stretch; justify-content: center; }
+            .gl-emb { width: 54px; }
+            .gl p { font-size: 0.95rem; }
+            .gl strong { font-size: 1.08rem; }
+            .cfs-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+        }
+        @media (min-width: 1200px) { .sa-min { grid-template-columns: 260px minmax(0, 1fr) auto; } .gl { width: 260px; } }
+        @media (max-width: 420px) { .cfs-card { grid-template-columns: 110px minmax(0, 1fr); } .cfs-logo { height: 28px; } }
     
     /* The hero (10 Dec 2026): grand stage photos behind the words, a turning globe over them, Bharat Mandapam below.
        The loop and the globe are js/home-hero.js. The dark layer keeps white text at 11:1 or better on every photo. */
@@ -1224,25 +1235,21 @@
          Minister's message and the ministers who confirm as speakers must look different; he chose this banner, "B").
          The Prime Minister is quoted and is NOT a speaker: he stays in the dark band above, never in here. ===== -->
     <section class="sa-banner" id="confirmed" aria-labelledby="sa-h">
-        <div class="container sa-in reveal">
-            <h2 class="sa-tag" id="sa-h">Special Address, Delhi 2027</h2>
+        <div class="container reveal">
+            <h2 class="sa-h" id="sa-h">Confirmed for Delhi 2027</h2>
             <ul class="sa-list">
-                <li class="sa-min"><img width="461" height="576" loading="lazy" decoding="async" src="images/speakers-delhi/chirag-paswan.webp" alt="Hon’ble Shri Chirag Paswan"><div><h3>Hon’ble Shri Chirag Paswan</h3><p class="sa-role">Union Minister, Food Processing Industries<br><span>Government of India</span></p></div></li>
-                <li class="sa-min"><img width="448" height="560" loading="lazy" decoding="async" src="images/speakers-delhi/shripad-naik.webp" alt="Hon’ble Shri Shripad Yesso Naik"><div><h3 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h3><p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p></div></li>
+                <li class="sa-min"><img class="sa-ph" width="461" height="576" loading="lazy" decoding="async" src="images/speakers-delhi/chirag-paswan.webp" alt="Hon’ble Shri Chirag Paswan"><div class="sa-txt"><p class="sa-tag">Special Address</p><h3>Hon’ble Shri Chirag Paswan</h3><p class="sa-role">Union Minister, Food Processing Industries<br><span>Government of India</span></p></div><div class="gl"><img class="gl-emb" width="60" height="100" loading="lazy" decoding="async" src="images/speakers-delhi/emblem-white.webp" alt=""><p><span>Government of India</span><strong>Ministry of Food Processing Industries</strong></p></div></li>
+                <li class="sa-min"><img class="sa-ph" width="448" height="560" loading="lazy" decoding="async" src="images/speakers-delhi/shripad-naik.webp" alt="Hon’ble Shri Shripad Yesso Naik"><div class="sa-txt"><p class="sa-tag">Special Address</p><h3 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h3><p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p></div><div class="gl"><img class="gl-emb" width="60" height="100" loading="lazy" decoding="async" src="images/speakers-delhi/emblem-white.webp" alt=""><p><span>Government of India</span><strong>Ministry of Power</strong><strong>Ministry of New and Renewable Energy</strong></p></div></li>
             </ul>
-            <p class="sa-when">Speaking at the Bharat AI Innovation Conference, <br><span>28–29 July 2027</span>, Bharat Mandapam, New&nbsp;Delhi</p>
-        </div>
-    </section>
-
-    <!-- ALSO CONFIRMED (22 Dec 2026, the organiser: "add Dr. Manish Gupta ... and Dr. R.K. Upadhyay ... we got his confirmation") -->
-    <section class="cfs-sec" id="confirmed-speakers" aria-labelledby="cfs-h">
-        <div class="container">
-            <h2 class="cfs-h" id="cfs-h">Also confirmed for Delhi 2027</h2>
+            <div id="confirmed-speakers">
+            <h3 class="cfs-h" id="cfs-h">Also confirmed</h3>
             <ul class="cfs-list">
-                <li class="cfs-card"><img width="450" height="600" loading="lazy" decoding="async" src="images/speakers-delhi/ajay-sood.webp" alt="Prof. Ajay Kumar Sood"><div><h3>Prof. Ajay Kumar Sood</h3><p class="cfs-role">Principal Scientific Adviser</p><p class="cfs-org">Government of India</p></div></li>
+                <li class="cfs-card"><img width="450" height="600" loading="lazy" decoding="async" src="images/speakers-delhi/ajay-sood.webp" alt="Prof. Ajay Kumar Sood"><div><h3>Prof. Ajay Kumar Sood</h3><p class="cfs-role">Principal Scientific Adviser</p><p class="cfs-org">Government of India</p><img class="cfs-logo" width="516" height="96" loading="lazy" decoding="async" src="images/logo-psa.webp" alt="Office of the Principal Scientific Adviser to the Government of India"></div></li>
                 <li class="cfs-card"><img width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/manish-gupta-google.webp" alt="Dr. Manish Gupta"><div><h3>Dr. Manish Gupta</h3><p class="cfs-role">Senior Director</p><p class="cfs-org">Google DeepMind</p></div></li>
-                <li class="cfs-card"><img width="284" height="378" loading="lazy" decoding="async" src="images/past-speakers/cards/rajkumar-upadhyay.webp" alt="Dr. Rajkumar Upadhyay"><div><h3>Dr. Rajkumar Upadhyay</h3><p class="cfs-role">CEO and Chairman</p><p class="cfs-org">C-DOT, Centre for Development of Telematics</p></div></li>
+                <li class="cfs-card"><img width="284" height="378" loading="lazy" decoding="async" src="images/past-speakers/cards/rajkumar-upadhyay.webp" alt="Dr. Rajkumar Upadhyay"><div><h3>Dr. Rajkumar Upadhyay</h3><p class="cfs-role">CEO and Chairman</p><p class="cfs-org">C-DOT, Centre for Development of Telematics</p><img class="cfs-logo" width="96" height="96" loading="lazy" decoding="async" src="images/logo-cdot.webp" alt="C-DOT"></div></li>
             </ul>
+            </div>
+            <p class="sa-when">Speaking at the Bharat AI Innovation Conference, <span>28–29 July 2027</span>, Bharat Mandapam, New&nbsp;Delhi</p>
         </div>
     </section>
 

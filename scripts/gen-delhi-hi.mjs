@@ -63,14 +63,20 @@ swap('Get your pass', 'अपना पास लें', 4);
 
 // ---- the confirmed speakers (21-22 Dec 2026): the Special Address banner and the cards under it. Before the hero
 // pairs, so the banner's date line is swapped whole and the hero's date stays a single match ----
-swap('alt="Hon’ble Shri Chirag Paswan"><div><h3>Hon’ble Shri Chirag Paswan</h3><p class="sa-role">Union Minister, Food Processing Industries<br><span>Government of India</span></p>', 'alt="माननीय श्री चिराग पासवान"><div><h3>माननीय श्री चिराग पासवान</h3><p class="sa-role">केंद्रीय मंत्री, खाद्य प्रसंस्करण उद्योग<br><span>भारत सरकार</span></p>');
-swap('alt="Hon’ble Shri Shripad Yesso Naik"><div>', 'alt="माननीय श्री श्रीपाद येसो नाईक"><div>');
-swap('<h2 class="sa-tag" id="sa-h">Special Address, Delhi 2027</h2>', '<h2 class="sa-tag" id="sa-h">विशेष संबोधन, दिल्ली 2027</h2>');
+swap('<h2 class="sa-h" id="sa-h">Confirmed for Delhi 2027</h2>', '<h2 class="sa-h" id="sa-h">दिल्ली 2027 के वक्ता</h2>');
+swap('<p class="sa-tag">Special Address</p>', '<p class="sa-tag">विशेष संबोधन</p>', 2);
+swap('alt="Hon’ble Shri Chirag Paswan"', 'alt="माननीय श्री चिराग पासवान"');
+swap('<h3>Hon’ble Shri Chirag Paswan</h3>', '<h3>माननीय श्री चिराग पासवान</h3>');
+swap('<p class="sa-role">Union Minister, Food Processing Industries<br><span>Government of India</span></p>', '<p class="sa-role">केंद्रीय मंत्री, खाद्य प्रसंस्करण उद्योग<br><span>भारत सरकार</span></p>');
+swap('alt="Hon’ble Shri Shripad Yesso Naik"', 'alt="माननीय श्री श्रीपाद येसो नाईक"');
 swap('<h3 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h3>', '<h3 id="sa-name">माननीय श्री श्रीपाद येसो नाईक</h3>');
 swap('<p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p>', '<p class="sa-role">राज्य मंत्री, विद्युत<br>राज्य मंत्री, नवीन और नवीकरणीय ऊर्जा<br><span>भारत सरकार</span></p>');
-swap('<p class="sa-when">Speaking at the Bharat AI Innovation Conference, <br><span>28–29 July 2027</span>, Bharat Mandapam, New&nbsp;Delhi</p>', '<p class="sa-when">भारत एआई इनोवेशन सम्मेलन में, <br><span>28–29 जुलाई 2027</span>, भारत मंडपम, नई&nbsp;दिल्ली</p>');
-swap('<h2 class="cfs-h" id="cfs-h">Also confirmed for Delhi 2027</h2>', '<h2 class="cfs-h" id="cfs-h">दिल्ली 2027 में ये भी बोलेंगे</h2>');
+swap('<span>Government of India</span><strong>Ministry of Food Processing Industries</strong>', '<span>भारत सरकार</span><strong>खाद्य प्रसंस्करण उद्योग मंत्रालय</strong>');
+swap('<span>Government of India</span><strong>Ministry of Power</strong><strong>Ministry of New and Renewable Energy</strong>', '<span>भारत सरकार</span><strong>विद्युत मंत्रालय</strong><strong>नवीन और नवीकरणीय ऊर्जा मंत्रालय</strong>');
+swap('<h3 class="cfs-h" id="cfs-h">Also confirmed</h3>', '<h3 class="cfs-h" id="cfs-h">ये भी बोलेंगे</h3>');
+swap('<p class="sa-when">Speaking at the Bharat AI Innovation Conference, <span>28–29 July 2027</span>, Bharat Mandapam, New&nbsp;Delhi</p>', '<p class="sa-when">भारत एआई इनोवेशन सम्मेलन में, <span>28–29 जुलाई 2027</span>, भारत मंडपम, नई&nbsp;दिल्ली</p>');
 swap('alt="Prof. Ajay Kumar Sood"><div><h3>Prof. Ajay Kumar Sood</h3><p class="cfs-role">Principal Scientific Adviser</p><p class="cfs-org">Government of India</p>', 'alt="प्रो. अजय कुमार सूद"><div><h3>प्रो. अजय कुमार सूद</h3><p class="cfs-role">प्रधान वैज्ञानिक सलाहकार</p><p class="cfs-org">भारत सरकार</p>');
+swap('alt="Office of the Principal Scientific Adviser to the Government of India"', 'alt="भारत सरकार के प्रधान वैज्ञानिक सलाहकार का कार्यालय"');
 swap('alt="Dr. Manish Gupta"><div><h3>Dr. Manish Gupta</h3><p class="cfs-role">Senior Director</p>', 'alt="डॉ. मनीष गुप्ता"><div><h3>डॉ. मनीष गुप्ता</h3><p class="cfs-role">वरिष्ठ निदेशक</p>');
 swap('alt="Dr. Rajkumar Upadhyay"><div><h3>Dr. Rajkumar Upadhyay</h3><p class="cfs-role">CEO and Chairman</p><p class="cfs-org">C-DOT, Centre for Development of Telematics</p>', 'alt="डॉ. राजकुमार उपाध्याय"><div><h3>डॉ. राजकुमार उपाध्याय</h3><p class="cfs-role">सीईओ और अध्यक्ष</p><p class="cfs-org">C-DOT, दूरसंचार विकास केंद्र</p>');
 

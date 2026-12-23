@@ -233,7 +233,9 @@ check('the vision ends with the organiser\'s sentence', html.includes('so that g
   for (const page of ['index.html', 'conference.html']) {
     const h = page === 'index.html' ? html : readFileSync(new URL('../../public/' + page, import.meta.url), 'utf8');
     const at = h.indexOf('id="confirmed-speakers"'), more = h.slice(at, h.indexOf('</section>', at));
-    check(page + ': the "also confirmed" cards come right after the Special Address banner', at > h.indexOf('id="confirmed"') && h.indexOf('<section', h.indexOf('id="confirmed"') + 1) === h.lastIndexOf('<section', at));
+    const bn = h.slice(h.indexOf('id="confirmed"'), h.indexOf('</section>', h.indexOf('id="confirmed"')));
+    check(page + ': the "also confirmed" cards sit inside the confirmed section, under the ministers', at > h.indexOf('id="confirmed"') && h.lastIndexOf('<section', at) === h.lastIndexOf('<section', h.indexOf('id="confirmed"')) && at > h.indexOf('Shripad Yesso Naik</h3>'));
+    check(page + ': each minister has the Government of India emblem and the ministry name; no Google logo', bn.includes('<strong>Ministry of Food Processing Industries</strong>') && bn.includes('<strong>Ministry of Power</strong><strong>Ministry of New and Renewable Energy</strong>') && (bn.match(/emblem-white\.webp/g) || []).length === 2 && bn.includes('images/logo-psa.webp') && bn.includes('images/logo-cdot.webp') && !/google[^"]*\.(svg|png|webp)"[^>]*class="cfs-logo"|class="cfs-logo"[^>]*google/i.test(bn));
     check(page + ': Dr. Manish Gupta (Google DeepMind) and Dr. Rajkumar Upadhyay (C-DOT) with their photos, and both are performers', more.includes('<h3>Dr. Manish Gupta</h3>') && more.includes('Google DeepMind') && more.includes('<h3>Dr. Rajkumar Upadhyay</h3>') && more.includes('C-DOT') && ['manish-gupta-google', 'rajkumar-upadhyay'].every(f => existsSync(new URL('../../public/images/past-speakers/cards/' + f + '.webp', import.meta.url))) && /"performer"[^\]]*Manish Gupta[^\]]*Rajkumar Upadhyay/.test(h));
     check(page + ': the PM is not in the "also confirmed" cards', !/Modi|Prime Minister/.test(more.replace(/<!--[\s\S]*?-->/g, '')));
   }
