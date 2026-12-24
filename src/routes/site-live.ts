@@ -109,7 +109,8 @@ export function renderLivePage(template: string, programme: any): string {
   if (hasBlock(out, 'speakers')) {
     const byNorm = new Map<string, any>(((PEOPLE as any).people as any[]).map((p) => [norm(p.name), p]))
     const grids = renderSpeakers(programme.speakers, {
-      photoOf: (sp: any) => (sp.photo_url ? { src: sp.photo_url, w: 400, h: 400 } : null),
+      // The baked copy when we hold one: two uploads are gone from the store (24 Dec 2026).
+      photoOf: (sp: any) => (sp.photo_url ? { src: BAKED[sp.photo_url] ? '/' + BAKED[sp.photo_url] : sp.photo_url, w: 400, h: 400 } : null),
       logoOf: (sp: any) => { const d = byNorm.get(norm(sp.name)); const l = d?.logo && logos[d.logo]; return l ? { src: l.src, w: l.w, h: l.h } : null },
     })
     out = fillBlock(out, 'speakers', grids.conference)

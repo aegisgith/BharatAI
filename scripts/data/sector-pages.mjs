@@ -412,7 +412,7 @@ export const SECTORS = [
         {
           title: 'Building the Enterprise AI Workforce: Talent, Delivery and the Rise of Forward-Deployed Engineering',
           when: 'Panel · 21 November 2026',
-          people: [['Dr. Ashish Tendulkar', 'Lead AI, Google'], ['Sudhir Kumar Rai', 'Director, Data Science, Trellix'], ['Mahalakshmi AV', 'Head of Sales, West and South India, AWS'], ['Surbhi Gupta', 'Chief Digital Officer, Birla Opus Paints'], ['Dr. Alexey Gvintovkin', 'Founder, EXENI'], ['Shreenivas Chetlapalli', 'VP, Jade Global (moderator)']],
+          people: [['Dr. Ashish Tendulkar', 'Co-Founder and Chief of AI, Aegis Super Intelligence Lab'], ['Sudhir Kumar Rai', 'Director, Data Science, Trellix'], ['Mahalakshmi AV', 'Head of Sales, West and South India, AWS'], ['Surbhi Gupta', 'Chief Digital Officer, Birla Opus Paints'], ['Dr. Alexey Gvintovkin', 'Founder, EXENI'], ['Shreenivas Chetlapalli', 'VP, Jade Global (moderator)']],
           findings: ['From pilot to production: the bottleneck is people.', 'Forward-deployed engineering: engineers where the problems are.', 'Trust and risk: who owns a failure.'],
           paper: 'enterprise-ai-workforce',
           video: 'bwfxRoJ0ILQ',
@@ -1077,7 +1077,7 @@ export const SECTORS = [
         {
           title: 'Building the Enterprise AI Workforce: Talent, Delivery and the Rise of Forward-Deployed Engineering',
           when: 'Panel · 21 November 2026',
-          people: [['Dr. Ashish Tendulkar', 'Lead AI, Google'], ['Sudhir Kumar Rai', 'Director, Data Science, Trellix'], ['Mahalakshmi AV', 'Head of Sales, West and South India, AWS'], ['Surbhi Gupta', 'Chief Digital Officer, Birla Opus Paints'], ['Dr. Alexey Gvintovkin', 'Founder, EXENI'], ['Shreenivas Chetlapalli', 'VP, Jade Global (moderator)']],
+          people: [['Dr. Ashish Tendulkar', 'Co-Founder and Chief of AI, Aegis Super Intelligence Lab'], ['Sudhir Kumar Rai', 'Director, Data Science, Trellix'], ['Mahalakshmi AV', 'Head of Sales, West and South India, AWS'], ['Surbhi Gupta', 'Chief Digital Officer, Birla Opus Paints'], ['Dr. Alexey Gvintovkin', 'Founder, EXENI'], ['Shreenivas Chetlapalli', 'VP, Jade Global (moderator)']],
           findings: ['From pilot to production: the bottleneck is people.', 'Forward-deployed engineering: engineers where the problems are.', 'Trust and risk: who owns a failure.'],
           paper: 'enterprise-ai-workforce',
           video: 'bwfxRoJ0ILQ',
@@ -1140,7 +1140,7 @@ export const SECTORS = [
         {
           title: 'Building the Enterprise AI Workforce: Talent, Delivery and the Rise of Forward-Deployed Engineering',
           when: 'Panel · 21 November 2026',
-          people: [['Dr. Ashish Tendulkar', 'Lead AI, Google'], ['Sudhir Kumar Rai', 'Director, Data Science, Trellix'], ['Mahalakshmi AV', 'Head of Sales, West and South India, AWS'], ['Surbhi Gupta', 'Chief Digital Officer, Birla Opus Paints'], ['Dr. Alexey Gvintovkin', 'Founder, EXENI'], ['Shreenivas Chetlapalli', 'VP, Jade Global (moderator)']],
+          people: [['Dr. Ashish Tendulkar', 'Co-Founder and Chief of AI, Aegis Super Intelligence Lab'], ['Sudhir Kumar Rai', 'Director, Data Science, Trellix'], ['Mahalakshmi AV', 'Head of Sales, West and South India, AWS'], ['Surbhi Gupta', 'Chief Digital Officer, Birla Opus Paints'], ['Dr. Alexey Gvintovkin', 'Founder, EXENI'], ['Shreenivas Chetlapalli', 'VP, Jade Global (moderator)']],
           findings: ['From pilot to production: the bottleneck is people.', 'Forward-deployed engineering: engineers where the problems are.', 'Trust and risk: who owns a failure.'],
           paper: 'enterprise-ai-workforce',
           video: 'bwfxRoJ0ILQ',
@@ -1401,7 +1401,7 @@ export const SECTORS = [
         {
           title: 'Building the Enterprise AI Workforce: Talent, Delivery and the Rise of Forward-Deployed Engineering',
           when: 'Panel · 21 November 2026',
-          people: [['Dr. Ashish Tendulkar', 'Lead AI, Google'], ['Sudhir Kumar Rai', 'Director, Data Science, Trellix'], ['Mahalakshmi AV', 'Head of Sales, West and South India, AWS'], ['Surbhi Gupta', 'Chief Digital Officer, Birla Opus Paints'], ['Dr. Alexey Gvintovkin', 'Founder, EXENI'], ['Shreenivas Chetlapalli', 'VP, Jade Global (moderator)']],
+          people: [['Dr. Ashish Tendulkar', 'Co-Founder and Chief of AI, Aegis Super Intelligence Lab'], ['Sudhir Kumar Rai', 'Director, Data Science, Trellix'], ['Mahalakshmi AV', 'Head of Sales, West and South India, AWS'], ['Surbhi Gupta', 'Chief Digital Officer, Birla Opus Paints'], ['Dr. Alexey Gvintovkin', 'Founder, EXENI'], ['Shreenivas Chetlapalli', 'VP, Jade Global (moderator)']],
           findings: ['From pilot to production: the bottleneck is people.', 'Forward-deployed engineering: engineers where the problems are.', 'Trust and risk: who owns a failure.'],
           paper: 'enterprise-ai-workforce',
           video: 'bwfxRoJ0ILQ',

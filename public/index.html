@@ -64,7 +64,7 @@
             { "@type": "Person", "name": "Prof. Ajay Kumar Sood", "jobTitle": "Principal Scientific Adviser to the Government of India", "worksFor": { "@type": "GovernmentOrganization", "name": "Government of India" }, "image": "https://bharataiinnovation.com/images/speakers-delhi/ajay-sood.webp" },
             { "@type": "Person", "name": "Dr. Manish Gupta", "jobTitle": "Senior Director", "worksFor": { "@type": "Organization", "name": "Google DeepMind" }, "image": "https://bharataiinnovation.com/images/past-speakers/cards/manish-gupta-google.webp" },
             { "@type": "Person", "name": "Dr. Rajkumar Upadhyay", "jobTitle": "CEO and Chairman", "worksFor": { "@type": "GovernmentOrganization", "name": "C-DOT, Centre for Development of Telematics" }, "image": "https://bharataiinnovation.com/images/past-speakers/cards/rajkumar-upadhyay.webp" },
-            { "@type": "Person", "name": "Dr. Ashish Tendulkar", "jobTitle": "Chief of AI", "worksFor": { "@type": "Organization", "name": "Aegis Super Intelligence Lab" }, "image": "https://bharataiinnovation.com/images/past-speakers/cards/ashish-tendulkar-mumbai.webp" },
+            { "@type": "Person", "name": "Dr. Ashish Tendulkar", "jobTitle": "Co-Founder and Chief of AI", "worksFor": { "@type": "Organization", "name": "Aegis Super Intelligence Lab" }, "image": "https://bharataiinnovation.com/images/past-speakers/cards/ashish-tendulkar-mumbai.webp" },
             { "@type": "Person", "name": "Dr. Abhijit Gangopadhyay", "jobTitle": "Dean", "worksFor": { "@type": "CollegeOrUniversity", "name": "Aegis School of Data Science & AI" }, "image": "https://bharataiinnovation.com/images/speakers-delhi/abhijit-gangopadhyay.webp" },
             { "@type": "Person", "name": "Bhupesh Daheria", "jobTitle": "CEO", "worksFor": { "@type": "CollegeOrUniversity", "name": "Aegis School of Data Science & AI" }, "image": "https://bharataiinnovation.com/images/speakers-delhi/bhupesh-daheria.webp" }
           ],
@@ -131,7 +131,7 @@
             {
               "@type": "Question",
               "name": "Who has spoken at Bharat AI Innovation before?",
-              "acceptedAnswer": { "@type": "Answer", "text": "At Bharat AI Innovation in Mumbai in November 2026: Dr. Ashish Tendulkar of Google, Mukesh Jain of Capgemini, Dr. Rajkumar Upadhyay of C-DOT and many more. Before that, at Data Science Congress: Vint Cerf, Juergen Schmidhuber, Usama Fayyad, Toby Walsh, and three Union Ministers of State while in office. All past speakers are at bharataiinnovation.com/past-speakers." }
+              "acceptedAnswer": { "@type": "Answer", "text": "At Bharat AI Innovation in Mumbai in November 2026: Dr. Ashish Tendulkar of Aegis Super Intelligence Lab, Mukesh Jain of Capgemini, Dr. Rajkumar Upadhyay of C-DOT and many more. Before that, at Data Science Congress: Vint Cerf, Juergen Schmidhuber, Usama Fayyad, Toby Walsh, and three Union Ministers of State while in office. All past speakers are at bharataiinnovation.com/past-speakers." }
             },
             {
               "@type": "Question",
@@ -163,7 +163,7 @@
     <link rel="preload" href="/fonts/bricolage-grotesque-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=2">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="css/style.css?v=20261218b">
+    <link rel="stylesheet" href="css/style.css?v=20261224a">
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
 
     <style>
@@ -815,7 +815,7 @@
         /* Also confirmed (22 Dec 2026): speakers who are not ministers, in big cards on white under the banner (the organiser: "use bigger cards; once we have more speakers we can make it smaller").
            The minister keeps the banner; a new name is one more <li> here and one more performer. */
         /* 23 Dec 2026 (the organiser chose this): one navy section. Each minister gets a full card with the Government of India
-           emblem and the ministry name, the Cabinet Minister first; the other confirmed speakers below in white cards, with
+           ministry name (no State Emblem: the 2005 Act keeps it for government use, 24 Dec 2026), the Cabinet Minister first; the other confirmed speakers below in white cards, with
            their organisation's logo (none for Google).
            24 Dec 2026: Dr. Ashish Tendulkar, Dr. Abhijit Gangopadhyay and Bhupesh Daheria added after the three guests (six cards, two rows of three on a wide screen). */
         .sa-banner { background: #1A237E; color: #fff; padding: 3rem 0; }
@@ -828,7 +828,6 @@
         .sa-role { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.5; color: #fff; }
         .sa-role span { font-weight: 500; color: rgba(255,255,255,0.75); }
         .gl { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.8rem; padding-top: 0.9rem; border-top: 1px solid rgba(255,255,255,0.18); }
-        .gl-emb { flex: none; width: 30px; height: auto; }
         .gl p { margin: 0; font-size: 0.85rem; line-height: 1.35; color: rgba(255,255,255,0.8); }
         .gl strong { display: block; font-size: 0.98rem; font-weight: 700; color: #fff; }
         #confirmed-speakers { margin-top: 2.25rem; }
@@ -847,7 +846,6 @@
             .sa-banner { padding: 4rem 0; }
             .sa-min { grid-template-columns: 230px minmax(0, 1fr) auto; gap: 2rem; padding: 1.5rem; }
             .gl { grid-column: auto; flex-direction: column; align-items: center; text-align: center; gap: 0.7rem; width: 230px; padding: 0 0 0 2rem; border-top: 0; border-left: 1px solid rgba(255,255,255,0.18); align-self: stretch; justify-content: center; }
-            .gl-emb { width: 54px; }
             .gl p { font-size: 0.95rem; }
             .gl strong { font-size: 1.08rem; }
             .cfs-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
@@ -1242,8 +1240,8 @@
         <div class="container reveal">
             <h2 class="sa-h" id="sa-h">Confirmed for Delhi 2027</h2>
             <ul class="sa-list">
-                <li class="sa-min"><img class="sa-ph" width="461" height="576" loading="lazy" decoding="async" src="images/speakers-delhi/chirag-paswan.webp" alt="Hon’ble Shri Chirag Paswan"><div class="sa-txt"><p class="sa-tag">Special Address</p><h3>Hon’ble Shri Chirag Paswan</h3><p class="sa-role">Union Minister, Food Processing Industries<br><span>Government of India</span></p></div><div class="gl"><img class="gl-emb" width="60" height="100" loading="lazy" decoding="async" src="images/speakers-delhi/emblem-white.webp" alt=""><p><span>Government of India</span><strong>Ministry of Food Processing Industries</strong></p></div></li>
-                <li class="sa-min"><img class="sa-ph" width="448" height="560" loading="lazy" decoding="async" src="images/speakers-delhi/shripad-naik.webp" alt="Hon’ble Shri Shripad Yesso Naik"><div class="sa-txt"><p class="sa-tag">Special Address</p><h3 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h3><p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p></div><div class="gl"><img class="gl-emb" width="60" height="100" loading="lazy" decoding="async" src="images/speakers-delhi/emblem-white.webp" alt=""><p><span>Government of India</span><strong>Ministry of Power</strong><strong>Ministry of New and Renewable Energy</strong></p></div></li>
+                <li class="sa-min"><img class="sa-ph" width="461" height="576" loading="lazy" decoding="async" src="images/speakers-delhi/chirag-paswan.webp" alt="Hon’ble Shri Chirag Paswan"><div class="sa-txt"><p class="sa-tag">Special Address</p><h3>Hon’ble Shri Chirag Paswan</h3><p class="sa-role">Union Minister, Food Processing Industries<br><span>Government of India</span></p></div><div class="gl"><p><span>Government of India</span><strong>Ministry of Food Processing Industries</strong></p></div></li>
+                <li class="sa-min"><img class="sa-ph" width="448" height="560" loading="lazy" decoding="async" src="images/speakers-delhi/shripad-naik.webp" alt="Hon’ble Shri Shripad Yesso Naik"><div class="sa-txt"><p class="sa-tag">Special Address</p><h3 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h3><p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p></div><div class="gl"><p><span>Government of India</span><strong>Ministry of Power</strong><strong>Ministry of New and Renewable Energy</strong></p></div></li>
             </ul>
             <div id="confirmed-speakers">
             <h3 class="cfs-h" id="cfs-h">Also confirmed</h3>
@@ -1251,7 +1249,7 @@
                 <li class="cfs-card"><img width="450" height="600" loading="lazy" decoding="async" src="images/speakers-delhi/ajay-sood.webp" alt="Prof. Ajay Kumar Sood"><div><h3>Prof. Ajay Kumar Sood</h3><p class="cfs-role">Principal Scientific Adviser</p><p class="cfs-org">Government of India</p><img class="cfs-logo" width="516" height="96" loading="lazy" decoding="async" src="images/logo-psa.webp" alt="Office of the Principal Scientific Adviser to the Government of India"></div></li>
                 <li class="cfs-card"><img width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/manish-gupta-google.webp" alt="Dr. Manish Gupta"><div><h3>Dr. Manish Gupta</h3><p class="cfs-role">Senior Director</p><p class="cfs-org">Google DeepMind</p></div></li>
                 <li class="cfs-card"><img width="284" height="378" loading="lazy" decoding="async" src="images/past-speakers/cards/rajkumar-upadhyay.webp" alt="Dr. Rajkumar Upadhyay"><div><h3>Dr. Rajkumar Upadhyay</h3><p class="cfs-role">CEO and Chairman</p><p class="cfs-org">C-DOT, Centre for Development of Telematics</p><img class="cfs-logo" width="96" height="96" loading="lazy" decoding="async" src="images/logo-cdot.webp" alt="C-DOT"></div></li>
-                <li class="cfs-card"><img width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/ashish-tendulkar-mumbai.webp" alt="Dr. Ashish Tendulkar"><div><h3>Dr. Ashish Tendulkar</h3><p class="cfs-role">Chief of AI</p><p class="cfs-org">Aegis Super Intelligence Lab; Former AI lead, Google</p><img class="cfs-logo" width="336" height="136" loading="lazy" decoding="async" src="images/exhibitors/aegis-super-intelligence-lab.webp" alt="Aegis Super Intelligence Lab"></div></li>
+                <li class="cfs-card"><img width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/ashish-tendulkar-mumbai.webp" alt="Dr. Ashish Tendulkar"><div><h3>Dr. Ashish Tendulkar</h3><p class="cfs-role">Co-Founder and Chief of AI</p><p class="cfs-org">Aegis Super Intelligence Lab; Former AI lead, Google</p><img class="cfs-logo" width="336" height="136" loading="lazy" decoding="async" src="images/exhibitors/aegis-super-intelligence-lab.webp" alt="Aegis Super Intelligence Lab"></div></li>
                 <li class="cfs-card"><img width="352" height="440" loading="lazy" decoding="async" src="images/speakers-delhi/abhijit-gangopadhyay.webp" alt="Dr. Abhijit Gangopadhyay"><div><h3>Dr. Abhijit Gangopadhyay</h3><p class="cfs-role">Dean</p><p class="cfs-org">Aegis School of Data Science &amp; AI; Former Dean, IIM &amp; TISS</p><img class="cfs-logo" width="260" height="96" loading="lazy" decoding="async" src="images/logo-aegis.webp" alt="Aegis School of Data Science and AI"></div></li>
                 <li class="cfs-card"><img width="480" height="600" loading="lazy" decoding="async" src="images/speakers-delhi/bhupesh-daheria.webp" alt="Bhupesh Daheria"><div><h3>Bhupesh Daheria</h3><p class="cfs-role">CEO</p><p class="cfs-org">Aegis School of Data Science &amp; AI; Trustee, Aegis Knowledge Trust</p><img class="cfs-logo" width="260" height="96" loading="lazy" decoding="async" src="images/logo-aegis.webp" alt="Aegis School of Data Science and AI"></div></li>
             </ul>
@@ -1478,7 +1476,7 @@
                 </div>
                 <ul class="sp-row" id="sp-row-industry" tabindex="0" aria-labelledby="past-industry">
                     <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=manish%20gupta%20director%2C%20research"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/manish-gupta-google.webp" alt=""><span class="sp-logo"><img width="192" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/google.webp" alt=""></span><span class="sp-text"><b>Dr. Manish Gupta</b><span>Director, Google Research India</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
-                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=tendulkar"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/ashish-tendulkar-mumbai.webp" alt=""><span class="sp-logo"><img width="192" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/google.webp" alt=""></span><span class="sp-text"><b>Dr. Ashish Tendulkar</b><span>Lead AI, Google</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=tendulkar"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/ashish-tendulkar-mumbai.webp" alt=""><span class="sp-logo"><img width="336" height="136" loading="lazy" decoding="async" src="images/exhibitors/aegis-super-intelligence-lab.webp" alt=""></span><span class="sp-text"><b>Dr. Ashish Tendulkar</b><span>Co-Founder and Chief of AI, Aegis Super Intelligence Lab</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
                     <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=dhupar"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/vishal-dhupar.webp" alt=""><span class="sp-logo"><img width="347" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/nvidia.webp" alt=""></span><span class="sp-text"><b>Vishal Dhupar</b><span>Managing Director, NVIDIA South Asia</span><small>Data Science Congress</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
                     <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=mukesh%20jain"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/mukesh-jain.webp" alt=""><span class="sp-logo"><img width="256" height="58" loading="lazy" decoding="async" src="images/past-speakers/logos/capgemini.webp" alt=""></span><span class="sp-text"><b>Mukesh Jain</b><span>Global EVP and CTO, Capgemini</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
                     <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=upadhyay"><img class="sp-photo" width="284" height="378" loading="lazy" decoding="async" src="images/past-speakers/cards/rajkumar-upadhyay.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="41" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/c-dot.webp" alt=""></span><span class="sp-text"><b>Dr. Rajkumar Upadhyay</b><span>CEO and Chairman, C-DOT</span><small>Mumbai 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
@@ -1787,7 +1785,7 @@
                 </details>
                 <details>
                     <summary>Who has spoken at your events before? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-                    <p>At Bharat AI Innovation in Mumbai in November 2026: Dr. Ashish Tendulkar of Google, Mukesh Jain of Capgemini, Dr. Rajkumar Upadhyay of C-DOT and many more. Before that, at Data Science Congress: Vint Cerf, Juergen Schmidhuber, Usama Fayyad, Toby Walsh, and three Union Ministers of State while in office. <a href="/past-speakers">See all past speakers</a>.</p>
+                    <p>At Bharat AI Innovation in Mumbai in November 2026: Dr. Ashish Tendulkar of Aegis Super Intelligence Lab, Mukesh Jain of Capgemini, Dr. Rajkumar Upadhyay of C-DOT and many more. Before that, at Data Science Congress: Vint Cerf, Juergen Schmidhuber, Usama Fayyad, Toby Walsh, and three Union Ministers of State while in office. <a href="/past-speakers">See all past speakers</a>.</p>
                 </details>
                 <details>
                     <summary>How do I get to Bharat Mandapam? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
@@ -2203,5 +2201,6 @@
     </script>
     <script src="js/home-hero.js?v=20261210a" defer></script>
     <script src="js/main.js?v=20261217a"></script>
+    <script src="/js/site-use.js?v=20261224" defer></script>
 </body>
 </html>

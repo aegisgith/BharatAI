@@ -113,6 +113,35 @@ app.onError((err: any, c) => {
   return path.startsWith('/api/') ? c.json({ error: msg }, 500) : c.text(msg, 500)
 })
 
+// An address nobody serves (24 Dec 2026). It used to be the bare words "404 Not Found". The common
+// guesses go to the page they mean; everything else gets the designed page (public/404.html) with a
+// real 404. Only /404 is ever asked of ASSETS, never the address itself: the reports' PDFs are
+// refused by their own route, and passing the request on would hand them out.
+const GUESSED: Record<string, string> = {
+  '/speakers': '/conference#delhi-speakers', '/speaker': '/conference#speak', '/speak': '/conference#speak',
+  '/schedule': '/conference#programme', '/agenda': '/conference#programme', '/programme': '/conference#programme', '/program': '/conference#programme',
+  '/visa': '/delhi-visa', '/hotels': '/delhi-accommodation', '/hotel': '/delhi-accommodation', '/venue': '/#venue',
+  '/login': '/app#login', '/sponsor': '/partner', '/sponsors': '/partner', '/sponsorship': '/partner',
+  '/exhibitor': '/exhibition', '/exhibitors': '/exhibition', '/exhibit': '/exhibition', '/booth': '/delhi-exhibit', '/booths': '/exhibition',
+  '/tickets': '/delhi-register', '/ticket': '/delhi-register', '/pass': '/delhi-register', '/registration': '/delhi-register',
+}
+app.notFound(async (c) => {
+  const url = new URL(c.req.url)
+  const plain = () => c.text('404 Not Found', 404)
+  if (url.pathname.startsWith('/api/') || (c.req.method !== 'GET' && c.req.method !== 'HEAD')) return plain()
+  const to = GUESSED[url.pathname.toLowerCase().replace(/\/+$/, '')]
+  if (to) return c.redirect(to, 302)
+  if (/\.[a-z0-9]{1,5}$/i.test(url.pathname) && !/\.html?$/i.test(url.pathname)) return plain()
+  try {
+    const assets = (c.env as any)?.ASSETS
+    if (!assets) return plain()
+    const r = await assets.fetch(new Request(url.origin + '/404'))
+    const html = await r.text()
+    if (!/<div class="code">404<\/div>/.test(html)) return plain()
+    return c.html(html, 404, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' })
+  } catch { return plain() }
+})
+
 // For Cloudflare Health Checks: a page for the event week, not a delegate's tweet.
 app.get('/health', async (c) => {
   try {
@@ -25335,7 +25364,7 @@ function inquiryAckHtml(row: any, owner: string): string {
         <p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(first)},</p>
         <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#444;">${String(row.inquiry_type) === 'hosted_buyer'
           ? `Thank you for applying to the Hosted Buyer Programme. We have your application, and ${owner ? esc(owner) + ' from our team' : 'our team'} will review it within two working days.`
-          : `Thank you for writing to us about ${esc(about === 'other' || about === 'general' ? 'Bharat AI Innovation' : about)}. We have your message, and ${owner ? esc(owner) + ' from our team' : 'our team'} will reply within one working day.`}</p>
+          : `Thank you for writing to us about ${esc(about === 'other' || about === 'general' ? 'Bharat AI Innovation' : about)}. We have your message, and ${owner ? esc(owner) + ' from our team' : 'our team'} will reply within two working days.`}</p>
         <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#444;">Your reference is <strong>${ref}</strong>. If you write again, please quote it.</p>
         ${link ? `<div style="text-align:center;margin:0 0 20px;"><a href="${link[1]}" style="display:inline-block;padding:12px 24px;background:#C84F00;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold;font-size:14px;">${esc(link[0])}</a></div>` : ''}
         <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Bharat AI Innovation Conference &amp; Exhibition &middot; Next edition: 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi</p>
@@ -28697,7 +28726,7 @@ app.get('/startup-pitch.html', (c) => c.redirect('/', 301))
 // ==================== REGISTER PAGE (Free Visitor Pass) ====================
 
 app.get('/register', async (c) => {
-  if (mumbaiIsOver()) return c.html(mumbaiOverPageHTML('/register'))
+  if (mumbaiIsOver()) return c.redirect('/delhi-register' + new URL(c.req.url).search, 301)
   return c.html(registerPageHTML({ waitlist: await freePassWaitlistOn(c), waitlistClosed: await waitlistClosed(c) }))
 })
 
@@ -28705,13 +28734,14 @@ app.get('/register', async (c) => {
 // price, the comparison and the questions a buyer asks before paying. Served by
 // the worker so the prices come from passPriceInr() like everywhere else.
 app.get('/passes', async (c) => {
-  if (mumbaiIsOver()) return c.html(mumbaiOverPageHTML('/passes'))
+  if (mumbaiIsOver()) return c.redirect('/delhi-register' + new URL(c.req.url).search, 301)
   return c.html(passesPageHTML({ waitlist: await freePassWaitlistOn(c) }))
 })
 
 // ==================== MUMBAI 2026 IS OVER (22 Nov 2026) ====================
 // The organiser chose "Close Mumbai sales on the site": from Saturday 21 Nov, 6 pm IST,
-// /register and /passes say thank you and point to Delhi (28-29 July 2027, /delhi), and
+// /group says thank you and points to Delhi (/register and /passes did too until 24 Dec 2026,
+// when they became redirects to /delhi-register), and
 // /api/payments/ccavenue/start refuses a Mumbai pass. Delhi's own pages are untouched.
 // No attendance number is shown: the public line stays the organiser's.
 const MUMBAI_OVER_AT = Date.parse('2026-11-21T12:30:00Z')
@@ -30526,6 +30556,11 @@ function sharedHeadHTML(title: string, path: string = '/', desc?: string): strin
 </head>`
 }
 
+// The website's main pages, for the pages drawn here once Mumbai is over (24 Dec 2026).
+const SITE_PILLS: [string, string, string][] = [
+  ['/', 'Home', 'home'], ['/conference', 'Conference', 'conference'], ['/sectors', 'Sectors', 'sectors'], ['/exhibition', 'Exhibition', 'exhibition'],
+  ['/government', 'Government', 'government'], ['/partner', 'Partner', 'partner'], ['/marketplace', 'AI Market', 'marketplace'], ['/contact', 'Contact', 'contact'],
+]
 function sharedNavHTML(activePage: string): string {
   const pill = (href: string, label: string, page: string) => {
     const active = activePage === page
@@ -30554,14 +30589,14 @@ function sharedNavHTML(activePage: string): string {
            Register stay visible here, so nothing is lost by not showing them
            twice. -->
       <div class="hidden md:flex items-center gap-0.5 flex-1 justify-center flex-wrap">
-        ${pill('/app', 'Home', 'home')}
+        ${mumbaiIsOver() ? SITE_PILLS.map(([href, label, page]) => pill(href, label, page)).join('\n        ') : `${pill('/app', 'Home', 'home')}
         ${pill('/app#schedule', 'Conference Schedule', 'schedule')}
         ${pill(mumbaiIsOver() ? '/delhi-register' : '/passes', 'Passes', 'passes')}
         ${pill(mumbaiIsOver() ? '/delhi-register' : '/register', 'Register', 'register')}
         ${pill(mumbaiIsOver() ? '/delhi-exhibit' : '/inquiry', 'Book Booth', 'inquiry')}
         ${pill('/marketplace', 'AI Market', 'marketplace')}
         ${pill('/contact', 'Contact', 'contact')}
-        <a href="https://bharataiinnovation.com" target="_blank" class="px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all no-underline hidden lg:inline-flex">Main Site</a>
+        <a href="https://bharataiinnovation.com" target="_blank" class="px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-300 hover:text-white hover:bg-white/8 transition-all no-underline hidden lg:inline-flex">Main Site</a>`}
       </div>
       <!-- Auth: Log In (returning attendees) + Register — consistent with /app.
            Both route into the app's combined auth modal via a URL hash. -->
@@ -30570,8 +30605,9 @@ function sharedNavHTML(activePage: string): string {
           <i class="fas fa-sign-in-alt text-[11px]"></i> Log In
         </a>
         <a href="${mumbaiIsOver() ? '/delhi-register' : '/register'}" class="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-white transition-all hover:opacity-90 no-underline" style="background:linear-gradient(135deg,#FF6B00,#FF8C38);box-shadow:0 4px 15px rgba(255,107,0,0.35);">
-          Register <i class="fas fa-arrow-right text-[10px]"></i>
+          ${mumbaiIsOver() ? 'Get your pass' : 'Register'} <i class="fas fa-arrow-right text-[10px]"></i>
         </a>
+        ${mumbaiIsOver() ? `<details class="sn-menu md:hidden"><summary aria-label="Menu"><i class="fas fa-bars" aria-hidden="true"></i></summary><div>${SITE_PILLS.map(([href, label, page]) => `<a href="${href}"${page === activePage ? ' aria-current="page"' : ''}>${label}</a>`).join('')}<a href="/app#login">Log In</a></div></details><style>.sn-menu{position:relative}.sn-menu summary{list-style:none;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;font-size:18px;color:#1A237E}.sn-menu summary::-webkit-details-marker{display:none}.sn-menu>div{position:absolute;right:0;top:50px;min-width:210px;background:#fff;border:1px solid #e5e2dd;border-radius:14px;box-shadow:0 14px 40px rgba(30,33,64,.18);padding:6px;z-index:40}.sn-menu a{display:block;padding:12px 14px;border-radius:9px;font-size:15px;font-weight:600;color:#1E2140;text-decoration:none}.sn-menu a[aria-current],.sn-menu a:hover{background:#FFF3EA;color:#B84800}@media(min-width:768px){.sn-menu{display:none}}</style>` : ''}
       </div>
     </div>
   </div>
@@ -30607,9 +30643,9 @@ function sharedFooterHTML(): string {
         <h4 class="font-semibold text-sm mb-3">Quick Links</h4>
         <ul class="space-y-2 text-xs">
           <li><a href="/app" class="text-gray-400 hover:text-white transition"><i class="fas fa-home mr-2"></i>Networking App</a></li>
-          <li><a href="/register" class="text-gray-400 hover:text-white transition"><i class="fas fa-ticket-alt mr-2"></i>Register</a></li>
+          <li><a href="${mumbaiIsOver() ? '/delhi-register' : '/register'}" class="text-gray-400 hover:text-white transition"><i class="fas fa-ticket-alt mr-2"></i>${mumbaiIsOver() ? 'Get your pass' : 'Register'}</a></li>
           <li><a href="/contact" class="text-gray-400 hover:text-white transition"><i class="fas fa-envelope mr-2"></i>Contact Us</a></li>
-          <li><a href="/inquiry" class="text-gray-400 hover:text-white transition"><i class="fas fa-store mr-2"></i>Book a Booth</a></li>
+          <li><a href="${mumbaiIsOver() ? '/delhi-exhibit' : '/inquiry'}" class="text-gray-400 hover:text-white transition"><i class="fas fa-store mr-2"></i>Book a Booth</a></li>
           <li><a href="/marketplace" class="text-gray-400 hover:text-white transition"><i class="fas fa-robot mr-2"></i>AI Marketplace</a></li>
           <li><a href="https://bharataiinnovation.com" target="_blank" class="text-gray-400 hover:text-white transition"><i class="fas fa-globe mr-2"></i>bharataiinnovation.com</a></li>
           <li><a href="/exhibition" class="text-gray-400 hover:text-white transition"><i class="fas fa-store mr-2"></i>Exhibition</a></li>
@@ -30648,7 +30684,7 @@ ${sharedNavHTML('contact')}
   <!-- Hero -->
   <div class="text-center mb-8">
     <h1 class="text-3xl md:text-4xl font-bold mb-3"><i class="fas fa-headset text-primary-400 mr-3"></i>Contact Us</h1>
-    <p class="text-gray-400 max-w-2xl mx-auto">Have questions about Bharat AI Innovation${mumbaiIsOver() ? " Delhi 2027" : " 2026"}? We're here to help. Choose your inquiry type below and we'll respond within 24 hours.</p>
+    <p class="text-gray-400 max-w-2xl mx-auto">Have questions about Bharat AI Innovation${mumbaiIsOver() ? " Delhi 2027" : " 2026"}? We're here to help. Choose your inquiry type below and we'll reply within 2 working days.</p>
   </div>
 
   <!-- Inquiry Type Cards -->
@@ -30704,26 +30740,26 @@ ${sharedNavHTML('contact')}
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="text-xs text-gray-400 mb-1 block">Full Name *</label>
+            <label for="cf-name" class="text-xs text-gray-400 mb-1 block">Full Name *</label>
             <input type="text" id="cf-name" autocomplete="name" autocapitalize="words" required class="w-full px-4 py-3 rounded-xl text-sm" placeholder="Your name">
           </div>
           <div>
-            <label class="text-xs text-gray-400 mb-1 block">Email Address *</label>
+            <label for="cf-email" class="text-xs text-gray-400 mb-1 block">Email Address *</label>
             <input type="email" id="cf-email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required class="w-full px-4 py-3 rounded-xl text-sm" placeholder="your@email.com">
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="text-xs text-gray-400 mb-1 block">Phone</label>
+            <label for="cf-phone" class="text-xs text-gray-400 mb-1 block">Phone</label>
             <input type="tel" id="cf-phone" autocomplete="tel" class="w-full px-4 py-3 rounded-xl text-sm" placeholder="+91 XXXXX XXXXX">
           </div>
           <div>
-            <label class="text-xs text-gray-400 mb-1 block">Organization</label>
+            <label for="cf-org" class="text-xs text-gray-400 mb-1 block">Organization</label>
             <input type="text" id="cf-org" autocomplete="organization" class="w-full px-4 py-3 rounded-xl text-sm" placeholder="Company / Institute">
           </div>
         </div>
         <div>
-          <label class="text-xs text-gray-400 mb-1 block">Subject</label>
+          <label for="cf-subject" class="text-xs text-gray-400 mb-1 block">Subject</label>
           <input type="text" id="cf-subject" autocomplete="off" class="w-full px-4 py-3 rounded-xl text-sm" placeholder="Brief subject line">
         </div>
 
@@ -30731,7 +30767,7 @@ ${sharedNavHTML('contact')}
         <div id="cf-extra"></div>
 
         <div>
-          <label class="text-xs text-gray-400 mb-1 block">Message *</label>
+          <label for="cf-message" class="text-xs text-gray-400 mb-1 block">Message *</label>
           <textarea id="cf-message" autocomplete="off" rows="4" required class="w-full px-4 py-3 rounded-xl text-sm" placeholder="Describe your inquiry in detail..."></textarea>
         </div>
         <button type="submit" id="cf-submit" class="w-full py-3.5 rounded-xl font-bold text-white transition-all text-sm hover:opacity-90" style="background:linear-gradient(135deg,#FF6B00,#FF8C38);box-shadow:0 4px 20px rgba(245,98,10,0.3);">
@@ -30744,7 +30780,7 @@ ${sharedNavHTML('contact')}
           <i class="fas fa-check text-3xl text-green-400"></i>
         </div>
         <h3 class="font-bold text-xl text-green-300">Inquiry Submitted!</h3>
-        <p class="text-sm text-gray-400 mt-2 max-w-md mx-auto">Thank you for reaching out. Our team will review your inquiry and respond within 24 hours.</p>
+        <p class="text-sm text-gray-400 mt-2 max-w-md mx-auto">Thank you for reaching out. Our team will review your inquiry and reply within 2 working days.</p>
         <div class="flex gap-3 justify-center mt-6">
           <button onclick="resetContactForm()" class="px-6 py-2.5 rounded-xl text-sm font-semibold glass hover:bg-white/10 transition"><i class="fas fa-plus mr-2"></i>Send Another</button>
           ${mumbaiIsOver() ? '<a href="/" class="px-6 py-2.5 rounded-xl text-sm font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30 transition"><i class="fas fa-home mr-2"></i>See Delhi 2027</a>' : '<a href="/app" class="px-6 py-2.5 rounded-xl text-sm font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30 transition"><i class="fas fa-home mr-2"></i>Go to App</a>'}
@@ -30786,6 +30822,7 @@ ${sharedNavHTML('contact')}
 
 ${sharedFooterHTML()}
 
+<script src="/js/site-use.js?v=20261224" defer></script>
 <script>
 ${sharedToastJS()}
 
@@ -30814,15 +30851,15 @@ function selectType(type) {
     // A booth is applied for on /inquiry (12 Nov 2026); this form still takes a question.
     extra = '<div class="rounded-xl p-4 text-sm leading-relaxed" style="background:rgba(255,107,0,0.08);border:1px solid rgba(255,107,0,0.3);"><p style="margin:0 0 10px;"><strong>To book a booth, apply for one.</strong> Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p><a href="${mumbaiIsOver() ? '/delhi-exhibit?from=contact' : '/inquiry#inquiry-form-card'}" style="display:inline-block;padding:10px 18px;border-radius:10px;background:#C84F00;color:#fff;font-weight:700;text-decoration:none;">Apply for a booth</a><p style="margin:10px 0 0;">Only a question about exhibiting? Send it below.</p></div>';
   } else if (type === 'speaking') {
-    extra = '<div><label class="text-xs text-gray-400 mb-1 block">Proposed Topic</label><input type="text" id="cf-topic" autocomplete="off" class="w-full px-4 py-3 rounded-xl text-sm" placeholder="Your talk/workshop topic"></div>';
+    extra = '<div><label for="cf-topic" class="text-xs text-gray-400 mb-1 block">Proposed Topic</label><input type="text" id="cf-topic" autocomplete="off" class="w-full px-4 py-3 rounded-xl text-sm" placeholder="Your talk/workshop topic"></div>';
   } else if (type === 'group_registration') {
     // Group booking is online now (12 Nov 2026): the notice first, the form kept for questions.
     // After Mumbai there is no online group booking (/group is closed): the team sends a
     // group quote, at Delhi's prices.
     extra = ${mumbaiIsOver() ? `'<div class="rounded-xl p-4 text-sm leading-relaxed" style="background:rgba(255,107,0,0.08);border:1px solid rgba(255,107,0,0.3);margin-bottom:16px;"><p style="margin:0;"><strong>Bringing a team to Delhi 2027?</strong> Tell us how many people and which pass, and our team will send you the details for booking everyone together.</p></div>'` : `'<div class="rounded-xl p-4 text-sm leading-relaxed" style="background:rgba(255,107,0,0.08);border:1px solid rgba(255,107,0,0.3);margin-bottom:16px;"><p style="margin:0 0 10px;"><strong>Booking ${GROUP_MIN} or more passes? Book online with up to ${GROUP_DISCOUNT_PCT}% off.</strong> ${GROUP_RULE_TEXT}</p><a href="/group" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#C84F00;color:#fff;font-weight:700;text-decoration:none;">Book for your group</a><p style="margin:10px 0 0;">Only a question? Send it below.</p></div>'`} +
-      '<div class="grid grid-cols-2 gap-4"><div><label class="text-xs text-gray-400 mb-1 block">Group Size</label><input type="number" id="cf-groupsize" autocomplete="off" min="2" class="w-full px-4 py-3 rounded-xl text-sm" placeholder="Number of people"></div><div><label class="text-xs text-gray-400 mb-1 block">Preferred Pass Type</label><select id="cf-passtype" class="w-full px-4 py-3 rounded-xl text-sm"><option value="">Select pass</option><option value="Delegate">Delegate (${contactPassPrice('Delegate Pass')} + GST)</option><option value="Premium Delegate">Premium Delegate (${contactPassPrice('Premium Delegate Pass')} + GST)</option><option value="VIP">VIP (${contactPassPrice('VIP Pass')} + GST)</option><option value="Academic">Academic (${contactPassPrice('Academic Pass')} + GST)</option><option value="Visitor">Visitor (Free)</option><option value="Mixed">Mixed</option></select></div></div>';
+      '<div class="grid grid-cols-2 gap-4"><div><label for="cf-groupsize" class="text-xs text-gray-400 mb-1 block">Group Size</label><input type="number" id="cf-groupsize" autocomplete="off" min="2" class="w-full px-4 py-3 rounded-xl text-sm" placeholder="Number of people"></div><div><label for="cf-passtype" class="text-xs text-gray-400 mb-1 block">Preferred Pass Type</label><select id="cf-passtype" class="w-full px-4 py-3 rounded-xl text-sm"><option value="">Select pass</option><option value="Delegate">Delegate (${contactPassPrice('Delegate Pass')} + GST)</option><option value="Premium Delegate">Premium Delegate (${contactPassPrice('Premium Delegate Pass')} + GST)</option><option value="VIP">VIP (${contactPassPrice('VIP Pass')} + GST)</option><option value="Academic">Academic (${contactPassPrice('Academic Pass')} + GST)</option><option value="Visitor">Visitor (Free)</option><option value="Mixed">Mixed</option></select></div></div>';
   } else if (type === 'sponsorship') {
-    extra = '<div><label class="text-xs text-gray-400 mb-1 block">Budget Range</label><select id="cf-budget" class="w-full px-4 py-3 rounded-xl text-sm"><option value="">Select range</option><option value="Under ₹1 Lakh">Under ₹1 Lakh</option><option value="₹1-3 Lakhs">₹1-3 Lakhs</option><option value="₹3-5 Lakhs">₹3-5 Lakhs</option><option value="₹5-10 Lakhs">₹5-10 Lakhs</option><option value="₹10+ Lakhs">₹10+ Lakhs</option></select></div>';
+    extra = '<div><label for="cf-budget" class="text-xs text-gray-400 mb-1 block">Budget Range</label><select id="cf-budget" class="w-full px-4 py-3 rounded-xl text-sm"><option value="">Select range</option><option value="Under ₹1 Lakh">Under ₹1 Lakh</option><option value="₹1-3 Lakhs">₹1-3 Lakhs</option><option value="₹3-5 Lakhs">₹3-5 Lakhs</option><option value="₹5-10 Lakhs">₹5-10 Lakhs</option><option value="₹10+ Lakhs">₹10+ Lakhs</option></select></div>';
   }
   document.getElementById('cf-extra').innerHTML = extra;
 
@@ -33168,8 +33205,8 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Bharat AI Innovation 2026 — Networking App</title>
-  <meta name="description" content="Bharat AI Connect, the Bharat AI Innovation 2026 app: see who is coming, book meetings, browse the AI Marketplace, choose your workshop and keep your pass on your phone. 20-21 Nov 2026, WTC Mumbai.">
+  <title>${after ? 'Networking App | Bharat AI Innovation Delhi 2027' : 'Bharat AI Innovation 2026 — Networking App'}</title>
+  <meta name="description" content="${after ? 'Bharat AI Connect, the Bharat AI Innovation app: see who is coming, book meetings, browse the AI Marketplace and keep your pass on your phone. Next: Delhi, 28-29 July 2027, Bharat Mandapam.' : 'Bharat AI Connect, the Bharat AI Innovation 2026 app: see who is coming, book meetings, browse the AI Marketplace, choose your workshop and keep your pass on your phone. 20-21 Nov 2026, WTC Mumbai.'}">
   <link rel="canonical" href="https://bharataiinnovation.com/app">
   <!-- PWA: installable, phone-first, offline-resilient for the live event -->
   <link rel="manifest" href="/manifest.webmanifest">
@@ -34430,7 +34467,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
               <div class="w-10 h-10 rounded-xl bg-primary-500/20 flex items-center justify-center shrink-0" id="inq-icon-box"><i class="fas fa-envelope text-lg text-primary-400" id="inq-icon"></i></div>
               <div>
                 <h3 class="font-bold text-lg" id="inq-title">Send Inquiry</h3>
-                <p class="text-xs text-gray-400" id="inq-subtitle">We'll respond within 24 hours</p>
+                <p class="text-xs text-gray-400" id="inq-subtitle">We'll reply within 2 working days</p>
               </div>
             </div>
             <form onsubmit="submitInquiry(event)" id="inquiry-form" class="space-y-3">
@@ -34454,7 +34491,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             <div id="inq-success" class="hidden text-center py-6">
               <i class="fas fa-check-circle text-green-400 text-4xl mb-3"></i>
               <h3 class="font-bold text-lg text-green-300">Inquiry Submitted!</h3>
-              <p class="text-sm text-gray-400 mt-1">We'll get back to you within 24 hours.</p>
+              <p class="text-sm text-gray-400 mt-1">We'll reply within 2 working days.</p>
               <button onclick="closeInquiryForm()" class="mt-4 px-6 py-2 rounded-xl text-sm font-semibold glass hover:bg-white/10 transition">Close</button>
             </div>
           </div>
@@ -47311,7 +47348,7 @@ function adminPageScript(): string {
     }
     // Delhi booths (9 Dec 2026): applications, approval and payment links, logos and artwork, in
     // /js/admin-delhi-booths.js (one global, DelhiBoothsDesk, styles inside). Bump its version on any change.
-    var DELHI_BOOTHS_DESK_VERSION = '20261217a';
+    var DELHI_BOOTHS_DESK_VERSION = '20261224a';
     var delhiBoothsDeskAsset = null;
     function delhiBoothsDeskLoad() {
       if (window.DelhiBoothsDesk) return Promise.resolve();

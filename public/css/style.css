@@ -4707,14 +4707,14 @@ p { text-wrap: pretty; }
 }
 .conf-subnav-link:hover,
 .conf-subnav-link.active {
-  color: var(--saffron);
+  color: #B84800;
   border-bottom-color: var(--saffron);
 }
 .conf-subnav-cta {
   font-size: 0.8rem;
   font-weight: 700;
   color: white;
-  background: var(--saffron);
+  background: #C84F00;
   padding: 0.45rem 1.1rem;
   border-radius: var(--r-full);
   white-space: nowrap;
@@ -4724,7 +4724,7 @@ p { text-wrap: pretty; }
   gap: 0.4rem;
   flex-shrink: 0;
 }
-.conf-subnav-cta:hover { background: var(--saffron-dark); color: white; }
+.conf-subnav-cta:hover { background: #A84200; color: white; }
 @media (max-width: 640px) {
   .conf-subnav-inner { gap: 0; }
   .conf-subnav-cta { display: none; }
@@ -4735,7 +4735,7 @@ p { text-wrap: pretty; }
   position: absolute;
   top: -100%;
   left: 1rem;
-  background: var(--saffron);
+  background: #C84F00;
   color: white;
   padding: 0.75rem 1.5rem;
   border-radius: 0 0 var(--r-md) var(--r-md);
@@ -5120,7 +5120,7 @@ p { text-wrap: pretty; }
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .exh-cta-tile a:hover .exh-cta-plus { transform: rotate(90deg); }
-.exh-cta-link { font-size: 0.76rem; font-weight: 700; color: var(--saffron-dark); white-space: nowrap; }
+.exh-cta-link { font-size: 0.76rem; font-weight: 700; color: #B84800; white-space: nowrap; }
 .exh-cta-tile a:hover .exh-cta-link, .exh-cta-tile a:focus-visible .exh-cta-link { text-decoration: underline; }
 
 /* Media partner and the closing call to action, shared by both pages. */

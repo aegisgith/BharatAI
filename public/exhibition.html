@@ -117,7 +117,7 @@
     <link rel="preload" href="/fonts/manrope-latin-300-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=2">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="css/style.css?v=20261218b">
+    <link rel="stylesheet" href="css/style.css?v=20261224a">
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
@@ -253,6 +253,7 @@
     .xb-promise { display: flex; align-items: flex-start; gap: 0.55rem; margin: 1.1rem 0 0; padding: 0.8rem 0.95rem; border-radius: 12px; background: #F2F8F0; font-size: 0.88rem; line-height: 1.45; color: var(--xh-text); }
     .xb-promise i { margin-top: 0.15rem; color: var(--xh-green); }
     /* Booth prices in phases (the organiser, 17 Dec 2026; scripts/lib/booth-phases.mjs). The worker writes the current phase's words and prices into this page as it serves it; the lines also hide themselves after their day. */
+    .xh-name { margin: 0 0 0.6rem; font-size: 1rem; font-weight: 700; color: #fff; }
     .xh-phase-line { display: flex; align-items: center; gap: 0.5rem; margin: -1.1rem 0 1.8rem; font-size: 0.98rem; font-weight: 700; color: #FFB98A; }
     .xp-phase { display: flex; gap: 0.9rem; align-items: flex-start; max-width: 760px; margin: -0.75rem 0 2rem; padding: 1rem 1.15rem; border: 1px solid #F3C9A8; border-left: 4px solid var(--xh-acc); border-radius: 12px; background: #FFF6EE; color: var(--xh-text); }
     .xp-phase i { margin-top: 0.22rem; font-size: 1.1rem; color: var(--xh-acc); }
@@ -663,6 +664,7 @@
     <section class="xh-hero" id="main-content">
         <div class="container xh-hero-in">
             <div>
+                <p class="xh-name"><span lang="hi" style="letter-spacing:0">भारत एआई इनोवेशन</span> Bharat AI Innovation Delhi 2027</p>
                 <h1>Put your AI in front of <span>India's buyers</span></h1>
                 <p class="xh-hero-sub">Two days at Bharat Mandapam, New Delhi. Enterprise leaders, government departments and investors, across 22 sector tracks. Booths from ₹25,000, each with time on stage.</p>
                 <!-- booth-phase:hero --><p class="xh-phase-line" data-phase-until="2027-01-31"><i class="fas fa-clock" aria-hidden="true"></i><span>Phase 1 prices end 31 January 2027. From 1 February, rates are 15% higher.</span></p><!-- /booth-phase:hero -->
@@ -2152,6 +2154,7 @@
     </footer>
 
     <script src="js/main.js?v=20261217a"></script>
+    <script src="/js/site-use.js?v=20261224" defer></script>
     <script>
     // The booth price phases (scripts/lib/booth-phases.mjs, the organiser 17 Dec 2026). The server writes the phase in
     // force and its last day into each block; this only counts the days to that day and, once it has gone, hides the

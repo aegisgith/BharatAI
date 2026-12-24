@@ -854,8 +854,8 @@
     {
      "speaker_id": 13,
      "name": "Dr. Ashish Tendulkar",
-     "role": "Lead AI",
-     "organisation": "Google",
+     "role": "Co-Founder and Chief of AI",
+     "organisation": "Aegis Super Intelligence Lab",
      "photo_url": "/images/speaker-ashish-tendulkar-final.jpg",
      "part": "speaker"
     }
@@ -1794,7 +1794,7 @@
    "room": "Homi J. Bhabha Hall",
    "start_time": "2026-11-21 10:20",
    "end_time": "2026-11-21 11:20",
-   "speaker_name": "Dr. Ashish Tendulkar (Google), Sudhir Kumar Rai (Trellix), Mahalakshmi AV (AWS), Ms. Surbhi Gupta (Birla Opus Paints), Shreenivas Chetlapalli (Moderator), Dr. Alexey Gvintovkin (EXENI)",
+   "speaker_name": "Dr. Ashish Tendulkar (Aegis Super Intelligence Lab), Sudhir Kumar Rai (Trellix), Mahalakshmi AV (AWS), Ms. Surbhi Gupta (Birla Opus Paints), Shreenivas Chetlapalli (Moderator), Dr. Alexey Gvintovkin (EXENI)",
    "speaker_title": "",
    "links": [
     {
@@ -1826,8 +1826,8 @@
     {
      "speaker_id": 13,
      "name": "Dr. Ashish Tendulkar",
-     "role": "Lead AI",
-     "organisation": "Google",
+     "role": "Co-Founder and Chief of AI",
+     "organisation": "Aegis Super Intelligence Lab",
      "photo_url": "/images/speaker-ashish-tendulkar-final.jpg",
      "part": "panellist"
     },
@@ -2756,8 +2756,8 @@
     {
      "speaker_id": 13,
      "name": "Dr. Ashish Tendulkar",
-     "role": "Lead AI",
-     "organisation": "Google",
+     "role": "Co-Founder and Chief of AI",
+     "organisation": "Aegis Super Intelligence Lab",
      "photo_url": "/images/speaker-ashish-tendulkar-final.jpg",
      "part": "speaker"
     }
@@ -3527,8 +3527,8 @@
    "id": 13,
    "slug": "ashish-tendulkar",
    "name": "Dr. Ashish Tendulkar",
-   "role": "Lead AI",
-   "organisation": "Google",
+   "role": "Co-Founder and Chief of AI",
+   "organisation": "Aegis Super Intelligence Lab",
    "topic": "AI Research",
    "photo_url": "/images/speaker-ashish-tendulkar-final.jpg",
    "bio": "",
