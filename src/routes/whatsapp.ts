@@ -1,4 +1,6 @@
 import { Hono } from 'hono'
+import { DESK_MIGRATION, REPLIES_KEY, RETRY_KEY, autoRetry, chatChange, chatShape, cleanReplies, deskChats, deskInbound, deskNotes, deskReady, deskReplyFor, deskReport, deskSetup, deskTeam,
+  fetchMedia, inboundWords, laterTime, mediaFor, mediaResponse, readReplies, saveChat, scheduleTimes, startDue } from './whatsapp-desk'
 import { titledName } from '../lib/greet'
 import { whatsappNumber, shownNumber, isNoEmail } from './team-guests'
 import { pageUrl, hiddenPhotos, personFor as albumFor, NOT_ME, OPT_OUT, ATT_SENT, AUDIT_ACTION } from './photos'
@@ -90,6 +92,7 @@ let hooks: Hooks = {}
 export function configureWhatsapp(h: Hooks) { hooks = { ...hooks, ...h } }
 
 const wa = new Hono<{ Bindings: any }>()
+export { DESK_MIGRATION }
 const SITE = 'https://bharataiinnovation.com'
 const GRAPH = 'https://graph.facebook.com'
 export const DEFAULT_GRAPH_VERSION = 'v27.0'
@@ -105,6 +108,7 @@ const one = async (c: any, sql: string, ...args: any[]) => (await c.env.DB.prepa
 const all = async (c: any, sql: string, ...args: any[]) => (((await c.env.DB.prepare(sql).bind(...args).all()) as any).results || []) as any[]
 const run = async (c: any, sql: string, ...args: any[]) => (await c.env.DB.prepare(sql).bind(...args).run()) as any
 const changed = (r: any) => Number(r?.meta?.changes ?? 0)
+deskSetup({ one, all, run, changed })
 const oneLine = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
 const actorOf = (c: any) => { try { return hooks.actor ? hooks.actor(c) : '' } catch { return '' } }
 const note = async (c: any, action: string, id: any, detail: any) => { if (hooks.audit) { try { await hooks.audit(c, action, 'whatsapp', id, detail) } catch { /* a log line never fails a send */ } } }
@@ -316,6 +320,8 @@ export const ERRORS: Record<number, { words: string; stop?: boolean; soft?: bool
 // The refusals about our account (a way to pay, a lock, the key, the number): one of these
 // stops every send, not just one message, so the desk shows it in red at the top.
 export const ACCOUNT_CODES = Object.keys(ERRORS).map(Number).filter(k => ERRORS[k].stop && !ERRORS[k].mine)
+// Held back for now, worth trying again on another day.
+export const RETRY_CODES = Object.keys(ERRORS).map(Number).filter(k => ERRORS[k].retry)
 export function errorWords(code: number, message: string): string {
   const e = ERRORS[code]
   return e ? e.words : (oneLine(message, 220) || 'WhatsApp refused this message.') + (code > 0 ? ' (WhatsApp error ' + code + ')' : '')
@@ -841,6 +847,11 @@ export async function whatsappTick(c: any, o: { budgetMs?: number } = {}): Promi
   const started = Date.now(), budget = Math.min(25000, Math.max(1000, o.budgetMs || 20000))
   await run(c, "UPDATE wa_messages SET status = 'failed', error = ?, updated_at = datetime('now') WHERE status = 'sending' AND updated_at < datetime('now', '-10 minutes')",
     'No answer came back from WhatsApp for this one. Check with the person before sending it again.')
+  // Sends set for later whose time has come, files still to be fetched, and (when switched
+  // on) the people Meta held back a day ago. A fault in one never stops the sending.
+  const due = await startDue(c).catch(() => 0)
+  await fetchMedia(c, cfg, (p) => graph(cfg, 'GET', p)).catch(() => 0)
+  const again = cfg.set[RETRY_KEY] === 'on' ? await autoRetry(c, RETRY_CODES).catch(() => 0) : 0
   // The automatic messages join the queue first; a fault in one never stops the sending.
   const auto = await runAutomations(c, cfg).catch(() => ({} as Record<string, number>))
   const perMinute = numberSetting(cfg, 'whatsapp_per_minute', DEFAULT_PER_MINUTE, 1, 60)
@@ -851,7 +862,7 @@ export async function whatsappTick(c: any, o: { budgetMs?: number } = {}): Promi
   const lastMinute = Number((await one(c, "SELECT COUNT(*) AS n FROM wa_messages WHERE direction = 'out' AND batch_id IS NOT NULL AND sent_at > datetime('now', '-60 seconds')"))?.n || 0)
   let used = await usedToday(c)
   let room = Math.max(0, perMinute - lastMinute)
-  const out = { sent: 0, failed: 0, skipped: 0, held_for_tomorrow: 0, outside_hours: !open, paused: '', auto }
+  const out = { sent: 0, failed: 0, skipped: 0, held_for_tomorrow: 0, outside_hours: !open, paused: '', auto, started: due, tried_again: again }
   // One person's message (no bulk send behind it) goes at any hour and is never counted
   // against the minute; a bulk send's go inside the hours, up to the day's number.
   const rows = await all(c, `SELECT m.*, b.status AS batch_status FROM wa_messages m LEFT JOIN wa_batches b ON b.id = m.batch_id
@@ -1470,6 +1481,48 @@ wa.post('/api/external/whatsapp/reply', async (c) => {
   if (!sent.ok) return c.json({ error: sent.error }, 502)
   return c.json({ success: true })
 })
+// What is new for AImailPilot (24 Dec 2026). Read only: nothing here sends or changes a row.
+// AImailPilot asks every ten minutes with the last ids it has seen, so that (1) a person who
+// wrote to us on WhatsApp stops getting its follow-up emails and the message shows on their
+// contact there, and (2) a yes ticked on one of our forms shows on their contact there too.
+//   ?after=<id of the last message it has seen>      messages people sent us, oldest first
+//   ?yes_after=<id of the last yes it has seen>      numbers that ticked "Send me updates on WhatsApp"
+// number is the full number as WhatsApp gives it (digits, country code first). ref is the
+// AImailPilot contact we last messaged on that number, when there is one: an exact match,
+// with no guessing by number. Tests and a person known only by a username are never listed.
+wa.get('/api/external/whatsapp/updates', async (c) => {
+  const no = await ampGate(c); if (no) return no
+  const whole = (v: unknown) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0 }
+  const after = whole(c.req.query('after')), yesAfter = whole(c.req.query('yes_after'))
+  const limit = Math.min(200, whole(c.req.query('limit')) || 100)
+  const got = await all(c, "SELECT id, wa_number, name, payload, created_at FROM wa_messages WHERE direction = 'in' AND test = 0 AND id > ? ORDER BY id LIMIT ?", after, limit + 1)
+  const rows = got.slice(0, limit)
+  const numbers = [...new Set(rows.map(r => String(r.wa_number)))]
+  const refs = new Map<string, string>()
+  for (let i = 0; i < numbers.length; i += 50) {
+    const part = numbers.slice(i, i + 50)
+    for (const r of await all(c, `SELECT wa_number, person FROM wa_messages WHERE direction = 'out' AND person LIKE 'amp:%' AND wa_number IN (${part.map(() => '?').join(',')}) ORDER BY id`, ...part))
+      refs.set(String(r.wa_number), String(r.person).slice(AMP_REF.length))
+  }
+  const stopped = rows.length ? await stoppedNumbers(c) : new Set<string>()
+  const replies = rows.map(r => {
+    let p: any = {}
+    try { p = JSON.parse(r.payload || '{}') } catch { p = {} }
+    const text = String(p.text || '')
+    return { id: Number(r.id), number: String(r.wa_number), name: String(r.name || ''), type: String(p.type || ''), text: text.slice(0, 500), at: isoZ(r.created_at),
+      ref: refs.get(String(r.wa_number)) || '', stop: STOP_RE.test(text), stopped: stopped.has(String(r.wa_number)) }
+  })
+  let yesGot: any[] = []
+  try { yesGot = await all(c, 'SELECT id, entity_id, detail, created_at FROM admin_audit WHERE action = ? AND id > ? ORDER BY id LIMIT ?', WA_YES, yesAfter, limit + 1) } catch { yesGot = [] }
+  const yesRows = yesGot.slice(0, limit)
+  const yes = yesRows.map(r => {
+    let d: any = {}
+    try { d = JSON.parse(r.detail || '{}') } catch { d = {} }
+    return { id: Number(r.id), number: String(r.entity_id || ''), at: isoZ(r.created_at), source: String(d.source || ''), name: String(d.name || '') }
+  })
+  return c.json({ replies, next_after: rows.length ? Number(rows[rows.length - 1].id) : after, more: got.length > limit,
+    yes, next_yes_after: yesRows.length ? Number(yesRows[yesRows.length - 1].id) : yesAfter, yes_more: yesGot.length > limit })
+})
 // The organiser's switch (Admin -> WhatsApp -> Setup).
 wa.post('/api/admin/whatsapp/aimailpilot', async (c) => {
   if (!(await ready(c))) return notReady(c)
@@ -1541,17 +1594,34 @@ async function applyInbound(c: any, cfg: Cfg, m: any, profile: string) {
   const text = type === 'text' ? String(m.text?.body || '') : type === 'button' ? String(m.button?.text || '')
     : type === 'interactive' ? String(m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || '')
     : type === 'reaction' ? String(m.reaction?.emoji || '') : ''
+  // What is kept: the words, or a photo's caption, a place, a contact card.
+  const kept = text || inboundWords(m)
   const last = await one(c, "SELECT attendee_id, name, event_id FROM wa_messages WHERE wa_number = ? AND direction = 'out' ORDER BY id DESC LIMIT 1", from).catch(() => null)
   const ins = await run(c, `INSERT OR IGNORE INTO wa_messages (event_id, direction, kind, wa_number, attendee_id, name, payload, status, wamid, created_at, updated_at)
      VALUES (?, 'in', 'in', ?, ?, ?, ?, 'received', ?, ?, datetime('now'))`,
     Number(last?.event_id || 1), from, last?.attendee_id ?? null, oneLine(last?.name || profile, 120),
-    JSON.stringify({ type, text: text.slice(0, 4000), reply_to: String(m.context?.id || '') }), id, stamp(m.timestamp))
+    JSON.stringify({ type, text: kept.slice(0, 4000), reply_to: String(m.context?.id || '') }), id, stamp(m.timestamp))
   if (changed(ins) !== 1) return // Meta sends a message again when it is unsure we got it
   await run(c, `INSERT INTO wa_contacts (wa_number, name, last_in_at, unread, updated_at) VALUES (?, ?, datetime('now'), 1, datetime('now'))
      ON CONFLICT(wa_number) DO UPDATE SET name = CASE WHEN excluded.name <> '' THEN excluded.name ELSE wa_contacts.name END, last_in_at = excluded.last_in_at, unread = wa_contacts.unread + 1, updated_at = excluded.updated_at`,
     from, oneLine(profile, 120))
+  const messageId = Number((ins as any)?.meta?.last_row_id || 0)
+  const later = async (job: Promise<any>) => { try { c.executionCtx.waitUntil(job) } catch { await job } }
+  const desk = await deskInbound(c, m, from, messageId).catch(() => ({ media: false }))
+  // The file is fetched after Meta has its answer; the minute clock tries again if it fails.
+  if (desk.media && cfg.token) await later(fetchMedia(c, cfg, (p) => graph(cfg, 'GET', p), { messageId }).catch(() => 0))
   const stop = STOP_RE.test(text), start = !stop && START_RE.test(text)
   if (!stop && !start) {
+    // Our own answers (keyword, away, welcome): only when Bharti did not answer and nobody on
+    // the team is answering, so a person never gets two answers to one message.
+    const deskAnswer = async () => {
+      if (type === 'reaction' || !connected(cfg)) return
+      const k = await one(c, 'SELECT opted_out_at FROM wa_contacts WHERE wa_number = ?', from).catch(() => null)
+      if (k?.opted_out_at) return
+      const a = await deskReplyFor(c, cfg.set[REPLIES_KEY], from, kept, messageId)
+      if (a) await sendNow(c, cfg, { event_id: Number(last?.event_id || 1), direction: 'out', kind: 'reply', wa_number: from, attendee_id: last?.attendee_id ?? null,
+        name: oneLine(last?.name || profile, 120), template: '', payload: JSON.stringify({ text: a.text, auto: 1, desk: a.kind }), created_by: 'automatic' })
+    }
     if (hooks.inbound && text.trim()) {
       const reply = async (words: string, image?: string) => {
         if (!connected(cfg) || !String(words || '').trim()) return false
@@ -1564,8 +1634,9 @@ async function applyInbound(c: any, cfg: Cfg, m: any, profile: string) {
       }
       // After Meta has its answer: writing a reply can take Workers AI some seconds.
       const job = hooks.inbound(c, { from, text, name: oneLine(profile, 120), type, reply }).catch(() => null)
-      try { c.executionCtx.waitUntil(job) } catch { await job }
-    }
+        .then((r: any) => (r?.replied ? null : deskAnswer())).catch(() => null)
+      await later(job)
+    } else await later(deskAnswer().catch(() => null))
     return
   }
   const was = await one(c, 'SELECT opted_out_at FROM wa_contacts WHERE wa_number = ?', from).catch(() => null)
@@ -1573,7 +1644,7 @@ async function applyInbound(c: any, cfg: Cfg, m: any, profile: string) {
   // They are told once, when it changes. Someone sending STOP and START in turns gets
   // two answers a day and no more: each answer is a message we pay for.
   if ((stop ? !!was?.opted_out_at : !was?.opted_out_at) || !connected(cfg)) return
-  const autos = await one(c, "SELECT COUNT(*) AS n FROM wa_messages WHERE wa_number = ? AND direction = 'out' AND created_by = 'automatic' AND created_at > datetime('now', '-1 day')", from).catch(() => null)
+  const autos = await one(c, `SELECT COUNT(*) AS n FROM wa_messages WHERE wa_number = ? AND direction = 'out' AND created_by = 'automatic' AND payload NOT LIKE '%"desk":"%' AND created_at > datetime('now', '-1 day')`, from).catch(() => null)
   if (Number(autos?.n || 0) >= 2) return
   const words = stop ? 'Done. You will not get WhatsApp messages from Bharat AI Innovation any more. Reply START if you change your mind.'
     : 'Thank you. You will get WhatsApp messages from Bharat AI Innovation again. Reply STOP at any time to stop them.'
@@ -1683,6 +1754,12 @@ async function recentTests(c: any) {
   } catch { return [] }
 }
 
+// What the team screen needs to know: is migration 0079 in, who is on the team, the answers
+// that go by themselves, and whether held-back people are tried again.
+async function deskState(c: any, cfg: Cfg) {
+  const on = await deskReady(c)
+  return { ready: on, command: on ? '' : DESK_MIGRATION, me: actorOf(c).replace(/^unnamed operator$/, ''), team: await deskTeam(c), replies: readReplies(cfg.set[REPLIES_KEY]), auto_retry: cfg.set[RETRY_KEY] === 'on' }
+}
 async function overview(c: any) {
   const cfg = await loadCfg(c)
   const isReady = await ready(c)
@@ -1729,13 +1806,14 @@ async function overview(c: any) {
     if (m && afterSend(m.saved_last, r.sent_at)) a.saved++
     after.set(Number(r.batch_id), a)
   }
-  return { ...base, templates: shapeTemplates(tpls), used_today: await usedToday(c), unread: Number(unread?.n || 0), events, quick: quickReplies(cfg), said_yes: Number(saidYes?.n || 0),
+  const times = await scheduleTimes(c, ids).catch(() => new Map<number, string>())
+  return { ...base, desk: await deskState(c, cfg), templates: shapeTemplates(tpls), used_today: await usedToday(c), unread: Number(unread?.n || 0), events, quick: quickReplies(cfg), said_yes: Number(saidYes?.n || 0),
     totals: { ...sum, taps }, trouble: await accountTrouble(c), tests: await recentTests(c),
     batches: batches.map(b => {
       const counts: Record<string, number> = {}
       let t = 0
       for (const p of per) if (Number(p.batch_id) === Number(b.id)) { counts[String(p.status)] = Number(p.n); t += Number(p.taps || 0) }
-      return { ...b, counts, taps: t, replied: Number(replied.find(x => Number(x.batch_id) === Number(b.id))?.n || 0),
+      return { ...b, counts, taps: t, ...(b.status === 'scheduled' ? { send_at: times.get(Number(b.id)) || '' } : {}), replied: Number(replied.find(x => Number(x.batch_id) === Number(b.id))?.n || 0),
         ...(b.kind === 'photos' ? { looked_after: after.get(Number(b.id))?.looked || 0, saved_after: after.get(Number(b.id))?.saved || 0 } : {}),
         reasons: why.filter(x => Number(x.batch_id) === Number(b.id)).slice(0, 6).map(x => ({ words: String(x.error || 'WhatsApp gave no reason'), n: Number(x.n),
           ...(ERRORS[Number(x.code)]?.retry ? { retry: true } : {}) })) }
@@ -2124,6 +2202,14 @@ wa.post('/api/admin/whatsapp/send', async (c) => {
   const single = !!(s.spec.attendee_id || s.spec.audience === 'one')
   if (!single && Number(b.expect) !== people.length) return c.json({ error: 'The list has changed: it is now ' + people.length + '. Look again, then send.', count: people.length, changed: true }, 409)
   const by = actorOf(c)
+  let at = ''
+  if (b.send_at) {
+    if (single) return c.json({ error: 'A message to one person goes now. Choose a group to send later.' }, 400)
+    if (!(await deskReady(c))) return c.json({ error: 'Sending later needs one step first: run migration 0079 once.', command: DESK_MIGRATION }, 409)
+    const t = laterTime(b.send_at, s.spec.kind)
+    if (t.error) return c.json({ error: t.error }, 400)
+    at = String(t.at)
+  }
   if (single) {
     const sent = await sendNow(c, cfg, rowFor(people[0], s.spec, s.tpl, by))
     if (!sent.ok) return c.json({ error: sent.error }, 502)
@@ -2131,15 +2217,16 @@ wa.post('/api/admin/whatsapp/send', async (c) => {
     return c.json({ success: true, sent: 1, to: people[0].name })
   }
   const title = s.spec.kind === 'custom' ? s.tpl.title : s.tpl.title + (s.spec.kind === 'pass' ? ' (event ' + s.spec.event + ')' : '')
-  const ins = await run(c, "INSERT INTO wa_batches (event_id, kind, template, title, audience, status, total, created_by) VALUES (?, ?, ?, ?, ?, 'running', ?, ?)",
-    s.spec.event, s.spec.kind, s.tpl.name, title.slice(0, 120), String(s.spec.audience || '').slice(0, 80), people.length, by)
+  const ins = await run(c, "INSERT INTO wa_batches (event_id, kind, template, title, audience, status, total, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    s.spec.event, s.spec.kind, s.tpl.name, title.slice(0, 120), String(s.spec.audience || '').slice(0, 80), at ? 'scheduled' : 'running', people.length, by)
   const batchId = Number(ins?.meta?.last_row_id || 0)
+  if (at) await run(c, 'INSERT OR REPLACE INTO wa_schedules (batch_id, send_at) VALUES (?, ?)', batchId, at)
   const rows = people.map(p => rowFor(p, s.spec, s.tpl, by, { batch_id: batchId }))
   const cols = Object.keys(rows[0])
   const sql = `INSERT INTO wa_messages (${cols.join(', ')}, status, updated_at) VALUES (${cols.map(() => '?').join(', ')}, 'queued', datetime('now'))`
   for (let i = 0; i < rows.length; i += 40) await c.env.DB.batch(rows.slice(i, i + 40).map(r => c.env.DB.prepare(sql).bind(...cols.map(k => (r as any)[k] ?? null))))
-  await note(c, 'whatsapp.send', batchId, { kind: s.spec.kind, template: s.tpl.name, audience: s.spec.audience, count: people.length })
-  return c.json({ success: true, batch: batchId, count: people.length, skipped: skippedWords(built.skipped) })
+  await note(c, 'whatsapp.send', batchId, { kind: s.spec.kind, template: s.tpl.name, audience: s.spec.audience, count: people.length, ...(at ? { send_at: at } : {}) })
+  return c.json({ success: true, batch: batchId, count: people.length, ...(at ? { send_at: at } : {}), skipped: skippedWords(built.skipped) })
 })
 
 wa.post('/api/admin/whatsapp/batches/:id/:what', async (c) => {
@@ -2149,10 +2236,11 @@ wa.post('/api/admin/whatsapp/batches/:id/:what', async (c) => {
   if (!b) return c.json({ error: 'That send is not here.' }, 404)
   if (what === 'pause' && b.status === 'running') await run(c, "UPDATE wa_batches SET status = 'paused', note = NULL WHERE id = ?", id)
   else if (what === 'resume' && b.status === 'paused') await run(c, "UPDATE wa_batches SET status = 'running', note = NULL WHERE id = ?", id)
-  else if (what === 'cancel' && (b.status === 'running' || b.status === 'paused')) {
+  else if (what === 'now' && b.status === 'scheduled') await run(c, "UPDATE wa_batches SET status = 'running' WHERE id = ? AND status = 'scheduled'", id)
+  else if (what === 'cancel' && (b.status === 'running' || b.status === 'paused' || b.status === 'scheduled')) {
     await run(c, "UPDATE wa_messages SET status = 'cancelled', updated_at = datetime('now') WHERE batch_id = ? AND status = 'queued'", id)
     await run(c, "UPDATE wa_batches SET status = 'cancelled', finished_at = datetime('now') WHERE id = ?", id)
-  } else if (what === 'retry' && b.status !== 'cancelled') {
+  } else if (what === 'retry' && b.status !== 'cancelled' && b.status !== 'scheduled') {
     // The people Meta held back (131049) go back in the queue; the clock checks STOP and
     // held albums again before each one goes.
     const codes = Object.keys(ERRORS).map(Number).filter(k => ERRORS[k].retry)
@@ -2394,10 +2482,11 @@ wa.get('/api/admin/whatsapp/inbox', async (c) => {
        (SELECT direction FROM wa_messages m WHERE m.wa_number = k.wa_number AND COALESCE(m.created_by, '') <> 'automatic' AND m.test = 0 ORDER BY m.id DESC LIMIT 1) AS last_dir,
        CASE WHEN k.last_in_at > datetime('now', '-1 day') THEN 1 ELSE 0 END AS open
      FROM wa_contacts k WHERE k.last_in_at IS NOT NULL ORDER BY k.last_in_at DESC LIMIT 200`)
-  return c.json({ rows: rows.map(r => { let t = ''; try { t = String(JSON.parse(r.last || '{}').text || '') } catch { t = '' }
+  const chats = await deskChats(c, rows.map(r => String(r.wa_number))).catch(() => new Map<string, any>())
+  return c.json({ rows: rows.map(r => { let t = ''; try { const p = JSON.parse(r.last || '{}'); t = String(p.text || (p.type ? '[' + p.type + ']' : '')) } catch { t = '' }
     return { number: String(r.wa_number), shown: shownNumber(String(r.wa_number)), name: String(r.known || r.name || ''), unread: Number(r.unread || 0), last_in_at: r.last_in_at, last: t.slice(0, 140), open: Number(r.open) === 1, stopped: !!r.opted_out_at,
       // They wrote last and nobody on the team has answered yet.
-      waiting: String(r.last_dir || '') === 'in' } }) })
+      waiting: String(r.last_dir || '') === 'in', ...chatShape(chats.get(String(r.wa_number))) } }) })
 })
 // Who is writing: the registration behind a number, from a message we sent them, or else
 // the newest registration with the same ten digits. Null when nobody matches.
@@ -2421,9 +2510,53 @@ wa.get('/api/admin/whatsapp/thread/:number', async (c) => {
   const k = await one(c, "SELECT *, CASE WHEN last_in_at > datetime('now', '-1 day') THEN 1 ELSE 0 END AS open FROM wa_contacts WHERE wa_number = ?", n)
   const rows = await all(c, 'SELECT id, direction, kind, template, payload, status, error, created_at, created_by FROM wa_messages WHERE wa_number = ? ORDER BY id DESC LIMIT 60', n)
   await run(c, 'UPDATE wa_contacts SET unread = 0 WHERE wa_number = ?', n)
-  return c.json({ number: n, shown: shownNumber(n), name: String(k?.name || ''), open: Number(k?.open || 0) === 1, stopped: !!k?.opted_out_at, person: await personFor(c, n),
+  const files = await mediaFor(c, rows.filter(r => r.direction === 'in').map(r => Number(r.id))).catch(() => new Map<number, any>())
+  const chat = chatShape((await deskChats(c, [n]).catch(() => new Map<string, any>())).get(n))
+  return c.json({ number: n, shown: shownNumber(n), name: String(k?.name || ''), open: Number(k?.open || 0) === 1, stopped: !!k?.opted_out_at, person: await personFor(c, n), ...chat, notes: await deskNotes(c, n).catch(() => []),
     messages: rows.reverse().map(r => { let p: any = {}; try { p = JSON.parse(r.payload || '{}') } catch { p = {} }
-      return { id: r.id, out: r.direction === 'out', kind: r.kind, text: String(p.text || (p.type ? '[' + p.type + ']' : '')), image: String(p.image || ''), status: r.status, error: r.error || '', at: r.created_at, by: r.created_by || '' } }) })
+      return { id: r.id, out: r.direction === 'out', kind: r.kind, text: String(p.text || (p.type ? '[' + p.type + ']' : '')), image: String(p.image || ''), status: r.status, error: r.error || '', at: r.created_at, by: r.created_by || '', file: files.get(Number(r.id)) || null } }) })
+})
+
+// ---------- the team's side of a chat (24 Dec 2026, migration 0079) ----------
+const deskMissing = (c: any) => c.json({ error: 'One step is left: run migration 0079 once, then press Refresh.', command: DESK_MIGRATION }, 409)
+wa.post('/api/admin/whatsapp/chat/:number', async (c) => {
+  if (!(await ready(c)) || !(await deskReady(c))) return deskMissing(c)
+  const n = String(c.req.param('number')).replace(/\D/g, ''), ch = chatChange(await c.req.json().catch(() => ({})))
+  if (!(await one(c, 'SELECT 1 AS y FROM wa_contacts WHERE wa_number = ?', n))) return c.json({ error: 'That chat is not here.' }, 404)
+  if (!Object.keys(ch).length) return c.json({ error: 'Nothing to change.' }, 400)
+  if (ch.assigned_to && ch.assigned_to !== actorOf(c) && !(await deskTeam(c)).includes(ch.assigned_to)) return c.json({ error: 'Choose someone on the team.' }, 400)
+  await saveChat(c, n, ch, actorOf(c))
+  await note(c, 'whatsapp.chat', n.slice(-4), { changed: Object.keys(ch) })
+  return c.json({ success: true, ...chatShape((await deskChats(c, [n])).get(n)) })
+})
+wa.post('/api/admin/whatsapp/chat/:number/notes', async (c) => {
+  if (!(await ready(c)) || !(await deskReady(c))) return deskMissing(c)
+  const n = String(c.req.param('number')).replace(/\D/g, ''), b = await c.req.json().catch(() => ({})) as any
+  if (!(await one(c, 'SELECT 1 AS y FROM wa_contacts WHERE wa_number = ?', n))) return c.json({ error: 'That chat is not here.' }, 404)
+  const words = String(b.text ?? '').trim().slice(0, 1000)
+  if (Number(b.remove)) await run(c, 'DELETE FROM wa_notes WHERE id = ? AND wa_number = ?', Number(b.remove), n)
+  else if (!words) return c.json({ error: 'Type the note.' }, 400)
+  else await run(c, 'INSERT INTO wa_notes (wa_number, body, created_by) VALUES (?, ?, ?)', n, words, actorOf(c))
+  await note(c, 'whatsapp.note', n.slice(-4), { removed: Number(b.remove) || undefined })
+  return c.json({ success: true, notes: await deskNotes(c, n) })
+})
+wa.get('/api/admin/whatsapp/file/:id', async (c) => (await mediaResponse(c, Number(c.req.param('id')))) || c.json({ error: 'That file is not here.' }, 404))
+wa.get('/api/admin/whatsapp/desk-report', async (c) => {
+  if (!(await ready(c))) return notReady(c)
+  c.header('Cache-Control', 'no-store')
+  return c.json(await deskReport(c))
+})
+// The welcome, away and keyword answers, and trying held-back people again by itself.
+wa.post('/api/admin/whatsapp/desk-replies', async (c) => {
+  if (!(await ready(c))) return notReady(c)
+  const b = await c.req.json().catch(() => ({})) as any
+  if (typeof b.auto_retry === 'boolean') {
+    if (b.auto_retry && !(await deskReady(c))) return deskMissing(c)
+    await saveSetting(c, RETRY_KEY, b.auto_retry ? 'on' : 'off')
+  }
+  if (b.replies && typeof b.replies === 'object') await saveSetting(c, REPLIES_KEY, JSON.stringify(cleanReplies(b.replies)))
+  await note(c, 'whatsapp.desk_replies', null, { replies: !!b.replies, auto_retry: b.auto_retry })
+  return c.json({ success: true, desk: await deskState(c, await loadCfg(c)) })
 })
 wa.post('/api/admin/whatsapp/reply', async (c) => {
   if (!(await ready(c))) return notReady(c)

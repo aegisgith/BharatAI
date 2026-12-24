@@ -16906,7 +16906,7 @@ app.get('/api/uploads/*', async (c) => {
   if (!c.env.UPLOADS) return c.json({ error: 'Uploads not configured' }, 404)
   const key = c.req.path.replace('/api/uploads/', '')
   // Booth artwork (routes/delhi-booths.ts) is for the team: Admin -> Delhi booths opens it.
-  if (!key || key.includes('..') || key.startsWith('booth-art/') || key.startsWith('white-papers/')) return c.json({ error: 'Not found' }, 404)
+  if (!key || key.includes('..') || key.startsWith('booth-art/') || key.startsWith('white-papers/') || key.startsWith('whatsapp-in/')) return c.json({ error: 'Not found' }, 404)
   const obj = await c.env.UPLOADS.get(key)
   if (!obj) return c.json({ error: 'Not found' }, 404)
   const h = new Headers()
@@ -47144,7 +47144,7 @@ function adminPageScript(): string {
     // WhatsApp: sending from our own number and the replies live in /js/admin-whatsapp.js
     // (one global, WaDesk) with their own stylesheet, loaded the first time the section
     // opens. Bump WA_DESK_VERSION on any change to either.
-    var WA_DESK_VERSION = '20261209a';
+    var WA_DESK_VERSION = '20261224a';
     var waDeskAssets = null;
     function waDeskLoadAssets() {
       if (window.WaDesk) return Promise.resolve();

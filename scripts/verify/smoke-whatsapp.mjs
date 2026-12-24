@@ -810,8 +810,34 @@ check('Admin: the screen counts who said yes', ((await as('GET', '/api/admin/wha
 r = await amp('POST', '/api/external/whatsapp/send', { template: MK?.name, by: 'Anita', dry: true, people: [{ ref: 'y1', number: '98200 81001', name: 'Tick Yes' }, { ref: 'y2', number: '98200 81002', name: 'No Tick' }] });
 check('AImailPilot: a yes given on our form counts as their yes; no yes, no promotional message', r.status === 200 && r.json.count === 1 && r.json.sample[0].ref === 'y1' && r.json.skipped.some(s => s.ref === 'y2' && s.why === 'no_consent'), JSON.stringify(r.json));
 
+// ---------- what is new for AImailPilot: who wrote to us, who ticked yes (24 Dec 2026) ----------
+await hooked(envelope({ contacts: [{ profile: { name: 'Stranger' }, wa_id: '919820099001' }], messages: [{ from: '919820099001', id: 'wamid.UPD1', timestamp: now(), type: 'text', text: { body: 'What does a booth cost?' } }] }));
+await hooked(envelope({ contacts: [{ profile: { name: 'London Lead' }, wa_id: '447700900123' }], messages: [{ from: '447700900123', id: 'wamid.UPD2', timestamp: now(), type: 'text', text: { body: 'STOP' } }] }));
+const updRowsBefore = rows('SELECT COUNT(*) AS n FROM wa_messages')[0].n, updAuditBefore = rows('SELECT COUNT(*) AS n FROM admin_audit')[0].n;
+sb = sends().length;
+r = await amp('GET', '/api/external/whatsapp/updates');
+const upd = r.json?.replies || [];
+check('AImailPilot updates: every message people sent us, oldest first, with the full number, the time in UTC and the AImailPilot contact we last messaged there',
+  r.status === 200 && upd.length >= 3 && upd.every((x, i) => i === 0 || x.id > upd[i - 1].id) && upd.every(x => /^\d{11,15}$/.test(x.number) && /T.*Z$/.test(x.at))
+  && upd.some(x => x.number === '919820070001' && x.ref === 'c1' && /Delhi passes/.test(x.text)) && upd.some(x => x.number === '919820099001' && x.ref === '' && x.name === 'Stranger' && x.stop === false && x.stopped === false)
+  && r.json.next_after === upd[upd.length - 1].id && r.json.more === false && !r.text.includes(TOKEN) && !r.text.includes(AMPS), JSON.stringify(upd).slice(0, 400));
+check('AImailPilot updates: a STOP is marked, and so is everyone who has stopped', upd.some(x => x.number === '447700900123' && x.ref === 'c7' && x.stop === true && x.stopped === true), JSON.stringify(upd.filter(x => x.number === '447700900123')));
+check('AImailPilot updates: the yes ticks, with where and the name', (r.json.yes || []).some(y => y.number === '919820081001' && y.source === 'enquiry:sponsorship' && y.name === 'Tick Yes' && /Z$/.test(y.at))
+  && r.json.yes.some(y => y.number === '919820081003') && !r.json.yes.some(y => y.number === '919820081002') && r.json.yes_more === false, JSON.stringify(r.json?.yes));
+check('AImailPilot updates: reading changes nothing and sends nothing', rows('SELECT COUNT(*) AS n FROM wa_messages')[0].n === updRowsBefore && rows('SELECT COUNT(*) AS n FROM admin_audit')[0].n === updAuditBefore && sends().length === sb, '');
+const updNext = r.json.next_after, updYesNext = r.json.next_yes_after;
+r = await amp('GET', '/api/external/whatsapp/updates?after=' + updNext + '&yes_after=' + updYesNext);
+check('AImailPilot updates: asked again with the last ids it saw, nothing comes twice', r.status === 200 && r.json.replies.length === 0 && r.json.yes.length === 0 && r.json.next_after === updNext && r.json.next_yes_after === updYesNext, JSON.stringify(r.json));
+r = await amp('GET', '/api/external/whatsapp/updates?limit=1');
+check('AImailPilot updates: a page at a time, and it says when there is more', r.json?.replies?.length === 1 && r.json.replies[0].id === upd[0].id && r.json.more === true && r.json.next_after === upd[0].id && r.json.yes.length === 1 && r.json.yes_more === true, JSON.stringify(r.json).slice(0, 300));
+db.run("INSERT INTO wa_messages (event_id, direction, kind, wa_number, name, payload, status, wamid, test, created_at, updated_at) VALUES (1, 'in', 'in', '919820099777', 'Test Row', '{\"type\":\"text\",\"text\":\"a test\"}', 'received', 'wamid.UPDTEST', 1, datetime('now'), datetime('now'))");
+r = await amp('GET', '/api/external/whatsapp/updates?after=' + updNext);
+check('AImailPilot updates: a test message is never listed', r.status === 200 && !r.json.replies.some(x => x.number === '919820099777'), JSON.stringify(r.json?.replies));
+check('AImailPilot updates: a wrong key is refused', (await amp('GET', '/api/external/whatsapp/updates', undefined, 'amp-shared-secret-0123456789abcdeX')).status === 401, '');
+
 await as('POST', '/api/admin/whatsapp/aimailpilot', { on: false });
-check('AImailPilot: switched off, it can do nothing', (await amp('GET', '/api/external/whatsapp/status')).status === 403 && (await amp('POST', '/api/external/whatsapp/send', { template: MK?.name, people: ppl, dry: true })).status === 403, '');
+check('AImailPilot: switched off, it can do nothing', (await amp('GET', '/api/external/whatsapp/status')).status === 403 && (await amp('POST', '/api/external/whatsapp/send', { template: MK?.name, people: ppl, dry: true })).status === 403
+  && (await amp('GET', '/api/external/whatsapp/updates')).status === 403, '');
 
 // ---------- did they look at their photos, and save any, after the WhatsApp? (24 Nov 2026) ----------
 db.run("INSERT INTO admin_audit (actor, actor_kind, action, entity, entity_id, detail) VALUES ('visitor', 'public', 'photos.visited', 'photo_album', ?, ?)", [keys[0], JSON.stringify({ n: 2, last: '2099-01-01 10:00:00' })]);
@@ -1013,6 +1039,151 @@ const rp = msgs('batch_id = ?', [bPerson]);
 await hooked(envelope({ statuses: [{ id: rp[0].wamid, status: 'failed', timestamp: now(), recipient_id: rp[0].wa_number, errors: [{ code: 131026, title: 'Message undeliverable' }] }] }));
 check('refused later for one person (not on WhatsApp): only that one is marked, the send is not stopped', one(rp[0].id).status === 'failed' && one(rp[0].id).error_code === 131026
   && rows('SELECT status FROM wa_batches WHERE id = ?', [bPerson])[0].status === 'done', JSON.stringify(rows('SELECT status, note FROM wa_batches WHERE id = ?', [bPerson])));
+
+// ---------- the inbox for a team (24 Dec 2026, migration 0079) ----------
+{
+  const D = 'whatsapp-desk';
+  const from = '919777700001', msgIn = (id, extra = {}, who = from) => envelope({ contacts: [{ wa_id: who, profile: { name: 'Meera Iyer' } }], messages: [{ id, from: who, timestamp: now(), type: 'text', text: { body: 'Hello' }, ...extra }] });
+  await hooked(msgIn('wamid.DESK0'));
+  r = await as('GET', '/api/admin/whatsapp');
+  check(D + ': before migration 0079 the screen works and names the step', r.status === 200 && r.json?.desk?.ready === false && /0079_whatsapp_inbox\.sql/.test(r.json.desk.command), JSON.stringify(r.json?.desk));
+  r = await as('POST', `/api/admin/whatsapp/chat/${from}`, { closed: true });
+  check(D + ': before the migration nothing is saved, in plain words', r.status === 409 && /0079/.test(r.json?.error || ''), r.text.slice(0, 160));
+  db.exec(read('migrations/0079_whatsapp_inbox.sql'));
+  db.exec(read('migrations/0079_whatsapp_inbox.sql'));
+
+  // who looks after it, labels, done
+  r = await as('POST', `/api/admin/whatsapp/chat/${from}`, { assigned_to: 'Someone Else' });
+  check(D + ': a chat goes only to someone on the team', r.status === 400, r.text);
+  try { db.run("INSERT INTO staff (name, username, password_hash) VALUES ('Puja Shah', 'puja-desk', 'x')"); } catch { db.exec(read('migrations/0019_staff_accounts.sql')); db.run("INSERT INTO staff (name, username, password_hash) VALUES ('Puja Shah', 'puja-desk', 'x')"); }
+  r = await as('POST', `/api/admin/whatsapp/chat/${from}`, { assigned_to: 'Puja Shah', labels: ['Booth', 'booth', ' Hot  lead ', ''], closed: true });
+  check(D + ': given to Puja, labelled once each, marked done', r.json?.assigned_to === 'Puja Shah' && r.json?.closed === true && JSON.stringify(r.json?.labels) === '["Booth","Hot lead"]', r.text);
+  r = await as('POST', '/api/admin/whatsapp/chat/919000099999', { closed: true });
+  check(D + ': a number that never wrote has no chat', r.status === 404, r.status);
+  let ib = (await as('GET', '/api/admin/whatsapp/inbox')).json.rows.find(x => x.number === from);
+  check(D + ': the list carries it', ib?.assigned_to === 'Puja Shah' && ib.closed === true && ib.labels.length === 2, JSON.stringify(ib));
+  await hooked(msgIn('wamid.DESK1'));
+  ib = (await as('GET', '/api/admin/whatsapp/inbox')).json.rows.find(x => x.number === from);
+  check(D + ': a new message opens a finished chat again, still with Puja', ib?.closed === false && ib.assigned_to === 'Puja Shah', JSON.stringify(ib));
+
+  // notes never leave the building
+  const sentBefore = sends().length;
+  r = await as('POST', `/api/admin/whatsapp/chat/${from}/notes`, { text: 'Wants a corner booth' });
+  check(D + ': a note is kept with who wrote it, and nothing is sent', r.json?.notes?.[0]?.text === 'Wants a corner booth' && sends().length === sentBefore, r.text);
+  r = await as('POST', `/api/admin/whatsapp/chat/919876543210/notes`, { remove: r.json.notes[0].id });
+  check(D + ': a note can only be deleted from its own chat', rows('SELECT COUNT(*) AS n FROM wa_notes')[0].n === 1, '');
+  check(D + ': the outside feed never carries notes', !JSON.stringify(rows("SELECT payload FROM wa_messages")).includes('corner booth'), '');
+
+  // a file they send
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
+  const fetchBefore = globalThis.fetch;
+  let fileCalls = 0, metaUrl = 'https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=1', failFile = false;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url && url.url ? url.url : url);
+    if (/graph\.facebook\.com\/v[\d.]+\/MEDIA\d+$/.test(u)) return new Response(JSON.stringify({ url: metaUrl, mime_type: 'image/png', file_size: 8 }), { status: 200 });
+    if (u.startsWith('https://lookaside.fbsbx.com/') || u.startsWith('https://evil.example/')) { fileCalls++; return failFile ? new Response('no', { status: 500 }) : new Response(PNG, { status: 200 }); }
+    return fetchBefore(url, init);
+  };
+  const store = new Map(), oldUploads = env.UPLOADS;
+  env.UPLOADS = { put: async (k, v, o) => { store.set(k, { v, o }); }, get: async (k) => { const x = store.get(k); return x ? { body: x.v, arrayBuffer: async () => x.v, httpMetadata: x.o?.httpMetadata, writeHttpMetadata: (h) => h.set('content-type', x.o?.httpMetadata?.contentType || ''), httpEtag: '"e"' } : null; }, delete: async (k) => { store.delete(k); } };
+  await hooked(msgIn('wamid.FILE1', { type: 'image', text: undefined, image: { id: 'MEDIA1', mime_type: 'image/png', caption: 'Payment done' } }));
+  await tick();
+  const f1 = rows("SELECT f.*, m.payload FROM wa_media f JOIN wa_messages m ON m.id = f.message_id WHERE m.wamid = 'wamid.FILE1'")[0];
+  check(D + ': a photo they send is fetched once and kept, with its caption', f1?.state === 'saved' && fileCalls === 1 && JSON.parse(f1.payload).text === 'Payment done', JSON.stringify(f1));
+  const fr = await get('/api/admin/whatsapp/file/' + f1.message_id, { Authorization: 'Bearer ' + ADMIN });
+  check(D + ': the team opens it', fr.status === 200 && fr.headers.get('content-type') === 'image/png' && fr.headers.get('x-content-type-options') === 'nosniff', fr.status);
+  check(D + ': nobody else can: not without signing in, and not through the public uploads address', (await get('/api/admin/whatsapp/file/' + f1.message_id)).status === 401 && (await get('/api/uploads/' + f1.r2_key)).status === 404, '');
+  check(D + ': the chat says there is a file, not where it is kept', (() => 1)() && !(await as('GET', '/api/admin/whatsapp/thread/' + from)).text.includes('whatsapp-in/'), '');
+  metaUrl = 'https://evil.example/x'; fileCalls = 0;
+  await hooked(msgIn('wamid.FILE2', { type: 'document', text: undefined, document: { id: 'MEDIA2', mime_type: 'text/html', filename: 'a.html' } }));
+  check(D + ': our key is never sent to an address that is not Meta’s', fileCalls === 0 && rows("SELECT state FROM wa_media WHERE media_id = 'MEDIA2'")[0].state === 'waiting', fileCalls);
+  metaUrl = 'https://lookaside.fbsbx.com/x'; failFile = true;
+  for (let i = 0; i < 5; i++) { db.run("UPDATE wa_media SET updated_at = datetime('now', '-10 minutes') WHERE media_id = 'MEDIA2'"); await tick(); }
+  check(D + ': a file that will not come is given up after four tries', rows("SELECT state, tries FROM wa_media WHERE media_id = 'MEDIA2'")[0].state === 'failed' && rows("SELECT tries FROM wa_media WHERE media_id = 'MEDIA2'")[0].tries === 4, JSON.stringify(rows("SELECT * FROM wa_media WHERE media_id = 'MEDIA2'")));
+  failFile = false;
+  await hooked(msgIn('wamid.FILE3', { type: 'document', text: undefined, document: { id: 'MEDIA3', mime_type: 'text/html', filename: 'a.html' } }));
+  await tick();
+  const f3 = rows("SELECT message_id FROM wa_media WHERE media_id = 'MEDIA3'")[0], hr = await get('/api/admin/whatsapp/file/' + f3.message_id, { Authorization: 'Bearer ' + ADMIN });
+  check(D + ': a web page someone sends is a download, never opened as our page', hr.headers.get('content-type') === 'application/octet-stream' && /^attachment/.test(hr.headers.get('content-disposition') || ''), hr.headers.get('content-type'));
+  env.UPLOADS = oldUploads; globalThis.fetch = fetchBefore;
+
+  await hooked(msgIn('wamid.AD1', { referral: { source_id: '1201', source_type: 'ad', headline: 'Delhi 2027 booths', source_url: 'https://fb.me/abc' } }, '919777700002'));
+  check(D + ': someone from an ad is marked with that ad', (await as('GET', '/api/admin/whatsapp/thread/919777700002')).json?.ad?.title === 'Delhi 2027 booths', '');
+
+  // answers that go by themselves
+  const autosTo = (n) => rows("SELECT payload FROM wa_messages WHERE wa_number = ? AND direction = 'out' AND payload LIKE '%\"desk\":%' ORDER BY id", [n]).map(x => JSON.parse(x.payload));
+  r = await as('POST', '/api/admin/whatsapp/desk-replies', { replies: { welcome: { on: true, text: 'Welcome!' }, away: { on: false, text: '', from: 10, to: 19 }, rules: [{ words: 'brochure, catalogue', text: 'Here is the brochure.' }] } });
+  check(D + ': the answers are saved', r.json?.desk?.replies?.welcome?.on === true && r.json.desk.replies.rules[0].words.length === 2, r.text.slice(0, 300));
+  const N1 = '919777700011', N2 = '919777700012';
+  await hooked(msgIn('wamid.W1', {}, N1));
+  await hooked(msgIn('wamid.W2', {}, N1));
+  check(D + ': a first message gets the welcome, the second does not', autosTo(N1).length === 1 && autosTo(N1)[0].desk === 'welcome', JSON.stringify(autosTo(N1)));
+  await hooked(msgIn('wamid.W2', {}, N1));
+  await hooked(msgIn('wamid.W3', { text: { body: 'Please send the BROCHURE?' } }, N1));
+  check(D + ': a keyword gets its answer, and Meta repeating a message does not', autosTo(N1).length === 2 && autosTo(N1)[1].desk === 'keyword', JSON.stringify(autosTo(N1)));
+  ib = (await as('GET', '/api/admin/whatsapp/inbox')).json.rows.find(x => x.number === N1);
+  check(D + ': an automatic answer does not hide that they wait for a person', ib?.waiting === true, JSON.stringify(ib));
+  await as('POST', '/api/admin/whatsapp/reply', { number: N1, text: 'Hello, this is Puja' });
+  await hooked(msgIn('wamid.W4', { text: { body: 'brochure' } }, N1));
+  check(D + ': once a person answers, the automatic ones stay quiet', autosTo(N1).length === 2, autosTo(N1).length);
+  for (let i = 0; i < 6; i++) await hooked(msgIn('wamid.K' + i, { text: { body: 'brochure' } }, N2));
+  check(D + ': at most four automatic answers a day to one person', autosTo(N2).length === 4, autosTo(N2).length);
+  await hooked(msgIn('wamid.STOPX', { text: { body: 'STOP' } }, N2));
+  check(D + ': STOP is still confirmed after automatic answers', rows("SELECT COUNT(*) AS n FROM wa_messages WHERE wa_number = ? AND payload LIKE '%Done. You will not get%'", [N2])[0].n === 1, '');
+  await hooked(msgIn('wamid.AFTER', { text: { body: 'brochure' } }, N2));
+  check(D + ': nothing automatic after STOP', autosTo(N2).length === 4, autosTo(N2).length);
+  await as('POST', '/api/admin/whatsapp/desk-replies', { replies: {} });
+
+  // the rules by themselves
+  const { pickReply, cleanReplies, laterTime, answerTimes, ruleFor } = await import('../../src/routes/whatsapp-desk.ts').catch(() => ({}));
+  if (pickReply) {
+    const s = cleanReplies({ welcome: { on: true, text: 'W' }, away: { on: true, text: 'A', from: 10, to: 19 }, rules: [{ words: ['fee'], text: 'K' }] });
+    const at = (iso) => Date.parse(iso), base = { text: 'hi', firstTime: true, weWroteFirst: false, personAnswering: false, awayLately: false, autosToday: 0 };
+    check(D + ': keyword, then away, then welcome', pickReply(s, { ...base, text: 'the fee?', now: at('2026-12-24T20:00:00Z') }).kind === 'keyword' && pickReply(s, { ...base, now: at('2026-12-24T20:00:00Z') }).kind === 'away'
+      && pickReply(s, { ...base, now: at('2026-12-24T08:00:00Z') }).kind === 'welcome' && pickReply(s, { ...base, now: at('2026-12-27T08:00:00Z') }).kind === 'away', '');
+    check(D + ': a keyword is a whole word', ruleFor('send coffee', s.rules) === '' && ruleFor('Fee.', s.rules) === 'K', '');
+    const n0 = at('2026-12-24T06:00:00Z');
+    check(D + ': a time is read as India time, and must be ahead', laterTime('2026-12-25T10:30', 'custom', n0).at === '2026-12-25 05:00:00' && !!laterTime('2026-12-24T11:00', 'custom', n0).error && !!laterTime('2026-12-30T10:00', 'photos', n0).error && !!laterTime('2026-02-30T10:00', 'custom', n0).error, '');
+    const at2 = answerTimes([{ wa_number: 'a', direction: 'in', created_by: '', at: 0 }, { wa_number: 'a', direction: 'out', created_by: 'automatic', at: 6e4 }, { wa_number: 'a', direction: 'in', created_by: '', at: 12e4 }, { wa_number: 'a', direction: 'out', created_by: 'Puja', at: 6e5 }, { wa_number: 'b', direction: 'in', created_by: '', at: 0 }]);
+    check(D + ': a wait runs from their first message to a person’s reply', at2.waits.length === 1 && at2.waits[0].minutes === 10 && at2.waiting === 1, JSON.stringify(at2));
+  }
+  r = await as('GET', '/api/admin/whatsapp/desk-report');
+  check(D + ': the report counts people, answers and ads', r.json?.people > 0 && r.json?.answered > 0 && r.json?.ads?.[0]?.name === 'Delhi 2027 booths', r.text.slice(0, 300));
+
+  // a send set for later
+  db.run("UPDATE wa_templates SET status = 'APPROVED' WHERE name = ?", [custom]);
+  await as('POST', '/api/admin/whatsapp/settings', { sending: 'on', per_minute: 60, daily_limit: 100000, hours_from: 0, hours_to: 24 });
+  const ist = (ms) => new Date(Date.now() + ms + 5.5 * 3600e3).toISOString().slice(0, 16);
+  const spec = { kind: 'custom', template: custom, audience: 'list', list: 'L1, 9133300091\nL2, 9133300092', expect: 2 };
+  r = await as('POST', '/api/admin/whatsapp/send', { ...spec, send_at: ist(-3600e3) });
+  check(D + ': a time that has passed is refused', r.status === 400, r.text);
+  r = await as('POST', '/api/admin/whatsapp/send', { ...spec, send_at: ist(2 * 3600e3) });
+  const bl = r.json?.batch, b0 = sends().length;
+  await tick();
+  check(D + ': set for later: nothing goes before its time', r.status === 200 && sends().length === b0 && rows('SELECT status FROM wa_batches WHERE id = ?', [bl])[0].status === 'scheduled', r.text);
+  check(D + ': the screen shows when it goes', !!(await as('GET', '/api/admin/whatsapp')).json.batches.find(x => x.id === bl)?.send_at, '');
+  await hooked(msgIn('wamid.LSTOP', { text: { body: 'STOP' } }, '919133300092'));
+  const b1 = sends().length;
+  db.run("UPDATE wa_schedules SET send_at = datetime('now', '-1 minute') WHERE batch_id = ?", [bl]);
+  await tick(); await tick();
+  check(D + ': at its time it goes, once, and not to the one who wrote STOP meanwhile', sends().length === b1 + 1 && rows('SELECT status FROM wa_batches WHERE id = ?', [bl])[0].status === 'done', sends().length - b1);
+  r = await as('POST', '/api/admin/whatsapp/send', { ...spec, list: 'M1, 9133300093\nM2, 9133300094', send_at: ist(3 * 3600e3) });
+  const bc = r.json?.batch;
+  await as('POST', `/api/admin/whatsapp/batches/${bc}/cancel`, {});
+  db.run("UPDATE wa_schedules SET send_at = datetime('now', '-1 minute') WHERE batch_id = ?", [bc]);
+  const b2 = sends().length; await tick();
+  check(D + ': cancelled before its time, it never goes', sends().length === b2 && rows('SELECT status FROM wa_batches WHERE id = ?', [bc])[0].status === 'cancelled', '');
+
+  // trying held-back people again
+  const held = rows('SELECT id FROM wa_messages WHERE batch_id = ? AND status <> ?', [bl, 'skipped'])[0].id;
+  const hold = () => db.run("UPDATE wa_messages SET status = 'failed', error_code = 131049, updated_at = datetime('now', '-2 days') WHERE id = ?", [held]);
+  hold(); let b3 = sends().length; await tick();
+  check(D + ': held back: nothing by itself while the switch is off', sends().length === b3, '');
+  await as('POST', '/api/admin/whatsapp/desk-replies', { auto_retry: true });
+  await tick(); hold(); await tick(); hold(); await tick();
+  check(D + ': switched on: tried again twice, never a third time', sends().length === b3 + 2, sends().length - b3);
+  await as('POST', '/api/admin/whatsapp/desk-replies', { auto_retry: false });
+}
 
 // ---------- Meta registers the number but its answer is lost (23 Nov: it took over 12 seconds) ----------
 numberStatus = 'PENDING'; loseRegister = true;

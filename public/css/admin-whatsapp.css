@@ -241,3 +241,24 @@
 .wad-tests ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .wad-tests li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 13px; }
 .wad-tests li small { flex-basis: 100%; }
+
+/* The team's side of a chat (24 Dec 2026): who looks after it, labels, notes, files. */
+.wad-team { margin: 10px 0; padding: 12px; border: 1px solid var(--wa-line); border-radius: 10px; background: var(--wa-soft); }
+.wad-team-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+.wad-team-row .wad-field { flex: 1 1 180px; max-width: 280px; margin: 0; }
+.wad-answer .wad-team-row { align-items: center; margin-bottom: 8px; }
+.wad-answer .wad-team-row select { min-height: 40px; padding: 4px 8px; border: 1px solid #c9cede; border-radius: 10px; background: #fff; font-size: 16px; }
+.wad-labels { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.wad-labels input { min-height: 36px; width: 150px; padding: 4px 10px; border: 1px solid #c9cede; border-radius: 8px; background: #fff; font-size: 16px; }
+.wad-label { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; background: #e8eaf6; color: var(--wa-ink); font-size: 12px; font-weight: 600; }
+.wad-label button { min-width: 28px; min-height: 28px; border: 0; background: none; color: var(--wa-muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.wad-notes { margin-top: 10px; }
+.wad-notes summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.wad-note-row { padding: 8px 0; border-top: 1px solid var(--wa-line); }
+.wad-note-row p { margin: 0 0 2px; overflow-wrap: anywhere; }
+.wad-note-row small { color: var(--wa-muted); }
+.wad-msg audio { display: block; max-width: 100%; }
+.wad-filters select { min-height: 36px; padding: 4px 10px; border: 1px solid #c9cede; border-radius: 10px; background: #fff; font-size: 16px; }
+.wad-answer { padding: 14px 0; border-top: 1px solid var(--wa-line); }
+.wad-rule { display: grid; gap: 8px; padding: 10px 0; }
+.wad-two { display: flex; flex-wrap: wrap; gap: 8px 32px; }

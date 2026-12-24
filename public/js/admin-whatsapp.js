@@ -20,6 +20,9 @@
   var aud = null, audError = '', audKey = '';
   var inbox = null, thread = null, log = null, logStatus = '', logBatch = 0, logQ = '', own = null, ownShow = false;
   var inboxFilter = 'all', inboxQ = '', quickEdit = false, pickTpl = '';
+  // The team's side of a chat (24 Dec 2026): what is half typed is kept while the page
+  // redraws, a file is fetched once, and the automatic answers are edited before saving.
+  var typed = { number: '', reply: '', note: '', label: '' }, fileUrls = {}, answers = null, report = null, labelFilter = '', sendAt = '';
   var mcpNew = null; // the key's command, shown once after it is made
   var form = null, testTo = '', checkResult = null, first = true;
   // The last test, followed until WhatsApp says it arrived or why not (Meta takes a message
@@ -109,6 +112,7 @@
       pct: b.total ? Math.round(((gone + (c.failed || 0) + (c.skipped || 0) + (c.cancelled || 0)) / b.total) * 100) : 0 };
   }
   function batchStatusWords(b) {
+    if (b.status === 'scheduled') return ['Set for later', 'muted'];
     if (b.status === 'running') return ['Sending', 'wait'];
     if (b.status === 'paused') return [b.note ? 'Stopped' : 'Paused', b.note ? 'bad' : 'muted'];
     if (b.status === 'cancelled') return ['Cancelled', 'muted'];
@@ -277,6 +281,9 @@
       + '<button class="wad-btn" data-act="test"' + (canTest && !busy ? '' : ' disabled') + '>Send test</button></div>'
       + testLineHtml() + recentTestsHtml()
       + '<div class="wad-actions"><button class="wad-btn wad-primary wad-big" data-act="send"' + (canSend && !busy ? '' : ' disabled') + '><i class="fas fa-paper-plane" aria-hidden="true"></i> Send to ' + people(aud.count) + '</button></div>'
+      + (single || !desk().ready ? '' : '<div class="wad-test wad-later"><label class="wad-field"><span>Or send it later (India time)</span><input type="datetime-local" data-field="sendAt" value="' + esc(sendAt) + '"></label>'
+        + '<button class="wad-btn" data-act="send-later"' + (canSend && !busy ? '' : ' disabled') + '>Set it</button></div>'
+        + '<p class="wad-sub">The people are fixed when you set it. Anyone who writes STOP before then is left out. ' + (draft.kind === 'custom' ? 'Up to 30 days ahead.' : 'Up to 3 days ahead, because the sign-in button in it lasts 7 days.') + '</p>')
       + '</div><div><p class="wad-sub">How it reads for ' + esc(aud.preview && aud.preview.name ? aud.preview.name : 'each person') + ':</p>' + bubble(aud.preview) + '</div></div></div>';
   }
 
@@ -316,7 +323,8 @@
     if (!list.length) return '';
     return '<div class="wad-card"><div class="wad-card-head"><h2>Sends</h2><p>Each one carries on by itself, even with this page closed.</p></div>' + list.map(function (b) {
       var n = batchNumbers(b), st = batchStatusWords(b);
-      var buttons = (b.status === 'running' ? '<button class="wad-btn wad-small" data-act="batch" data-what="pause" data-id="' + b.id + '">Pause</button>' : '')
+      var buttons = (b.status === 'scheduled' ? '<button class="wad-btn wad-small" data-act="batch" data-what="now" data-id="' + b.id + '">Send now</button><button class="wad-btn wad-small" data-act="batch" data-what="cancel" data-id="' + b.id + '">Cancel it</button>' : '')
+        + (b.status === 'running' ? '<button class="wad-btn wad-small" data-act="batch" data-what="pause" data-id="' + b.id + '">Pause</button>' : '')
         + (b.status === 'paused' ? '<button class="wad-btn wad-small wad-primary" data-act="batch" data-what="resume" data-id="' + b.id + '">Carry on</button>' : '')
         + (b.status === 'running' || b.status === 'paused' ? '<button class="wad-btn wad-small" data-act="batch" data-what="cancel" data-id="' + b.id + '">Cancel the rest</button>' : '')
         + '<button class="wad-btn wad-small" data-act="batch-list" data-id="' + b.id + '">See everyone</button>';
@@ -334,7 +342,7 @@
           return '<li><b>' + num(r.n) + '</b> ' + esc(r.words)
             + (r.retry && b.status !== 'cancelled' ? ' <button class="wad-btn wad-small" data-act="batch" data-what="retry" data-n="' + num(r.n) + '" data-id="' + b.id + '"' + (busy ? ' disabled' : '') + '>Try again for these ' + num(r.n) + '</button>' : '') + '</li>';
         }).join('') + '</ul></details>' : '';
-      return '<div class="wad-batch"><div class="wad-batch-top"><b>' + esc(b.title || kindWords(b.kind)) + '</b> ' + chip(st) + '<span class="wad-sub">' + people(n.total) + ' &middot; started ' + esc(when(b.created_at)) + (b.created_by ? ' by ' + esc(b.created_by) : '') + '</span></div>'
+      return '<div class="wad-batch"><div class="wad-batch-top"><b>' + esc(b.title || kindWords(b.kind)) + '</b> ' + chip(st) + '<span class="wad-sub">' + people(n.total) + ' &middot; ' + (b.status === 'scheduled' ? 'goes ' + esc(b.send_at ? when(b.send_at) : 'later') + ', set ' : 'started ') + esc(when(b.created_at)) + (b.created_by ? ' by ' + esc(b.created_by) : '') + '</span></div>'
         + '<div class="wad-bar"><span style="width:' + n.pct + '%"></span></div>' + rates + '<p class="wad-sub">' + (bits || 'Nothing sent yet') + '</p>' + reasons
         + (b.note ? '<p class="wad-warn">' + esc(b.note) + '</p>' : '') + '<div class="wad-actions">' + buttons + '<button class="wad-btn wad-small" data-act="report" data-id="' + b.id + '"><i class="fas fa-download" aria-hidden="true"></i> Download report</button></div></div>';
     }).join('') + '</div>';
@@ -366,24 +374,97 @@
     });
     return out;
   }
+  function desk() { return (D && D.desk) || { ready: false, team: [], replies: {} }; }
+  function team() {
+    var list = desk().team.slice(), me = desk().me;
+    if (me && list.indexOf(me) < 0) list.unshift(me);
+    return list;
+  }
+  function labelChips(list) { return (list || []).map(function (l) { return '<span class="wad-label">' + esc(l) + '</span>'; }).join(''); }
+  function minutesWords(m) { return m == null ? '-' : m < 60 ? m + ' min' : m < 1440 ? (Math.round(m / 6) / 10) + ' hours' : (Math.round(m / 144) / 10) + ' days'; }
+  function size(n) { return n > 1048576 ? (Math.round(n / 104857.6) / 10) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  // A file they sent. A picture shows by itself; anything else opens or downloads on a tap.
+  function fileHtml(m) {
+    var f = m.file;
+    if (!f) return '';
+    if (f.state === 'waiting') return '<small class="wad-sub">The file is being fetched from WhatsApp. Open the chat again in a minute.</small>';
+    if (f.state === 'failed') return '<small class="wad-bad">The file could not be fetched from WhatsApp.</small>';
+    var url = fileUrls[f.id], name = f.name || ({ image: 'Photo', video: 'Video', audio: 'Voice message', application: 'File' }[f.mime.split('/')[0]] || 'File');
+    if (url && /^image\//.test(f.mime)) return '<img src="' + esc(url) + '" alt="' + esc(name) + '">';
+    if (url && /^audio\//.test(f.mime)) return '<audio controls src="' + esc(url) + '"></audio>';
+    return '<button class="wad-btn wad-small" data-act="file" data-id="' + f.id + '">' + esc(name) + ' (' + size(f.bytes) + ')</button>';
+  }
+  async function getFile(id) {
+    var res = await w.fetch('/api/admin/whatsapp/file/' + encodeURIComponent(id), { headers: opts.authHeaders ? opts.authHeaders() : {} });
+    if (!res.ok) throw new Error('That file could not be opened.');
+    return w.URL.createObjectURL(await res.blob());
+  }
+  async function loadFiles() {
+    var of = thread && thread.number, some = false;
+    var want = ((thread && thread.messages) || []).filter(function (m) { return m.file && m.file.state === 'saved' && /^image\/(jpeg|png|webp)$/.test(m.file.mime) && !fileUrls[m.file.id]; }).slice(-12);
+    for (var i = 0; i < want.length; i++) { try { fileUrls[want[i].file.id] = await getFile(want[i].file.id); some = true; } catch (e) { /* the button stays */ } }
+    if (some && thread && thread.number === of && tab === 'replies') draw();
+  }
+  function teamHtml() {
+    if (!desk().ready) return '';
+    var mine = typed.number === thread.number ? typed : { note: '', label: '' };
+    var who = team();
+    if (thread.assigned_to && who.indexOf(thread.assigned_to) < 0) who.unshift(thread.assigned_to);
+    return '<div class="wad-team"><div class="wad-team-row"><label class="wad-field"><span>Looked after by</span><select data-field="assign"><option value="">Nobody yet</option>'
+      + who.map(function (n) { return '<option value="' + esc(n) + '"' + (thread.assigned_to === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></label>'
+      + '<button class="wad-btn wad-small" data-act="chat-done" data-on="' + (thread.closed ? '0' : '1') + '"' + (busy ? ' disabled' : '') + '>' + (thread.closed ? 'Open again' : 'Mark as done') + '</button></div>'
+      + '<div class="wad-labels">' + (thread.labels || []).map(function (l, i) { return '<span class="wad-label">' + esc(l) + ' <button data-act="label-del" data-i="' + i + '" aria-label="Remove ' + esc(l) + '">&times;</button></span>'; }).join('')
+      + '<input type="text" maxlength="24" data-field="labelText" value="' + esc(mine.label) + '" placeholder="Add a label" aria-label="Add a label" list="wad-label-list"><button class="wad-link" data-act="label-add">Add</button></div>'
+      + '<datalist id="wad-label-list">' + allLabels().map(function (l) { return '<option value="' + esc(l) + '">'; }).join('') + '</datalist>'
+      + (thread.ad ? '<p class="wad-sub">Came from an ad: ' + (thread.ad.url ? '<a href="' + esc(thread.ad.url) + '" target="_blank" rel="noopener noreferrer">' + esc(thread.ad.title || 'see it') + '</a>' : esc(thread.ad.title || thread.ad.id)) + '</p>' : '')
+      + '<details class="wad-notes"' + ((thread.notes || []).length || mine.note ? ' open' : '') + '><summary>Notes for the team' + ((thread.notes || []).length ? ' (' + num(thread.notes.length) + ')' : '') + '</summary>'
+      + (thread.notes || []).map(function (x) { return '<div class="wad-note-row"><p>' + esc(x.text).replace(/\n/g, '<br>') + '</p><small>' + esc([x.by, when(x.at)].filter(Boolean).join(', ')) + ' <button class="wad-link" data-act="note-del" data-id="' + x.id + '">Delete</button></small></div>'; }).join('')
+      + '<div class="wad-reply"><textarea rows="2" maxlength="1000" data-field="noteText" placeholder="Only the team sees this">' + esc(mine.note) + '</textarea><button class="wad-btn" data-act="note-add"' + (busy ? ' disabled' : '') + '>Save note</button></div></details></div>';
+  }
+  function allLabels() {
+    var out = [];
+    (inbox || []).forEach(function (r) { (r.labels || []).forEach(function (l) { if (out.indexOf(l) < 0) out.push(l); }); });
+    return out.sort();
+  }
+  function reportHtml() {
+    if (!report) return '';
+    var r = report;
+    var list = function (title, rows) { return rows.length ? '<div><p class="wad-sub"><b>' + title + '</b></p><ul class="wad-skips">' + rows.map(function (x) { return '<li><b>' + num(x.n) + '</b> ' + esc(x.name) + '</li>'; }).join('') + '</ul></div>' : ''; };
+    return '<div class="wad-card"><div class="wad-card-head"><h2>How fast we answer</h2><p>The last 30 days. A wait starts with their message and ends when a person on the team replies.</p></div>'
+      + '<div class="wad-rates">' + [[num(r.people), 'people wrote'], [num(r.answered), 'times a person answered'], [minutesWords(r.middle), 'usual wait'], [r.answered ? Math.round(r.within_hour * 100 / r.answered) + '%' : '-', 'answered within an hour'], [num(r.waiting), 'still waiting'], [num(r.bharti), 'answers by Bharti'], [num(r.unassigned), 'open chats nobody looks after']]
+        .map(function (x) { return '<span><b>' + x[0] + '</b>' + x[1] + '</span>'; }).join('') + '</div>'
+      + (r.team.length ? '<div class="wad-table"><table><thead><tr><th>Who</th><th>Answered</th><th>Usual wait</th></tr></thead><tbody>' + r.team.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + num(x.answered) + '</td><td>' + minutesWords(x.middle) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '')
+      + '<div class="wad-two">' + list('Labels', r.labels) + list('People from ads', r.ads) + '</div></div>';
+  }
   function repliesHtml() {
     if (!inbox) return '<div class="wad-card"><p class="wad-sub">Loading...</p></div>';
     if (!inbox.length) return '<div class="wad-card"><p class="wad-sub">Nobody has written back yet. When someone replies to a message, it shows here and you can answer.</p></div>';
     var q = inboxQ.toLowerCase(), digits = inboxQ.replace(/\D/g, '');
-    var nUnread = inbox.filter(function (r) { return r.unread; }).length, nWaiting = inbox.filter(function (r) { return r.waiting; }).length;
+    var me = desk().me, open = inbox.filter(function (r) { return !r.closed; });
+    var nUnread = open.filter(function (r) { return r.unread; }).length, nWaiting = open.filter(function (r) { return r.waiting; }).length;
+    var labels = allLabels();
+    if (labelFilter && labels.indexOf(labelFilter) < 0) labelFilter = '';
     var rows = inbox.filter(function (r) {
+      // Finished chats sit under Done; a search looks through everything.
+      if (inboxFilter === 'done' ? !r.closed : (r.closed && !q)) return false;
+      if (inboxFilter === 'mine' && (!me || r.assigned_to !== me)) return false;
+      if (inboxFilter === 'nobody' && r.assigned_to) return false;
+      if (labelFilter && (r.labels || []).indexOf(labelFilter) < 0) return false;
       if (inboxFilter === 'unread' && !r.unread) return false;
       if (inboxFilter === 'waiting' && !r.waiting) return false;
       if (!q) return true;
       return String(r.name).toLowerCase().indexOf(q) >= 0 || String(r.last).toLowerCase().indexOf(q) >= 0 || (digits.length >= 3 && r.number.indexOf(digits) >= 0);
     });
-    var tools = '<div class="wad-filters">' + [['all', 'All', inbox.length], ['waiting', 'Waiting for our reply', nWaiting], ['unread', 'Unread', nUnread]].map(function (x) {
+    var tools = '<div class="wad-filters">' + [['all', 'All', open.length], ['waiting', 'Waiting for our reply', nWaiting], ['unread', 'Unread', nUnread]].concat(!desk().ready ? [] : (me ? [['mine', 'Mine', open.filter(function (r) { return r.assigned_to === me; }).length]] : []).concat([['nobody', 'Nobody looks after', open.filter(function (r) { return !r.assigned_to; }).length], ['done', 'Done', inbox.length - open.length]])).map(function (x) {
       return '<button class="wad-filter' + (inboxFilter === x[0] ? ' wad-filter-on' : '') + '" data-act="inbox-filter" data-filter="' + x[0] + '">' + x[1] + ' <span class="wad-n">' + num(x[2]) + '</span></button>';
-    }).join('') + '<input type="search" data-field="inboxQ" value="' + esc(inboxQ) + '" placeholder="Name, number or words" aria-label="Find a chat"></div>';
+    }).join('') + '<input type="search" data-field="inboxQ" value="' + esc(inboxQ) + '" placeholder="Name, number or words" aria-label="Find a chat">'
+      + (labels.length ? '<select data-field="labelFilter" aria-label="Label"><option value="">Every label</option>' + labels.map(function (l) { return '<option value="' + esc(l) + '"' + (labelFilter === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' : '')
+      + '<button class="wad-link" data-act="desk-report">' + (report ? 'Hide the report' : 'How fast we answer') + '</button></div>'
+      + (D && D.desk && !D.desk.ready ? '<p class="wad-note">Looking after chats, notes, labels and files need one step: run migration 0079 once, then press Refresh.</p>' : '');
     var list = '<div class="wad-inbox">' + (rows.length ? rows.map(function (r) {
       return '<button class="wad-inbox-row' + (thread && thread.number === r.number ? ' wad-inbox-on' : '') + '" data-act="thread" data-number="' + esc(r.number) + '">'
         + '<span><b>' + esc(r.name || r.shown) + '</b>' + (r.unread ? ' <i class="wad-unread">' + num(r.unread) + '</i>' : '') + (r.waiting ? ' ' + chip(['Waiting for us', 'wait']) : '') + (r.stopped ? ' ' + chip(['Stopped', 'bad']) : '') + '</span>'
-        + '<small>' + esc(r.last || '') + '</small><small>' + esc(when(r.last_in_at)) + '</small></button>';
+        + '<small>' + esc(r.last || '') + '</small><small>' + esc([when(r.last_in_at), r.assigned_to].filter(Boolean).join(' · ')) + ' ' + labelChips(r.labels) + '</small></button>';
     }).join('') : '<p class="wad-sub">No chat matches.</p>') + '</div>';
     var right = '<p class="wad-sub">Choose a person to read what they wrote.</p>';
     if (thread) {
@@ -404,19 +485,19 @@
         + '<button class="wad-btn" data-act="thread-send"' + (busy || thread.stopped ? ' disabled' : '') + '>Send it</button></div>' : '';
       right = '<div class="wad-thread-head"><b>' + esc(thread.name || (p && p.name) || thread.shown) + '</b> <span class="wad-sub">' + esc(thread.shown) + '</span>'
         + '<button class="wad-btn wad-small" data-act="stop" data-number="' + esc(thread.number) + '" data-on="' + (thread.stopped ? '0' : '1') + '">' + (thread.stopped ? 'Allow messages again' : 'Stop messages to this person') + '</button></div>'
-        + who
+        + who + teamHtml()
         + '<div class="wad-thread">' + thread.messages.map(function (m) {
-          return '<div class="wad-msg ' + (m.out ? 'wad-msg-out' : 'wad-msg-in') + '">' + (m.image ? '<img src="' + esc(m.image) + '" alt="" loading="lazy">' : '') + '<p>' + esc(m.text).replace(/\n/g, '<br>') + '</p>'
+          return '<div class="wad-msg ' + (m.out ? 'wad-msg-out' : 'wad-msg-in') + '">' + (m.image ? '<img src="' + esc(m.image) + '" alt="" loading="lazy">' : '') + fileHtml(m) + (m.file && /^\[[a-z]+\]$/.test(m.text) ? '' : '<p>' + esc(m.text).replace(/\n/g, '<br>') + '</p>')
             + '<small>' + esc(when(m.at)) + (m.out ? ' &middot; ' + esc((STATUS[m.status] || [m.status])[0]) + (m.by ? ' &middot; ' + esc(m.by) : '') : '') + '</small>' + (m.error ? '<small class="wad-bad">' + esc(m.error) + '</small>' : '') + '</div>';
         }).join('') + '</div>'
         + (thread.stopped ? '<p class="wad-note">This person said STOP, so nothing can be sent to them until they write START.</p>'
           : thread.open
-            ? chips + '<div class="wad-reply"><textarea rows="2" data-field="replyText" placeholder="Type your reply"></textarea><button class="wad-btn wad-primary" data-act="reply"' + (busy ? ' disabled' : '') + '>Send</button></div>'
+            ? chips + '<div class="wad-reply"><textarea rows="2" data-field="replyText" placeholder="Type your reply">' + esc(typed.number === thread.number ? typed.reply : '') + '</textarea><button class="wad-btn wad-primary" data-act="reply"' + (busy ? ' disabled' : '') + '>Send</button></div>'
               + '<p class="wad-sub"><button class="wad-link" data-act="quick-save">Save what I typed as a quick reply</button></p>'
             : '<p class="wad-note">More than 24 hours have passed since they last wrote, so WhatsApp only allows an approved message. They can also write again.</p>')
         + (thread.stopped ? '' : picker);
     }
-    return '<div class="wad-card">' + tools + '<div class="wad-split"><div>' + list + '</div><div>' + right + '</div></div></div>';
+    return reportHtml() + '<div class="wad-card">' + tools + '<div class="wad-split"><div>' + list + '</div><div>' + right + '</div></div></div>';
   }
 
   // ---------- Sent ----------
@@ -458,12 +539,30 @@
 
   // ---------- Automatic ----------
 
+  function startAnswers() { answers = JSON.parse(JSON.stringify(Object.assign({ welcome: {}, away: {}, rules: [] }, desk().replies))); }
+  function answersHtml() {
+    if (!answers) startAnswers();
+    var a = answers, hours = function (field, v, from, to) { var o = ''; for (var h = from; h <= to; h++) o += '<option value="' + h + '"' + (Number(v) === h ? ' selected' : '') + '>' + hour(h) + '</option>'; return '<select data-ans="' + field + '">' + o + '</select>'; };
+    var tick = function (field, on, words) { return '<label class="wad-check"><input type="checkbox" data-ans="' + field + '"' + (on ? ' checked' : '') + '> <span>' + words + '</span></label>'; };
+    var words = function (field, v, hint) { return '<label class="wad-field"><span>What it says</span><textarea rows="2" maxlength="1000" data-ans="' + field + '" placeholder="' + esc(hint) + '">' + esc(v || '') + '</textarea></label>'; };
+    return '<div class="wad-card"><div class="wad-card-head"><h2>Answers to people who write to us</h2>'
+      + '<p>One message gets one answer at most: a keyword first, then away, then welcome. They stay quiet when Bharti has answered, when someone on the team replied in the last 12 hours, and for anyone who said STOP. These need no approval from Meta, and an answer to someone who just wrote is free.</p></div>'
+      + '<div class="wad-answer">' + tick('welcome.on', a.welcome.on, '<b>Welcome</b>: the first time someone writes to us') + words('welcome.text', a.welcome.text, 'Thank you for writing to Bharat AI Innovation. Someone will reply soon.') + '</div>'
+      + '<div class="wad-answer">' + tick('away.on', a.away.on, '<b>Away</b>: when someone writes outside our hours (once in 12 hours)') + '<div class="wad-team-row"><span>We answer from</span>' + hours('away.from', a.away.from, 0, 23) + '<span>to</span>' + hours('away.to', a.away.to, 1, 24) + tick('away.sunday', a.away.sunday, 'Sundays too') + '</div>'
+      + words('away.text', a.away.text, 'We are away now and will reply when we are back at 10 am.') + '</div>'
+      + '<div class="wad-answer"><b>Keywords</b><p class="wad-sub">When a short message has one of these words, this answer goes. Put a comma between words.</p>'
+      + (a.rules || []).map(function (r, i) { return '<div class="wad-rule"><label class="wad-field"><span>Words</span><input data-ans="rules.' + i + '.words" value="' + esc(Array.isArray(r.words) ? r.words.join(', ') : r.words) + '" placeholder="brochure, catalogue"></label>' + words('rules.' + i + '.text', r.text, 'Here is our brochure: ...') + '<button class="wad-link" data-act="ans-del" data-i="' + i + '">Remove</button></div>'; }).join('')
+      + '<button class="wad-btn wad-small" data-act="ans-add">Add a keyword</button></div>'
+      + '<div class="wad-actions"><button class="wad-btn wad-primary" data-act="ans-save"' + (busy ? ' disabled' : '') + '>Save the answers</button></div></div>'
+      + (desk().ready ? '<div class="wad-card"><div class="wad-card-head"><h2>People WhatsApp held back</h2><p>WhatsApp sometimes holds back a marketing message because that person had too many lately. When this is on, they are tried again a day later, twice at most, inside the sending hours.</p></div>'
+        + '<div class="wad-actions">' + chip(desk().auto_retry ? ['On', 'good'] : ['Off', 'muted']) + '<button class="wad-btn' + (desk().auto_retry ? '' : ' wad-primary') + '" data-act="retry-toggle"' + (busy ? ' disabled' : '') + '>' + (desk().auto_retry ? 'Switch off' : 'Switch on') + '</button></div></div>' : '');
+  }
   function autoHtml() {
     var rules = (D && D.auto) || [];
     var head = '<div class="wad-card"><div class="wad-card-head"><h2>Messages that send themselves</h2>'
       + '<p>Each one goes by itself, once per person, when something happens on the site. They are off until you switch them on, and only what happens after you switch one on gets a message: nobody from the past is surprised. Anyone who said STOP is left out. Meta has to approve each message first.</p></div></div>';
-    if (!rules.length) return head;
-    return head + rules.map(function (r) {
+    if (!rules.length) return answersHtml() + head;
+    return answersHtml() + head + rules.map(function (r) {
       var t = ((D && D.templates) || []).filter(function (x) { return x.name === r.template; })[0] || {};
       var approved = r.status === 'APPROVED';
       var state = r.on ? chip(['On', 'good']) : chip(['Off', 'muted']);
@@ -798,6 +897,21 @@
       });
       return;
     }
+    if (act === 'send-later') {
+      if (!aud || JSON.stringify(specOf()) !== audKey) { toast('Something changed. Press "Show me who gets it" again.', 'error'); return; }
+      sendAt = val('[data-field="sendAt"]');
+      if (!sendAt) { toast('Choose the day and time.', 'error'); return; }
+      if (!w.confirm('Set this to go to ' + people(aud.count) + ' on ' + sendAt.replace('T', ' at ') + ' (India time)?')) return;
+      await work(async function () {
+        try {
+          var later = await opts.api.post('/api/admin/whatsapp/send', Object.assign(specOf(), { expect: aud.count, send_at: sendAt }));
+          toast('Set for ' + people(later.count) + '. You can cancel it under Sends.');
+          aud = null; sendAt = '';
+          D = await opts.api.get('/api/admin/whatsapp');
+        } catch (err) { if (err && err.data && err.data.changed) { await count(); } throw err; }
+      });
+      return;
+    }
     if (act === 'send') {
       if (!aud || JSON.stringify(specOf()) !== audKey) { toast('Something changed. Press "Show me who gets it" again.', 'error'); return; }
       if (!w.confirm('Send this on WhatsApp to ' + people(aud.count) + '?\n\nIt cannot be taken back once it is on their phone.')) return;
@@ -814,6 +928,7 @@
     if (act === 'batch') {
       var what = t.getAttribute('data-what');
       if (what === 'cancel' && !w.confirm('Cancel everyone still waiting in this send? The ones already sent stay sent.')) return;
+      if (what === 'now' && !w.confirm('Start this send now?')) return;
       if (what === 'retry' && !w.confirm('Send it again to the ' + t.getAttribute('data-n') + ' people WhatsApp held back? WhatsApp suggests waiting a day or two first; if it is too soon, it may hold them back again (that costs nothing).')) return;
       await work(async function () {
         var rr = await opts.api.post('/api/admin/whatsapp/batches/' + t.getAttribute('data-id') + '/' + what, {});
@@ -836,6 +951,51 @@
         w.setTimeout(function () { w.URL.revokeObjectURL(a.href); }, 4000);
         toast('Downloaded. It opens in Excel or Google Sheets.');
       });
+      return;
+    }
+    if (act === 'desk-report') {
+      if (report) { report = null; draw(); return; }
+      await work(async function () { report = await opts.api.get('/api/admin/whatsapp/desk-report'); });
+      return;
+    }
+    if (act === 'chat-done') { await changeChat({ closed: t.getAttribute('data-on') === '1' }, t.getAttribute('data-on') === '1' ? 'Done. It comes back if they write again.' : 'Open again.'); return; }
+    if (act === 'label-add') {
+      var lb = val('[data-field="labelText"]').trim();
+      if (!lb) { toast('Type the label.', 'error'); return; }
+      typed.label = '';
+      await changeChat({ labels: (thread.labels || []).concat([lb]) });
+      return;
+    }
+    if (act === 'label-del') { await changeChat({ labels: (thread.labels || []).filter(function (_l, i) { return i !== Number(t.getAttribute('data-i')); }) }); return; }
+    if (act === 'note-add' || act === 'note-del') {
+      var nt = val('[data-field="noteText"]').trim(), del = act === 'note-del' ? Number(t.getAttribute('data-id')) : 0;
+      if (!del && !nt) { toast('Type the note.', 'error'); return; }
+      if (del && !w.confirm('Delete this note?')) return;
+      await work(async function () { var r = await opts.api.post('/api/admin/whatsapp/chat/' + thread.number + '/notes', del ? { remove: del } : { text: nt }); thread.notes = r.notes; if (!del) typed.note = ''; });
+      return;
+    }
+    if (act === 'file') {
+      var fid = t.getAttribute('data-id'), fm = thread.messages.filter(function (m) { return m.file && String(m.file.id) === fid; })[0];
+      await work(async function () {
+        if (!fileUrls[fid]) fileUrls[fid] = await getFile(fid);
+        if (/^audio\//.test(fm.file.mime)) return;
+        var a = w.document.createElement('a');
+        a.href = fileUrls[fid]; a.rel = 'noopener';
+        if (/^(image\/(jpeg|png|webp)|video\/mp4|application\/pdf)$/.test(fm.file.mime)) a.target = '_blank'; else a.download = fm.file.name || 'whatsapp-file';
+        w.document.body.appendChild(a); a.click(); a.remove();
+      });
+      return;
+    }
+    if (act === 'ans-add') { answers.rules = (answers.rules || []).concat([{ words: '', text: '' }]); draw(); return; }
+    if (act === 'ans-del') { answers.rules.splice(Number(t.getAttribute('data-i')), 1); draw(); return; }
+    if (act === 'ans-save') {
+      if ((answers.welcome.on && !String(answers.welcome.text || '').trim()) || (answers.away.on && !String(answers.away.text || '').trim())) { toast('Write what the answer says first.', 'error'); return; }
+      if (Number(answers.away.to) <= Number(answers.away.from)) { toast('The closing hour must be after the opening hour.', 'error'); return; }
+      await work(async function () { var r = await opts.api.post('/api/admin/whatsapp/desk-replies', { replies: answers }); D.desk = r.desk; answers = null; toast('Saved.'); });
+      return;
+    }
+    if (act === 'retry-toggle') {
+      await work(async function () { var r = await opts.api.post('/api/admin/whatsapp/desk-replies', { auto_retry: !desk().auto_retry }); D.desk = r.desk; toast(r.desk.auto_retry ? 'Switched on.' : 'Switched off.'); });
       return;
     }
     if (act === 'inbox-filter') { inboxFilter = t.getAttribute('data-filter'); draw(); return; }
@@ -865,7 +1025,7 @@
     if (act === 'quick-use') {
       var qr = ((D && D.quick) || [])[Number(t.getAttribute('data-i'))];
       var box = host.querySelector('[data-field="replyText"]');
-      if (qr && box) { box.value = box.value.trim() ? box.value.replace(/\s*$/, '\n') + qr.text : qr.text; box.focus(); }
+      if (qr && box) { box.value = box.value.trim() ? box.value.replace(/\s*$/, '\n') + qr.text : qr.text; keepTyped('reply', box.value); box.focus(); }
       return;
     }
     if (act === 'quick-edit') { quickEdit = !quickEdit; draw(); return; }
@@ -897,11 +1057,11 @@
     if (act === 'log-status') { logStatus = t.getAttribute('data-status'); try { await loadLog(); } catch (err) { fail(err); } return; }
     if (act === 'log-find') { logQ = val('[data-field="logQ"]').trim(); try { await loadLog(); } catch (err) { fail(err); } return; }
     if (act === 'log-all') { logBatch = 0; try { await loadLog(); } catch (err) { fail(err); } return; }
-    if (act === 'thread') { try { thread = await opts.api.get('/api/admin/whatsapp/thread/' + encodeURIComponent(t.getAttribute('data-number'))); inbox.forEach(function (r) { if (r.number === thread.number) { D.unread = Math.max(0, (D.unread || 0) - r.unread); r.unread = 0; } }); } catch (err) { fail(err); } draw(); var box = host.querySelector('.wad-thread'); if (box) box.scrollTop = box.scrollHeight; return; }
+    if (act === 'thread') { try { thread = await opts.api.get('/api/admin/whatsapp/thread/' + encodeURIComponent(t.getAttribute('data-number'))); loadFiles(); inbox.forEach(function (r) { if (r.number === thread.number) { D.unread = Math.max(0, (D.unread || 0) - r.unread); r.unread = 0; } }); } catch (err) { fail(err); } draw(); var box = host.querySelector('.wad-thread'); if (box) box.scrollTop = box.scrollHeight; return; }
     if (act === 'reply') {
       var text = val('[data-field="replyText"]').trim();
       if (!text) { toast('Type your reply.', 'error'); return; }
-      await work(async function () { await opts.api.post('/api/admin/whatsapp/reply', { number: thread.number, text: text }); thread = await opts.api.get('/api/admin/whatsapp/thread/' + encodeURIComponent(thread.number)); toast('Sent.'); });
+      await work(async function () { await opts.api.post('/api/admin/whatsapp/reply', { number: thread.number, text: text }); typed.reply = ''; thread = await opts.api.get('/api/admin/whatsapp/thread/' + encodeURIComponent(thread.number)); toast('Sent.'); });
       return;
     }
     if (act === 'stop' || act === 'stop-typed') {
@@ -982,6 +1142,22 @@
       return;
     }
   }
+  function keepTyped(what, v) {
+    if (!thread) return;
+    if (typed.number !== thread.number) typed = { number: thread.number, reply: '', note: '', label: '' };
+    typed[what] = v;
+  }
+  async function changeChat(change, words) {
+    var n = thread && thread.number;
+    if (!n) return;
+    await work(async function () {
+      var r = await opts.api.post('/api/admin/whatsapp/chat/' + n, change);
+      var now = { assigned_to: r.assigned_to, closed: r.closed, labels: r.labels, ad: r.ad };
+      if (thread && thread.number === n) Object.assign(thread, now);
+      (inbox || []).forEach(function (x) { if (x.number === n) Object.assign(x, now); });
+      if (words) toast(words);
+    });
+  }
   async function markOwn(id, undo) {
     try { await opts.api.post('/api/admin/whatsapp/own/mark', { attendee_id: Number(id), undo: !!undo }); (own.rows || []).forEach(function (r) { if (String(r.attendee_id) === String(id)) r.sent = !undo; }); } catch (err) { fail(err); }
     w.setTimeout(draw, undo ? 0 : 600);
@@ -998,6 +1174,19 @@
       return;
     }
     if (f === 'testTo') { testTo = el.value; return; }
+    if (f === 'sendAt') { sendAt = el.value; return; }
+    if (f === 'replyText') { keepTyped('reply', el.value); return; }
+    if (f === 'noteText') { keepTyped('note', el.value); return; }
+    if (f === 'labelText') { keepTyped('label', el.value); return; }
+    if (f === 'labelFilter') { labelFilter = el.value; if (e.type === 'change') draw(); return; }
+    if (f === 'assign') { if (e.type === 'change') changeChat({ assigned_to: el.value }, el.value ? 'Now with ' + el.value + '.' : 'Nobody looks after it now.'); return; }
+    var an = el.getAttribute && el.getAttribute('data-ans');
+    if (an && answers) {
+      var path = an.split('.'), spot = answers;
+      while (path.length > 1) spot = spot[path.shift()];
+      spot[path[0]] = el.type === 'checkbox' ? el.checked : el.value;
+      return;
+    }
     // Typing redraws the list; the "change" that follows when the box loses focus must not.
     if (f === 'inboxQ') { if (e.type === 'input') { inboxQ = el.value; draw(); } return; }
     if (f === 'pickTpl') { pickTpl = el.value; return; }
