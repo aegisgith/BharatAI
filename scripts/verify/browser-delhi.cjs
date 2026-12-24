@@ -63,6 +63,12 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     await page.waitForTimeout(500);
     check('past the hero the offer bar follows the reader', await page.locator('#stickyCta.is-on').count() === 1);
     check('and its button can be reached by keyboard', await page.getAttribute('#stickyCta a', 'tabindex') === '0');
+    // Bharti's button covered it on phones from 15 to 24 Dec 2026: she looked only for a bar on the very edge, and this one floats.
+    check('and a finger reaches it: the chat button sits above the bar', await page.waitForFunction(() => {
+      const b = document.querySelector('#bharti'), a = document.querySelector('#stickyCta a'), r = a.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return b && b.shadowRoot.querySelector('.launch').getBoundingClientRect().bottom <= r.top && (hit === a || a.contains(hit));
+    }, null, { timeout: 20000 }).then(() => true, () => false));
     // 24 Nov 2026: the bar's button goes straight to the pass form, where the prices are.
     check('the bar\'s button goes to the pass form', await page.getAttribute('#stickyCta a', 'href') === '/delhi-register?source=home-bar');
     // 24 Nov 2026: the passes section moved to /delhi-register; the bar steps aside at the form.
@@ -82,6 +88,11 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     }
     await page.locator('.dl-video').scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
+    // the ministers' tall cards, one under the other on a phone (23 Dec 2026): each photo loads as its card comes near
+    for (let i = 0; i < await page.locator('.sa-min').count(); i++) {
+      await page.locator('.sa-min').nth(i).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+    }
     // the past speakers' cards swipe sideways on a phone (10 Dec 2026: tall cards, were round faces): swipe each row to its end
     for (let i = 0; i < await page.locator('.sp-row').count(); i++) {
       const row = page.locator('.sp-row').nth(i);

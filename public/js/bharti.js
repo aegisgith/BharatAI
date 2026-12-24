@@ -308,7 +308,9 @@
         var pos = getComputedStyle(n).position;
         if (pos === 'fixed' || pos === 'sticky') {
           var r = n.getBoundingClientRect(), h = window.innerHeight;
-          if (r.height > 0 && r.top > h * 0.5 && r.bottom >= h - 4) return r.top;
+          // 40, not 4: the pages' own bar floats a little above the edge, and her button covered its
+          // Get your pass / Nominate button on phones (24 Dec 2026).
+          if (r.height > 0 && r.top > h * 0.5 && r.bottom >= h - 40) return r.top;
           break;
         }
         n = n.parentElement; depth++;
