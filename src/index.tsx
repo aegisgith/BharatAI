@@ -30372,7 +30372,7 @@ function brandThemeCSS(): string {
   .text-gray-500{color:#6B7280!important;}
   .text-gray-600{color:#565c70!important;}
   /* colored labels/badges/prices were tuned for dark bg -> darken 1-2 steps for light readability */
-  .text-primary-400,.text-primary-300,.text-orange-400,.text-orange-300{color:#E05A00!important;}
+  .text-primary-400,.text-primary-300,.text-orange-400,.text-orange-300{color:#B84800!important;}
   .text-amber-400,.text-amber-300,.text-yellow-400,.text-yellow-300{color:#B45309!important;}
   .text-green-400,.text-green-300,.text-emerald-400,.text-emerald-300,.text-lime-400{color:#059669!important;}
   .text-teal-400,.text-cyan-400,.text-cyan-300{color:#0D9488!important;}
@@ -30600,7 +30600,7 @@ function sharedNavHTML(activePage: string): string {
       </div>
       <!-- Auth: Log In (returning attendees) + Register — consistent with /app.
            Both route into the app's combined auth modal via a URL hash. -->
-      <div class="shrink-0 flex items-center gap-2">
+      <div class="shrink-0 flex items-center gap-2" style="margin-left:auto">
         <a href="/app#login" class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-gray-200 hover:text-white transition-all no-underline border border-white/15 hover:bg-white/8">
           <i class="fas fa-sign-in-alt text-[11px]"></i> Log In
         </a>

@@ -158,10 +158,10 @@ check('service worker is bhai-v20 or later and precaches the home page\'s style.
 
 // ---- the 29 Oct 2026 audit: a passes page, and the app's Visitor fixes ----
 r = await hit('/passes');
-// From 21 Nov 2026 6 pm IST (MUMBAI_OVER_AT in index.tsx) /passes is the "Thank you, Mumbai"
-// page that sends people to Delhi 2027 and sells nothing for Mumbai.
+// From 21 Nov 2026 6 pm IST (MUMBAI_OVER_AT in index.tsx) /passes sells nothing for Mumbai (a "Thank you, Mumbai"
+// page until 24 Dec 2026, now a redirect to /delhi-register).
 if (Date.now() >= Date.parse('2026-11-21T18:00:00+05:30')) {
-  check('/passes after Mumbai: "Thank you, Mumbai", Delhi 2027 at Bharat Mandapam, no Mumbai passes on sale', r.status === 200 && ['Thank you, Mumbai', 'href="/delhi-register"', 'Bharat Mandapam'].every(m => r.text.includes(m)) && !r.text.includes('class="pcmp"'), r.status);
+  check('/passes after Mumbai goes to the Delhi passes', r.status === 301 && String(r.h.location || '').endsWith('/delhi-register'), r.status + ' ' + r.h.location);
 } else {
   check('/passes is served with the comparison and the VIP gala row', r.status === 200 && ['Passes for Bharat AI Innovation 2026', 'Bharat AI Leaders’ Evening, Day 1', 'class="pcmp"'].every(m => r.text.includes(m)), r.status);
 }

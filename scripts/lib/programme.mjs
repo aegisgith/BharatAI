@@ -603,7 +603,7 @@ export function renderSpeakers(speakers, { photoOf = (sp) => ({ src: siteFile(sp
       p.src ? `    <img width="${p.w || 400}" height="${p.h || 400}" loading="lazy" decoding="async" src="${esc(p.src)}" alt="${esc(alt(sp))}" class="speaker-photo" style="aspect-ratio:1;border-radius:50%;width:160px;height:160px;margin:0 auto;">`
         : `    <span class="speaker-photo speaker-initials" aria-hidden="true" style="aspect-ratio:1;border-radius:50%;width:160px;height:160px;margin:0 auto;display:grid;place-items:center;background:var(--off-white);font-weight:700;">${esc(initials(sp.name))}</span>`,
       `    <h4>${esc(sp.name)}</h4>`,
-      sp.role ? `    <p style="font-size:0.82rem;color:var(--saffron);font-weight:600;margin:0;">${esc(sp.role)}</p>` : '',
+      sp.role ? `    <p style="font-size:0.82rem;color:#B84800;font-weight:600;margin:0;">${esc(sp.role)}</p>` : '',
       sp.organisation ? `    <p class="spk-org" style="font-size:0.78rem;">${l && l.src ? `<img width="${l.w}" height="${l.h}" class="spk-logo" src="${esc(l.src)}" alt="" loading="lazy">` : ''}${esc(sp.organisation)}</p>` : '',
       sp.topic ? `    <span class="speaker-topic" style="margin-top:0.5rem;">${esc(sp.topic)}</span>` : '',
       '</div>',
