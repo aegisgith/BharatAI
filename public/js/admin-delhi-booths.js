@@ -238,7 +238,7 @@
       '<section class="dbd-card"><h2><i class="fas fa-image"></i> Sold booths: logos and artwork</h2><p class="dbd-lead">Each company sends its logo and one file per wall from its booth page. Open a file, then approve it or say what to change (they see your note on their page and get it by email).</p>' +
       remSwitch() +
       ((data.sold || []).length ? data.sold.map(boothCard).join('') : '<p class="dbd-empty">No booth is sold yet.</p>') + '</section>' +
-      useCard() + '</div>';
+      useCard() + siteCard() + '</div>';
   }
 
   // ---------- 3D floor use: totals for the last 7 and 30 days (India dates), nothing about anyone.
@@ -273,6 +273,21 @@
       '<div class="dbd-stats">' + tile('visits', visits) + tile('booths opened', ['booth']) + tile('pressed Apply', ['apply', 'apply_page']) + tile('searches', ['find', 'find_miss']) + tile('could not run 3D', ['no3d']) + '</div>' +
       '<ul class="dbd-use">' + lines.map(function (l) { return '<li><span>' + esc(l[1]) + '</span><b>' + (wk[l[0]] || 0) + ' <span class="dbd-sub" style="display:inline">/ ' + (mo[l[0]] || 0) + '</span></b></li>'; }).join('') + '</ul>' +
       '<p class="dbd-sub" style="margin-top:8px">Each line: last 7 days / last 30 days.</p></section>';
+  }
+  // The website's own buttons (24 Dec 2026, public/js/site-use.js), from the same table.
+  var SITE_LINES = [
+    ['site_pass', 'Pressed a pass button'], ['site_pg_register', 'Opened the pass form'],
+    ['site_booth', 'Pressed Apply for a booth'], ['site_pg_exhibit', 'Opened the booth form'], ['site_floor', 'Went to the 3D floor'],
+    ['site_partner', 'Went to the sponsor page'], ['site_speak', 'Pressed Speak'], ['site_buyer', 'Went to Hosted Buyers'],
+    ['site_contact', 'Went to Contact'], ['site_phone', 'Pressed the phone number'], ['site_email', 'Pressed the email address'], ['site_whatsapp', 'Pressed WhatsApp']
+  ];
+  function siteCard() {
+    if (!use || use.error || !use.ready) return '';
+    var d = useSum(1), wk = useSum(7), mo = useSum(30);
+    return '<section class="dbd-card"><h2><i class="fas fa-hand-pointer"></i> Website buttons</h2>' +
+      '<p class="dbd-lead">What people press on the website, added up by day since 24 December 2026. Only counts: nothing about the person.</p>' +
+      '<ul class="dbd-use">' + SITE_LINES.map(function (l) { return '<li><span>' + esc(l[1]) + '</span><b>' + (wk[l[0]] || 0) + ' <span class="dbd-sub" style="display:inline">/ ' + (mo[l[0]] || 0) + '</span></b></li>'; }).join('') + '</ul>' +
+      '<p class="dbd-sub" style="margin-top:8px">Each line: last 7 days / last 30 days. Today: ' + SITE_LINES.reduce(function (s, l) { return s + (d[l[0]] || 0); }, 0) + ' in all.</p></section>';
   }
   async function loadUse() {
     try { use = ok(await opts.api.get('/api/admin/delhi-booths/floor-use')); } catch (err) { use = { error: err.message || String(err) }; }

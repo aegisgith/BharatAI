@@ -129,7 +129,7 @@ button,input{font:inherit;color:inherit}
 .soft{background:var(--soft)}
 .apply{background:var(--navy);color:#fff}
 .apply .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 40px;align-items:center}
-.apply h2{color:#fff}.apply p{margin:8px 0 0;color:#d7dbff;max-width:64ch}
+.apply .dx-phase{color:#FFD2B0}.apply .dx-phase strong{color:#fff}.dx-phase[hidden]{display:none}.apply h2{color:#fff}.apply p{margin:8px 0 0;color:#d7dbff;max-width:64ch}
 .note{color:var(--mute);font-size:14px;padding:22px 0 40px}
 /* no 3D in this browser: the plan alone, with a line saying why (9 Dec 2026) */
 .no3d-note{margin:0 0 10px;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:15px}
@@ -264,6 +264,7 @@ button,input{font:inherit;color:inherit}
     <div>
       <h2>Book your place on this floor</h2>
       <p>Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, we hold a booth of your size and send you the link to pay. Your booth number and its place come with the venue's final layout.</p>
+      <!-- booth-phase:form --><!-- /booth-phase:form -->
     </div>
     <a class="btn" href="https://bharataiinnovation.com/delhi-exhibit?source=3d#apply" target="_blank" rel="noopener">Apply for a booth</a>
   </div>

@@ -102,7 +102,7 @@ export function siteMenuHindiPairs() {
 }
 
 export const SITE_MENU_SCRIPT = '<script src="/js/site-menu.js?v=20261216" defer></script>';
-export const STYLE_V = '20261218b';
+export const STYLE_V = '20261224a';
 
 // A whole page with the current menu: the groups between <div class="nav-menu" id="nav-menu"> and
 // the page's own button (nav-cta, kept as the page wrote it), site-menu.js once after the bar, and

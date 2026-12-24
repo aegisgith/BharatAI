@@ -780,18 +780,18 @@
    "lh": 40
   },
   "images/exhibitors/ministry-of-tribal-affairs.webp": {
-   "src": "images/sched/logo-ministry-of-tribal-affairs.webp?v=6b48a183",
+   "src": "images/sched/logo-ministry-of-tribal-affairs.webp?v=469446fb",
    "w": 184,
-   "h": 70,
-   "lw": 71,
-   "lh": 27
+   "h": 65,
+   "lw": 75,
+   "lh": 26
   },
   "images/logo-agriculture-goi.webp": {
-   "src": "images/sched/logo-agriculture-goi.webp?v=6c0563de",
-   "w": 179,
+   "src": "images/sched/logo-agriculture-goi.webp?v=01a33543",
+   "w": 163,
    "h": 80,
-   "lw": 65,
-   "lh": 29
+   "lw": 61,
+   "lh": 30
   },
   "images/org-logos/uidai.webp": {
    "src": "images/sched/logo-uidai.webp?v=e7f73569",
@@ -912,12 +912,12 @@
    "lw": 51,
    "lh": 34
   },
-  "images/org-logos/favicon-google.com.png": {
-   "src": "images/sched/logo-google-com.webp?v=e5a86bea",
-   "w": 60,
-   "h": 59,
-   "lw": 40,
-   "lh": 40
+  "images/exhibitors/aegis-super-intelligence-lab.webp": {
+   "src": "images/sched/logo-aegis-super-intelligence-lab.webp?v=be075e30",
+   "w": 184,
+   "h": 61,
+   "lw": 78,
+   "lh": 26
   },
   "images/exhibitors/kirusa.webp": {
    "src": "images/sched/logo-kirusa.webp?v=3d137780",
@@ -1158,9 +1158,9 @@
    "lh": 40
   },
   "images/logo-psa.webp": {
-   "src": "images/sched/logo-psa.webp?v=9af204f9",
+   "src": "images/sched/logo-psa.webp?v=9a47fbc1",
    "w": 184,
-   "h": 34,
+   "h": 33,
    "lw": 92,
    "lh": 17
   },
@@ -1270,7 +1270,7 @@
    "lh": 27
   },
   "images/logo-meity.webp": {
-   "src": "images/sched/logo-meity.webp?v=de849fcb",
+   "src": "images/sched/logo-meity.webp?v=b80a54c2",
    "w": 184,
    "h": 60,
    "lw": 78,

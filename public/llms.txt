@@ -22,6 +22,17 @@
 - **Contact:** info@bharataiinnovation.com | +91 89765 80367
 - **Website:** https://bharataiinnovation.com/
 
+## Confirmed speakers, Delhi 2027 (more are announced at https://bharataiinnovation.com/conference#confirmed)
+
+- **Hon’ble Shri Chirag Paswan**: Union Minister, Food Processing Industries, Government of India (Special Address)
+- **Hon’ble Shri Shripad Yesso Naik**: Minister of State, Power, and Minister of State, New and Renewable Energy, Government of India (Special Address)
+- **Prof. Ajay Kumar Sood**: Principal Scientific Adviser, Government of India
+- **Dr. Manish Gupta**: Senior Director, Google DeepMind
+- **Dr. Rajkumar Upadhyay**: CEO and Chairman, C-DOT, Centre for Development of Telematics
+- **Dr. Ashish Tendulkar**: Co-Founder and Chief of AI, Aegis Super Intelligence Lab; former AI lead, Google
+- **Dr. Abhijit Gangopadhyay**: Dean, Aegis School of Data Science & AI; former Dean, IIM & TISS
+- **Bhupesh Daheria**: CEO, Aegis School of Data Science & AI; Trustee, Aegis Knowledge Trust
+
 <!-- sectors:start (made by scripts/gen-sector-pages.mjs from scripts/data/sector-pages.mjs: edit those, not this) -->
 ## AI by sector at Delhi 2027
 
@@ -103,7 +114,7 @@ Bharat AI Innovation 2026 was held on 20–21 November 2026 at World Trade Cente
 - **Organizer:** Aegis Knowledge Trust
 - **Contact:** info@bharataiinnovation.com | +91 89765 80367
 - **Website:** https://bharataiinnovation.com/
-- **Registration:** https://bharataiinnovation.com/register (free registration is closed; passes from ₹999 + GST); every pass compared at https://bharataiinnovation.com/passes
+- **Registration:** closed. Passes for Delhi 2027: https://bharataiinnovation.com/delhi-register
 - **Format:** In-person (offline)
 - **Language:** English
 
@@ -119,7 +130,7 @@ Bharat AI Innovation 2026 was held on 20–21 November 2026 at World Trade Cente
 - **Dated prices:** these prices apply from 6 November 2026 and may go up again. Until 5 November they were Academic ₹999, Delegate ₹4,999, Premium Delegate ₹9,999, VIP ₹19,999 (+ GST).
 - **Groups:** passes of one kind in one booking (Delegate, Premium Delegate or VIP), paid online: 3 or 4 passes, 15% off each; 5 or more, 30% off each at https://bharataiinnovation.com/group. Each person gets their own pass by email.
 - **Moving up:** a confirmed Student, Academic, Delegate or Premium Delegate pass can be upgraded online for the difference between the two list prices, from the pass card in the app.
-- Workshop seats are limited and go first come, first served. Comparison: https://bharataiinnovation.com/passes
+- Workshop seats are limited and go first come, first served.
 - **Media Pass** and **Influencer Pass** — by approval, free: journalists and creators apply at https://bharataiinnovation.com/media-pass; the team reviews every request and replies by email within 2 working days
 - **Team packages:** Team 5–9, Enterprise 10–19, Corporate 20+
 
@@ -157,7 +168,7 @@ Bharat AI Innovation 2026 was held on 20–21 November 2026 at World Trade Cente
 - **Dr. Vivek Mohanrao Bhoite** — Subject Matter Specialist, KVK Baramati, ICAR-ATARI (AI in Agriculture)
 - **Yogesh Bhalla** — Chief Technology Officer, DSP Mutual Fund (AI in Asset Management)
 - **Shailesh Dhuri** — Chief Executive Officer, Decimal Point Analytics (AI in Finance)
-- **Dr. Ashish Tendulkar** — Lead AI, Google (AI Research)
+- **Dr. Ashish Tendulkar** — Co-Founder and Chief of AI, Aegis Super Intelligence Lab (AI Research)
 - **Mukesh Jain** — Global EVP & CTO, Capgemini (AI at Scale)
 - **Manish Agrawal** — President & Chief Operating Officer, Comviva (AI in Telecom)
 - **Rinoo Rajesh** — President of PMI Pune (AI Project Management)
@@ -372,7 +383,7 @@ Digital media partner: The Mainstream.
 - [About](https://bharataiinnovation.com/about): About the event and Aegis Knowledge Trust
 - [Conference](https://bharataiinnovation.com/conference): The Delhi 2027 programme in 22 sector tracks, the call for speakers, delegations, and the Mumbai 2026 schedule as a record
 - [Exhibition](https://bharataiinnovation.com/exhibition): Delhi 2027 booths of every size, from a Startup Pod to a Mega Pavilion, sector areas and pavilions, booth packages
-- [Training & Workshop](https://bharataiinnovation.com/training-workshop): Hands-on AI workshops; the Delhi 2027 list will be announced. At Mumbai 2026: "AI, Trust and Evolving Skills using IBM Bob", a 90-minute hands-on workshop by IBM led by KrishnaKanth Naik (Program Manager, IBM Career Education) on checking the security of the Skills an agentic AI uses (Fri 20 Nov, 11:30, Raman Theatre; bring a laptop with IBM Bob installed); "From Prototype to Production: Building Enterprise AI with Forward-Deployed Engineers", a 90-minute live-coding workshop by Dr. Ashish Tendulkar (PhD, IIT Bombay; Google AI); "Automatic Speech Recognition (Speech-to-Text)", a 90-minute hands-on workshop by Dr. Parijat Shukla (PhD in Machine Learning, Iowa State University); "LLM Fine-Tuning, Hands-On", a 2-hour hands-on workshop in Google Colab by Virendra Pal (AI and FinTech Expert; alumnus, Aegis School of Data Science and AI); plus a closed-door, 60-minute CXO Roundtable, "Building the Enterprise AI Workforce: Talent, Delivery and the Rise of Forward-Deployed Engineering", moderated by Bhupesh Daheria (CEO, Aegis School of Data Science & AI; Aegis Super Intelligence Lab) with Dr. Vinay Kulkarni and Dr. Ashish Tendulkar, for L&D Heads, Delivery Heads, Chief AI Officers, Chief Data Officers, CIOs and CTOs
+- [Training & Workshop](https://bharataiinnovation.com/training-workshop): Hands-on AI workshops; the Delhi 2027 list will be announced. At Mumbai 2026: "AI, Trust and Evolving Skills using IBM Bob", a 90-minute hands-on workshop by IBM led by KrishnaKanth Naik (Program Manager, IBM Career Education) on checking the security of the Skills an agentic AI uses (Fri 20 Nov, 11:30, Raman Theatre; bring a laptop with IBM Bob installed); "From Prototype to Production: Building Enterprise AI with Forward-Deployed Engineers", a 90-minute live-coding workshop by Dr. Ashish Tendulkar (PhD, IIT Bombay; Co-Founder and Chief of AI, Aegis Super Intelligence Lab; former AI lead, Google); "Automatic Speech Recognition (Speech-to-Text)", a 90-minute hands-on workshop by Dr. Parijat Shukla (PhD in Machine Learning, Iowa State University); "LLM Fine-Tuning, Hands-On", a 2-hour hands-on workshop in Google Colab by Virendra Pal (AI and FinTech Expert; alumnus, Aegis School of Data Science and AI); plus a closed-door, 60-minute CXO Roundtable, "Building the Enterprise AI Workforce: Talent, Delivery and the Rise of Forward-Deployed Engineering", moderated by Bhupesh Daheria (CEO, Aegis School of Data Science & AI; Aegis Super Intelligence Lab) with Dr. Vinay Kulkarni and Dr. Ashish Tendulkar, for L&D Heads, Delivery Heads, Chief AI Officers, Chief Data Officers, CIOs and CTOs
 - [Partner](https://bharataiinnovation.com/partner): Sponsorship tiers, individually priced branding and activation options, AI Leadership Panel, startup path
 - [AI Readiness Certification](https://bharataiinnovation.com/ai-readiness): Independent AI maturity rating and certification, an Aegis Graham Bell Awards initiative
 - [Networking](https://bharataiinnovation.com/networking): Bharat AI Connect (AI matchmaking, connection requests and 1:1 meeting booking, with meetings booked before you arrive) and private boardrooms, for Delhi 2027

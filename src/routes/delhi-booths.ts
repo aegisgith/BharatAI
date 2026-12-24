@@ -935,6 +935,9 @@ const FLOOR_USE_KEYS = new Set([
   'mode_tour', 'mode_explore', 'mode_walk', 'mode_plan', 'tour_end',
   'booth', 'booth_pod', 'booth_sbo', 'booth_exp', 'booth_inn', 'booth_ent', 'booth_acc', 'booth_flag', 'booth_mega',
   'apply', 'apply_page', 'find', 'find_miss', 'chip', 'copy', 'list', 'list_booth', 'music',
+  // The website's own buttons (24 Dec 2026, public/js/site-use.js): the same table, the same rules.
+  'site_pg_register', 'site_pg_exhibit', 'site_pass', 'site_booth', 'site_floor', 'site_speak', 'site_partner',
+  'site_buyer', 'site_contact', 'site_phone', 'site_email', 'site_whatsapp',
 ])
 const FLOOR_ORIGIN = /^https:\/\/(www\.)?bharataiinnovation\.com$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
 const istDay = (ms = Date.now()) => new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 10)

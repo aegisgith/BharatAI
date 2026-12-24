@@ -33,7 +33,7 @@
     <link rel="preload" href="/fonts/bricolage-grotesque-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=2">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="css/style.css?v=20261218b">
+    <link rel="stylesheet" href="css/style.css?v=20261224a">
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
 
     <style>
@@ -688,7 +688,7 @@
         /* Also confirmed (22 Dec 2026): speakers who are not ministers, in big cards on white under the banner (the organiser: "use bigger cards; once we have more speakers we can make it smaller").
            The minister keeps the banner; a new name is one more <li> here and one more performer. */
         /* 23 Dec 2026 (the organiser chose this): one navy section. Each minister gets a full card with the Government of India
-           emblem and the ministry name, the Cabinet Minister first; the other confirmed speakers below in white cards, with
+           ministry name (no State Emblem: the 2005 Act keeps it for government use, 24 Dec 2026), the Cabinet Minister first; the other confirmed speakers below in white cards, with
            their organisation's logo (none for Google).
            24 Dec 2026: Dr. Ashish Tendulkar, Dr. Abhijit Gangopadhyay and Bhupesh Daheria added after the three guests (six cards, two rows of three on a wide screen). */
         .sa-banner { background: #1A237E; color: #fff; padding: 3rem 0; }
@@ -701,7 +701,6 @@
         .sa-role { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.5; color: #fff; }
         .sa-role span { font-weight: 500; color: rgba(255,255,255,0.75); }
         .gl { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.8rem; padding-top: 0.9rem; border-top: 1px solid rgba(255,255,255,0.18); }
-        .gl-emb { flex: none; width: 30px; height: auto; }
         .gl p { margin: 0; font-size: 0.85rem; line-height: 1.35; color: rgba(255,255,255,0.8); }
         .gl strong { display: block; font-size: 0.98rem; font-weight: 700; color: #fff; }
         #confirmed-speakers { margin-top: 2.25rem; }
@@ -720,7 +719,6 @@
             .sa-banner { padding: 4rem 0; }
             .sa-min { grid-template-columns: 230px minmax(0, 1fr) auto; gap: 2rem; padding: 1.5rem; }
             .gl { grid-column: auto; flex-direction: column; align-items: center; text-align: center; gap: 0.7rem; width: 230px; padding: 0 0 0 2rem; border-top: 0; border-left: 1px solid rgba(255,255,255,0.18); align-self: stretch; justify-content: center; }
-            .gl-emb { width: 54px; }
             .gl p { font-size: 0.95rem; }
             .gl strong { font-size: 1.08rem; }
             .cfs-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
@@ -1115,8 +1113,8 @@
         <div class="container reveal">
             <h2 class="sa-h" id="sa-h">दिल्ली 2027 के वक्ता</h2>
             <ul class="sa-list">
-                <li class="sa-min"><img class="sa-ph" width="461" height="576" loading="lazy" decoding="async" src="images/speakers-delhi/chirag-paswan.webp" alt="माननीय श्री चिराग पासवान"><div class="sa-txt"><p class="sa-tag">विशेष संबोधन</p><h3>माननीय श्री चिराग पासवान</h3><p class="sa-role">केंद्रीय मंत्री, खाद्य प्रसंस्करण उद्योग<br><span>भारत सरकार</span></p></div><div class="gl"><img class="gl-emb" width="60" height="100" loading="lazy" decoding="async" src="images/speakers-delhi/emblem-white.webp" alt=""><p><span>भारत सरकार</span><strong>खाद्य प्रसंस्करण उद्योग मंत्रालय</strong></p></div></li>
-                <li class="sa-min"><img class="sa-ph" width="448" height="560" loading="lazy" decoding="async" src="images/speakers-delhi/shripad-naik.webp" alt="माननीय श्री श्रीपाद येसो नाईक"><div class="sa-txt"><p class="sa-tag">विशेष संबोधन</p><h3 id="sa-name">माननीय श्री श्रीपाद येसो नाईक</h3><p class="sa-role">राज्य मंत्री, विद्युत<br>राज्य मंत्री, नवीन और नवीकरणीय ऊर्जा<br><span>भारत सरकार</span></p></div><div class="gl"><img class="gl-emb" width="60" height="100" loading="lazy" decoding="async" src="images/speakers-delhi/emblem-white.webp" alt=""><p><span>भारत सरकार</span><strong>विद्युत मंत्रालय</strong><strong>नवीन और नवीकरणीय ऊर्जा मंत्रालय</strong></p></div></li>
+                <li class="sa-min"><img class="sa-ph" width="461" height="576" loading="lazy" decoding="async" src="images/speakers-delhi/chirag-paswan.webp" alt="माननीय श्री चिराग पासवान"><div class="sa-txt"><p class="sa-tag">विशेष संबोधन</p><h3>माननीय श्री चिराग पासवान</h3><p class="sa-role">केंद्रीय मंत्री, खाद्य प्रसंस्करण उद्योग<br><span>भारत सरकार</span></p></div><div class="gl"><p><span>भारत सरकार</span><strong>खाद्य प्रसंस्करण उद्योग मंत्रालय</strong></p></div></li>
+                <li class="sa-min"><img class="sa-ph" width="448" height="560" loading="lazy" decoding="async" src="images/speakers-delhi/shripad-naik.webp" alt="माननीय श्री श्रीपाद येसो नाईक"><div class="sa-txt"><p class="sa-tag">विशेष संबोधन</p><h3 id="sa-name">माननीय श्री श्रीपाद येसो नाईक</h3><p class="sa-role">राज्य मंत्री, विद्युत<br>राज्य मंत्री, नवीन और नवीकरणीय ऊर्जा<br><span>भारत सरकार</span></p></div><div class="gl"><p><span>भारत सरकार</span><strong>विद्युत मंत्रालय</strong><strong>नवीन और नवीकरणीय ऊर्जा मंत्रालय</strong></p></div></li>
             </ul>
             <div id="confirmed-speakers">
             <h3 class="cfs-h" id="cfs-h">ये भी बोलेंगे</h3>
@@ -1124,7 +1122,7 @@
                 <li class="cfs-card"><img width="450" height="600" loading="lazy" decoding="async" src="images/speakers-delhi/ajay-sood.webp" alt="प्रो. अजय कुमार सूद"><div><h3>प्रो. अजय कुमार सूद</h3><p class="cfs-role">प्रधान वैज्ञानिक सलाहकार</p><p class="cfs-org">भारत सरकार</p><img class="cfs-logo" width="516" height="96" loading="lazy" decoding="async" src="images/logo-psa.webp" alt="भारत सरकार के प्रधान वैज्ञानिक सलाहकार का कार्यालय"></div></li>
                 <li class="cfs-card"><img width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/manish-gupta-google.webp" alt="डॉ. मनीष गुप्ता"><div><h3>डॉ. मनीष गुप्ता</h3><p class="cfs-role">वरिष्ठ निदेशक</p><p class="cfs-org">Google DeepMind</p></div></li>
                 <li class="cfs-card"><img width="284" height="378" loading="lazy" decoding="async" src="images/past-speakers/cards/rajkumar-upadhyay.webp" alt="डॉ. राजकुमार उपाध्याय"><div><h3>डॉ. राजकुमार उपाध्याय</h3><p class="cfs-role">सीईओ और अध्यक्ष</p><p class="cfs-org">C-DOT, दूरसंचार विकास केंद्र</p><img class="cfs-logo" width="96" height="96" loading="lazy" decoding="async" src="images/logo-cdot.webp" alt="C-DOT"></div></li>
-                <li class="cfs-card"><img width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/ashish-tendulkar-mumbai.webp" alt="डॉ. आशीष तेंदुलकर"><div><h3>डॉ. आशीष तेंदुलकर</h3><p class="cfs-role">एआई प्रमुख</p><p class="cfs-org">Aegis Super Intelligence Lab; पूर्व एआई लीड, Google</p><img class="cfs-logo" width="336" height="136" loading="lazy" decoding="async" src="images/exhibitors/aegis-super-intelligence-lab.webp" alt="Aegis Super Intelligence Lab"></div></li>
+                <li class="cfs-card"><img width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/ashish-tendulkar-mumbai.webp" alt="डॉ. आशीष तेंदुलकर"><div><h3>डॉ. आशीष तेंदुलकर</h3><p class="cfs-role">सह-संस्थापक और एआई प्रमुख</p><p class="cfs-org">Aegis Super Intelligence Lab; पूर्व एआई लीड, Google</p><img class="cfs-logo" width="336" height="136" loading="lazy" decoding="async" src="images/exhibitors/aegis-super-intelligence-lab.webp" alt="Aegis Super Intelligence Lab"></div></li>
                 <li class="cfs-card"><img width="352" height="440" loading="lazy" decoding="async" src="images/speakers-delhi/abhijit-gangopadhyay.webp" alt="डॉ. अभिजीत गंगोपाध्याय"><div><h3>डॉ. अभिजीत गंगोपाध्याय</h3><p class="cfs-role">डीन</p><p class="cfs-org">Aegis School of Data Science &amp; AI; पूर्व डीन, IIM और TISS</p><img class="cfs-logo" width="260" height="96" loading="lazy" decoding="async" src="images/logo-aegis.webp" alt="Aegis School of Data Science and AI"></div></li>
                 <li class="cfs-card"><img width="480" height="600" loading="lazy" decoding="async" src="images/speakers-delhi/bhupesh-daheria.webp" alt="भूपेश डहेरिया"><div><h3>भूपेश डहेरिया</h3><p class="cfs-role">सीईओ</p><p class="cfs-org">Aegis School of Data Science &amp; AI; ट्रस्टी, Aegis Knowledge Trust</p><img class="cfs-logo" width="260" height="96" loading="lazy" decoding="async" src="images/logo-aegis.webp" alt="Aegis School of Data Science and AI"></div></li>
             </ul>
@@ -1351,7 +1349,7 @@
                 </div>
                 <ul class="sp-row" id="sp-row-industry" tabindex="0" aria-labelledby="past-industry">
                     <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=manish%20gupta%20director%2C%20research"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/manish-gupta-google.webp" alt=""><span class="sp-logo"><img width="192" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/google.webp" alt=""></span><span class="sp-text"><b>Dr. Manish Gupta</b><span>निदेशक, Google Research India</span><small>डेटा साइंस कांग्रेस</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
-                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=tendulkar"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/ashish-tendulkar-mumbai.webp" alt=""><span class="sp-logo"><img width="192" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/google.webp" alt=""></span><span class="sp-text"><b>Dr. Ashish Tendulkar</b><span>एआई प्रमुख, Google</span><small>मुंबई 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                    <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=tendulkar"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/ashish-tendulkar-mumbai.webp" alt=""><span class="sp-logo"><img width="336" height="136" loading="lazy" decoding="async" src="images/exhibitors/aegis-super-intelligence-lab.webp" alt=""></span><span class="sp-text"><b>Dr. Ashish Tendulkar</b><span>सह-संस्थापक और एआई प्रमुख, Aegis Super Intelligence Lab</span><small>मुंबई 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
                     <li data-event="dsc"><a class="sp-card" href="/past-speakers?q=dhupar"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/vishal-dhupar.webp" alt=""><span class="sp-logo"><img width="347" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/nvidia.webp" alt=""></span><span class="sp-text"><b>Vishal Dhupar</b><span>प्रबंध निदेशक, NVIDIA दक्षिण एशिया</span><small>डेटा साइंस कांग्रेस</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
                     <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=mukesh%20jain"><img class="sp-photo" width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/mukesh-jain.webp" alt=""><span class="sp-logo"><img width="256" height="58" loading="lazy" decoding="async" src="images/past-speakers/logos/capgemini.webp" alt=""></span><span class="sp-text"><b>Mukesh Jain</b><span>ग्लोबल ईवीपी और सीटीओ, Capgemini</span><small>मुंबई 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
                     <li data-event="mumbai"><a class="sp-card" href="/past-speakers?q=upadhyay"><img class="sp-photo" width="284" height="378" loading="lazy" decoding="async" src="images/past-speakers/cards/rajkumar-upadhyay.webp" alt=""><span class="sp-logo sp-logo-tall"><img width="41" height="64" loading="lazy" decoding="async" src="images/past-speakers/logos/c-dot.webp" alt=""></span><span class="sp-text"><b>Dr. Rajkumar Upadhyay</b><span>सीईओ और अध्यक्ष, C-DOT</span><small>मुंबई 2026</small></span><i class="sp-arrow fas fa-arrow-right" aria-hidden="true"></i></a></li>
@@ -1660,7 +1658,7 @@
                 </details>
                 <details>
                     <summary>आपके आयोजनों में पहले कौन बोल चुका है? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-                    <p>नवंबर 2026 में मुंबई के भारत एआई इनोवेशन में: Google के डॉ. आशीष तेंदुलकर, Capgemini के मुकेश जैन, C-DOT के डॉ. राजकुमार उपाध्याय और कई अन्य। उससे पहले डेटा साइंस कांग्रेस में: Vint Cerf, Juergen Schmidhuber, Usama Fayyad, Toby Walsh, और पद पर रहते हुए तीन केंद्रीय राज्य मंत्री। <a href="/past-speakers">सभी पूर्व वक्ता देखें</a>।</p>
+                    <p>नवंबर 2026 में मुंबई के भारत एआई इनोवेशन में: Aegis Super Intelligence Lab के डॉ. आशीष तेंदुलकर, Capgemini के मुकेश जैन, C-DOT के डॉ. राजकुमार उपाध्याय और कई अन्य। उससे पहले डेटा साइंस कांग्रेस में: Vint Cerf, Juergen Schmidhuber, Usama Fayyad, Toby Walsh, और पद पर रहते हुए तीन केंद्रीय राज्य मंत्री। <a href="/past-speakers">सभी पूर्व वक्ता देखें</a>।</p>
                 </details>
                 <details>
                     <summary>भारत मंडपम कैसे पहुँचें? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
@@ -2076,5 +2074,6 @@
     </script>
     <script src="js/home-hero.js?v=20261210a" defer></script>
     <script src="js/main.js?v=20261217a"></script>
+    <script src="/js/site-use.js?v=20261224" defer></script>
 </body>
 </html>

@@ -227,6 +227,7 @@ const FOOTER = `
     </footer>
 
     <script src="/js/main.js?v=20261217a"></script>
+    <script src="/js/site-use.js?v=20261224" defer></script>
 </body>
 </html>
 `

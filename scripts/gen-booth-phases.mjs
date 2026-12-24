@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { fillBoothPhaseBlocks } from './lib/booth-phases.mjs';
 
 export const PHASE1_MS = Date.parse('2027-01-01T00:00:00+05:30');
-export const PHASE_PAGES = ['exhibition.html', 'delhi-exhibit.html', 'llms.txt'];
+export const PHASE_PAGES = ['exhibition.html', 'delhi-exhibit.html', 'delhi-floor.html', 'llms.txt'];
 const pub = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const check = process.argv.includes('--check');
 let stale = 0;
