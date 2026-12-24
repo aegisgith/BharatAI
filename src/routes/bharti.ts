@@ -78,6 +78,7 @@ import { boothPhaseText, boothPhaseAt } from '../../scripts/lib/booth-phases.mjs
 //          GET  /api/admin/bharti/live   POST /api/admin/bharti/chat/:chat/reply   POST /api/admin/bharti/chat/:chat/handback
 // Review (Bharti learns, 19 Dec 2026, Bearer BHARTI_REVIEW_SECRET): GET /api/bharti-review/questions   POST /api/bharti-review/drafts   POST /api/bharti-review/problem
 //          Admin: GET /api/admin/bharti/review   PUT /api/admin/bharti/review/settings   POST /api/admin/bharti/review/:id/approve|reject
+//                 GET /api/admin/bharti/review/count (the number on the sidebar)   POST /api/admin/bharti/review/:id/test (ask her with the draft, nothing kept)
 // Test: scripts/verify/smoke-bharti.mjs (and browser-bharti.cjs on a phone).
 //       scripts/verify/smoke-bharti-review.mjs (Bharti learns).
 
@@ -260,8 +261,12 @@ export function _resetSiteFacts() { llmsCache = null }
 async function knowledgeFacts(c: any): Promise<Fact[]> {
   try {
     const rows = ((await c.env.DB.prepare('SELECT id, question, answer, link FROM bharti_knowledge WHERE active = 1 ORDER BY id').all()).results || []) as any[]
-    return rows.map(r => ({ id: 'K' + r.id, text: ('(From the Bharat AI Innovation team) Q: ' + line(r.question, 300) + ' A: ' + String(r.answer || '').replace(/\s+/g, ' ').trim().slice(0, 1200) + (r.link ? ' Link: ' + line(r.link, 200) : '')).slice(0, 1600) }))
+    return rows.map(noteFact)
   } catch { return [] }
+}
+// A team note as Bharti reads it. Also used to test a draft before it is approved (24 Dec 2026).
+function noteFact(r: { id: number | string; question: unknown; answer: unknown; link?: unknown }): Fact {
+  return { id: 'K' + r.id, text: ('(From the Bharat AI Innovation team) Q: ' + line(r.question, 300) + ' A: ' + String(r.answer || '').replace(/\s+/g, ' ').trim().slice(0, 1200) + (r.link ? ' Link: ' + line(r.link, 200) : '')).slice(0, 1600) }
 }
 
 // ---------- booth types, their Innovation Talk, their 3D pictures ----------
@@ -604,7 +609,10 @@ export function intentWithHistory(q: string, history: Turn[]): Intent {
 }
 
 export type Turn = { q: string; a: string }
-export type Answer = { answer: string; answered: boolean; why: string; intent: Intent; actions: Action[]; cites: string[]; found: string[]; model: string; me: Me | null; booths: BoothCard[]; booth: string; mypass?: { pass: any; token: string; path: string; photo: boolean } | null }
+export type Answer = { answer: string; answered: boolean; why: string; intent: Intent; actions: Action[]; cites: string[]; found: string[]; model: string; me: Me | null; booths: BoothCard[]; booth: string; mypass?: { pass: any; token: string; path: string; photo: boolean } | null
+  // The ids of the facts she was given for this answer. Left out when the answer is fixed words.
+  // Read only by the draft test in Admin; no visitor route sends it.
+  picked?: string[] }
 type Me = { text: string; actions: Action[] }
 const EVENT_NAMES: Record<number, string> = { 1: 'Bharat AI Innovation 2026, Mumbai', 2: 'Bharat AI Innovation Delhi 2027', 3: 'AI Agent Summit 2027' }
 const PAID_TIERS = /^(delegate|premium|vip|academic|student|exhibitor|speaker|organiser|media|buyer|investor)/i
@@ -750,14 +758,16 @@ export function passFact(): Fact | null {
     + '. Passes are bought online at https://bharataiinnovation.com/delhi-register or in this chat, and paid through CCAvenue; the pass comes by email from register@bharataiinnovation.com.' }
 }
 
-export async function answerQuestion(c: any, x: { q: string; history: Turn[]; page: string; surface: string; appFacts?: Fact[]; live?: boolean; wa?: string }): Promise<Answer> {
+// `knowledge` replaces the team's notes for this one answer: the draft test in Admin passes the
+// notes as they would be after an approval. Every visitor route leaves it out.
+export async function answerQuestion(c: any, x: { q: string; history: Turn[]; page: string; surface: string; appFacts?: Fact[]; live?: boolean; wa?: string; knowledge?: Fact[] }): Promise<Answer> {
   if (x.surface !== 'whatsapp' && wantsChatEmail(x.q)) return chatEmailAnswer(x.q, x.history)
   if (wantsMyPass(x.q)) { const m = await myPassAnswer(c, x.q, x.surface, x.wa || '').catch(() => null); if (m) return m }
   const done = fixedAnswer(x.q, x.surface)
   if (done) return done
   const direct = intentOf(x.q)
   const intent = intentWithHistory(x.q, x.history)
-  const [site, knowledge] = await Promise.all([siteFacts(c), knowledgeFacts(c)])
+  const [site, knowledge] = await Promise.all([siteFacts(c), x.knowledge ? Promise.resolve(x.knowledge) : knowledgeFacts(c)])
   const cards = boothCards(boothChoicesNow())
   const named = boothNamed(x.q, cards)
   const pf = passFact()
@@ -824,7 +834,7 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
   // "Tap Talk to our team" with no such button under it (16 Dec review): the words go.
   if (!actions.some(a => a.do === 'lead')) answer = answer.replace(/[ \t]*(\.\s*)?(please )?tap talk to our team[^.\n]*\.?/gi, (m, dot) => dot ? '.' : '').replace(/\n{3,}/g, '\n\n').trim()
   return { answer, answered, why, intent, actions, cites, found, model, me,
-    booths, booth: named && booths.length ? named.name : '' }
+    booths, booth: named && booths.length ? named.name : '', picked: facts.map(f => f.id) }
 }
 
 // ---------- keeping it ----------
@@ -1956,6 +1966,71 @@ bh.post('/api/admin/bharti/review/:id/reject', async (c) => {
   if (Number(r?.meta?.changes || 0) !== 1) return c.json({ error: 'That draft has already been decided.' }, 409)
   try { await hooks.audit?.(c, 'bharti.review.reject', 'bharti_suggestion', id, { by: actorOf(c) }) } catch { /* rejected either way */ }
   return c.json({ success: true })
+})
+
+// The number beside "Bharti" on the Admin sidebar (24 Dec 2026): drafts waiting for a decision.
+// Six drafts waited four days because the count was only on a tab inside the section. Two small
+// reads, no email, and 0 before migration 0078. `alert` says a review is late or did not finish.
+bh.get('/api/admin/bharti/review/count', async (c) => {
+  let waiting = 0
+  try { waiting = Number(((await c.env.DB.prepare("SELECT COUNT(*) AS n FROM bharti_suggestions WHERE status IN ('proposed', 'approving')").first()) as any)?.n || 0) } catch { /* before 0078 */ }
+  let alert = ''
+  try {
+    const st = await loadReview(c)
+    if (st.problem && (!st.last_run_at || st.problem_at > st.last_run_at)) alert = 'problem'
+    else if (reviewSecretOk(c) !== 'unset' && st.last_run_at && hoursSince(st.last_run_at) >= REVIEW_OVERDUE_HOURS) alert = 'late'
+  } catch { /* the count alone */ }
+  return c.json({ waiting, alert })
+})
+
+// "Test this draft" (24 Dec 2026): ask Bharti one question twice, with her notes as they are
+// today and as they would be once this draft is approved, and show both. A new draft is added
+// as a note, a fix replaces its note's words, an "off" draft takes its note away. Nothing is
+// written: no note, no message row, and the draft stays as it is. The words tested are the
+// ones on screen (edited or not), so a wording can be tried before it is approved.
+//  - `picked`: the draft was among the facts she was given for this question. When it is not,
+//    the draft's question is worded too far from what people ask, and approving changes nothing.
+//  - `cited`: she quoted it.
+// A fix on a switched-off note is tested as if the note were on, and `note_off` says so.
+const TEST_DRAFT = 'K0'   // no real note has id 0
+bh.post('/api/admin/bharti/review/:id/test', async (c) => {
+  if (!(await reviewReady(c))) return c.json({ error: 'Run migration 0078 once.', command: REVIEW_COMMAND }, 409)
+  const id = Math.floor(Number(c.req.param('id') || 0))
+  const b = (await c.req.json().catch(() => ({}))) as any
+  const s = await c.env.DB.prepare('SELECT * FROM bharti_suggestions WHERE id = ?').bind(id).first() as any
+  if (!s) return c.json({ error: 'That draft is not there any more.' }, 404)
+  if (s.status !== 'proposed' && s.status !== 'approving') return c.json({ error: 'That draft has already been decided. Use Try Bharti to ask her now.' }, 409)
+  const kind = String(s.kind || 'new')
+  let e: { question: string; answer: string; link: string } | null = null
+  if (kind !== 'off') {
+    const r = cleanEntry({ question: b?.question ?? s.question, answer: b?.answer ?? s.answer, link: b?.link ?? s.link ?? '' })
+    if ('error' in r) return c.json(r, 400)
+    if (FILL_RE.test(r.answer)) return c.json({ error: 'The answer still says [FILL]. Write the missing fact in first, then test it.', field: 'answer' }, 400)
+    e = r
+  }
+  const q = String(b?.q ?? '').replace(/\s+/g, ' ').trim().slice(0, 500) || line(s.question, 300)
+  if (q.length < 2) return c.json({ error: 'Type a question to test with.', field: 'q' }, 400)
+  const noteId = Number(s.knowledge_id || 0)
+  const notes = ((await c.env.DB.prepare('SELECT id, question, answer, link, active FROM bharti_knowledge ORDER BY id').all()).results || []) as any[]
+  const note = noteId ? notes.find(k => Number(k.id) === noteId) : null
+  if (kind !== 'new' && !note) return c.json({ error: 'The note this draft is about has been removed. Reject the draft.' }, 409)
+  const today = notes.filter(k => Number(k.active) === 1).map(noteFact)
+  const draftId = kind === 'new' ? TEST_DRAFT : 'K' + noteId
+  const after = kind === 'new' ? [...today, noteFact({ id: 0, ...e! })]
+    : kind === 'fix' ? [...today.filter(f => f.id !== draftId), noteFact({ id: noteId, ...e! })]
+    : today.filter(f => f.id !== draftId)
+  const st = await loadSettings(c)
+  const ask = (knowledge: Fact[]) => answerQuestion(c, { q, history: [], page: '/', surface: 'site', live: st.live, knowledge })
+  let now: Answer, then: Answer
+  try { [now, then] = await Promise.all([ask(today), ask(after)]) }
+  catch { return c.json({ error: 'Bharti did not answer just now. Try the test again.' }, 502) }
+  const side = (r: Answer) => ({ answer: r.answer, answered: r.answered, why: r.why, found: r.found })
+  return c.json({ q, kind, now: side(now), draft: { ...side(then),
+    // null: she answered with fixed words, so no note is read for this question.
+    picked: kind === 'off' ? null : then.picked ? then.picked.includes(draftId) : null,
+    cited: kind !== 'off' && then.cites.includes(draftId) },
+    note_was_used: kind === 'off' ? (now.picked ? now.picked.includes(draftId) : null) : undefined,
+    note_off: kind === 'fix' && Number(note?.active) !== 1, ai: !!c.env?.AI })
 })
 
 export default bh

@@ -42,6 +42,8 @@
   var RV = null;         // GET /api/admin/bharti/review: { ready, state, secret, notify, overdue, problem, waiting, decided }
   var rvEdit = {};       // the review drafts being edited, by id, kept across redraws
   var rvBusy = 0;        // the draft being approved or rejected now
+  var rvTest = {};       // "Test this draft", by draft id: { busy } while asking, { out } with the answer
+  var rvFirst = true;    // the first load of this screen: it opens on To review when drafts are waiting
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
@@ -80,6 +82,10 @@
         opts.api.get('/api/admin/bharti/review').catch(function () { return RV; })
       ]);
       D = both[0]; RV = both[1] || RV;
+      // The number beside "Bharti" on the Admin sidebar follows what this screen just read.
+      if (rvFirst && tab === 'questions' && RV && (RV.waiting || []).length) tab = 'review';
+      rvFirst = false;
+      if (RV && opts.onCount) { try { opts.onCount((RV.waiting || []).length, RV.problem ? 'problem' : RV.overdue ? 'late' : ''); } catch (err) { /* the screen works without it */ } }
     } catch (err) {
       D = D || null;
       toast(err && err.message ? err.message : 'Bharti did not load.', 'error');
@@ -400,6 +406,7 @@
     if (x.kind === 'off') {
       out += '<div class="bhd-acts"><button type="button" class="bhd-btn bhd-primary" data-review-off="' + x.id + '"' + (rvBusy ? ' disabled' : '') + '>Switch the note off</button>'
         + '<button type="button" class="bhd-btn bhd-ghost" data-review-reject="' + x.id + '"' + (rvBusy ? ' disabled' : '') + '>Keep the note, reject</button></div>';
+      out += reviewTestBox(x);
     } else {
       var diff = x.kind === 'fix' ? wordDiff(x.note_answer, x.answer) : '';
       if (diff) out += '<p class="bhd-label">What changes in the answer</p><p class="bhd-a bhd-diff">' + diff + '</p>';
@@ -414,8 +421,71 @@
         + ((x.sources || []).length ? '<p class="bhd-sub">Checked against: ' + x.sources.map(esc).join(' &middot; ') + '</p>' : '')
         + '<div class="bhd-acts"><button type="submit" class="bhd-btn bhd-primary"' + (rvBusy ? ' disabled' : '') + '>' + (x.kind === 'fix' ? 'Approve the change' : 'Approve, Bharti answers from it') + '</button>'
         + '<button type="button" class="bhd-btn bhd-ghost" data-review-reject="' + x.id + '"' + (rvBusy ? ' disabled' : '') + '>Reject</button></div></form>';
+      out += reviewTestBox(x);
     }
     return out + '</li>';
+  }
+  // "Test this draft" (24 Dec 2026): ask Bharti one question as she is today and as she would be
+  // with this draft approved, side by side. The words tested are the ones in the boxes above,
+  // edited or not. Nothing is saved. The box sits outside the approve form on purpose, so the
+  // Enter key in it runs the test and can never approve.
+  function reviewTestQ(x) {
+    var e = rvEdit[x.id] || {};
+    var first = (x.asked || [])[0];
+    return e.testq != null ? e.testq : (first && first.question ? first.question : (x.kind === 'off' ? x.note_question : x.question) || '');
+  }
+  function reviewTestSide(label, r) {
+    return '<div class="bhd-side"><p class="bhd-label">' + esc(label) + ' ' + (r.answered ? chip('Answered', 'good') : chip('Could not answer', 'bad')) + '</p>'
+      + '<p class="bhd-a">' + esc(r.answer || '') + '</p>'
+      + ((r.found || []).length ? '<ul class="bhd-found">' + r.found.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '')
+      + (r.answered || !WHY[r.why] ? '' : '<p class="bhd-sub">' + esc(WHY[r.why]) + '</p>') + '</div>';
+  }
+  function reviewTestBox(x) {
+    var t = rvTest[x.id] || {};
+    var off = x.kind === 'off';
+    var out = '<div class="bhd-testbox" data-test-box="' + x.id + '"><div class="bhd-form bhd-inline">'
+      + '<label>' + (off ? 'Test it first: what would she say without this note?' : 'Test it first: ask as a visitor would') + '<input name="testq" maxlength="500" value="' + esc(reviewTestQ(x)) + '"></label>'
+      + '<button type="button" class="bhd-btn bhd-ghost" data-review-test="' + x.id + '"' + (t.busy ? ' disabled' : '') + '>' + (t.busy ? 'Asking Bharti...' : off ? 'Test without the note' : 'Test this draft') + '</button></div>'
+      + '<p class="bhd-sub">Asks Bharti twice: as she is today, and ' + (off ? 'with this note switched off' : 'with the draft above as it reads now') + '. Nothing is saved.</p>';
+    var r = t.out;
+    if (r && r.now && r.draft) {
+      var d = r.draft, verdict = '';
+      if (off) {
+        if (r.note_was_used === false) verdict = '<p class="bhd-sub" data-test-verdict="unused">She does not read this note for that question today, so switching it off changes little here. Try a question the note is about.</p>';
+        else if (!d.answered && r.now.answered) verdict = '<p class="bhd-warn" data-test-verdict="gap">Without the note she cannot answer this question. Keep the note, or make sure another note covers it.</p>';
+      } else if (d.picked === null) verdict = '<p class="bhd-sub" data-test-verdict="fixed">She answers this question with fixed words, so no note changes it. Try another question.</p>';
+      else if (!d.picked) verdict = '<p class="bhd-warn" data-test-verdict="unpicked">She did not pick this draft for that question, so approving it would not change this answer. Word the draft&rsquo;s question closer to how people ask, then test again.</p>';
+      else if (!d.answered) verdict = '<p class="bhd-warn" data-test-verdict="held">She read the draft but still did not answer. ' + esc(WHY[d.why] || '') + '</p>';
+      else if (d.cited) verdict = '<p class="bhd-sub" data-test-verdict="used">' + chip('Used this draft', 'good') + ' Her answer comes from it.</p>';
+      else verdict = '<p class="bhd-sub" data-test-verdict="read">She read the draft but answered from something else. Read her answer to see that it says what you want.</p>';
+      if (r.now.answer === d.answer) verdict += '<p class="bhd-sub" data-test-same>The answer is the same both ways.</p>';
+      if (r.note_off) verdict += '<p class="bhd-sub">This note is switched off. The test shows what she would say once it is switched on.</p>';
+      out += '<div class="bhd-try" data-test-out="' + x.id + '"><p class="bhd-q">' + esc(r.q) + '</p><div class="bhd-two">'
+        + reviewTestSide('Today', r.now) + reviewTestSide(off ? 'Without the note' : 'With this draft', d) + '</div>' + verdict
+        + (r.ai ? '' : '<p class="bhd-warn">Workers AI is not connected here, so these are not her real answers.</p>') + '</div>';
+    }
+    return out + '</div>';
+  }
+  async function reviewTest(id) {
+    var x = ((RV && RV.waiting) || []).filter(function (s) { return s.id === id; })[0];
+    if (!x || (rvTest[id] && rvTest[id].busy)) return;
+    var e = rvEdit[id] || {};
+    var tq = String(reviewTestQ(x) || '').trim();
+    if (tq.length < 2) { toast('Type a question to test with.', 'error'); return; }
+    var body = { q: tq };
+    if (x.kind !== 'off') {
+      body.question = e.question != null ? e.question : x.question;
+      body.answer = e.answer != null ? e.answer : x.answer;
+      body.link = e.link != null ? e.link : (x.link || '');
+      if (/\[FILL\b[^\]]*\]/i.test(body.answer)) { toast('The answer still says [FILL]. Write the missing fact in first, then test it.', 'error'); return; }
+    }
+    rvTest[id] = { busy: true }; draw();
+    try {
+      var r = await opts.api.post('/api/admin/bharti/review/' + id + '/test', body);
+      if (r && r.error) { toast(r.error, 'error'); delete rvTest[id]; }
+      else rvTest[id] = { out: r };
+    } catch (err) { toast(err && err.message ? err.message : 'Bharti did not answer.', 'error'); delete rvTest[id]; }
+    draw();
   }
   // The server asks a second time before two kinds of approval (a note changed after its draft
   // was written; a number no source holds). The question is put to the person, and a yes sends
@@ -525,8 +595,9 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest ? e.target.closest('[data-tab],[data-view],[data-chat],[data-chat-close],[data-teach],[data-teach-try],[data-note-edit],[data-note-toggle],[data-note-del],[data-note-cancel],[data-try-new],[data-talk],[data-talk-close],[data-handback],[data-notify],[data-review-reject],[data-review-off]') : null;
+    var t = e.target.closest ? e.target.closest('[data-tab],[data-view],[data-chat],[data-chat-close],[data-teach],[data-teach-try],[data-note-edit],[data-note-toggle],[data-note-del],[data-note-cancel],[data-try-new],[data-talk],[data-talk-close],[data-handback],[data-notify],[data-review-reject],[data-review-off],[data-review-test]') : null;
     if (!t) return;
+    if (t.hasAttribute('data-review-test')) { reviewTest(Number(t.getAttribute('data-review-test'))); return; }
     if (t.hasAttribute('data-talk')) { openTalk(t.getAttribute('data-talk')); return; }
     if (t.hasAttribute('data-review-reject')) {
       var rid = Number(t.getAttribute('data-review-reject'));
@@ -653,15 +724,23 @@
           if (!e.target || !e.target.closest) return;
           if (e.target.closest('[data-form="reply"]')) draft = e.target.value;
           var rf = e.target.closest('[data-form="review"]');
-          if (rf && e.target.name) { var rk = Number(rf.getAttribute('data-id')); rvEdit[rk] = rvEdit[rk] || {}; rvEdit[rk][e.target.name] = e.target.value; }
+          if (rf && e.target.name) {
+            var rk = Number(rf.getAttribute('data-id')); rvEdit[rk] = rvEdit[rk] || {}; rvEdit[rk][e.target.name] = e.target.value;
+            // The words changed, so a test of the old words is taken off the screen.
+            if (rvTest[rk] && rvTest[rk].out) { delete rvTest[rk]; var old = host.querySelector('[data-test-out="' + rk + '"]'); if (old) old.remove(); }
+          }
+          var tb = e.target.name === 'testq' ? e.target.closest('[data-test-box]') : null;
+          if (tb) { var tk = Number(tb.getAttribute('data-test-box')); rvEdit[tk] = rvEdit[tk] || {}; rvEdit[tk].testq = e.target.value; }
         });
         host.addEventListener('keydown', function (e) {
           var f = e.target && e.target.closest ? e.target.closest('[data-form="reply"]') : null;
           if (f && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (talk) sendReply(f); }
+          var tb = e.target && e.target.name === 'testq' && e.target.closest ? e.target.closest('[data-test-box]') : null;
+          if (tb && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); reviewTest(Number(tb.getAttribute('data-test-box'))); }
         });
       }
       if (!busy) return load();
     },
-    _t: { row: row, WHY: WHY, INTENT: INTENT, thread: thread, reviewRow: reviewRow }
+    _t: { row: row, WHY: WHY, INTENT: INTENT, thread: thread, reviewRow: reviewRow, reviewTestBox: reviewTestBox }
   };
 })(window);

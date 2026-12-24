@@ -123,3 +123,11 @@ img.bhd-face { width: 56px; height: 56px; object-fit: cover; background: #fff; b
 .bhd-hist { margin: 10px 0; }
 .bhd-hist .bhd-list { margin-top: 8px; }
 @media (max-width: 640px) { .bhd-link, .bhd-sum { min-height: 44px; display: inline-flex; align-items: center; } .bhd-sum { display: list-item; padding: 10px 0; } }
+/* "Test this draft", 24 Dec 2026: her answer today beside her answer with the draft. */
+.bhd-testbox { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #cfd3e0; }
+.bhd-testbox .bhd-inline { margin-top: 0; max-width: none; }
+.bhd-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 8px; }
+.bhd-side { padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--bh-line); }
+.bhd-side .bhd-label { margin-top: 0; }
+.bhd-side .bhd-a { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .bhd-two { grid-template-columns: 1fr; } }

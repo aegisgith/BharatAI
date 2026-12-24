@@ -46098,7 +46098,7 @@ function adminPageHTML(): string {
         <i class="fas fa-comment-dots w-5 text-center shrink-0"></i><span class="sidebar-label">WhatsApp</span>
       </button>
       <button onclick="switchSection('bharti')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all" data-section="bharti" title="Bharti: the AI assistant on the website, in the app and on WhatsApp; what she knows, every question, the leads">
-        <i class="fas fa-comments w-5 text-center shrink-0"></i><span class="sidebar-label">Bharti</span>
+        <i class="fas fa-comments w-5 text-center shrink-0"></i><span class="sidebar-label">Bharti <span id="bharti-review-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300" title="Draft answers waiting for a decision"></span></span>
       </button>
         </div>
       </div>
@@ -46643,6 +46643,7 @@ function adminPageScript(): string {
       mpLoadPendingBadge();
       subLoadBadge();
       mediaLoadBadge();
+      bhartiLoadBadge();
       startAutoRefresh();
       // Now that there is a dashboard to show, honour the deep link that arrived
       // before there was one - /admin#rooms opened while signed out lands on
@@ -47162,7 +47163,7 @@ function adminPageScript(): string {
     // Bharti, the AI assistant: her screen lives in /js/admin-bharti.js (one global, BhartiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump
     // BHARTI_DESK_VERSION on any change to either.
-    var BHARTI_DESK_VERSION = '20261224a';
+    var BHARTI_DESK_VERSION = '20261224b';
     var bhartiDeskAssets = null;
     function bhartiDeskLoadAssets() {
       if (window.BhartiDesk) return Promise.resolve();
@@ -47194,7 +47195,21 @@ function adminPageScript(): string {
         try { await bhartiDeskLoadAssets(); }
         catch (err) { sectionError(host, 'Bharti', { message: err.message }, 'loadAdminBharti()'); return; }
       }
-      await window.BhartiDesk.mount(host, { api: api, toast: toast, authHeaders: authHeaders });
+      await window.BhartiDesk.mount(host, { api: api, toast: toast, authHeaders: authHeaders, onCount: bhartiSetBadge });
+    }
+    // The number beside "Bharti" on the sidebar: draft answers waiting in To review (24 Dec 2026).
+    // With none waiting it shows "!" when the review is late or did not finish on the PC.
+    function bhartiSetBadge(n, alert) {
+      var el = document.getElementById('bharti-review-badge');
+      if (!el) return;
+      n = Number(n) || 0;
+      el.textContent = n > 0 ? String(n) : '!';
+      el.title = n > 0 ? (n === 1 ? '1 draft answer is waiting for a decision' : n + ' draft answers are waiting for a decision')
+        : alert === 'late' ? 'The review is late. Open Bharti, To review.' : 'The last review did not finish. Open Bharti, To review.';
+      el.classList.toggle('hidden', !(n > 0 || alert));
+    }
+    function bhartiLoadBadge() {
+      api.get('/api/admin/bharti/review/count').then(function (s) { bhartiSetBadge(Number(s && s.waiting) || 0, (s && s.alert) || ''); }).catch(function () {});
     }
     // Booth Leads: who can scan at each booth, its leads, and the lead-scanning guide, in
     // /js/admin-leads.js (one global, LeadsDesk) with its own stylesheet, loaded the first

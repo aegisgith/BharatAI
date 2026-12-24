@@ -313,10 +313,88 @@ mail.length = 0;
 r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: t1, drafts: [{ kind: 'new', question: 'Is food served at the venue?', answer: 'Lunch is served to pass holders on both days.' }] });
 check('with no email saved, the note that drafts are waiting goes to the enquiries inbox', r.json?.emailed === true && mail.length === 1 && mail[0].Recipients.To.includes('team@bharataiinnovation.com') && /2 are waiting in all/.test(mail[0].Content.Body[0].Content), JSON.stringify(mail[0] || {}).slice(0, 400));
 
+// ---------- the number on the sidebar, and "Test this draft" (24 Dec 2026) ----------
+const sg = (question, answer, kind = 'new', note = null, status = 'proposed') => {
+  db.run('INSERT INTO bharti_suggestions (kind, knowledge_id, question, answer, status) VALUES (?, ?, ?, ?, ?)', [kind, note, question, answer, status]);
+  return rows('SELECT MAX(id) AS id FROM bharti_suggestions')[0].id;
+};
+const note = (question, answer, active = 1) => {
+  db.run("INSERT INTO bharti_knowledge (question, answer, link, active, updated_by) VALUES (?, ?, NULL, ?, 'Asha')", [question, answer, active]);
+  return rows('SELECT MAX(id) AS id FROM bharti_knowledge')[0].id;
+};
+const open = () => rows("SELECT COUNT(*) AS n FROM bharti_suggestions WHERE status IN ('proposed', 'approving')")[0].n;
+const setReview = (patch) => { const v = JSON.parse(rows("SELECT value FROM app_settings WHERE key = 'bharti_review'")[0].value); db.run("UPDATE app_settings SET value = ? WHERE key = 'bharti_review'", [JSON.stringify({ ...v, ...patch })]); };
+const savedReview = rows("SELECT value FROM app_settings WHERE key = 'bharti_review'")[0].value;
+
+mail.length = 0;
+setReview({ last_run_at: new Date().toISOString(), problem: '', problem_at: '' });
+r = await admin('GET', '/api/admin/bharti/review/count');
+check('the sidebar number is the drafts waiting for a decision', r.status === 200 && r.json?.waiting === open() && open() > 0 && r.json?.alert === '', r.text);
+sg('Decided already?', 'Yes, decided already.', 'new', null, 'rejected');
+check('a decided draft is not counted', (await admin('GET', '/api/admin/bharti/review/count')).json?.waiting === open(), '');
+setReview({ last_run_at: new Date(Date.now() - 61 * 3600e3).toISOString() });
+r = await admin('GET', '/api/admin/bharti/review/count');
+check('the sidebar says when the review is late, and asking for the number sends no email', r.json?.alert === 'late' && mail.length === 0, r.text);
+setReview({ problem: 'Claude did not start.', problem_at: new Date().toISOString() });
+check('the sidebar says when a run did not finish', (await admin('GET', '/api/admin/bharti/review/count')).json?.alert === 'problem', '');
+db.run("UPDATE app_settings SET value = ? WHERE key = 'bharti_review'", [savedReview]);
+r = await hit('GET', '/api/admin/bharti/review/count');
+check('the number and the test are for a signed-in admin only', r.status === 401 && (await hit('POST', '/api/admin/bharti/review/1/test', { q: 'Is there a cloak room?' })).status === 401, r.status);
+
+// The model answers from the first line that holds the word, and quotes it; else it has no answer.
+const from = (re) => (sys) => { const l = factWith(sys, re); return l ? l.replace(/^\[[A-Z]\d+\]\s*(\([^)]*\)\s*)?(Q:.*? A:\s*)?/, '').trim() + ' [' + idOf(l) + ']' : 'NOANSWER'; };
+const frozen = () => JSON.stringify([rows('SELECT * FROM bharti_knowledge ORDER BY id'), rows('SELECT * FROM bharti_suggestions ORDER BY id'), rows('SELECT COUNT(*) AS n FROM bharti_messages')]);
+
+envNow = { ...envNow, AI };
+const dZep = sg('Can I store a zeppelin at the venue?', 'Zeppelin storage is handled by the venue desk.');
+reply = from(/zeppelin/i);
+let before = frozen();
+r = await admin('POST', '/api/admin/bharti/review/' + dZep + '/test', { q: 'where do I store my zeppelin' });
+check('testing a new draft shows both answers: today she cannot, with the draft she answers from it',
+  r.status === 200 && r.json?.now?.answered === false && r.json?.draft?.answered === true && /venue desk/.test(r.json.draft.answer) && r.json.draft.picked === true && r.json.draft.cited === true, r.text);
+check('a test writes nothing: no note, no message, and the draft still waits', frozen() === before, 'something was written');
+r = await admin('POST', '/api/admin/bharti/review/' + dZep + '/test', { q: 'where do I store my zeppelin', question: 'Can I store a zeppelin at the venue?', answer: 'Zeppelin storage is on the roof.' });
+check('the words on the screen are the ones tested, not the ones first drafted', /on the roof/.test(r.json?.draft?.answer || '') && frozen() === before, r.text);
+r = await admin('POST', '/api/admin/bharti/review/' + dZep + '/test', { q: 'What is the dress code for the gala dinner?' });
+check('a draft she did not pick for the question is said so', r.status === 200 && r.json?.draft?.picked === false && r.json.draft.cited === false, r.text);
+r = await admin('POST', '/api/admin/bharti/review/' + dZep + '/test', { answer: 'Storage is at [FILL: which gate].' });
+check('a draft with [FILL] cannot be tested', r.status === 400 && /FILL/.test(r.json?.error || ''), r.text);
+
+const nOn = note('Is the submarine on show?', 'The submarine is in the old hall.');
+const dSubFix = sg('Is the submarine on show?', 'The submarine is in the new hall.', 'fix', nOn);
+reply = from(/submarine/i); before = frozen();
+r = await admin('POST', '/api/admin/bharti/review/' + dSubFix + '/test', { q: 'where is the submarine' });
+check('testing a fix compares the note as it is with the note as it would be, never both at once',
+  /old hall/.test(r.json?.now?.answer || '') && /new hall/.test(r.json?.draft?.answer || '') && r.json.draft.cited === true && r.json.note_off === false
+  && calls.slice(-2).every(x => (x.sys.match(/submarine is in the/g) || []).length === 1) && frozen() === before, r.text);
+const nOff = note('Is the hovercraft on show?', 'The hovercraft is by the lake.', 0);
+const dFixOff = sg('Is the hovercraft on show?', 'The hovercraft is by the gate.', 'fix', nOff);
+reply = from(/hovercraft/i);
+r = await admin('POST', '/api/admin/bharti/review/' + dFixOff + '/test', { q: 'where is the hovercraft' });
+check('a fix on a switched-off note is tested as if it were on, and the answer says the note is off', r.json?.now?.answered === false && /by the gate/.test(r.json?.draft?.answer || '') && r.json.note_off === true, r.text);
+const dSubOff = sg('Is the submarine on show?', '', 'off', nOn);
+reply = from(/submarine/i); before = frozen();
+r = await admin('POST', '/api/admin/bharti/review/' + dSubOff + '/test', { q: 'where is the submarine' });
+check('testing "switch this note off" shows what she says without it', /old hall/.test(r.json?.now?.answer || '') && r.json.draft.answered === false && r.json.note_was_used === true && frozen() === before, r.text);
+
+r = await admin('POST', '/api/admin/bharti/review/' + dZep + '/test', { q: 'Can I get a discount?' });
+check('a draft that is gone is a 404, a decided one a 409', (await admin('POST', '/api/admin/bharti/review/999999/test', { q: 'hello there' })).status === 404
+  && (await admin('POST', '/api/admin/bharti/review/' + sg('Old one?', 'Decided long ago.', 'new', null, 'approved') + '/test', { q: 'hello there' })).status === 409, '');
+reply = from(/zeppelin/i);
+r = await hit('POST', '/api/bharti/chat', { q: 'where do I store my zeppelin' });
+check('a visitor never sees a draft that is only waiting, nor the list of facts she was given', r.status === 200 && !/venue desk/.test(r.text) && !/"picked"/.test(r.text), r.status + ' ' + r.text);
+reply = null;
+envNow = { ...base };
+
 // ---------- the Admin screen and the runner ----------
 const js = read('public/js/admin-bharti.js');
 check('the Admin screen has the To review tab, blocks [FILL] before sending, and the desk version was bumped',
-  /\['review', 'To review'\]/.test(js) && /\/api\/admin\/bharti\/review\//.test(js) && /\\\[FILL/.test(js) && /BHARTI_DESK_VERSION = '20261224a'/.test(read('src/index.tsx')), '');
+  /\['review', 'To review'\]/.test(js) && /\/api\/admin\/bharti\/review\//.test(js) && /\\\[FILL/.test(js) && /BHARTI_DESK_VERSION = '20261224b'/.test(read('src/index.tsx')), '');
+const page = read('src/index.tsx');
+check('the sidebar carries the number, filled when Admin opens and kept in step by the Bharti screen',
+  /id="bharti-review-badge"/.test(page) && /loadOverview\(\);\s+mpLoadPendingBadge\(\);\s+subLoadBadge\(\);\s+mediaLoadBadge\(\);\s+bhartiLoadBadge\(\);\s+startAutoRefresh\(\);/.test(page) && /onCount: bhartiSetBadge/.test(page) && /opts\.onCount\(/.test(js), '');
+check('the test box is outside the approve form, sends the words on the screen, and the Enter key in it cannot approve',
+  /<\/div><\/form>';\n\s+out \+= reviewTestBox\(x\);/.test(js.replace(/\r/g, '')) && /'\/test', body\)/.test(js) && /e\.target\.name === 'testq'/.test(js), '');
 check('the screen asks before replacing a newer note or approving an unchecked number, shows what a fix changes, and says when a review is late',
   /r\.confirm === 'stale'/.test(js) && /body\.stale_ok = true/.test(js) && /r\.confirm === 'numbers'/.test(js) && /body\.numbers_ok = true/.test(js) && /function wordDiff/.test(js)
   && /data-review-overdue/.test(js) && /data-review-problem/.test(js) && /data-review-notify/.test(js) && /Earlier reviews/.test(js), '');
