@@ -311,9 +311,10 @@ const sw = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
 check('the service worker never caches /reports/', /startsWith\('\/reports\/'\)/.test(sw), 'no exclusion in sw.js');
 const tracker = readFileSync(new URL('../../public/js/watch-track.js', import.meta.url), 'utf8');
 check('the play tracker listens for the player\'s own "playing" signal', /YT\.PlayerState\.PLAYING/.test(tracker) && /\/api\/reports\/watch/.test(tracker) && /youtube\.com\/iframe_api/.test(tracker), 'tracker');
+// Since 24 Dec 2026 the player is loaded on a press: its address waits in data-src, behind the cover picture.
 for (const [f, ids] of [['insights.html', [['fIPXB3mTNOM', 'djsce'], ['6tlYBxAPw3g', 'jnu']]], ['campus-series.html', [['fIPXB3mTNOM', 'djsce'], ['6tlYBxAPw3g', 'jnu']]], ['campus-djsanghvi.html', [['fIPXB3mTNOM', 'djsce']]], ['campus-jnu.html', [['6tlYBxAPw3g', 'jnu']]]]) {
   const html = readFileSync(new URL('../../public/' + f, import.meta.url), 'utf8');
-  check(f + ': each player can be heard and is tagged with its report, and the tracker loads', ids.every(([id, slug]) => html.includes('youtube-nocookie.com/embed/' + id + '?enablejsapi=1" data-report="' + slug + '"')) && /js\/watch-track\.js/.test(html) && /\/insights/.test(html), 'player, tag or tracker missing');
+  check(f + ': each player can be heard and is tagged with its report, and the tracker loads', ids.every(([id, slug]) => new RegExp('<iframe data-src="https://www\\.youtube-nocookie\\.com/embed/' + id + '\\?enablejsapi=1" data-cover="/images/[^"]+" data-report="' + slug + '"').test(html)) && /js\/watch-track\.js/.test(html) && /\/insights/.test(html), 'player, tag or tracker missing');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall insights-report checks passed');

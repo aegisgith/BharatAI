@@ -56,7 +56,8 @@ const rawSends = (src.match(/[^A-Za-z]fetch\('https:\/\/api\.elasticemail\.com\/
 const wrapped = (src.match(/elasticFetch\('https:\/\/api\.elasticemail\.com\/v4\/emails\/transactional'/g) || []).length
 check('no email is sent to Elastic Email except through elasticFetch', rawSends === 0 && wrapped >= 11, { rawSends, wrapped })
 let routesSend = ''
-try { routesSend = execFileSync('git', ['grep', '-l', 'api.elasticemail.com', '--', 'src/routes', 'src/lib'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { routesSend = '' } // exit 1: none found
+// The sending address, not the host: inquiry-mail.ts asks the same host what happened to an email, which sends nothing (24 Dec 2026).
+try { routesSend = execFileSync('git', ['grep', '-l', 'emails/transactional', '--', 'src/routes', 'src/lib'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { routesSend = '' } // exit 1: none found
 check('no route file calls Elastic Email itself (they send through sendAdminEmail)', routesSend === '', routesSend)
 check('sendAdminEmail puts the block above the unsubscribe line', /withAppOnPhoneFor\(c, html, to\)[^\n]*\r?\n\s*html = withPartners\(html\)/.test(src))
 check('admin previews get the same block', src.includes("if (!c.req.path.includes('/admin/') || c.res.status !== 200) return") && src.includes('d.html = withPartners(d.html)'))
