@@ -79,6 +79,10 @@ swap('alt="Prof. Ajay Kumar Sood"><div><h3>Prof. Ajay Kumar Sood</h3><p class="c
 swap('alt="Office of the Principal Scientific Adviser to the Government of India"', 'alt="भारत सरकार के प्रधान वैज्ञानिक सलाहकार का कार्यालय"');
 swap('alt="Dr. Manish Gupta"><div><h3>Dr. Manish Gupta</h3><p class="cfs-role">Senior Director</p>', 'alt="डॉ. मनीष गुप्ता"><div><h3>डॉ. मनीष गुप्ता</h3><p class="cfs-role">वरिष्ठ निदेशक</p>');
 swap('alt="Dr. Rajkumar Upadhyay"><div><h3>Dr. Rajkumar Upadhyay</h3><p class="cfs-role">CEO and Chairman</p><p class="cfs-org">C-DOT, Centre for Development of Telematics</p>', 'alt="डॉ. राजकुमार उपाध्याय"><div><h3>डॉ. राजकुमार उपाध्याय</h3><p class="cfs-role">सीईओ और अध्यक्ष</p><p class="cfs-org">C-DOT, दूरसंचार विकास केंद्र</p>');
+// 24 Dec 2026: three more confirmed speakers (organisation names stay as written, like C-DOT and Google)
+swap('alt="Dr. Ashish Tendulkar"><div><h3>Dr. Ashish Tendulkar</h3><p class="cfs-role">Chief of AI</p><p class="cfs-org">Aegis Super Intelligence Lab; Former AI lead, Google</p>', 'alt="डॉ. आशीष तेंदुलकर"><div><h3>डॉ. आशीष तेंदुलकर</h3><p class="cfs-role">एआई प्रमुख</p><p class="cfs-org">Aegis Super Intelligence Lab; पूर्व एआई लीड, Google</p>');
+swap('alt="Dr. Abhijit Gangopadhyay"><div><h3>Dr. Abhijit Gangopadhyay</h3><p class="cfs-role">Dean</p><p class="cfs-org">Aegis School of Data Science &amp; AI; Former Dean, IIM &amp; TISS</p>', 'alt="डॉ. अभिजीत गंगोपाध्याय"><div><h3>डॉ. अभिजीत गंगोपाध्याय</h3><p class="cfs-role">डीन</p><p class="cfs-org">Aegis School of Data Science &amp; AI; पूर्व डीन, IIM और TISS</p>');
+swap('alt="Bhupesh Daheria"><div><h3>Bhupesh Daheria</h3><p class="cfs-role">CEO</p><p class="cfs-org">Aegis School of Data Science &amp; AI; Trustee, Aegis Knowledge Trust</p>', 'alt="भूपेश डहेरिया"><div><h3>भूपेश डहेरिया</h3><p class="cfs-role">सीईओ</p><p class="cfs-org">Aegis School of Data Science &amp; AI; ट्रस्टी, Aegis Knowledge Trust</p>');
 
 // ---- the hero ----
 swap('<span>28–29 July 2027</span>', '<span>28–29 जुलाई 2027</span>');
