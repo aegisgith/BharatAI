@@ -2052,3 +2052,22 @@ The organiser approved a plan for Hall 3, next to Hall 2 on the first floor, wit
 - **On the page:** a Hall 3 booth card says "Booking opens in Phase 3, from 1 April 2027", shows no price (the custom-stand rate is for Admin until Hall 3 opens) and offers "Book a booth in Hall 2 now". The 2D plan labels both halls ("Booking open now" / "Booking opens in Phase 3"), draws Hall 3's booths a little lighter, and the legend has Custom stand. A tour stop "Hall 3, through the partition" comes before the last one. The booth samples (`samplePick`) stay Hall 2 booths. Finding a booth by number accepts Hall 3's blocks (G, H, J, K).
 - **Not in the booking database.** `gen-booths.mjs` skips every `h3` booth, and stops (writes nothing) because the floor now has 155 Hall 2 booths while production has 158. To keep the three ways through off sale, block them in Admin -> Delhi Booths (Block, "Organiser block, not a sale"). Selling Hall 3 needs its own step later: a custom-stand kind in the booking desk, Phase 3 prices, and the organiser's go-ahead.
 - **Test:** `browser-delhi-floor-panel.cjs` also taps a Hall 3 custom stand (opening date, no price, the Hall 2 button).
+
+## 26. The website review of 24 Dec 2026, and what it changed (live 25 Dec 2026)
+
+The organiser asked for a check of the whole site, then: "work on all ur feedback and findings". Preview approved the same evening.
+
+- **No State Emblem of India beside our speakers.** The State Emblem of India Act 2005 and the MHA advisory allow it to the authorities listed there, not to an event's organiser. `gl-emb` and `images/speakers-delhi/emblem-white.webp` are gone, and 14 ministry logos were cut again without it (same file names). A minister's card keeps the ministry's name in Hindi and English. State government seals were not part of this and stay as they were. Do not put the emblem back, also not inside a ministry logo.
+- **Dr. Ashish Tendulkar** is "Co-Founder and Chief of AI, Aegis Super Intelligence Lab; former AI lead, Google" everywhere, with the lab's logo and no Google logo. The Mumbai speaker list reads the database: change it in Admin → Conference.
+- **Pages that do not exist** get `404.html` with a real 404 (`app.notFound` in `src/index.tsx`), and common guesses go to the right page (`GUESSED`). `/register` and `/passes` send people to `/delhi-register` (301, the query kept) since Mumbai is over; `MUMBAI_SALES_OPEN=1` opens them for the older suites.
+- **Policy pages** (terms, privacy, refund, shipping) speak of Delhi. Replies are promised within "2 working days" on the contact and partner pages, the booth enquiry and the acknowledgement email. The acknowledgement itself is a switch: Admin → Inquiries → Automation.
+- **Button counts:** `public/js/site-use.js` on every page posts `site_*` keys to `/api/floor3d/use` (allowed list: `FLOOR_USE_KEYS` in `src/routes/delhi-booths.ts`; the numbers are in Admin → Delhi booths, "Website buttons"). No name, no cookie. A new button needs its key in both places.
+- **Campus recordings** load on a press: the address waits in `data-src` with a `data-cover` picture, and `watch-track.js` makes the player.
+- **Orange text on a light page** is #B84800 or #C84F00, not `var(--saffron)`, which is too pale to read.
+- **Bharti's button on phones** covered "Get your pass" and "Nominate" in the bar that follows the reader, from 15 to 24 Dec. `barTop()` in `public/js/bharti.js` now also sees a bar that floats up to 40 px above the edge.
+- **When a stylesheet or script changes, change its `?v=` in the pages AND in `public/sw.js`** (`PRECACHE`, and `VERSION` one up), or an installed app keeps the old file. `unit-delhi.mjs` checks it.
+- **`npm run verify`** takes about five hours on the 8 GB PC and gives false timeouts when two runs share it. Run one at a time.
+
+### Verify
+
+`smoke-site-review.mjs` (404, guesses, redirects, emblem gone, titles, counts), `unit-delhi.mjs`, `smoke-entry-slots.mjs`, `smoke-reports.mjs`, `browser-delhi.cjs`, `browser-government.cjs`, `browser-site-phone.cjs`.
