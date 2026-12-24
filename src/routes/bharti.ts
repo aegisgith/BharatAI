@@ -76,7 +76,7 @@ import { boothPhaseText, boothPhaseAt } from '../../scripts/lib/booth-phases.mjs
 // Admin:   GET  /api/admin/bharti    GET /api/admin/bharti/chat/:chat   PUT /api/admin/bharti/settings
 //          POST /api/admin/bharti/knowledge   PUT|DELETE /api/admin/bharti/knowledge/:id   POST /api/admin/bharti/try
 //          GET  /api/admin/bharti/live   POST /api/admin/bharti/chat/:chat/reply   POST /api/admin/bharti/chat/:chat/handback
-// Review (Bharti learns, 19 Dec 2026, Bearer BHARTI_REVIEW_SECRET): GET /api/bharti-review/questions   POST /api/bharti-review/drafts
+// Review (Bharti learns, 19 Dec 2026, Bearer BHARTI_REVIEW_SECRET): GET /api/bharti-review/questions   POST /api/bharti-review/drafts   POST /api/bharti-review/problem
 //          Admin: GET /api/admin/bharti/review   PUT /api/admin/bharti/review/settings   POST /api/admin/bharti/review/:id/approve|reject
 // Test: scripts/verify/smoke-bharti.mjs (and browser-bharti.cjs on a phone).
 //       scripts/verify/smoke-bharti-review.mjs (Bharti learns).
@@ -1574,12 +1574,28 @@ bh.post('/api/admin/bharti/chat/:chat/handback', async (c) => {
 //    knows" does (audit included). A draft whose answer still holds [FILL: ...] cannot be approved
 //    until the team writes the missing fact in.
 // Table: bharti_suggestions (migration 0078). Until it runs, everything else works as before.
+//
+// 24 Dec 2026, after the first three reviews (six drafts had waited four days, none decided):
+//  - the note that drafts are waiting goes to the email saved on the tab, else to the enquiries
+//    inbox; drafts older than two days get a reminder; a review that is late, or that did not
+//    finish on the PC (POST /api/bharti-review/problem), is said on the tab and emailed once;
+//  - approving a fix leaves the note on or off as the team left it; a note changed after its
+//    draft was written, and a number no source holds, each need a second yes (409 `confirm`);
+//  - the note and the draft's mark are written in one batch; one waiting draft per note;
+//  - the review also gets the chats a team member answered in, a thumbs down given after its
+//    question was reviewed, and the site's facts as Bharti reads them live; the last 12 runs
+//    are kept with their summaries (app_settings.bharti_review.history).
 
 export const REVIEW_COMMAND = 'npx wrangler d1 execute bharatai-production --remote --file=./migrations/0078_bharti_review.sql'
 const REVIEW_KEY = 'bharti_review'
 export const REVIEW_MAX_DRAFTS = 25
+export const REVIEW_EVERY_HOURS = 36
+const REVIEW_OVERDUE_HOURS = 60   // no review for this long: Admin says so, and one email goes
+const REVIEW_REMIND_HOURS = 48    // drafts waiting this long get a reminder, at most this often
 const FILL_RE = /\[FILL\b[^\]]*\]/i
-type ReviewState = { reviewed_to: number; last_run_at: string; last_run: string; last_summary: string; last_count: number; email: string }
+type ReviewRun = { run: string; at: string; added: number; read: number; summary: string }
+type ReviewState = { reviewed_to: number; last_run_at: string; last_run: string; last_summary: string; last_count: number; email: string
+  history: ReviewRun[]; seen_down: number[]; reminded_at: string; problem: string; problem_at: string; problem_mailed_at: string; overdue_mailed_at: string }
 
 function reviewSecretOk(c: any): 'ok' | 'unset' | 'bad' {
   const want = String(c.env?.BHARTI_REVIEW_SECRET || '')
@@ -1601,11 +1617,12 @@ async function reviewReady(c: any): Promise<boolean> {
   try { await c.env.DB.prepare('SELECT 1 FROM bharti_suggestions LIMIT 1').first(); return true } catch { return false }
 }
 async function loadReview(c: any): Promise<ReviewState> {
-  const d: ReviewState = { reviewed_to: 0, last_run_at: '', last_run: '', last_summary: '', last_count: 0, email: '' }
+  const d: ReviewState = { reviewed_to: 0, last_run_at: '', last_run: '', last_summary: '', last_count: 0, email: '', history: [], seen_down: [], reminded_at: '', problem: '', problem_at: '', problem_mailed_at: '', overdue_mailed_at: '' }
   try {
     const r = await c.env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(REVIEW_KEY).first() as any
     const v = r?.value ? JSON.parse(String(r.value)) : {}
-    return { ...d, ...v, reviewed_to: Number(v?.reviewed_to || 0) || 0, last_count: Number(v?.last_count || 0) || 0, email: String(v?.email || '') }
+    return { ...d, ...v, reviewed_to: Number(v?.reviewed_to || 0) || 0, last_count: Number(v?.last_count || 0) || 0, email: String(v?.email || ''),
+      history: Array.isArray(v?.history) ? v.history.slice(0, 12) : [], seen_down: Array.isArray(v?.seen_down) ? v.seen_down.map(Number).filter((n: number) => n > 0) : [] }
   } catch { return d }
 }
 async function saveReview(c: any, s: ReviewState): Promise<void> {
@@ -1616,6 +1633,48 @@ const ids = (v: any, max: number) => (Array.isArray(v) ? v : []).map((x: any) =>
 const strs = (v: any, n: number, len: number) => (Array.isArray(v) ? v : []).map((x: any) => line(x, len)).filter(Boolean).slice(0, n)
 const parseList = (v: any) => { try { const a = JSON.parse(String(v || '[]')); return Array.isArray(a) ? a : [] } catch { return [] } }
 const qKey = (q: string) => String(q || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ]+/g, ' ').trim()
+const escH = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (ch: string) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[ch])
+// Hours since a time the database wrote ("2026-12-24 09:00:00", UTC) or an ISO time. Unknown = 0.
+export function hoursSince(t: unknown, now = Date.now()): number {
+  const s = String(t || '').trim()
+  if (!s) return 0
+  const ms = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s.replace(' ', 'T') + 'Z')
+  return Number.isFinite(ms) ? Math.max(0, (now - ms) / 3600000) : 0
+}
+
+// Who hears about drafts, a late review or a failed one: the email saved on the tab, else the
+// team's enquiries inbox (24 Dec 2026: six drafts waited four days because no email was saved).
+async function reviewRecipient(c: any, st: ReviewState): Promise<{ to: string; fallback: boolean }> {
+  if (st.email && EMAIL_RE.test(st.email)) return { to: st.email, fallback: false }
+  try {
+    const r = await c.env.DB.prepare("SELECT value FROM app_settings WHERE key = 'inquiry_notify_email'").first() as any
+    const v = String(r?.value || '').split(/[,;\s]+/).map((x: string) => x.trim().toLowerCase()).find((x: string) => EMAIL_RE.test(x)) || ''
+    return { to: v, fallback: !!v }
+  } catch { return { to: '', fallback: false } }
+}
+async function reviewMail(c: any, to: string, subject: string, badge: string, body: string): Promise<boolean> {
+  if (!to || !EMAIL_RE.test(to) || !hooks.sendEmail) return false
+  const head = hooks.emailHeader ? hooks.emailHeader('Bharti learns', badge) : ''
+  const html = head + '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1e2140;padding:20px">' + body
+    + '<p><a href="' + SITE + '/admin" style="color:#c84f00;font-weight:bold">Open Admin &rarr; Bharti &rarr; To review</a></p></div>'
+  try { const r = await hooks.sendEmail(c, to, subject, html, { unsubscribe: false, personal: true }); return !!r?.ok } catch { return false }
+}
+
+// What a draft's numbers are checked against: everything Bharti herself answers from today
+// (the live website summary, the notes that are switched on, the house facts, the booth sizes).
+// A number in a draft that none of them holds is shown to the team, and approving asks first:
+// she repeats any number a note holds, so a wrong one would go straight to visitors.
+// null = the website summary could not be read, so nothing is checked (and the screen says so).
+async function reviewCorpus(c: any): Promise<Fact[] | null> {
+  try {
+    const [site, notes] = await Promise.all([siteFacts(c), knowledgeFacts(c)])
+    if (!site.length) return null
+    return [...site, ...notes, ...HOUSE_FACTS, ...boothFacts(boothCards(boothChoicesNow()))]
+  } catch { return null }
+}
+export const unverifiedIn = (answer: string, corpus: Fact[] | null): string[] => (corpus ? unsupported(String(answer || '').replace(FILL_RE, ' '), corpus, []) : [])
+// A note changed after the draft about it was written: the draft was made from older words.
+const noteChangedSince = (note: any, draft: any) => !!note && !!draft && String(note.updated_at || '') > String(draft.created_at || '')
 
 // The draft as Claude sent it, checked. An answer may hold [FILL: ...]; approving needs it gone.
 export function cleanDraft(d: any, notes: Map<number, any>): { ok: any } | { error: string } {
@@ -1634,30 +1693,62 @@ export function cleanDraft(d: any, notes: Map<number, any>): { ok: any } | { err
     sources: JSON.stringify(strs(d?.sources, 8, 200)), message_ids: JSON.stringify(ids(d?.message_ids, 20)) } }
 }
 
+const REVIEW_Q_COLS = 'id, chat, surface, page, question, answer, answered, intent, helpful, facts, created_at'
+const factsOf = (v: any) => { try { return JSON.parse(String(v || '[]')) } catch { return [] } }
+
 bh.get('/api/bharti-review/questions', async (c) => {
   const no = reviewGate(c); if (no) return no
   if (!(await ready(c))) return notReady(c)
   if (!(await reviewReady(c))) return c.json({ ready: false, error: 'Run migration 0078 once.', command: REVIEW_COMMAND }, 409)
   const st = await loadReview(c)
   const after = c.req.query('after') !== undefined ? Math.max(0, Math.floor(Number(c.req.query('after')) || 0)) : st.reviewed_to
-  const questions = ((await c.env.DB.prepare(`SELECT id, chat, surface, page, question, answer, answered, intent, helpful, facts, created_at FROM bharti_messages
+  const questions = ((await c.env.DB.prepare(`SELECT ${REVIEW_Q_COLS} FROM bharti_messages
       WHERE id > ? AND surface NOT IN ('try', 'team') AND ${NOT_Q_SQL} ORDER BY id LIMIT 400`).bind(after).all()).results || []) as any[]
+  const lastQ = questions.length ? Number(questions[questions.length - 1].id) : after
   // The turn before each question in its chat, so a short follow-up ("whats process") can be read.
   const chats = [...new Set(questions.map(q => q.chat))].slice(0, 200)
   const before: Record<string, any[]> = {}
   for (const ch of chats) {
     before[ch] = ((await c.env.DB.prepare(`SELECT id, question, answer FROM bharti_messages WHERE chat = ? AND surface NOT IN ('try', 'team') AND ${NOT_Q_SQL} ORDER BY id`).bind(ch).all()).results || []) as any[]
   }
+  // Chats a team member answered in since the last review: what a person said is the best source
+  // for the answer Bharti should have given. Read up to the last question when the list was cut at 400.
+  const teamTo = questions.length === 400 ? lastQ : Number.MAX_SAFE_INTEGER
+  const teamRows = ((await c.env.DB.prepare("SELECT id, chat FROM bharti_messages WHERE id > ? AND id <= ? AND intent = 'team' ORDER BY id LIMIT 300").bind(after, teamTo).all()).results || []) as any[]
+  const lastTeam = teamRows.length ? Number(teamRows[teamRows.length - 1].id) : after
+  const team_chats: any[] = []
+  for (const ch of [...new Set(teamRows.map(t => String(t.chat)))].slice(0, 40)) {
+    const turns = ((await c.env.DB.prepare('SELECT id, question, answer, intent, facts, created_at FROM bharti_messages WHERE chat = ? ORDER BY id DESC LIMIT 40').bind(ch).all()).results || []) as any[]
+    const out: any[] = []
+    for (const t of turns.reverse()) {
+      const at = String(t.created_at || '')
+      if (t.intent === 'team') { const by = byOf(t.facts); if (by !== 'visitor') out.push({ id: Number(t.id), who: 'team', by: firstName(by), text: String(t.answer || '').slice(0, 800), at }) }
+      else if (t.intent === 'live') out.push({ id: Number(t.id), who: 'visitor', text: String(t.question || '').slice(0, 600), at })
+      else if (t.intent === 'wait') out.push({ id: Number(t.id), who: 'visitor', text: '[asked for a person]', at })
+      else if (t.intent === 'handback' || t.intent === 'lead') continue
+      else { out.push({ id: Number(t.id), who: 'visitor', text: String(t.question || '').slice(0, 600), at }); if (t.answer) out.push({ id: Number(t.id), who: 'bharti', text: String(t.answer).slice(0, 600), at }) }
+    }
+    team_chats.push({ chat: ch, turns: out })
+  }
+  // A thumbs down given after its question was already reviewed (the mark goes by id, so the
+  // next review would never see it). Each is shown to one review, then remembered.
+  const seenDown = new Set(st.seen_down)
+  const late_feedback = after > 0 ? (((await c.env.DB.prepare(`SELECT ${REVIEW_Q_COLS} FROM bharti_messages
+      WHERE helpful = -1 AND id <= ? AND surface NOT IN ('try', 'team') AND ${NOT_Q_SQL} ORDER BY id DESC LIMIT 200`).bind(after).all()).results || []) as any[])
+    .filter(q => !seenDown.has(Number(q.id))).slice(0, 50).reverse().map(q => ({ ...q, facts: factsOf(q.facts) })) : []
   const knowledge = ((await c.env.DB.prepare('SELECT id, question, answer, link, active, updated_at FROM bharti_knowledge ORDER BY id').all()).results || []) as any[]
   const drafts = ((await c.env.DB.prepare("SELECT id, kind, knowledge_id, question, status, decided_note, created_at FROM bharti_suggestions WHERE status IN ('proposed', 'approving', 'rejected') ORDER BY id DESC LIMIT 300").all()).results || []) as any[]
-  return c.json({ after, reviewed_to: st.reviewed_to, last_run_at: st.last_run_at, last_id: questions.length ? questions[questions.length - 1].id : after,
+  // What Bharti answers from, as the live site gives it to her now (not the files on anyone's PC).
+  const site = (await siteFacts(c).catch(() => [] as Fact[])).map(f => f.text)
+  const house = [...HOUSE_FACTS, ...boothFacts(boothCards(boothChoicesNow()))].map(f => f.text)
+  return c.json({ after, reviewed_to: st.reviewed_to, last_run_at: st.last_run_at, last_id: Math.max(lastQ, lastTeam, after),
     questions: questions.map(q => {
       const turns = before[q.chat] || []
       const i = turns.findIndex(t => t.id === q.id)
       const prev = i > 0 ? turns[i - 1] : null
-      return { ...q, facts: (() => { try { return JSON.parse(String(q.facts || '[]')) } catch { return [] } })(), before: prev ? { question: prev.question, answer: String(prev.answer || '').slice(0, 600) } : null }
+      return { ...q, facts: factsOf(q.facts), before: prev ? { question: prev.question, answer: String(prev.answer || '').slice(0, 600) } : null }
     }),
-    knowledge, drafts, max_drafts: REVIEW_MAX_DRAFTS })
+    late_feedback, team_chats, knowledge, drafts, site, house, max_drafts: REVIEW_MAX_DRAFTS })
 })
 
 bh.post('/api/bharti-review/drafts', async (c) => {
@@ -1672,43 +1763,94 @@ bh.post('/api/bharti-review/drafts', async (c) => {
   if (reviewedTo > lastId) return c.json({ error: 'reviewed_to is past the last question (' + lastId + ').' }, 400)
   const run = line(b?.run, 60) || new Date().toISOString().slice(0, 16)
   const notes = new Map<number, any>((((await c.env.DB.prepare('SELECT id, question, answer, link, active FROM bharti_knowledge').all()).results || []) as any[]).map(k => [Number(k.id), k]))
-  const open = ((await c.env.DB.prepare("SELECT kind, knowledge_id, question FROM bharti_suggestions WHERE status IN ('proposed', 'approving', 'rejected')").all()).results || []) as any[]
+  const open = ((await c.env.DB.prepare("SELECT kind, knowledge_id, question, status FROM bharti_suggestions WHERE status IN ('proposed', 'approving', 'rejected')").all()).results || []) as any[]
   const seen = new Set(open.map(o => o.kind + '|' + (o.knowledge_id || '') + '|' + qKey(o.question)))
+  // One waiting draft per note: two rewordings of the same note would overwrite each other.
+  const busyNotes = new Set(open.filter(o => o.status !== 'rejected' && o.kind !== 'new' && o.knowledge_id).map(o => Number(o.knowledge_id)))
   const added: number[] = [], skipped: string[] = []
   for (const d of list) {
     const r = cleanDraft(d, notes)
     if ('error' in r) { skipped.push(r.error); continue }
     const k = r.ok.kind + '|' + (r.ok.knowledge_id || '') + '|' + qKey(r.ok.question)
     if (seen.has(k)) { skipped.push('already proposed or rejected: ' + r.ok.question); continue }
+    if (r.ok.kind !== 'new' && busyNotes.has(Number(r.ok.knowledge_id))) { skipped.push('a draft for note ' + r.ok.knowledge_id + ' is already waiting: ' + r.ok.question); continue }
     seen.add(k)
+    if (r.ok.kind !== 'new') busyNotes.add(Number(r.ok.knowledge_id))
     const res = await c.env.DB.prepare(`INSERT INTO bharti_suggestions (kind, knowledge_id, question, answer, link, reason, sources, message_ids, needs_fact, run, status)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'proposed')`).bind(r.ok.kind, r.ok.knowledge_id, r.ok.question, r.ok.answer, r.ok.link, r.ok.reason || null, r.ok.sources, r.ok.message_ids, r.ok.needs_fact || null, run).run()
     added.push(Number(res?.meta?.last_row_id || 0))
   }
   const st = await loadReview(c)
-  const next: ReviewState = { ...st, reviewed_to: Math.max(st.reviewed_to, reviewedTo), last_run_at: new Date().toISOString(), last_run: run, last_summary: String(b?.summary ?? '').replace(/\r/g, '').trim().slice(0, 1500), last_count: added.length }
+  const nowIso = new Date().toISOString()
+  const summary = String(b?.summary ?? '').replace(/\r/g, '').trim().slice(0, 1500)
+  const read = Math.max(0, Math.floor(Number(b?.read) || 0))
+  const next: ReviewState = { ...st, reviewed_to: Math.max(st.reviewed_to, reviewedTo), last_run_at: nowIso, last_run: run, last_summary: summary, last_count: added.length,
+    history: [{ run, at: nowIso, added: added.length, read, summary }, ...st.history].slice(0, 12),
+    seen_down: [...new Set([...st.seen_down, ...ids(b?.seen_down, 400)])].sort((x, y) => y - x).slice(0, 500),
+    problem: '', problem_at: '', overdue_mailed_at: '' }
   try { await saveReview(c, next) } catch { return c.json({ error: 'The drafts were kept but the review mark was not saved.', added: added.length }, 500) }
-  let emailed = false
-  const to = next.email
-  if (added.length && to && EMAIL_RE.test(to) && hooks.sendEmail) {
-    const head = hooks.emailHeader ? hooks.emailHeader('Bharti: answers to review', added.length + ' new') : ''
-    const html = head + '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1e2140;padding:20px">'
-      + '<p>Claude read Bharti&rsquo;s latest questions and drafted ' + added.length + ' answer' + (added.length === 1 ? '' : 's') + ' for you to check.</p>'
-      + (next.last_summary ? '<p style="white-space:pre-line">' + next.last_summary.replace(/[&<>]/g, (ch: string) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' } as any)[ch]) + '</p>' : '')
-      + '<p>Nothing changes for visitors until you approve them.</p>'
-      + '<p><a href="' + SITE + '/admin" style="color:#c84f00;font-weight:bold">Open Admin &rarr; Bharti &rarr; To review</a></p></div>'
-    try { const r = await hooks.sendEmail(c, to, 'Bharti: ' + added.length + ' answer' + (added.length === 1 ? '' : 's') + ' to review', html, { unsubscribe: false, personal: true }); emailed = !!r?.ok } catch { /* the drafts are in Admin either way */ }
+  // The note that drafts are waiting: when this review added some, or as a reminder when older
+  // ones have sat for two days (at most one reminder in two days).
+  let emailed = false, reminded = false
+  const wait = (await c.env.DB.prepare("SELECT COUNT(*) AS n, MIN(created_at) AS oldest FROM bharti_suggestions WHERE status IN ('proposed', 'approving')").first().catch(() => null)) as any
+  const waiting = Number(wait?.n || 0)
+  const who = await reviewRecipient(c, next)
+  const s2 = (n: number) => n + ' answer' + (n === 1 ? '' : 's')
+  if (added.length && who.to) {
+    emailed = await reviewMail(c, who.to, 'Bharti: ' + s2(added.length) + ' to review', added.length + ' new',
+      '<p>Claude read Bharti&rsquo;s latest questions and drafted ' + s2(added.length) + ' for you to check.' + (waiting > added.length ? ' ' + waiting + ' are waiting in all.' : '') + '</p>'
+      + (summary ? '<p style="white-space:pre-line">' + escH(summary) + '</p>' : '')
+      + '<p>Nothing changes for visitors until you approve them.</p>')
+  } else if (!added.length && waiting && who.to && hoursSince(wait?.oldest) >= REVIEW_REMIND_HOURS && (!st.reminded_at || hoursSince(st.reminded_at) >= REVIEW_REMIND_HOURS)) {
+    reminded = await reviewMail(c, who.to, 'Bharti: ' + s2(waiting) + ' still waiting for you', waiting + ' waiting',
+      '<p>' + s2(waiting) + ' Claude drafted for Bharti ' + (waiting === 1 ? 'is' : 'are') + ' still waiting. The oldest has waited ' + Math.floor(hoursSince(wait?.oldest) / 24) + ' days.</p>'
+      + '<p>Until someone approves or rejects them, Bharti keeps giving the old answers.</p>')
   }
-  return c.json({ success: true, added: added.length, ids: added, skipped, reviewed_to: next.reviewed_to, emailed }, 201)
+  if (emailed || reminded) { try { await saveReview(c, { ...next, reminded_at: nowIso }) } catch { /* the note went; the next reminder may come a little early */ } }
+  return c.json({ success: true, added: added.length, ids: added, skipped, reviewed_to: next.reviewed_to, waiting, emailed, reminded }, 201)
+})
+
+// The runner on the organiser's PC says a review did not finish (Claude was signed out, the
+// drafts file was not written, the site refused it). Kept for the tab, and emailed once a day.
+bh.post('/api/bharti-review/problem', async (c) => {
+  const no = reviewGate(c); if (no) return no
+  const b = (await c.req.json().catch(() => ({}))) as any
+  const problem = line(b?.problem, 400) || 'The review did not finish.'
+  const st = await loadReview(c)
+  const nowIso = new Date().toISOString()
+  const next: ReviewState = { ...st, problem, problem_at: nowIso }
+  let emailed = false
+  if (!st.problem_mailed_at || hoursSince(st.problem_mailed_at) >= 24) {
+    const who = await reviewRecipient(c, st)
+    emailed = await reviewMail(c, who.to, 'Bharti: the last review did not finish', 'needs a look',
+      '<p>The 36-hour review of Bharti&rsquo;s questions did not finish on the organiser&rsquo;s PC.</p><p style="white-space:pre-line">' + escH(problem) + '</p>'
+      + '<p>Bharti keeps working as before. The review tries again at its next time. The run&rsquo;s log is in the folder .bharti-review\\runs on that PC.</p>')
+    if (emailed) next.problem_mailed_at = nowIso
+  }
+  try { await saveReview(c, next) } catch { return c.json({ error: 'Not saved.' }, 500) }
+  return c.json({ success: true, emailed })
 })
 
 // ---------- Admin -> Bharti -> To review ----------
 
 bh.get('/api/admin/bharti/review', async (c) => {
-  const st = await loadReview(c)
+  let st = await loadReview(c)
   const secret = reviewSecretOk(c) !== 'unset'
-  if (!(await ready(c)) || !(await reviewReady(c))) return c.json({ ready: false, command: REVIEW_COMMAND, state: st, secret, waiting: [], decided: [] })
-  const all = ((await c.env.DB.prepare(`SELECT s.*, k.question AS note_question, k.answer AS note_answer, k.link AS note_link, k.active AS note_active
+  const who = await reviewRecipient(c, st)
+  const since = st.last_run_at ? hoursSince(st.last_run_at) : 0
+  const overdue = secret && !!st.last_run_at && since >= REVIEW_OVERDUE_HOURS
+  const problem = st.problem && (!st.last_run_at || st.problem_at > st.last_run_at) ? { text: st.problem, at: st.problem_at } : null
+  // A review that is late is emailed once (the next finished review clears the mark).
+  if (overdue && who.to && !st.overdue_mailed_at) {
+    const sent = await reviewMail(c, who.to, 'Bharti: no review for ' + Math.floor(since / 24) + ' days', 'late',
+      '<p>Claude reviews Bharti&rsquo;s questions every ' + REVIEW_EVERY_HOURS + ' hours from the organiser&rsquo;s PC. The last review finished ' + Math.floor(since / 24) + ' days ago.</p>'
+      + '<p>Please check that the PC is on and that Claude is signed in there. The Windows task is called &ldquo;Bharti learns&rdquo;.</p>')
+    if (sent) { st = { ...st, overdue_mailed_at: new Date().toISOString() }; try { await saveReview(c, st) } catch { /* it may be sent once more */ } }
+  }
+  const pub = { reviewed_to: st.reviewed_to, last_run_at: st.last_run_at, last_run: st.last_run, last_summary: st.last_summary, last_count: st.last_count, email: st.email, history: st.history }
+  const top = { state: pub, secret, notify: who, overdue, hours_since: Math.floor(since), every_hours: REVIEW_EVERY_HOURS, problem }
+  if (!(await ready(c)) || !(await reviewReady(c))) return c.json({ ready: false, command: REVIEW_COMMAND, ...top, waiting: [], decided: [] })
+  const all = ((await c.env.DB.prepare(`SELECT s.*, k.question AS note_question, k.answer AS note_answer, k.link AS note_link, k.active AS note_active, k.updated_at AS note_updated_at, k.updated_by AS note_updated_by
       FROM bharti_suggestions s LEFT JOIN bharti_knowledge k ON k.id = s.knowledge_id
       ORDER BY CASE WHEN s.status IN ('proposed', 'approving') THEN 0 ELSE 1 END, s.id DESC LIMIT 120`).all()).results || []) as any[]
   const asked = new Map<number, any>()
@@ -1718,9 +1860,13 @@ bh.get('/api/admin/bharti/review', async (c) => {
     const rows = ((await c.env.DB.prepare(`SELECT id, chat, surface, question, answer, answered, helpful, created_at FROM bharti_messages WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []) as any[]
     for (const r of rows) asked.set(Number(r.id), { ...r, answer: String(r.answer || '').slice(0, 700) })
   }
-  const shape = (s: any) => ({ ...s, sources: parseList(s.sources), message_ids: undefined, asked: parseList(s.message_ids).map(Number).map((id: number) => asked.get(id)).filter(Boolean), has_fill: FILL_RE.test(String(s.answer || '')) })
-  return c.json({ ready: true, state: st, secret,
-    waiting: all.filter(s => s.status === 'proposed' || s.status === 'approving').map(shape),
+  const open = (s: any) => s.status === 'proposed' || s.status === 'approving'
+  const corpus = all.some(open) ? await reviewCorpus(c) : null
+  const shape = (s: any) => ({ ...s, sources: parseList(s.sources), message_ids: undefined, asked: parseList(s.message_ids).map(Number).map((id: number) => asked.get(id)).filter(Boolean), has_fill: FILL_RE.test(String(s.answer || '')),
+    ...(open(s) ? { unverified: s.kind === 'off' ? [] : unverifiedIn(s.answer, corpus), note_changed: s.kind !== 'new' && noteChangedSince({ updated_at: s.note_updated_at }, s), waited_hours: Math.floor(hoursSince(s.created_at)) } : {}) })
+  return c.json({ ready: true, ...top, numbers_checked: corpus !== null || !all.some(open),
+    // The draft that has waited longest comes first.
+    waiting: all.filter(open).sort((x, y) => Number(x.id) - Number(y.id)).map(shape),
     decided: all.filter(s => s.status === 'approved' || s.status === 'rejected').slice(0, 40).map(shape) })
 })
 
@@ -1731,7 +1877,7 @@ bh.put('/api/admin/bharti/review/settings', async (c) => {
   const st = await loadReview(c)
   try { await saveReview(c, { ...st, email }) } catch { return c.json({ error: 'Not saved. Please try again.' }, 500) }
   try { await hooks.audit?.(c, 'bharti.review.settings', 'setting', REVIEW_KEY, { email: email ? 'set' : 'none', by: actorOf(c) }) } catch { /* saved */ }
-  return c.json({ success: true, email })
+  return c.json({ success: true, email, notify: await reviewRecipient(c, { ...st, email }) })
 })
 
 bh.post('/api/admin/bharti/review/:id/approve', async (c) => {
@@ -1753,39 +1899,59 @@ bh.post('/api/admin/bharti/review/:id/approve', async (c) => {
   }
   const note = s.knowledge_id ? await c.env.DB.prepare('SELECT * FROM bharti_knowledge WHERE id = ?').bind(s.knowledge_id).first() as any : null
   if (kind !== 'new' && !note) return c.json({ error: 'The note this draft changes has been removed. Reject the draft, or add it as a new note.' }, 409)
+  // Two things a person must see before the note is written. Each answers 409 with `confirm`;
+  // the screen asks, then sends the same approval again with stale_ok / numbers_ok.
+  if (kind !== 'new' && noteChangedSince(note, s) && b?.stale_ok !== true) {
+    return c.json({ confirm: 'stale', error: 'This note was changed' + (note.updated_by ? ' by ' + line(note.updated_by, 60) : '') + ' after Claude drafted this. Approving replaces the newer words.', note: { question: note.question, answer: note.answer, updated_at: note.updated_at } }, 409)
+  }
+  if (e) {
+    const bad = unverifiedIn(e.answer, await reviewCorpus(c))
+    if (bad.length && b?.numbers_ok !== true) return c.json({ confirm: 'numbers', unverified: bad, error: 'Not found on the website summary or in the notes: ' + bad.join(', ') + '. Check ' + (bad.length === 1 ? 'it' : 'them') + ' before Bharti repeats ' + (bad.length === 1 ? 'it' : 'them') + '.' }, 409)
+  }
   // One approval only, even with two people on the tab: the row is claimed first.
   const claim = await c.env.DB.prepare("UPDATE bharti_suggestions SET status = 'approving', decided_by = ?, decided_at = datetime('now') WHERE id = ? AND (status = 'proposed' OR (status = 'approving' AND decided_at < datetime('now', '-2 minutes')))").bind(by, id).run()
   if (Number(claim?.meta?.changes || 0) !== 1) return c.json({ error: 'Someone else is approving this draft right now.' }, 409)
+  const edited = !!e && (e.question !== s.question || e.answer !== s.answer || (e.link || '') !== (s.link || ''))
+  // The note and the draft's "approved" mark are written together or not at all, so a claim
+  // that is taken over after two minutes can never add the same note twice.
+  let write: any
+  if (kind === 'new' && e) {
+    const from = parseList(s.message_ids).map(Number).filter((n: number) => n > 0)[0] || null
+    write = c.env.DB.prepare("INSERT INTO bharti_knowledge (question, answer, link, active, from_message, updated_by, updated_at) VALUES (?, ?, ?, 1, ?, ?, datetime('now'))").bind(e.question, e.answer, e.link || null, from, by)
+  } else if (kind === 'fix' && e) {
+    // The words change; whether the note is on or off stays as the team left it.
+    write = c.env.DB.prepare("UPDATE bharti_knowledge SET question = ?, answer = ?, link = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(e.question, e.answer, e.link || null, by, Number(s.knowledge_id))
+  } else {
+    write = c.env.DB.prepare("UPDATE bharti_knowledge SET active = 0, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(by, Number(s.knowledge_id))
+  }
+  const finish = c.env.DB.prepare("UPDATE bharti_suggestions SET status = 'approved', question = ?, answer = ?, link = ?, decided_note = ?, decided_at = datetime('now') WHERE id = ? AND status = 'approving'")
+    .bind(e ? e.question : s.question, e ? e.answer : s.answer, e ? e.link || null : s.link, edited ? 'edited before approving' : null, id)
   let noteId = Number(s.knowledge_id || 0)
   try {
-    if (kind === 'new' && e) {
-      const from = parseList(s.message_ids).map(Number).filter((n: number) => n > 0)[0] || null
-      const r = await c.env.DB.prepare("INSERT INTO bharti_knowledge (question, answer, link, active, from_message, updated_by, updated_at) VALUES (?, ?, ?, 1, ?, ?, datetime('now'))")
-        .bind(e.question, e.answer, e.link || null, from, by).run()
-      noteId = Number(r?.meta?.last_row_id || 0)
-      try { await hooks.audit?.(c, 'bharti.knowledge.add', 'bharti_knowledge', noteId, { question: e.question, by, via: 'review', draft: id }) } catch { /* saved */ }
-    } else if (kind === 'fix' && e) {
-      await c.env.DB.prepare("UPDATE bharti_knowledge SET question = ?, answer = ?, link = ?, active = 1, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(e.question, e.answer, e.link || null, by, noteId).run()
-      try { await hooks.audit?.(c, 'bharti.knowledge.edit', 'bharti_knowledge', noteId, { was: { question: note.question, answer: note.answer, link: note.link, active: note.active }, by, via: 'review', draft: id }) } catch { /* saved */ }
-    } else {
-      await c.env.DB.prepare("UPDATE bharti_knowledge SET active = 0, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(by, noteId).run()
-      try { await hooks.audit?.(c, 'bharti.knowledge.edit', 'bharti_knowledge', noteId, { was: { active: note.active }, active: 0, by, via: 'review', draft: id }) } catch { /* saved */ }
+    const out = await c.env.DB.batch([write, finish]) as any[]
+    if (kind === 'new') {
+      noteId = Number(out?.[0]?.meta?.last_row_id || 0)
+      if (!noteId) noteId = Number(((await c.env.DB.prepare('SELECT id FROM bharti_knowledge WHERE question = ? AND updated_by = ? ORDER BY id DESC LIMIT 1').bind(e!.question, by).first().catch(() => null)) as any)?.id || 0)
+      if (noteId) await c.env.DB.prepare('UPDATE bharti_suggestions SET knowledge_id = ? WHERE id = ?').bind(noteId, id).run().catch(() => null)
     }
   } catch (err) {
-    await c.env.DB.prepare("UPDATE bharti_suggestions SET status = 'proposed', decided_by = NULL, decided_at = NULL WHERE id = ?").bind(id).run().catch(() => null)
+    await c.env.DB.prepare("UPDATE bharti_suggestions SET status = 'proposed', decided_by = NULL, decided_at = NULL WHERE id = ? AND status = 'approving'").bind(id).run().catch(() => null)
     return c.json({ error: 'The note was not saved. Please try again.' }, 500)
   }
-  const edited = !!e && (e.question !== s.question || e.answer !== s.answer || (e.link || '') !== (s.link || ''))
-  await c.env.DB.prepare("UPDATE bharti_suggestions SET status = 'approved', knowledge_id = ?, question = ?, answer = ?, link = ?, decided_note = ?, decided_at = datetime('now') WHERE id = ?")
-    .bind(noteId || null, e ? e.question : s.question, e ? e.answer : s.answer, e ? e.link || null : s.link, edited ? 'edited before approving' : null, id).run()
-  return c.json({ success: true, knowledge_id: noteId, kind, edited })
+  try {
+    if (kind === 'new') await hooks.audit?.(c, 'bharti.knowledge.add', 'bharti_knowledge', noteId, { question: e!.question, by, via: 'review', draft: id })
+    else if (kind === 'fix') await hooks.audit?.(c, 'bharti.knowledge.edit', 'bharti_knowledge', noteId, { was: { question: note.question, answer: note.answer, link: note.link, active: note.active }, by, via: 'review', draft: id })
+    else await hooks.audit?.(c, 'bharti.knowledge.edit', 'bharti_knowledge', noteId, { was: { active: note.active }, active: 0, by, via: 'review', draft: id })
+  } catch { /* saved */ }
+  return c.json({ success: true, knowledge_id: noteId, kind, edited, active: kind === 'new' ? 1 : kind === 'off' ? 0 : Number(note.active) })
 })
 
 bh.post('/api/admin/bharti/review/:id/reject', async (c) => {
   if (!(await reviewReady(c))) return c.json({ error: 'Run migration 0078 once.', command: REVIEW_COMMAND }, 409)
   const id = Math.floor(Number(c.req.param('id') || 0))
   const b = (await c.req.json().catch(() => ({}))) as any
-  const r = await c.env.DB.prepare("UPDATE bharti_suggestions SET status = 'rejected', decided_by = ?, decided_note = ?, decided_at = datetime('now') WHERE id = ? AND status = 'proposed'")
+  // A draft left half-approved (its claim older than two minutes) can be rejected too.
+  const r = await c.env.DB.prepare("UPDATE bharti_suggestions SET status = 'rejected', decided_by = ?, decided_note = ?, decided_at = datetime('now') WHERE id = ? AND (status = 'proposed' OR (status = 'approving' AND decided_at < datetime('now', '-2 minutes')))")
     .bind(actorOf(c), line(b?.why, 300) || null, id).run()
   if (Number(r?.meta?.changes || 0) !== 1) return c.json({ error: 'That draft has already been decided.' }, 409)
   try { await hooks.audit?.(c, 'bharti.review.reject', 'bharti_suggestion', id, { by: actorOf(c) }) } catch { /* rejected either way */ }

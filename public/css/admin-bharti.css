@@ -116,3 +116,10 @@ img.bhd-face { width: 56px; height: 56px; object-fit: cover; background: #fff; b
 .bhd-sum { cursor: pointer; font-weight: 800; min-height: 32px; }
 .bhd-decided { margin-top: 10px; }
 @media (max-width: 640px) { .bhd-inline { grid-template-columns: 1fr; } }
+/* Bharti learns, 24 Dec 2026: what a fix changes, earlier reviews, taller tap targets on a phone. */
+.bhd-diff { -webkit-line-clamp: unset; display: block; padding: 10px 12px; border-radius: 10px; background: #f5f6fa; }
+.bhd-diff ins { text-decoration: none; background: #d1fadf; color: #05603a; border-radius: 4px; padding: 0 3px; font-weight: 700; }
+.bhd-diff del { background: #fee4e2; color: #b42318; border-radius: 4px; padding: 0 3px; }
+.bhd-hist { margin: 10px 0; }
+.bhd-hist .bhd-list { margin-top: 8px; }
+@media (max-width: 640px) { .bhd-link, .bhd-sum { min-height: 44px; display: inline-flex; align-items: center; } .bhd-sum { display: list-item; padding: 10px 0; } }

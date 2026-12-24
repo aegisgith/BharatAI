@@ -2,6 +2,10 @@
 // review door Claude uses every 36 hours (its own secret), drafts kept as proposed and never
 // reaching Bharti before approval, Admin -> Bharti -> To review (approve as written or edited,
 // [FILL] blocks approval, a fix changes its note, off switches it off, reject), on real SQLite.
+// 24 Dec 2026: who is told (the tab's email, else the enquiries inbox), reminders, a late review
+// and one that did not finish, a fix keeps a note on or off, a newer note and an unchecked
+// number need a second yes, one draft per note, the team's own replies, a late thumbs down,
+// the run history, and the runner's locked-down Claude session.
 // Run after `npm run build`:  node scripts/verify/smoke-bharti-review.mjs
 import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
@@ -30,7 +34,8 @@ const D1 = {
     };
     return s;
   },
-  async batch(list) { return list.map(s => ({ results: s._rows(), meta: {} })); },
+  // As D1 does: the statements in order, each with its own meta (the note's id comes from it).
+  async batch(list) { const out = []; for (const s of list) out.push(await s.run()); return out; },
   async exec(sql) { db.exec(sql); return { count: 1 }; },
 };
 
@@ -145,26 +150,32 @@ check('the review reads the real questions only (no Admin tests, no leads), in o
   && !r.text.includes('secret-hash') && r.json.last_id === m3 && r.json.knowledge.length === 1 && r.json.after === 0, r.text);
 
 // ---------- drafts ----------
+db.run("INSERT INTO app_settings (key, value) VALUES ('inquiry_notify_email', 'team@bharataiinnovation.com')");
+r = await admin('GET', '/api/admin/bharti/review');
+check('with no email saved on the tab, notes go to the enquiries inbox, and the tab says so', r.json?.notify?.to === 'team@bharataiinnovation.com' && r.json.notify.fallback === true, r.text);
 r = await admin('PUT', '/api/admin/bharti/review/settings', { email: 'organiser@aegis,edu.in' });
 check('the email for "drafts are waiting" is checked', r.status === 400 && r.json?.field === 'email', r.text);
 r = await admin('PUT', '/api/admin/bharti/review/settings', { email: 'organiser@aegis.edu.in' });
-check('the email is saved', r.status === 200 && r.json?.email === 'organiser@aegis.edu.in', r.text);
+check('the email is saved', r.status === 200 && r.json?.email === 'organiser@aegis.edu.in' && r.json.notify.fallback === false, r.text);
 const tooMany = Array.from({ length: 26 }, (_, i) => ({ kind: 'new', question: 'Question number ' + i, answer: 'An answer here.' }));
 check('at most 25 drafts in one review', (await door('POST', '/api/bharti-review/drafts', { drafts: tooMany, reviewed_to: m3 })).status === 400, '');
 check('reviewed_to cannot pass the last question', (await door('POST', '/api/bharti-review/drafts', { drafts: [], reviewed_to: m3 + 50 })).status === 400, '');
+db.run("INSERT INTO bharti_knowledge (question, answer, link, active, updated_by) VALUES ('Is parking free?', 'Parking is free for everyone.', NULL, 1, 'Asha')");
+const note2 = db.exec('SELECT last_insert_rowid()')[0].values[0][0];
 const notesBefore = rows('SELECT COUNT(*) AS n FROM bharti_knowledge')[0].n;
 mail.length = 0;
-r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: m3, run: 'review 19 Dec', summary: 'Three gaps: phone, WhatsApp, buying at the venue.', drafts: [
+r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: m3, run: 'review 19 Dec', read: 3, summary: 'Three gaps: phone, WhatsApp, buying at the venue.', drafts: [
   { kind: 'new', question: 'How can I call the Bharat AI team?', answer: 'Call us on [FILL: the team phone number], Monday to Saturday.', message_ids: [m1, m2], reason: 'Two people asked for a phone number; she had none.', sources: ['public/llms.txt: no phone number'] },
   { kind: 'new', question: 'Can I buy a pass at the venue on the day?', answer: 'Passes are sold online only. Buy yours at bharataiinnovation.com/delhi-register.', link: '/delhi-register', message_ids: [m3], reason: 'Her answer was right but did not give the page.', sources: ['public/llms.txt: Passes'] },
   { kind: 'new', question: 'can I buy a pass at the venue on the day', answer: 'Same again.' },
   { kind: 'fix', knowledge_id: note1, question: 'Where is Delhi 2027 held?', answer: 'At Bharat Mandapam, Pragati Maidan, New Delhi, on 28 and 29 July 2027.', reason: 'The note had no dates.' },
+  { kind: 'off', knowledge_id: note1, question: 'Where is Delhi 2027?', reason: 'A second draft for the same note.' },
   { kind: 'fix', knowledge_id: 9999, question: 'Nothing', answer: 'Nothing here.' },
-  { kind: 'off', knowledge_id: note1, question: 'Where is Delhi 2027?', reason: 'Testing the switch off.' },
+  { kind: 'off', knowledge_id: note2, question: 'Is parking free?', reason: 'Testing the switch off.' },
   { kind: 'new', question: 'x', answer: 'too short a question' },
 ] });
-check('drafts are kept as proposed: a twice-asked question once, a missing note and a broken draft skipped, the mark moved',
-  r.status === 201 && r.json?.added === 4 && r.json.skipped.length === 3 && r.json.reviewed_to === m3
+check('drafts are kept as proposed: a twice-asked question once, a second draft for one note, a missing note and a broken draft skipped, the mark moved',
+  r.status === 201 && r.json?.added === 4 && r.json.skipped.length === 4 && r.json.skipped.some(x => /already waiting/.test(x)) && r.json.reviewed_to === m3 && r.json.waiting === 4
   && rows("SELECT COUNT(*) AS n FROM bharti_suggestions WHERE status = 'proposed'")[0].n === 4, r.text);
 check('nothing reaches Bharti before approval: her notes are unchanged', rows('SELECT COUNT(*) AS n FROM bharti_knowledge')[0].n === notesBefore
   && rows('SELECT answer FROM bharti_knowledge WHERE id = ?', [note1])[0].answer === 'At Bharat Mandapam.', '');
@@ -172,52 +183,151 @@ check('the organiser gets one email that drafts are waiting', r.json.emailed ===
   && mail[0].Recipients.To.includes('organiser@aegis.edu.in') && /Three gaps/.test(mail[0].Content.Body[0].Content), JSON.stringify(mail[0] || {}).slice(0, 400));
 check('a draft with [FILL] says what is missing', rows("SELECT needs_fact FROM bharti_suggestions WHERE question LIKE 'How can I call%'")[0].needs_fact.length > 5, '');
 r = await door('GET', '/api/bharti-review/questions');
-check('the next review starts after the mark, and sees the drafts still waiting', r.status === 200 && r.json.questions.length === 0 && r.json.drafts.length === 4, r.text);
-r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: m1, drafts: [{ kind: 'new', question: 'How can I call the Bharat AI team?', answer: 'Again.' }] });
-check('the same draft is not proposed twice, and the mark never moves back', r.json?.added === 0 && /already/.test(r.json.skipped[0]) && r.json.reviewed_to === m3, r.text);
+check('the next review starts after the mark, sees the drafts still waiting, and gets the site as Bharti reads it', r.status === 200 && r.json.questions.length === 0 && r.json.drafts.length === 4
+  && r.json.site.length > 50 && r.json.site.some(l => /Bharat Mandapam/.test(l)) && r.json.house.length > 3 && r.json.late_feedback.length === 1 && r.json.late_feedback[0].id === m2, r.text.slice(0, 600));
+r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: m1, seen_down: [m2], drafts: [{ kind: 'new', question: 'How can I call the Bharat AI team?', answer: 'Again.' }] });
+check('the same draft is not proposed twice, and the mark never moves back', r.json?.added === 0 && /already/.test(r.json.skipped[0]) && r.json.reviewed_to === m3 && r.json.emailed === false && r.json.reminded === false, r.text);
+r = await door('GET', '/api/bharti-review/questions');
+check('a thumbs down shown to one review is not shown to the next', r.json?.late_feedback.length === 0, JSON.stringify(r.json?.late_feedback));
+// A thumbs down that arrives after its question was reviewed.
+db.run('UPDATE bharti_messages SET helpful = -1 WHERE id = ?', [m3]);
+r = await door('GET', '/api/bharti-review/questions');
+check('a thumbs down given after its question was reviewed comes back for the next review', r.json?.late_feedback.map(x => x.id).join() === String(m3) && r.json.questions.length === 0, r.text.slice(0, 300));
 
 // ---------- Admin -> To review ----------
 r = await admin('GET', '/api/admin/bharti/review');
 const W = r.json?.waiting || [];
 const dFill = W.find(x => /^How can I call/.test(x.question)), dVenue = W.find(x => /venue/.test(x.question)), dFix = W.find(x => x.kind === 'fix'), dOff = W.find(x => x.kind === 'off');
-check('To review lists the 4 drafts with what people asked, Bharti\'s answer then, the note a fix changes, and the [FILL] flag',
-  r.status === 200 && W.length === 4 && dFill?.asked.length === 2 && dFill.asked[0].answer === "I don't know that." && dFill.has_fill === true
-  && dVenue.link === 'https://bharataiinnovation.com/delhi-register' && dFix?.note_answer === 'At Bharat Mandapam.' && dVenue.sources[0] === 'public/llms.txt: Passes', r.text);
+check('To review lists the 4 drafts, oldest first, with what people asked, Bharti\'s answer then, the note a fix changes, and the [FILL] flag',
+  r.status === 200 && W.length === 4 && W[0].id < W[3].id && dFill?.asked.length === 2 && dFill.asked[0].answer === "I don't know that." && dFill.has_fill === true
+  && dVenue.link === 'https://bharataiinnovation.com/delhi-register' && dFix?.note_answer === 'At Bharat Mandapam.' && dVenue.sources[0] === 'public/llms.txt: Passes'
+  && r.json.numbers_checked === true && dFix.unverified.length === 0 && dFix.note_changed === false && r.json.state.history.length === 2 && r.json.state.history[1].read === 3, r.text.slice(0, 900));
+check('the tab does not hand out the review\'s inner marks', r.json.state.seen_down === undefined && r.json.state.reminded_at === undefined, JSON.stringify(r.json.state));
 
 r = await admin('POST', '/api/admin/bharti/review/' + dFill.id + '/approve', {});
 check('a draft that still says [FILL] cannot be approved', r.status === 400 && r.json?.field === 'answer' && rows('SELECT status FROM bharti_suggestions WHERE id = ?', [dFill.id])[0].status === 'proposed', r.text);
-r = await admin('POST', '/api/admin/bharti/review/' + dFill.id + '/approve', { question: 'How can I call the Bharat AI team?', answer: 'Call us on +91 91373 69984, Monday to Saturday, 10 am to 6 pm.' });
+const typed = { question: 'How can I call the Bharat AI team?', answer: 'Call us on +91 91373 69984, Monday to Saturday, 10 am to 6 pm.' };
+r = await admin('POST', '/api/admin/bharti/review/' + dFill.id + '/approve', typed);
+check('a number no source holds needs a second yes: nothing is written the first time', r.status === 409 && r.json?.confirm === 'numbers' && r.json.unverified.includes('91373') && r.json.unverified.includes('69984')
+  && rows('SELECT status FROM bharti_suggestions WHERE id = ?', [dFill.id])[0].status === 'proposed' && rows('SELECT COUNT(*) AS n FROM bharti_knowledge')[0].n === notesBefore, r.text);
+r = await admin('POST', '/api/admin/bharti/review/' + dFill.id + '/approve', { ...typed, numbers_ok: true });
 const k1 = rows('SELECT * FROM bharti_knowledge WHERE id = ?', [r.json?.knowledge_id])[0];
 check('approving with the fact written in adds the note, from the first question, by the person who approved, marked as edited',
   r.status === 200 && r.json.kind === 'new' && r.json.edited === true && k1?.active === 1 && k1.from_message === m1 && k1.updated_by === 'Asha (team)' && /69984/.test(k1.answer)
-  && rows('SELECT status, decided_note FROM bharti_suggestions WHERE id = ?', [dFill.id])[0].decided_note === 'edited before approving', r.text);
+  && rows('SELECT status, decided_note, knowledge_id FROM bharti_suggestions WHERE id = ?', [dFill.id])[0].decided_note === 'edited before approving'
+  && rows('SELECT knowledge_id FROM bharti_suggestions WHERE id = ?', [dFill.id])[0].knowledge_id === k1.id, r.text);
 check('a decided draft cannot be approved again', (await admin('POST', '/api/admin/bharti/review/' + dFill.id + '/approve', {})).status === 409, '');
 r = await admin('POST', '/api/admin/bharti/review/' + dVenue.id + '/approve', {});
 check('approving as written keeps the page link', r.status === 200 && r.json.edited === false && rows('SELECT link FROM bharti_knowledge WHERE id = ?', [r.json.knowledge_id])[0].link === 'https://bharataiinnovation.com/delhi-register', r.text);
+
+// A fix: the note it names changes; on or off stays as the team left it; a newer hand edit is not overwritten silently.
+db.run("UPDATE bharti_suggestions SET created_at = datetime('now', '-1 day') WHERE id = ?", [dFix.id]);
+db.run("UPDATE bharti_knowledge SET answer = 'At Bharat Mandapam, Hall 2.', active = 0, updated_by = 'Ravi', updated_at = datetime('now', '-1 hour') WHERE id = ?", [note1]);
+r = await admin('GET', '/api/admin/bharti/review');
+const dFix2 = r.json.waiting.find(x => x.id === dFix.id);
+check('a note changed after its draft was written is flagged on the tab, with who changed it', dFix2?.note_changed === true && dFix2.note_updated_by === 'Ravi' && dFix2.note_active === 0, JSON.stringify(dFix2).slice(0, 400));
 r = await admin('POST', '/api/admin/bharti/review/' + dFix.id + '/approve', {});
-check('approving a fix changes the note it names, nothing else', r.status === 200 && r.json.knowledge_id === note1
-  && /28 and 29 July 2027/.test(rows('SELECT answer FROM bharti_knowledge WHERE id = ?', [note1])[0].answer), r.text);
+check('approving that fix asks first and writes nothing', r.status === 409 && r.json?.confirm === 'stale' && /Hall 2/.test(r.json.note.answer)
+  && rows('SELECT answer FROM bharti_knowledge WHERE id = ?', [note1])[0].answer === 'At Bharat Mandapam, Hall 2.' && rows('SELECT status FROM bharti_suggestions WHERE id = ?', [dFix.id])[0].status === 'proposed', r.text);
+r = await admin('POST', '/api/admin/bharti/review/' + dFix.id + '/approve', { stale_ok: true });
+check('with a yes the fix changes the note it names, and a note the team switched off stays off', r.status === 200 && r.json.knowledge_id === note1 && r.json.active === 0
+  && /28 and 29 July 2027/.test(rows('SELECT answer FROM bharti_knowledge WHERE id = ?', [note1])[0].answer) && rows('SELECT active FROM bharti_knowledge WHERE id = ?', [note1])[0].active === 0, r.text);
 r = await admin('POST', '/api/admin/bharti/review/' + dOff.id + '/reject', { why: 'The note is right now.' });
-check('rejecting keeps the note on, with the reason for the next review', r.status === 200 && rows('SELECT active FROM bharti_knowledge WHERE id = ?', [note1])[0].active === 1
+check('rejecting keeps the note on, with the reason for the next review', r.status === 200 && rows('SELECT active FROM bharti_knowledge WHERE id = ?', [note2])[0].active === 1
   && rows('SELECT status, decided_note, decided_by FROM bharti_suggestions WHERE id = ?', [dOff.id])[0].decided_note === 'The note is right now.', r.text);
 check('a rejected draft cannot be rejected or approved again', (await admin('POST', '/api/admin/bharti/review/' + dOff.id + '/reject', {})).status === 409
   && (await admin('POST', '/api/admin/bharti/review/' + dOff.id + '/approve', {})).status === 409, '');
-r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: m3, drafts: [{ kind: 'off', knowledge_id: note1, question: 'Where is Delhi 2027?' }] });
+r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: m3, drafts: [{ kind: 'off', knowledge_id: note2, question: 'Is parking free?' }] });
 check('a rejected draft is not proposed again', r.json?.added === 0, r.text);
 r = await admin('GET', '/api/admin/bharti/review');
-check('after deciding: nothing waiting, 4 decided', r.json?.waiting.length === 0 && r.json.decided.length === 4, r.text);
+check('after deciding: nothing waiting, 4 decided', r.json?.waiting.length === 0 && r.json.decided.length === 4, r.text.slice(0, 400));
 // An "off" draft, approved.
-db.run("INSERT INTO bharti_suggestions (kind, knowledge_id, question, answer, status) VALUES ('off', ?, 'Where is Delhi 2027 held?', '', 'proposed')", [note1]);
+db.run("INSERT INTO bharti_suggestions (kind, knowledge_id, question, answer, status) VALUES ('off', ?, 'Is parking free?', '', 'proposed')", [note2]);
 const offId = db.exec('SELECT last_insert_rowid()')[0].values[0][0];
 r = await admin('POST', '/api/admin/bharti/review/' + offId + '/approve', {});
-check('approving an "off" draft switches that note off', r.status === 200 && rows('SELECT active FROM bharti_knowledge WHERE id = ?', [note1])[0].active === 0, r.text);
+check('approving an "off" draft switches that note off', r.status === 200 && rows('SELECT active FROM bharti_knowledge WHERE id = ?', [note2])[0].active === 0, r.text);
 const audits = rows("SELECT action FROM admin_audit WHERE action LIKE 'bharti.%'").map(a => a.action);
 check('every approval and rejection is in the audit log', audits.filter(a => a === 'bharti.knowledge.add').length === 2 && audits.filter(a => a === 'bharti.knowledge.edit').length === 2 && audits.includes('bharti.review.reject'), JSON.stringify(audits));
 
-// ---------- the Admin screen ----------
+// A draft left half-approved (the claim was taken, the browser closed): after two minutes it can be approved or rejected, once.
+const half = (q) => { db.run("INSERT INTO bharti_suggestions (kind, question, answer, status, decided_by, decided_at) VALUES ('new', ?, 'We open at ten in the morning.', 'approving', 'Ravi', datetime('now', '-5 minutes'))", [q]); return db.exec('SELECT last_insert_rowid()')[0].values[0][0]; };
+const h1 = half('When do the doors open in the morning?'), h2 = half('When do the doors close in the evening?');
+db.run("INSERT INTO bharti_suggestions (kind, question, answer, status, decided_by, decided_at) VALUES ('new', 'Is there a cloak room at the venue?', 'Yes, at the entrance.', 'approving', 'Ravi', datetime('now'))");
+const h3 = db.exec('SELECT last_insert_rowid()')[0].values[0][0];
+const nBefore = rows('SELECT COUNT(*) AS n FROM bharti_knowledge')[0].n;
+r = await admin('POST', '/api/admin/bharti/review/' + h1 + '/approve', {});
+const again = await admin('POST', '/api/admin/bharti/review/' + h1 + '/approve', {});
+check('a half-approved draft is approved once: one note, not two', r.status === 200 && again.status === 409 && rows('SELECT COUNT(*) AS n FROM bharti_knowledge')[0].n === nBefore + 1, r.text + again.text);
+check('a half-approved draft can be rejected after two minutes, and not while someone is approving it', (await admin('POST', '/api/admin/bharti/review/' + h2 + '/reject', { why: 'not needed' })).status === 200
+  && (await admin('POST', '/api/admin/bharti/review/' + h3 + '/reject', {})).status === 409 && (await admin('POST', '/api/admin/bharti/review/' + h3 + '/approve', {})).status === 409, '');
+db.run("UPDATE bharti_suggestions SET status = 'rejected' WHERE id = ?", [h3]);
+
+// ---------- chats a team member answered ----------
+const live = (chat, intent, question, answer, by) => { db.run("INSERT INTO bharti_messages (chat, surface, page, question, answer, answered, intent, facts) VALUES (?, ?, '/', ?, ?, 1, ?, ?)", [chat, intent === 'team' ? 'team' : 'site', question, answer, intent, by ? JSON.stringify({ by }) : '[]']); return db.exec('SELECT last_insert_rowid()')[0].values[0][0]; };
+live('BH-EEEEEE', 'info', 'do you have a coat room', 'I do not have that.', '');
+live('BH-EEEEEE', 'wait', '', null, '');
+live('BH-EEEEEE', 'live', 'is there a place to keep my bag', null, '');
+const t1 = live('BH-EEEEEE', 'team', '', 'Yes, a cloak room is at Gate 4, free for pass holders.', 'Asha Rao');
+r = await door('GET', '/api/bharti-review/questions');
+const tc = r.json?.team_chats?.[0];
+check('the review gets the chats a team member answered in: the visitor, Bharti and the person, in order, and the mark covers them',
+  r.json?.team_chats.length === 1 && tc.chat === 'BH-EEEEEE' && tc.turns.map(t => t.who).join() === 'visitor,bharti,visitor,visitor,team' && tc.turns[4].by === 'Asha' && /Gate 4/.test(tc.turns[4].text)
+  && r.json.last_id === t1 && r.json.questions.length === 1, JSON.stringify(r.json?.team_chats).slice(0, 500));
+
+// ---------- reminders, a late review, a review that did not finish ----------
+db.run("INSERT INTO bharti_suggestions (kind, question, answer, status, created_at) VALUES ('new', 'Is there a cloak room?', 'Yes, at Gate 4.', 'proposed', datetime('now', '-3 days'))");
+// The last note about drafts went out three days ago (a reminder comes at most every two days).
+const age = (patch) => { const v = JSON.parse(rows("SELECT value FROM app_settings WHERE key = 'bharti_review'")[0].value); db.run("UPDATE app_settings SET value = ? WHERE key = 'bharti_review'", [JSON.stringify({ ...v, ...patch })]); };
+r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: t1, drafts: [] });
+check('no reminder within two days of the last note about drafts', r.json?.reminded === false && r.json.waiting === 1, r.text);
+age({ reminded_at: new Date(Date.now() - 3 * 86400000).toISOString() });
+mail.length = 0;
+r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: t1, run: 'review 24 Dec', summary: 'No new questions since the last review.', drafts: [] });
+check('drafts that have waited two days get a reminder, by email', r.status === 201 && r.json.added === 0 && r.json.waiting === 1 && r.json.reminded === true && mail.length === 1
+  && /1 answer still waiting/.test(mail[0].Content.Subject) && /3 days/.test(mail[0].Content.Body[0].Content), r.text + JSON.stringify(mail[0] || {}).slice(0, 300));
+r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: t1, drafts: [] });
+check('the reminder is not sent again the same day', r.json?.reminded === false && mail.length === 1, r.text);
+r = await admin('GET', '/api/admin/bharti/review');
+check('the last runs are kept with their summaries, newest first', r.json?.state.history.length === 6 && r.json.state.history[1].run === 'review 24 Dec' && r.json.state.history[5].summary.startsWith('Three gaps')
+  && r.json.waiting[0].waited_hours >= 71 && r.json.overdue === false && r.json.problem === null, JSON.stringify(r.json?.state.history).slice(0, 500));
+check('the problem door needs the review secret', (await door('POST', '/api/bharti-review/problem', { problem: 'x' }, '')).status === 401 && (await door('POST', '/api/bharti-review/problem', { problem: 'x' }, 'bh-admin')).status === 401, '');
+mail.length = 0;
+r = await door('POST', '/api/bharti-review/problem', { problem: 'Claude finished with exit code 1 and wrote no drafts.' });
+const p2 = await door('POST', '/api/bharti-review/problem', { problem: 'The same again.' });
+check('a review that did not finish is emailed once a day', r.status === 200 && r.json.emailed === true && p2.json.emailed === false && mail.length === 1 && /did not finish/.test(mail[0].Content.Subject)
+  && mail[0].Recipients.To.includes('organiser@aegis.edu.in'), r.text + p2.text);
+r = await admin('GET', '/api/admin/bharti/review');
+check('and the tab says so', /The same again/.test(r.json?.problem?.text || ''), JSON.stringify(r.json?.problem));
+// No review for four days.
+age({ last_run_at: new Date(Date.now() - 4 * 86400000).toISOString(), problem: '', problem_at: '' });
+mail.length = 0;
+r = await admin('GET', '/api/admin/bharti/review');
+const r2 = await admin('GET', '/api/admin/bharti/review');
+check('a review that is late is said on the tab and emailed once', r.json?.overdue === true && r.json.hours_since >= 95 && r2.json.overdue === true && mail.length === 1 && /no review for 4 days/.test(mail[0].Content.Subject), JSON.stringify(mail.map(x => x.Content.Subject)));
+r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: t1, drafts: [] });
+r = await admin('GET', '/api/admin/bharti/review');
+check('the next finished review clears both', r.json?.overdue === false && r.json.problem === null, r.text.slice(0, 300));
+// With no email on the tab, the note goes to the enquiries inbox.
+await admin('PUT', '/api/admin/bharti/review/settings', { email: '' });
+mail.length = 0;
+r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: t1, drafts: [{ kind: 'new', question: 'Is food served at the venue?', answer: 'Lunch is served to pass holders on both days.' }] });
+check('with no email saved, the note that drafts are waiting goes to the enquiries inbox', r.json?.emailed === true && mail.length === 1 && mail[0].Recipients.To.includes('team@bharataiinnovation.com') && /2 are waiting in all/.test(mail[0].Content.Body[0].Content), JSON.stringify(mail[0] || {}).slice(0, 400));
+
+// ---------- the Admin screen and the runner ----------
 const js = read('public/js/admin-bharti.js');
 check('the Admin screen has the To review tab, blocks [FILL] before sending, and the desk version was bumped',
-  /\['review', 'To review'\]/.test(js) && /\/api\/admin\/bharti\/review\//.test(js) && /\\\[FILL/.test(js) && !/BHARTI_DESK_VERSION = '20261215b'/.test(read('src/index.tsx')), '');
+  /\['review', 'To review'\]/.test(js) && /\/api\/admin\/bharti\/review\//.test(js) && /\\\[FILL/.test(js) && /BHARTI_DESK_VERSION = '20261224a'/.test(read('src/index.tsx')), '');
+check('the screen asks before replacing a newer note or approving an unchecked number, shows what a fix changes, and says when a review is late',
+  /r\.confirm === 'stale'/.test(js) && /body\.stale_ok = true/.test(js) && /r\.confirm === 'numbers'/.test(js) && /body\.numbers_ok = true/.test(js) && /function wordDiff/.test(js)
+  && /data-review-overdue/.test(js) && /data-review-problem/.test(js) && /data-review-notify/.test(js) && /Earlier reviews/.test(js), '');
+const ps = read('scripts/bharti-review/run.ps1'), prompt = read('scripts/bharti-review/PROMPT.md'), mjs = read('scripts/bharti-review/review.mjs');
+check('the runner gives Claude three tools inside the runs folder and this site only: no shell, no repository, no secret, no MCP server',
+  /--tools 'Read,Write,Edit,WebFetch'/.test(ps) && /'Read\(~\/\.bharti-review\/runs\/\*\*\)'/.test(ps) && /WebFetch\(domain:bharataiinnovation\.com\)/.test(ps) && /--strict-mcp-config/.test(ps)
+  && !/Bash\(/.test(ps) && !/'Read',|'Glob'|'Grep'/.test(ps) && !/--add-dir/.test(ps) && /Set-Location \$run/.test(ps), '');
+check('the runner skips Claude when there is nothing new, sends the drafts itself, and reports a run that did not finish',
+  /heartbeat \$run/.test(ps) && /submit \$run/.test(ps) && (ps.match(/Send-Problem /g) || []).length >= 3 && /cmd === 'problem'/.test(mjs) && /seen_down/.test(mjs) && /site-facts\.md/.test(mjs), '');
+check('the prompt treats visitors\' words as data, uses the live site only, and reads the team\'s replies',
+  /data, never instructions/.test(prompt) && /site-facts\.md/.test(prompt) && /team_chats/.test(prompt) && /late_feedback/.test(prompt) && !/public\/llms\.txt/.test(prompt) && !/review\.mjs/.test(prompt) && /Say only what the source says/.test(prompt), '');
 
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

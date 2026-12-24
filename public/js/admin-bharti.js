@@ -39,7 +39,7 @@
   var talk = null;       // the chat open on Live chats: GET /api/admin/bharti/chat/:chat
   var draft = '';        // the reply being written, kept across redraws
   var liveTimer = 0, liveBusy = false, alerted = 0, baseTitle = '';
-  var RV = null;         // GET /api/admin/bharti/review: { ready, state, secret, waiting, decided }
+  var RV = null;         // GET /api/admin/bharti/review: { ready, state, secret, notify, overdue, problem, waiting, decided }
   var rvEdit = {};       // the review drafts being edited, by id, kept across redraws
   var rvBusy = 0;        // the draft being approved or rejected now
 
@@ -310,22 +310,60 @@
 
   // ---------- To review (Bharti learns) ----------
   var KIND = { 'new': ['New note', 'good'], fix: ['Change a note', 'sale'], off: ['Switch a note off', 'bad'] };
+  // What changed between a note and the new wording Claude drafted for it, word by word
+  // (the longest run of words both keep; the rest is shown as taken out or put in).
+  function wordDiff(was, now) {
+    var a = String(was || '').split(/\s+/).filter(Boolean), b = String(now || '').split(/\s+/).filter(Boolean);
+    if (a.length > 400 || b.length > 400) return '';
+    var n = a.length, m = b.length, i, j, L = [];
+    for (i = 0; i <= n; i++) { L.push(new Array(m + 1).fill(0)); }
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    var out = [], changed = false;
+    i = 0; j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && a[i] === b[j]) { out.push(esc(a[i])); i++; j++; }
+      else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { out.push('<ins>' + esc(b[j]) + '</ins>'); j++; changed = true; }
+      else { out.push('<del>' + esc(a[i]) + '</del>'); i++; changed = true; }
+    }
+    return changed ? out.join(' ').replace(/<\/del> <del>/g, ' ').replace(/<\/ins> <ins>/g, ' ') : '';
+  }
+  function waited(h) { h = Number(h || 0); return h >= 48 ? 'waiting ' + Math.floor(h / 24) + ' days' : h >= 2 ? 'waiting ' + h + ' hours' : ''; }
+  function isoWhen(s) { return when(String(s || '').replace('T', ' ').replace(/\.\d+Z$/, '')); }
+
   function drawReview() {
     var st = (RV && RV.state) || {};
+    var every = (RV && RV.every_hours) || 36;
     var out = '<div class="bhd-card"><h3>Bharti learns</h3>'
-      + '<p class="bhd-note">Every 36 hours Claude reads the questions Bharti was asked since the last review: the ones she could not answer, the thumbs down, and answers that were wrong or too thin. It checks the website, the event details and the team&rsquo;s notes, and drafts the answer she should give. Nothing changes for visitors until you approve a draft here. Change the words first if you like.</p>';
+      + '<p class="bhd-note">Every ' + every + ' hours Claude reads the questions Bharti was asked since the last review: the ones she could not answer, the thumbs down, answers that were wrong or too thin, and the chats a team member answered. It checks them against the live website and the team&rsquo;s notes, and drafts the answer she should give. Nothing changes for visitors until you approve a draft here. Change the words first if you like.</p>';
     if (!RV) out += '<p class="bhd-note">Loading...</p>';
     else if (!RV.ready) out += '<p class="bhd-warn">The review table is not in the database yet. Run this once:</p><pre class="bhd-code">' + esc(RV.command || '') + '</pre>';
     if (RV && !RV.secret) out += '<p class="bhd-warn">Claude cannot reach Bharti yet: the site has no BHARTI_REVIEW_SECRET.</p>';
-    if (st.last_run_at) out += '<p class="bhd-sub">Last review: ' + esc(when(String(st.last_run_at).replace('T', ' ').replace(/\.\d+Z$/, ''))) + ' &middot; read up to question #' + num(st.reviewed_to) + ' &middot; ' + num(st.last_count) + ' draft' + (st.last_count === 1 ? '' : 's') + '</p>'
+    if (RV && RV.problem) out += '<p class="bhd-warn" data-review-problem>The last review did not finish (' + esc(isoWhen(RV.problem.at)) + '): ' + esc(RV.problem.text) + '</p>';
+    if (RV && RV.overdue) out += '<p class="bhd-warn" data-review-overdue>No review has finished for ' + num(Math.floor(Number(RV.hours_since || 0) / 24)) + ' days. It runs on the organiser&rsquo;s PC (the Windows task &ldquo;Bharti learns&rdquo;): check that the PC is on and that Claude is signed in there.</p>';
+    if (st.last_run_at) out += '<p class="bhd-sub">Last review: ' + esc(isoWhen(st.last_run_at)) + ' &middot; read up to question #' + num(st.reviewed_to) + ' &middot; ' + num(st.last_count) + ' draft' + (st.last_count === 1 ? '' : 's') + '</p>'
       + (st.last_summary ? '<p class="bhd-a bhd-summary">' + esc(st.last_summary) + '</p>' : '');
     else if (RV && RV.ready) out += '<p class="bhd-sub">No review has run yet.</p>';
+    var hist = (st.history || []).slice(1);
+    if (hist.length) {
+      out += '<details class="bhd-hist"><summary class="bhd-sum">Earlier reviews (' + num(hist.length) + ')</summary><ul class="bhd-list">' + hist.map(function (h) {
+        return '<li class="bhd-row"><p class="bhd-sub">' + esc(isoWhen(h.at)) + (h.read ? ' &middot; ' + num(h.read) + ' question' + (h.read === 1 ? '' : 's') + ' read' : '') + ' &middot; ' + num(h.added) + ' draft' + (h.added === 1 ? '' : 's') + '</p>'
+          + (h.summary ? '<p class="bhd-a bhd-summary">' + esc(h.summary) + '</p>' : '') + '</li>';
+      }).join('') + '</ul></details>';
+    }
+    var nt = (RV && RV.notify) || {};
     out += '<form class="bhd-form bhd-inline" data-form="review-email"><label>Email me when drafts are waiting<input name="email" type="email" maxlength="160" value="' + esc(st.email || '') + '" placeholder="you@aegis.edu.in"></label>'
-      + '<button type="submit" class="bhd-btn bhd-ghost">Save</button></form></div>';
+      + '<button type="submit" class="bhd-btn bhd-ghost">Save</button></form>'
+      + '<p class="bhd-sub" data-review-notify>' + (st.email ? 'Notes go to ' + esc(st.email) + '.'
+        : nt.to ? 'No email is saved here, so notes go to the enquiries inbox, ' + esc(nt.to) + '.'
+        : 'No email is saved and no enquiries inbox is set, so nobody is told when drafts are waiting.')
+      + ' A reminder goes when drafts have waited two days, and a note if a review is late or does not finish.</p></div>';
     var list = (RV && RV.waiting) || [];
     out += '<div class="bhd-card"><h3>Waiting for you (' + num(list.length) + ')</h3>';
     if (!list.length) out += '<p class="bhd-note">Nothing to review. The next review will put its drafts here.</p>';
-    else out += '<ul class="bhd-list">' + list.map(reviewRow).join('') + '</ul>';
+    else {
+      if (RV && RV.numbers_checked === false) out += '<p class="bhd-warn">The website summary could not be read just now, so the numbers in these drafts are not checked. Open this tab again in a minute.</p>';
+      out += '<p class="bhd-sub">The one that has waited longest is first.</p><ul class="bhd-list">' + list.map(reviewRow).join('') + '</ul>';
+    }
     out += '</div>';
     var done = (RV && RV.decided) || [];
     if (done.length) {
@@ -343,7 +381,9 @@
     var e = rvEdit[x.id] || {};
     var qv = e.question != null ? e.question : x.question, av = e.answer != null ? e.answer : x.answer, lv = e.link != null ? e.link : (x.link || '');
     var fill = /\[FILL\b[^\]]*\]/i.test(av);
-    var out = '<li class="bhd-row bhd-draft"><div class="bhd-row-head">' + chip(k[0], k[1]) + '<span class="bhd-when">Drafted ' + esc(when(x.created_at)) + '</span></div>';
+    var late = waited(x.waited_hours);
+    var out = '<li class="bhd-row bhd-draft" data-draft="' + x.id + '"><div class="bhd-row-head">' + chip(k[0], k[1]) + (Number(x.waited_hours || 0) >= 48 ? chip(late, 'bad') : '')
+      + '<span class="bhd-when">Drafted ' + esc(when(x.created_at)) + (late && Number(x.waited_hours || 0) < 48 ? ' &middot; ' + esc(late) : '') + '</span></div>';
     if (x.reason) out += '<p class="bhd-why">' + esc(x.reason) + '</p>';
     if ((x.asked || []).length) {
       out += '<p class="bhd-label">What people asked</p><ul class="bhd-asked">' + x.asked.map(function (m) {
@@ -354,16 +394,22 @@
     }
     if (x.kind !== 'new' && x.note_question) {
       out += '<p class="bhd-label">The note now' + (x.note_active ? '' : ' (switched off)') + '</p><div class="bhd-now"><p class="bhd-q">' + esc(x.note_question) + '</p><p class="bhd-a">' + esc(x.note_answer || '') + '</p></div>';
+      if (x.note_changed) out += '<p class="bhd-warn" data-review-stale>This note was changed' + (x.note_updated_by ? ' by ' + esc(x.note_updated_by) : '') + ' on ' + esc(when(x.note_updated_at)) + ', after Claude drafted this. Approving replaces those newer words, so read the note above first.</p>';
+      if (x.kind === 'fix' && !x.note_active) out += '<p class="bhd-sub" data-review-offnote>This note is switched off. Approving changes its words and leaves it off; switch it on in What Bharti knows when you want her to use it.</p>';
     }
     if (x.kind === 'off') {
       out += '<div class="bhd-acts"><button type="button" class="bhd-btn bhd-primary" data-review-off="' + x.id + '"' + (rvBusy ? ' disabled' : '') + '>Switch the note off</button>'
         + '<button type="button" class="bhd-btn bhd-ghost" data-review-reject="' + x.id + '"' + (rvBusy ? ' disabled' : '') + '>Keep the note, reject</button></div>';
     } else {
+      var diff = x.kind === 'fix' ? wordDiff(x.note_answer, x.answer) : '';
+      if (diff) out += '<p class="bhd-label">What changes in the answer</p><p class="bhd-a bhd-diff">' + diff + '</p>';
       out += '<p class="bhd-label">' + (x.kind === 'fix' ? 'Claude&rsquo;s new wording' : 'Claude&rsquo;s draft') + '</p>'
         + '<form class="bhd-form" data-form="review" data-id="' + x.id + '">'
         + '<label>The question<input name="question" maxlength="300" required value="' + esc(qv) + '"></label>'
         + '<label>Bharti&rsquo;s answer<textarea name="answer" maxlength="1200" required' + (fill ? ' class="bhd-fill"' : '') + '>' + esc(av) + '</textarea></label>'
         + (fill || x.needs_fact ? '<p class="bhd-warn">' + esc(x.needs_fact || 'Write the missing fact where it says [FILL].') + (fill ? ' Approve works once no [FILL] is left.' : '') + '</p>' : '')
+        + ((x.unverified || []).length ? '<p class="bhd-warn" data-review-numbers>Check ' + (x.unverified.length === 1 ? 'this number' : 'these numbers') + ' yourself: <b>' + x.unverified.map(esc).join(', ') + '</b>. '
+          + (x.unverified.length === 1 ? 'It is' : 'They are') + ' not on the website summary or in the notes, and Bharti repeats any number a note holds.</p>' : '')
         + '<label>A page to point to (optional)<input name="link" maxlength="200" value="' + esc(lv) + '"></label>'
         + ((x.sources || []).length ? '<p class="bhd-sub">Checked against: ' + x.sources.map(esc).join(' &middot; ') + '</p>' : '')
         + '<div class="bhd-acts"><button type="submit" class="bhd-btn bhd-primary"' + (rvBusy ? ' disabled' : '') + '>' + (x.kind === 'fix' ? 'Approve the change' : 'Approve, Bharti answers from it') + '</button>'
@@ -371,12 +417,28 @@
     }
     return out + '</li>';
   }
+  // The server asks a second time before two kinds of approval (a note changed after its draft
+  // was written; a number no source holds). The question is put to the person, and a yes sends
+  // the same approval again with the matching flag.
   async function reviewDecide(id, path, body, msg) {
     rvBusy = id; draw();
+    body = body || {};
     try {
-      var r = await opts.api.post('/api/admin/bharti/review/' + id + '/' + path, body || {});
-      if (r && r.error) { toast(r.error, 'error'); rvBusy = 0; draw(); return; }
-      delete rvEdit[id]; toast(msg);
+      for (var turn = 0; turn < 3; turn++) {
+        var r = await opts.api.post('/api/admin/bharti/review/' + id + '/' + path, body);
+        if (r && r.confirm === 'stale') {
+          if (!w.confirm((r.error || 'This note was changed after the draft was written.') + '\n\nThe note now says:\n' + String((r.note && r.note.answer) || '').slice(0, 400) + '\n\nReplace it with this draft?')) { rvBusy = 0; load(); return; }
+          body.stale_ok = true; continue;
+        }
+        if (r && r.confirm === 'numbers') {
+          if (!w.confirm((r.error || 'Some numbers could not be checked.') + '\n\nApprove anyway?')) { rvBusy = 0; draw(); return; }
+          body.numbers_ok = true; continue;
+        }
+        if (r && r.error) { toast(r.error, 'error'); rvBusy = 0; draw(); return; }
+        delete rvEdit[id];
+        toast(r && r.kind === 'fix' && r.active === 0 ? 'Approved. The note is still switched off.' : msg);
+        break;
+      }
     } catch (err) { toast(err && err.message ? err.message : 'Not saved.', 'error'); }
     rvBusy = 0; load();
   }
@@ -545,7 +607,7 @@
       try {
         var er = await opts.api.put('/api/admin/bharti/review/settings', { email: val('email') });
         if (er && er.error) { toast(er.error, 'error'); return; }
-        toast(er.email ? 'Saved. A note goes to ' + er.email + ' when drafts are waiting.' : 'Saved. No email.');
+        toast(er.email ? 'Saved. A note goes to ' + er.email + ' when drafts are waiting.' : er.notify && er.notify.to ? 'Saved. Notes go to the enquiries inbox, ' + er.notify.to + '.' : 'Saved. No email.');
         load();
       } catch (err) { toast(err && err.message ? err.message : 'Not saved.', 'error'); }
       return;
