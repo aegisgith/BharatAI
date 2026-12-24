@@ -262,3 +262,107 @@
 .wad-answer { padding: 14px 0; border-top: 1px solid var(--wa-line); }
 .wad-rule { display: grid; gap: 8px; padding: 10px 0; }
 .wad-two { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+
+/* ===== The second set (24 Dec 2026): chat flows, forms, the shop, our other numbers and
+   the phone app. Screens: public/js/admin-whatsapp-more.js. ===== */
+.wam-row { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--wa-line); }
+.wam-row:first-child { border-top: 0; padding-top: 0; }
+.wam-row > div:first-child { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.wam-row > div:first-child > b { margin-right: 4px; }
+.wam-row > div:first-child > small { margin-top: 3px; max-width: 90ch; }
+.wam-row .wad-test .wad-field { flex: 0 1 240px; }
+.wam-row > .wad-actions { margin-top: 0; }
+.wam-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 14px; align-items: start; }
+
+/* The board a chat flow is drawn on. */
+.wam-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0; }
+.wam-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 14px; align-items: start; }
+.wam-canvas { overflow: auto; height: 540px; border: 1px solid var(--wa-line); border-radius: 12px; background-color: #fafbfd; background-image: radial-gradient(#d5d9e6 1px, transparent 1px); background-size: 20px 20px; overscroll-behavior: contain; }
+.wam-board { position: relative; }
+.wam-lines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.wam-line { fill: none; stroke: #8a90a8; stroke-width: 2; }
+.wam-line-on { stroke: var(--wa-accent); stroke-width: 2.5; }
+.wam-line-new { stroke: var(--wa-accent); stroke-dasharray: 6 5; }
+#wam-arrow path { fill: #6c7290; }
+.wam-node { position: absolute; width: 230px; background: #fff; border: 1px solid #c9cede; border-radius: 12px; box-shadow: 0 1px 2px rgba(30, 33, 64, 0.08); }
+.wam-node-on { border-color: var(--wa-accent); box-shadow: 0 0 0 3px rgba(200, 79, 0, 0.18); }
+.wam-node-bad { border-color: #dc9a06; }
+.wam-node-bad.wam-node-on { border-color: var(--wa-accent); }
+.wam-node-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--wa-line); border-radius: 12px 12px 0 0; background: var(--wa-soft); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; font-size: 13px; }
+.wam-node-head:active { cursor: grabbing; }
+.wam-node-head i { color: var(--wa-muted); width: 16px; text-align: center; }
+.wam-person .wam-node-head i, .wam-end .wam-node-head i { color: var(--wa-accent); }
+.wam-node-head em { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 700; color: var(--wa-good); background: #e7f6ee; padding: 1px 7px; border-radius: 999px; }
+.wam-node-body { display: block; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 0 0 12px 12px; background: none; text-align: left; font-size: 13px; line-height: 1.4; color: var(--wa-ink); cursor: pointer; overflow-wrap: anywhere; }
+.wam-node-body:focus-visible { outline: 3px solid rgba(200, 79, 0, 0.35); outline-offset: -3px; }
+.wam-node-body .wad-sub { margin: 0; }
+.wam-out { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0 5px 10px; border-top: 1px dashed var(--wa-line); font-size: 12.5px; color: var(--wa-ink); min-height: 30px; }
+.wam-out span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wam-out-next span { color: var(--wa-muted); }
+.wam-port { position: relative; flex: 0 0 auto; width: 16px; height: 16px; margin-right: -9px; border-radius: 50%; border: 2px solid #6c7290; background: #fff; cursor: crosshair; touch-action: none; }
+.wam-port::after { content: ''; position: absolute; inset: -13px; }
+.wam-port-on { background: #6c7290; }
+.wam-port:hover { border-color: var(--wa-accent); background: var(--wa-accent); }
+.wam-side { border: 1px solid var(--wa-line); border-radius: 12px; padding: 14px; background: #fff; min-width: 0; max-height: 540px; overflow-y: auto; }
+.wam-side-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.wam-opt-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; margin: 6px 0; }
+.wam-opt-row input, .wam-opt-row select, .wam-try .wad-reply input { width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid #c9cede; border-radius: 10px; background: #fff; font-size: 16px; }
+.wam-opt-row .wad-quick-del { border: 1px solid var(--wa-line); border-radius: 10px; min-height: 44px; min-width: 40px; }
+.wam-try { margin-top: 14px; border: 1px solid var(--wa-line); border-radius: 12px; padding: 14px; max-width: 560px; }
+.wam-try .wad-thread { max-height: 340px; }
+.wam-try .wad-reply { align-items: center; }
+
+/* The answers someone can tap, under a message. */
+.wad-msg-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.wad-msg-btns span, .wad-msg-btns button { padding: 4px 10px; border: 1px solid #b9dcf0; border-radius: 999px; background: #fff; color: #02638f; font-size: 12.5px; font-weight: 600; }
+.wad-msg-btns button { cursor: pointer; min-height: 36px; }
+.wad-msg-btns button:hover { background: #eaf6fc; }
+
+/* Answers and results, as a table that scrolls sideways by itself. */
+.wam-table { overflow-x: auto; border: 1px solid var(--wa-line); border-radius: 10px; }
+.wam-table table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.wam-table th, .wam-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--wa-line); vertical-align: top; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.wam-table tr:last-child td { border-bottom: 0; }
+.wam-table th { background: var(--wa-soft); font-weight: 700; }
+
+/* A form being written, and how it will look. */
+.wam-q { border: 1px solid var(--wa-line); border-radius: 12px; padding: 12px; margin: 10px 0; background: var(--wa-soft); }
+.wam-q-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.wam-q-head span { display: inline-flex; gap: 4px; align-items: center; }
+.wam-q-head .wad-link { min-width: 36px; min-height: 36px; text-decoration: none; color: var(--wa-ink); }
+.wam-q-head .wad-link:disabled { color: #c2c6d4; cursor: default; }
+.wam-q-head .wad-quick-del { border: 0; }
+.wam-pv { margin-top: 10px; border: 1px solid var(--wa-line); border-radius: 14px; background: #fff; overflow: hidden; max-width: 320px; }
+.wam-pv-top { padding: 10px 14px; font-weight: 700; border-bottom: 1px solid var(--wa-line); text-align: center; overflow-wrap: anywhere; }
+.wam-pv-q { padding: 10px 14px 0; display: grid; gap: 6px; }
+.wam-pv-q b { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.wam-pv-q em { font-style: normal; font-weight: 400; color: var(--wa-muted); font-size: 12px; }
+.wam-pv-box { display: block; min-height: 38px; border: 1px solid #c9cede; border-radius: 8px; padding: 8px 10px; color: var(--wa-muted); font-size: 13px; }
+.wam-pv-long { min-height: 70px; }
+.wam-pv-opt { display: flex; gap: 8px; align-items: center; font-size: 13px; overflow-wrap: anywhere; }
+.wam-pv-tick { flex: 0 0 auto; width: 16px; height: 16px; border: 2px solid #8a90a8; border-radius: 4px; }
+.wam-pv-round { border-radius: 50%; }
+.wam-pv-send { display: block; margin: 14px; padding: 10px; border-radius: 999px; background: #1daa61; color: #fff; text-align: center; font-weight: 700; }
+.wam-pv > .wad-sub { padding: 10px 14px 0; }
+
+/* What can be sent inside one chat. */
+.wam-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.wam-tool-panel { flex: 1 1 100%; display: grid; gap: 4px; padding: 12px; border: 1px solid var(--wa-line); border-radius: 12px; background: var(--wa-soft); justify-items: start; }
+.wam-tool-panel .wad-field, .wam-tool-panel .wam-two { width: 100%; }
+
+/* The same Replies screen as an app on a phone (/whatsapp-app). */
+.wad-app { gap: 10px; }
+.wad-app .wad-card { padding: 12px; border-radius: 12px; }
+.wad-app .wad-thread { max-height: none; min-height: 40vh; }
+.wad-app .wad-thread-head .wad-back { margin-left: 0; order: -1; }
+@media (max-width: 760px) {
+  .wam-work { grid-template-columns: minmax(0, 1fr); }
+  .wam-canvas { height: 62vh; min-height: 380px; }
+  .wam-side { max-height: none; }
+  .wam-opt-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .wam-opt-row select { grid-column: 1 / -1; grid-row: 2; }
+  .wam-row > .wad-actions { flex: 1 1 100%; }
+  /* One thing at a time on a small screen: the list, or the open chat. */
+  .wad-app .wad-split-open > div:first-child { display: none; }
+}
+.wam-row small.wam-bad{color:#b3261e;font-weight:600}

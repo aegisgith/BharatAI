@@ -30,7 +30,7 @@ import { boothPriceAt } from '../scripts/lib/booth-phases.mjs'
 import delhiBooths, { configureDelhiBooths, isDelhiBoothOrder, settleDelhiBoothOrder, delhiBoothPayResult, delhiBoothChoices, delhiBoothPayState, delhiBoothsFree, delhiBoothArtTick } from './routes/delhi-booths'
 import talkSelf, { configureTalkSelf, talkDetailsLink } from './routes/talk-self'
 import exhibitorMedia, { configureExhibitorMedia } from './routes/exhibitor-media'
-import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes, whatsappBoothMarks, whatsappTeamMessage, whatsappTeamState, whatsappTeamSent, teamTypedText, TEAM_TEXT_MAX } from './routes/whatsapp'
+import whatsapp, { configureWhatsapp, whatsappTick, whatsappYes, whatsappBoothMarks, whatsappTeamMessage, whatsappTeamState, whatsappTeamSent, teamTypedText, TEAM_TEXT_MAX, isWaPayOrder, settleWaPayOrder, waPayCheckout, waPayResult } from './routes/whatsapp'
 import photoReps, { configurePhotoReps } from './routes/photo-reps'
 import adminAssist from './routes/admin-assist'
 import networkingPlus, { configureNetworkingPlus, netBlocked, netBlockClause, netBlockedSet, NET_BLOCKED_SENTENCE, pendingCapProblem, assignZoneTable, hereTodayClause, hostedClause, autoNetFollowups, hostedBuyerIds, setHostedBuyer } from './routes/networking-plus'
@@ -1026,6 +1026,20 @@ const BHARTI_PASS_INCLUDES: Record<string, string> = {
 // Each WhatsApp text (not STOP or START) goes to Bharti: a chat carried over from the website is
 // joined to it, and she answers there once Admin -> Bharti says so.
 configureWhatsapp({ inbound: (c: any, x: any) => bhartiWhatsapp(c, x) })
+// A payment asked for in a WhatsApp chat (24 Dec 2026, routes/whatsapp-more.ts): its own page
+// collects who is paying, then the checkout, the answer and the result page are the ones a pass
+// uses. The order has attendee 0 and event 0, so it never touches a pass or an event's totals.
+configureWhatsapp({ account: (c: any) => Number(adminAccountSession(c)?.id) || 0, pay: {
+  on: async (c: any) => !!(await onlinePaymentsOn(c)),
+  linkToken: (c: any, id: string) => payLinkToken(c, id),
+  page: (t: string, b: string) => payPage(t, b),
+  h1: (t: string) => payH1(t), p: (t: string) => payP(t), button: (href: string, l: string) => payButton(href, l),
+  rows: (r: [string, string][]) => payRows(r), esc: (v: any) => payEsc(v), rupees: (pz: number) => rupees(pz),
+  email: (c: any, to: string, subject: string, html: string) => sendAdminEmail(c, to, subject, html, { unsubscribe: false }),
+  teamEmail: async (c: any) => (await settingValue(c, 'inquiry_notify_email')) || 'info@bharataiinnovation.com',
+  header: (t: string, sub: string) => emailBrandHeader(t, sub),
+  ist: (v: any) => istStamp(v),
+} })
 app.route('/', bharti)
 // The event-week email (16 Nov 2026): "Get ready for 20 and 21 Nov" to delegates,
 // exhibitors and everyone else, a checklist of photo, pass, LinkedIn badge, the app and
@@ -4942,13 +4956,20 @@ app.get('/pay/ccavenue/:token', async (c) => {
   const summit = isSummitOrder(order)
   const born = Date.parse(String(order.created_at).replace(' ', 'T') + 'Z')
   const fresh = Number.isFinite(born) && Date.now() - born < PAY_LINK_MINUTES * 60000
+  // A payment asked for in a WhatsApp chat: there is no attendee behind it.
+  const waPay = isWaPayOrder(order) ? await waPayCheckout(c, order) : null
+  if (waPay?.go) return c.redirect(waPay.go, 303) // paid or cancelled since: that page says so
+  if (waPay && (order.status !== 'created' || !fresh || !waPay.open)) {
+    return c.html(payPage('Start again', payH1('This checkout has closed.') +
+      payP('A payment link is good for one attempt, for an hour. Nothing further has been charged. Please tap the Pay button in our WhatsApp message again.')), 410)
+  }
   if (order.status !== 'created' || !fresh) {
     return c.html(payPage('Start again', payH1('This checkout has closed.') +
       payP('A payment link is good for one attempt, for an hour. Nothing further has been charged. Please start a new payment from ' + (isDelhiBoothOrder(order) ? 'the link in your approval email.' : delhi ? 'the Delhi page.' : summit ? (isSummitPackageOrder(order) ? 'the link in your acceptance email.' : 'the AI Agent Summit page.') : 'the app.')) +
       (isDelhiBoothOrder(order) ? '' : delhi ? payButton('/delhi-register', 'Start again') : summit ? payButton('/ai-agent-summit/attend', 'Start again') : payButton('/app', 'Open the app')), summit ? 'summit' : delhi), 410)
   }
 
-  const a = (await c.env.DB.prepare('SELECT name, email, mobile, city FROM attendees WHERE id = ?').bind(order.attendee_id).first() as any) || {}
+  const a = waPay ? waPay.buyer : (await c.env.DB.prepare('SELECT name, email, mobile, city FROM attendees WHERE id = ?').bind(order.attendee_id).first() as any) || {}
   const base = ((await settingValue(c, 'app_url')) || 'https://bharataiinnovation.com/app').replace(/\/app\/?$/, '')
   const tel = String(a.mobile || '').replace(/\D/g, '').slice(-10)
   const email = String(a.email || '').trim()
@@ -4968,8 +4989,16 @@ app.get('/pay/ccavenue/:token', async (c) => {
     merchant_param1: await payOrderSig(c, order.order_id, order.amount_paise),
     merchant_param2: order.pass_type,
     // So a Delhi order can be told apart in CCAvenue's own reports.
-    ...(delhi ? { merchant_param3: 'Delhi 2027' } : summit ? { merchant_param3: 'AI Agent Summit 2027' } : {}),
+    ...(delhi ? { merchant_param3: 'Delhi 2027' } : summit ? { merchant_param3: 'AI Agent Summit 2027' } : waPay ? { merchant_param3: 'WhatsApp' } : {}),
   }), cfg.workingKey)
+
+  if (waPay) return c.html(payPage('Opening secure checkout',
+    payH1('Taking you to the secure payment page') +
+    payP(`${payEsc(waPay.what)} &middot; &#8377;${rupees(Number(order.amount_paise))} including GST`) +
+    `<form id="f" method="post" action="${cfg.endpoint}"><input type="hidden" name="encRequest" value="${encRequest}"><input type="hidden" name="access_code" value="${payEsc(cfg.accessCode)}">` +
+    `<button type="submit" style="padding:13px 24px;background:#FF6B00;color:#fff;border:0;border-radius:9px;font-size:15px;font-weight:bold;cursor:pointer;">Continue to secure payment</button></form>` +
+    `<p style="font-size:12px;line-height:1.6;color:#888;margin:16px 0 0;">Payments are handled by CCAvenue. Card and bank details are entered on their page and never reach this site.</p>` +
+    `<script>(function(){var k="pay-sent-${order.order_id}",again=false;try{again=!!sessionStorage.getItem(k);sessionStorage.setItem(k,"1");}catch(e){}if(!again)document.getElementById("f").submit();})();</script>`))
 
   return c.html(payPage('Opening secure checkout',
     payH1('Taking you to the secure payment page') +
@@ -5091,6 +5120,8 @@ app.post('/pay/ccavenue/notify', ccavenueNotify)
 
 // The money has arrived: unlock the pass, write it down, tell the buyer and the team.
 async function settlePaidOrder(c: any, order: any, trackingId: string, paymentMode: string) {
+  // A payment asked for in a WhatsApp chat (24 Dec 2026): no attendee and no pass behind it.
+  if (isWaPayOrder(order)) return settleWaPayOrder(c, order, trackingId, paymentMode)
   // A Delhi 2027 booth (9 Dec 2026): a sale of floor space, never a pass. Before Delhi's passes.
   if (isDelhiBoothOrder(order)) return settleDelhiBoothOrder(c, order, trackingId, paymentMode)
   if (isShowcaseOrder(order)) return settleShowcaseOrder(c, order, trackingId, paymentMode)
@@ -5224,6 +5255,7 @@ app.get('/pay/result', async (c) => {
       payP('If you paid and money left your account, nothing is lost: write to info@bharataiinnovation.com with your name and the time of the payment, and we will match it by hand.') +
       payButton('/app', 'Open the app')))
   }
+  if (isWaPayOrder(order)) return waPayResult(c, order)
   if (isDelhiBoothOrder(order)) return delhiBoothPayResult(c, order)
   if (isDelhiOrder(order)) return delhiPayResult(c, order)
   if (isSummitOrder(order)) return summitPayResult(c, order)
@@ -47144,7 +47176,7 @@ function adminPageScript(): string {
     // WhatsApp: sending from our own number and the replies live in /js/admin-whatsapp.js
     // (one global, WaDesk) with their own stylesheet, loaded the first time the section
     // opens. Bump WA_DESK_VERSION on any change to either.
-    var WA_DESK_VERSION = '20261224a';
+    var WA_DESK_VERSION = '20261224d';
     var waDeskAssets = null;
     function waDeskLoadAssets() {
       if (window.WaDesk) return Promise.resolve();

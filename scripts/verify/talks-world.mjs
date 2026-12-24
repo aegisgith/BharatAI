@@ -49,7 +49,9 @@ export async function talksWorld({ with0052 = true, seedTalks = true, times = fa
     return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   const env = new Proxy({ ADMIN_SECRET: ADMIN, SESSION_SECRET: 'talks-session', MP_SESSION_SECRET: 'talks-mp', DB: D1 }, { get: (t, k) => (k in t ? t[k] : undefined) });
-  const ctx = { waitUntil() {}, passThroughOnException() {} };
+  // Background work the worker hands to Cloudflare, kept so a check can wait for it.
+  const jobs = [];
+  const ctx = { waitUntil(p) { jobs.push(p); }, passThroughOnException() {} };
   const hit = async (method, path, body, headers = {}) => {
     const req = new Request('https://bharataiinnovation.com' + path, { method, redirect: 'manual', headers: { 'Content-Type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
     const res = await worker.fetch(req, env, ctx);
@@ -82,7 +84,7 @@ export async function talksWorld({ with0052 = true, seedTalks = true, times = fa
   };
 
   const fetchRaw = (req) => worker.fetch(req, env, ctx);
-  return { db, rows, talk, sent, hit, as, admin, env, fetchRaw, setMailDown: (v) => { mailDown = v; }, adminTalkFunctions, pageBlock, read };
+  return { db, rows, talk, sent, jobs, hit, as, admin, env, fetchRaw, setMailDown: (v) => { mailDown = v; }, adminTalkFunctions, pageBlock, read };
 }
 
 // Checks, printed the way every suite in run-all.mjs prints them.

@@ -1,6 +1,8 @@
 import { Hono } from 'hono'
 import { DESK_MIGRATION, REPLIES_KEY, RETRY_KEY, autoRetry, chatChange, chatShape, cleanReplies, deskChats, deskInbound, deskNotes, deskReady, deskReplyFor, deskReport, deskSetup, deskTeam,
   fetchMedia, inboundWords, laterTime, mediaFor, mediaResponse, readReplies, saveChat, scheduleTimes, startDue } from './whatsapp-desk'
+import more, { MORE_MIGRATION, batchLine, lineOfChats, lineOfMessages, linePhone, lineSeen, linesOn, moreAlert, moreFormAnswer, moreInbound, moreSetup, moreState, stopFlowFor, tidyRuns, type PayHooks } from './whatsapp-more'
+export { isWaPayOrder, settleWaPayOrder, waPayCheckout, waPayResult } from './whatsapp-more'
 import { titledName } from '../lib/greet'
 import { whatsappNumber, shownNumber, isNoEmail } from './team-guests'
 import { pageUrl, hiddenPhotos, personFor as albumFor, NOT_ME, OPT_OUT, ATT_SENT, AUDIT_ACTION } from './photos'
@@ -69,6 +71,7 @@ function photoHeld(key: string, emailed: Set<string>): string {
 type Hooks = {
   audit?: (c: any, action: string, entity?: string, entityId?: any, detail?: any, actor?: { actor: string; kind: string }) => Promise<void>
   actor?: (c: any) => string
+  account?: (c: any) => number // the signed-in staff account's id, 0 for the shared password
   columns?: (c: any) => Promise<Set<string>>
   passToken?: (c: any, id: number) => Promise<string>
   // The app link that signs this person in and opens `action` (index.tsx).
@@ -86,13 +89,15 @@ type Hooks = {
   // It joins a chat carried over from the website, and answers when Admin -> Bharti says so,
   // through reply(), which sends nothing to someone who said STOP.
   inbound?: (c: any, x: { from: string; text: string; name: string; type: string; reply: (text: string, image?: string) => Promise<boolean> }) => Promise<any>
+  // A payment asked for in a chat (24 Dec 2026, routes/whatsapp-more.ts): the checkout pages and emails of index.tsx.
+  pay?: PayHooks
 }
 const SUMMIT_EVENT = 3
 let hooks: Hooks = {}
 export function configureWhatsapp(h: Hooks) { hooks = { ...hooks, ...h } }
 
 const wa = new Hono<{ Bindings: any }>()
-export { DESK_MIGRATION }
+export { DESK_MIGRATION, MORE_MIGRATION }
 const SITE = 'https://bharataiinnovation.com'
 const GRAPH = 'https://graph.facebook.com'
 export const DEFAULT_GRAPH_VERSION = 'v27.0'
@@ -120,7 +125,7 @@ const note = async (c: any, action: string, id: any, detail: any) => { if (hooks
 // A message's top part: a picture, a video, a PDF, a line of words, or nothing.
 export type Header = { type: 'none' | 'image' | 'video' | 'document' | 'text'; url?: string; filename?: string; text?: string }
 // A button: a link (each one's tap is noted), a call, or a quick reply that comes back as their answer.
-export type Btn = { type: 'url' | 'phone' | 'reply'; text: string; url?: string; phone?: string }
+export type Btn = { type: 'url' | 'phone' | 'reply' | 'form'; text: string; url?: string; phone?: string; form_id?: number; flow_id?: string }
 export type Tpl = { name: string; builtin: boolean; kind: 'photos' | 'pass' | 'custom' | 'auto'; title: string; category: 'MARKETING' | 'UTILITY'; text: string;
   image: boolean; imageUrl: string; button: string; buttonUrl: string; samples: string[]; what: string
   lang: 'en' | 'hi'; header: Header; buttons: Btn[]; fields: string[]; greet: boolean; body: string }
@@ -191,7 +196,7 @@ export const GREETING: Record<string, string> = { en: 'Hello {{1}},\n\n', hi: '�
 export const FOOTERS: Record<string, string> = { en: 'Reply STOP to stop these messages', hi: 'ये संदेश बंद करने के लिए STOP लिखें' }
 // Meta's rule: quick replies stay together; links and a call follow. The order Meta gets is
 // the order of the button indexes when we send.
-export function orderedButtons(list: Btn[]): Btn[] { return [...list.filter(b => b.type === 'reply'), ...list.filter(b => b.type === 'url'), ...list.filter(b => b.type === 'phone')] }
+export function orderedButtons(list: Btn[]): Btn[] { return [...list.filter(b => b.type === 'reply'), ...list.filter(b => b.type === 'url'), ...list.filter(b => b.type === 'phone'), ...list.filter(b => b.type === 'form')] }
 
 // A picture or announcement the team wrote, as a template. With greet, the words Meta
 // approves start "Hello {{1}}," and [Name] / [Pass] / [Event] become the next blanks.
@@ -234,6 +239,7 @@ export function metaTemplate(t: Tpl, handle: string) {
   const list = orderedButtons(t.buttons || [])
   if (list.length) comps.push({ type: 'BUTTONS', buttons: list.map(b => b.type === 'reply' ? { type: 'QUICK_REPLY', text: b.text }
     : b.type === 'phone' ? { type: 'PHONE_NUMBER', text: b.text, phone_number: String(b.phone || '') }
+    : b.type === 'form' ? { type: 'FLOW', text: b.text, flow_id: String(b.flow_id || ''), flow_action: 'navigate', navigate_screen: 'FORM' }
     : { type: 'URL', text: b.text, url: SITE + '/w/{{1}}', example: ['1-abc123def456'] }) })
   return { name: t.name, language: t.lang || 'en', category: t.category, components: comps }
 }
@@ -242,6 +248,12 @@ export function metaTemplate(t: Tpl, handle: string) {
 export function urlButtons(t: Tpl): { index: number; n: number; target: string }[] {
   const out: { index: number; n: number; target: string }[] = []
   orderedButtons(t.buttons || []).forEach((b, i) => { if (b.type === 'url') out.push({ index: i, n: out.length, target: String(b.url || '') }) })
+  return out
+}
+
+export function formButtons(t: Tpl): { index: number; form_id: number }[] {
+  const out: { index: number; form_id: number }[] = []
+  orderedButtons(t.buttons || []).forEach((b, i) => { if (b.type === 'form' && b.form_id) out.push({ index: i, form_id: Number(b.form_id) }) })
   return out
 }
 
@@ -259,8 +271,12 @@ export function metaMessage(row: any, code: string) {
     if (Array.isArray(p.urls) && p.urls.length) {
       for (const u of p.urls) comps.push({ type: 'button', sub_type: 'url', index: String(u.index), parameters: [{ type: 'text', text: code + (u.n ? 'b' + u.n : '') }] })
     } else if (p.button) comps.push({ type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: code }] })
+    // A button that opens a form: the token says which form, and which message it came with.
+    for (const f of (Array.isArray(p.forms) ? p.forms : [])) comps.push({ type: 'button', sub_type: 'flow', index: String(f.index), parameters: [{ type: 'action', action: { flow_token: 'form:' + Number(f.form_id) + ':m' + String(row.id || 0) } }] })
     return { ...base, type: 'template', template: { name: row.template, language: { code: String(p.lang || 'en') }, components: comps } }
   }
+  // Buttons, a list, a form or a pay button in an open chat (24 Dec 2026). p.text holds the same words for our own screen.
+  if (p.interactive && typeof p.interactive === 'object') return { ...base, type: 'interactive', interactive: p.interactive }
   if (p.image) return { ...base, type: 'image', image: { link: p.image, caption: String(p.text || '').slice(0, 1024) } }
   return { ...base, type: 'text', text: { preview_url: false, body: String(p.text || '').slice(0, 4096) } }
 }
@@ -427,8 +443,10 @@ async function graph(cfg: Cfg, method: string, path: string, body?: any, extra: 
 }
 
 // Sends one row that is already claimed ('sending'). Never throws.
-async function deliver(c: any, cfg: Cfg, row: any): Promise<{ ok: boolean; code: number; words: string; stop: boolean; soft: boolean; mine: boolean }> {
-  const r = await graph(cfg, 'POST', `${cfg.phoneId}/messages`, metaMessage(row, await codeFor(c, row.id)))
+async function deliver(c: any, cfg: Cfg, row: any, line?: string): Promise<{ ok: boolean; code: number; words: string; stop: boolean; soft: boolean; mine: boolean }> {
+  // Which of our numbers it leaves from (24 Dec 2026): the main one unless a second number is switched on.
+  const from = await linePhone(c, cfg, row, line).catch(() => cfg.phoneId)
+  const r = await graph(cfg, 'POST', `${from}/messages`, metaMessage(row, await codeFor(c, row.id)))
   if (r.ok) {
     const id = String(r.json?.messages?.[0]?.id || '')
     await run(c, "UPDATE wa_messages SET status = 'sent', wamid = ?, sent_at = datetime('now'), updated_at = datetime('now'), error = NULL, error_code = NULL WHERE id = ? AND status = 'sending'", id || null, row.id)
@@ -444,11 +462,11 @@ const failRow = (c: any, id: number, words: string, code: number) =>
   run(c, "UPDATE wa_messages SET status = 'failed', error = ?, error_code = ?, updated_at = datetime('now') WHERE id = ?", words, code || null, id)
 
 // One message now: a test, a reply, a single person. The row is written and sent in one go.
-async function sendNow(c: any, cfg: Cfg, row: Record<string, any>): Promise<{ ok: boolean; id: number; error?: string }> {
+async function sendNow(c: any, cfg: Cfg, row: Record<string, any>, line?: string): Promise<{ ok: boolean; id: number; error?: string }> {
   const cols = Object.keys(row)
   const ins = await run(c, `INSERT INTO wa_messages (${cols.join(', ')}, status, updated_at) VALUES (${cols.map(() => '?').join(', ')}, 'sending', datetime('now'))`, ...cols.map(k => row[k] ?? null))
   const id = Number(ins?.meta?.last_row_id || 0)
-  const out = await deliver(c, cfg, { ...row, id })
+  const out = await deliver(c, cfg, { ...row, id }, line)
   if (out.ok) return { ok: true, id }
   await failRow(c, id, out.words, out.code)
   return { ok: false, id, error: out.words }
@@ -727,7 +745,8 @@ const rowFor = (p: Person, spec: Spec, tpl: Tpl, by: string, extra: Record<strin
     ...(tpl.lang && tpl.lang !== 'en' ? { lang: tpl.lang } : {}),
     // A video or a PDF on top is the same for everyone: it is the team's own file.
     ...(tpl.header && (tpl.header.type === 'video' || tpl.header.type === 'document') && tpl.header.url ? { header: { type: tpl.header.type, link: SITE + tpl.header.url, filename: tpl.header.filename || '' } } : {}),
-    ...(!tpl.builtin && urlButtons(tpl).length ? { urls: urlButtons(tpl).map(u => ({ index: u.index, n: u.n, target: u.target })) } : {}) }),
+    ...(!tpl.builtin && urlButtons(tpl).length ? { urls: urlButtons(tpl).map(u => ({ index: u.index, n: u.n, target: u.target })) } : {}),
+    ...(!tpl.builtin && formButtons(tpl).length ? { forms: formButtons(tpl) } : {}) }),
   target_url: p.target, created_by: by, ...extra })
 
 // ---------- a Delhi booth approval, one person, now (routes/delhi-booths.ts) ----------
@@ -801,6 +820,7 @@ export async function whatsappTeamMessage(c: any, o: TeamMsg, by: string): Promi
   if (k?.opted_out_at) return { ok: false, why: 'stopped', error: 'This number asked us to stop messages on WhatsApp. Write by email, or call them.' }
   const base = { event_id: Number(o.eventId || 1), direction: 'out', kind: o.kind, wa_number: wa, attendee_id: o.attendeeId ?? null, person: o.person || '', name: oneLine(o.name, 120), created_by: by }
   if (Number(k?.open || 0) === 1) {
+    await stopFlowFor(c, wa).catch(() => null)
     const sent = await sendNow(c, cfg, { ...base, template: '', payload: JSON.stringify({ text: teamTypedText(o.name, text).slice(0, 4096) }) })
     return sent.ok ? { ok: true, id: sent.id, number: shownNumber(wa), typed: true } : { ok: false, why: 'meta', error: sent.error || 'WhatsApp did not take it.' }
   }
@@ -850,6 +870,7 @@ export async function whatsappTick(c: any, o: { budgetMs?: number } = {}): Promi
   // Sends set for later whose time has come, files still to be fetched, and (when switched
   // on) the people Meta held back a day ago. A fault in one never stops the sending.
   const due = await startDue(c).catch(() => 0)
+  await tidyRuns(c).catch(() => null)
   await fetchMedia(c, cfg, (p) => graph(cfg, 'GET', p)).catch(() => 0)
   const again = cfg.set[RETRY_KEY] === 'on' ? await autoRetry(c, RETRY_CODES).catch(() => 0) : 0
   // The automatic messages join the queue first; a fault in one never stops the sending.
@@ -1586,7 +1607,7 @@ async function setStopped(c: any, number: string, on: boolean, by: string) {
      ON CONFLICT(wa_number) DO UPDATE SET opted_out_at = excluded.opted_out_at, opted_out_by = excluded.opted_out_by, updated_at = excluded.updated_at`, number, on ? by : null)
   if (on) await run(c, "UPDATE wa_messages SET status = 'skipped', error = 'Asked us to stop on WhatsApp', updated_at = datetime('now') WHERE wa_number = ? AND direction = 'out' AND status = 'queued'", number)
 }
-async function applyInbound(c: any, cfg: Cfg, m: any, profile: string) {
+async function applyInbound(c: any, cfg: Cfg, m: any, profile: string, phoneId = '') {
   const from = String(m?.from || '').replace(/\D/g, '')
   const id = String(m?.id || '')
   if (!from || !id) return // a person known only by a username: no number to file them under
@@ -1594,8 +1615,12 @@ async function applyInbound(c: any, cfg: Cfg, m: any, profile: string) {
   const text = type === 'text' ? String(m.text?.body || '') : type === 'button' ? String(m.button?.text || '')
     : type === 'interactive' ? String(m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || '')
     : type === 'reaction' ? String(m.reaction?.emoji || '') : ''
-  // What is kept: the words, or a photo's caption, a place, a contact card.
-  const kept = text || inboundWords(m)
+  // The id behind a tapped button or list row (a chat flow's answer, something in the shop),
+  // and a form that came back filled in (24 Dec 2026).
+  const tapId = type === 'interactive' ? String(m.interactive?.button_reply?.id || m.interactive?.list_reply?.id || '') : ''
+  const form = await moreFormAnswer(c, m).catch(() => null)
+  // What is kept: the words, or a photo's caption, a place, a contact card, a form's answers.
+  const kept = text || (form ? form.words : '') || inboundWords(m)
   const last = await one(c, "SELECT attendee_id, name, event_id FROM wa_messages WHERE wa_number = ? AND direction = 'out' ORDER BY id DESC LIMIT 1", from).catch(() => null)
   const ins = await run(c, `INSERT OR IGNORE INTO wa_messages (event_id, direction, kind, wa_number, attendee_id, name, payload, status, wamid, created_at, updated_at)
      VALUES (?, 'in', 'in', ?, ?, ?, ?, 'received', ?, ?, datetime('now'))`,
@@ -1606,6 +1631,7 @@ async function applyInbound(c: any, cfg: Cfg, m: any, profile: string) {
      ON CONFLICT(wa_number) DO UPDATE SET name = CASE WHEN excluded.name <> '' THEN excluded.name ELSE wa_contacts.name END, last_in_at = excluded.last_in_at, unread = wa_contacts.unread + 1, updated_at = excluded.updated_at`,
     from, oneLine(profile, 120))
   const messageId = Number((ins as any)?.meta?.last_row_id || 0)
+  await lineSeen(c, cfg, phoneId, from, messageId).catch(() => null)
   const later = async (job: Promise<any>) => { try { c.executionCtx.waitUntil(job) } catch { await job } }
   const desk = await deskInbound(c, m, from, messageId).catch(() => ({ media: false }))
   // The file is fetched after Meta has its answer; the minute clock tries again if it fails.
@@ -1622,21 +1648,31 @@ async function applyInbound(c: any, cfg: Cfg, m: any, profile: string) {
       if (a) await sendNow(c, cfg, { event_id: Number(last?.event_id || 1), direction: 'out', kind: 'reply', wa_number: from, attendee_id: last?.attendee_id ?? null,
         name: oneLine(last?.name || profile, 120), template: '', payload: JSON.stringify({ text: a.text, auto: 1, desk: a.kind }), created_by: 'automatic' })
     }
-    if (hooks.inbound && text.trim()) {
-      const reply = async (words: string, image?: string) => {
-        if (!connected(cfg) || !String(words || '').trim()) return false
-        const k = await one(c, 'SELECT opted_out_at FROM wa_contacts WHERE wa_number = ?', from).catch(() => null)
-        if (k?.opted_out_at) return false
-        const payload = /^https:\/\//.test(String(image || '')) ? { text: words, image, auto: 1 } : { text: words, auto: 1 }
-        const sent = await sendNow(c, cfg, { event_id: Number(last?.event_id || 1), direction: 'out', kind: 'reply', wa_number: from, attendee_id: last?.attendee_id ?? null,
-          name: oneLine(last?.name || profile, 120), template: '', payload: JSON.stringify(payload), created_by: 'bharti' })
-        return sent.ok
+    const reply = async (words: string, image?: string) => {
+      if (!connected(cfg) || !String(words || '').trim()) return false
+      const k = await one(c, 'SELECT opted_out_at FROM wa_contacts WHERE wa_number = ?', from).catch(() => null)
+      if (k?.opted_out_at) return false
+      const payload = /^https:\/\//.test(String(image || '')) ? { text: words, image, auto: 1 } : { text: words, auto: 1 }
+      const sent = await sendNow(c, cfg, { event_id: Number(last?.event_id || 1), direction: 'out', kind: 'reply', wa_number: from, attendee_id: last?.attendee_id ?? null,
+        name: oneLine(last?.name || profile, 120), template: '', payload: JSON.stringify(payload), created_by: 'bharti' })
+      return sent.ok
+    }
+    // After Meta has its answer: a flow's steps, or Bharti writing a reply, take some seconds.
+    // One message gets one kind of answer: a chat flow, the shop or a form first (24 Dec 2026);
+    // else Bharti; else the keyword, away or welcome words. Then the team's phones are told,
+    // unless Bharti answered or a flow is still in the middle of its questions.
+    const job = (async () => {
+      const took: { took: boolean; person: boolean; ended?: boolean } = type === 'reaction' ? { took: false, person: false }
+        : await moreInbound(c, cfg, { from, text, kept, tapId, type, messageId, form }).catch(() => ({ took: false, person: false }))
+      let bharti = false
+      if (!took.took) {
+        if (hooks.inbound && text.trim()) bharti = !!(await hooks.inbound(c, { from, text, name: oneLine(profile, 120), type, reply }).catch(() => null))?.replied
+        if (!bharti) await deskAnswer().catch(() => null)
       }
-      // After Meta has its answer: writing a reply can take Workers AI some seconds.
-      const job = hooks.inbound(c, { from, text, name: oneLine(profile, 120), type, reply }).catch(() => null)
-        .then((r: any) => (r?.replied ? null : deskAnswer())).catch(() => null)
-      await later(job)
-    } else await later(deskAnswer().catch(() => null))
+      if (type !== 'reaction' && (took.person || took.ended || (!took.took && !bharti)))
+        await moreAlert(c, { from, name: oneLine(last?.name || profile, 80), text: kept.slice(0, 160), messageId, force: took.person }).catch(() => 0)
+    })().catch(() => null)
+    await later(job)
     return
   }
   const was = await one(c, 'SELECT opted_out_at FROM wa_contacts WHERE wa_number = ?', from).catch(() => null)
@@ -1644,7 +1680,7 @@ async function applyInbound(c: any, cfg: Cfg, m: any, profile: string) {
   // They are told once, when it changes. Someone sending STOP and START in turns gets
   // two answers a day and no more: each answer is a message we pay for.
   if ((stop ? !!was?.opted_out_at : !was?.opted_out_at) || !connected(cfg)) return
-  const autos = await one(c, `SELECT COUNT(*) AS n FROM wa_messages WHERE wa_number = ? AND direction = 'out' AND created_by = 'automatic' AND payload NOT LIKE '%"desk":"%' AND created_at > datetime('now', '-1 day')`, from).catch(() => null)
+  const autos = await one(c, `SELECT COUNT(*) AS n FROM wa_messages WHERE wa_number = ? AND direction = 'out' AND created_by = 'automatic' AND payload NOT LIKE '%"desk":"%' AND payload NOT LIKE '%"flow":1%' AND created_at > datetime('now', '-1 day')`, from).catch(() => null)
   if (Number(autos?.n || 0) >= 2) return
   const words = stop ? 'Done. You will not get WhatsApp messages from Bharat AI Innovation any more. Reply START if you change your mind.'
     : 'Thank you. You will get WhatsApp messages from Bharat AI Innovation again. Reply STOP at any time to stop them.'
@@ -1674,11 +1710,13 @@ wa.post('/api/whatsapp/webhook', async (c) => {
           continue
         }
         if (ch.field !== 'messages') continue
-        // Another number on the same Meta account is not ours to record.
-        if (cfg.phoneId && v.metadata?.phone_number_id && String(v.metadata.phone_number_id) !== cfg.phoneId) continue
+        // Another number on the same Meta account is not ours to record, unless the team
+        // switched it on as a second number (Setup, 24 Dec 2026).
+        const pid = String(v.metadata?.phone_number_id || '')
+        if (cfg.phoneId && pid && pid !== cfg.phoneId && !(await linesOn(c, cfg).catch(() => new Map())).has(pid)) continue
         for (const s of (v.statuses || []) as any[]) await applyStatus(c, s)
         const names = new Map<string, string>(((v.contacts || []) as any[]).map(p => [String(p?.wa_id || ''), String(p?.profile?.name || '')]))
-        for (const m of (v.messages || []) as any[]) await applyInbound(c, cfg, m, names.get(String(m?.from || '')) || '')
+        for (const m of (v.messages || []) as any[]) await applyInbound(c, cfg, m, names.get(String(m?.from || '')) || '', pid)
       } catch { /* one bad item never loses the rest of the call */ }
     }
   }
@@ -1773,6 +1811,7 @@ async function overview(c: any) {
       daily_limit: numberSetting(cfg, 'whatsapp_daily_limit', DEFAULT_DAILY_LIMIT, 1, 1000000), hours_from: from, hours_to: to },
     open_now: indiaHour() >= from && indiaHour() < to, footer: FOOTER, mcp: mcpState(cfg),
     aimailpilot: { on: cfg.set[AMP_KEY] === 'on', linked: !!c.env?.ATTENDEE_EXPORT_SECRET } }
+  base.more = await moreState(c, cfg).catch(() => ({ ready: false, command: MORE_MIGRATION, lines: [], forms: [], flows: [], shop: 0, pay_on: false }))
   if (!isReady) return { ...base, templates: shapeTemplates([]), batches: [], totals: {}, used_today: 0, unread: 0, events: [], passes: [], auto: [] }
   const [tpls, batches, totals, unread, events, autoCounts] = await Promise.all([
     templateRows(c),
@@ -2002,11 +2041,18 @@ wa.post('/api/admin/whatsapp/templates', async (c) => {
   if (given.length > 10) return c.json({ error: 'WhatsApp allows 10 buttons at most.', field: bf }, 400)
   const buttons: Btn[] = []
   for (const x of given) {
-    const type = x?.type === 'phone' ? 'phone' : x?.type === 'reply' ? 'reply' : 'url'
+    const type = x?.type === 'phone' ? 'phone' : x?.type === 'reply' ? 'reply' : x?.type === 'form' ? 'form' : 'url'
     const text = oneLine(x?.text, 25)
     const url = String(x?.url ?? '').trim(), phone = String(x?.phone ?? '').replace(/[\s()-]/g, '')
-    if (!text && !url && !phone) continue
+    if (!text && !url && !phone && type !== 'form') continue
     if (!text) return c.json({ error: 'Each button needs its words (25 letters at most).', field: bf }, 400)
+    if (type === 'form') {
+      // A button that opens one of our live forms (24 Dec 2026). Meta's own id for the form is kept beside ours.
+      const f = await one(c, "SELECT id, meta_id FROM wa_forms WHERE id = ? AND status = 'live'", Math.floor(Number(x?.form_id) || 0)).catch(() => null)
+      if (!f?.meta_id) return c.json({ error: 'Choose a form that is live for the button "' + text + '". Forms are made in the Forms tab.', field: bf }, 400)
+      buttons.push({ type, text, form_id: Number(f.id), flow_id: String(f.meta_id) })
+      continue
+    }
     if (bf === 'button_url' && type === 'url' && !url) return c.json({ error: 'A button needs both its words and its link, or leave both empty.', field: bf }, 400)
     if (type === 'url' && !/^https:\/\/[^\s]{4,400}$/.test(url)) return c.json({ error: 'The link for "' + text + '" must start with https://', field: bf }, 400)
     if (type === 'phone' && !/^\+\d{10,15}$/.test(phone.startsWith('+') ? phone : /^\d{10}$/.test(phone) ? '+91' + phone : '+' + phone)) return c.json({ error: 'The number for "' + text + '" must be a full mobile or landline number, for example +91 91373 69984.', field: bf }, 400)
@@ -2014,6 +2060,7 @@ wa.post('/api/admin/whatsapp/templates', async (c) => {
   }
   if (buttons.filter(x => x.type === 'url').length > 2) return c.json({ error: 'WhatsApp allows two link buttons at most.', field: bf }, 400)
   if (buttons.filter(x => x.type === 'phone').length > 1) return c.json({ error: 'WhatsApp allows one call button.', field: bf }, 400)
+  if (buttons.some(x => x.type === 'form') && buttons.length > 1) return c.json({ error: 'A message that opens a form has that one button and no other.', field: bf }, 400)
   if (new Set(buttons.map(x => x.text.toLowerCase())).size !== buttons.length) return c.json({ error: 'Two buttons have the same words. Make each one different.', field: bf }, 400)
 
   // The top of the message.
@@ -2142,6 +2189,8 @@ wa.post('/api/admin/whatsapp/audience', async (c) => {
     days: Math.max(1, Math.ceil(built.people.length / daily)) })
 })
 
+// The number chosen on the Send tab: a second number's id, 'main', or nothing (the usual rule).
+const lineChoice = (b: any): string | undefined => (b?.line === 'main' ? '' : /^\d{8,24}$/.test(String(b?.line || '')) ? String(b.line) : undefined)
 function refuseSend(cfg: Cfg, row: any): string {
   if (!connected(cfg)) return 'WhatsApp is not connected yet. Open Setup and follow the steps.'
   if (String(row?.status || 'draft') !== 'APPROVED') return 'Meta has not approved this message yet. Open Messages and send it for approval; it usually takes a few minutes to a few hours.'
@@ -2178,7 +2227,7 @@ wa.post('/api/admin/whatsapp/test', async (c) => {
     if (s.tpl.image && !s.tpl.imageUrl) return c.json({ error: 'There is nobody to send this to yet, so there is no picture to test with.' }, 409)
     p = { attendee_id: null, person: '', name: 'Asha', number: to, params: s.tpl.samples, image: s.tpl.imageUrl ? SITE + s.tpl.imageUrl : '', target: s.tpl.buttonUrl || SITE, text: fill(s.tpl.text, s.tpl.samples) }
   }
-  const sent = await sendNow(c, cfg, rowFor({ ...p, number: to, signin: undefined, target: p.signin ? SITE + '/app' : p.target }, s.spec, s.tpl, actorOf(c), { test: 1, attendee_id: null }))
+  const sent = await sendNow(c, cfg, rowFor({ ...p, number: to, signin: undefined, target: p.signin ? SITE + '/app' : p.target }, s.spec, s.tpl, actorOf(c), { test: 1, attendee_id: null }), lineChoice(b))
   if (!sent.ok) return c.json({ error: sent.error, id: sent.id }, 502)
   await note(c, 'whatsapp.test', sent.id, { kind: s.spec.kind, template: s.tpl.name })
   return c.json({ success: true, to: shownNumber(to), as: p.name, id: sent.id })
@@ -2211,7 +2260,7 @@ wa.post('/api/admin/whatsapp/send', async (c) => {
     at = String(t.at)
   }
   if (single) {
-    const sent = await sendNow(c, cfg, rowFor(people[0], s.spec, s.tpl, by))
+    const sent = await sendNow(c, cfg, rowFor(people[0], s.spec, s.tpl, by), lineChoice(b))
     if (!sent.ok) return c.json({ error: sent.error }, 502)
     await note(c, 'whatsapp.send.one', sent.id, { kind: s.spec.kind, template: s.tpl.name, attendee: people[0].attendee_id })
     return c.json({ success: true, sent: 1, to: people[0].name })
@@ -2221,6 +2270,8 @@ wa.post('/api/admin/whatsapp/send', async (c) => {
     s.spec.event, s.spec.kind, s.tpl.name, title.slice(0, 120), String(s.spec.audience || '').slice(0, 80), at ? 'scheduled' : 'running', people.length, by)
   const batchId = Number(ins?.meta?.last_row_id || 0)
   if (at) await run(c, 'INSERT OR REPLACE INTO wa_schedules (batch_id, send_at) VALUES (?, ?)', batchId, at)
+  // "Send from": a second number chosen for this send. Nothing written = the main number.
+  if (b.line) await batchLine(c, cfg, batchId, b.line).catch(() => false)
   const rows = people.map(p => rowFor(p, s.spec, s.tpl, by, { batch_id: batchId }))
   const cols = Object.keys(rows[0])
   const sql = `INSERT INTO wa_messages (${cols.join(', ')}, status, updated_at) VALUES (${cols.map(() => '?').join(', ')}, 'queued', datetime('now'))`
@@ -2483,10 +2534,14 @@ wa.get('/api/admin/whatsapp/inbox', async (c) => {
        CASE WHEN k.last_in_at > datetime('now', '-1 day') THEN 1 ELSE 0 END AS open
      FROM wa_contacts k WHERE k.last_in_at IS NOT NULL ORDER BY k.last_in_at DESC LIMIT 200`)
   const chats = await deskChats(c, rows.map(r => String(r.wa_number))).catch(() => new Map<string, any>())
+  // Which of our numbers each chat is on, and who is in the middle of a chat flow.
+  const lines = await lineOfChats(c, await loadCfg(c), rows.map(r => String(r.wa_number))).catch(() => new Map<string, string>())
+  const inFlow = new Set<string>((await all(c, "SELECT wa_number FROM wa_flow_runs WHERE state = 'waiting'").catch(() => [] as any[])).map(r => String(r.wa_number)))
   return c.json({ rows: rows.map(r => { let t = ''; try { const p = JSON.parse(r.last || '{}'); t = String(p.text || (p.type ? '[' + p.type + ']' : '')) } catch { t = '' }
     return { number: String(r.wa_number), shown: shownNumber(String(r.wa_number)), name: String(r.known || r.name || ''), unread: Number(r.unread || 0), last_in_at: r.last_in_at, last: t.slice(0, 140), open: Number(r.open) === 1, stopped: !!r.opted_out_at,
       // They wrote last and nobody on the team has answered yet.
-      waiting: String(r.last_dir || '') === 'in', ...chatShape(chats.get(String(r.wa_number))) } }) })
+      waiting: String(r.last_dir || '') === 'in', ...chatShape(chats.get(String(r.wa_number))),
+      ...(lines.has(String(r.wa_number)) ? { line: lines.get(String(r.wa_number)) } : {}), ...(inFlow.has(String(r.wa_number)) ? { flow: true } : {}) } }) })
 })
 // Who is writing: the registration behind a number, from a message we sent them, or else
 // the newest registration with the same ten digits. Null when nobody matches.
@@ -2512,9 +2567,14 @@ wa.get('/api/admin/whatsapp/thread/:number', async (c) => {
   await run(c, 'UPDATE wa_contacts SET unread = 0 WHERE wa_number = ?', n)
   const files = await mediaFor(c, rows.filter(r => r.direction === 'in').map(r => Number(r.id))).catch(() => new Map<number, any>())
   const chat = chatShape((await deskChats(c, [n]).catch(() => new Map<string, any>())).get(n))
-  return c.json({ number: n, shown: shownNumber(n), name: String(k?.name || ''), open: Number(k?.open || 0) === 1, stopped: !!k?.opted_out_at, person: await personFor(c, n), ...chat, notes: await deskNotes(c, n).catch(() => []),
+  const tcfg = await loadCfg(c)
+  const via = await lineOfMessages(c, tcfg, rows.map(r => Number(r.id))).catch(() => new Map<number, string>())
+  const onLine = (await lineOfChats(c, tcfg, [n]).catch(() => new Map<string, string>())).get(n) || ''
+  const flowRun = await one(c, "SELECT f.title FROM wa_flow_runs r JOIN wa_flows f ON f.id = r.flow_id WHERE r.wa_number = ? AND r.state = 'waiting'", n).catch(() => null)
+  return c.json({ number: n, line: onLine, flow: flowRun ? String(flowRun.title) : '', shown: shownNumber(n), name: String(k?.name || ''), open: Number(k?.open || 0) === 1, stopped: !!k?.opted_out_at, person: await personFor(c, n), ...chat, notes: await deskNotes(c, n).catch(() => []),
     messages: rows.reverse().map(r => { let p: any = {}; try { p = JSON.parse(r.payload || '{}') } catch { p = {} }
-      return { id: r.id, out: r.direction === 'out', kind: r.kind, text: String(p.text || (p.type ? '[' + p.type + ']' : '')), image: String(p.image || ''), status: r.status, error: r.error || '', at: r.created_at, by: r.created_by || '', file: files.get(Number(r.id)) || null } }) })
+      return { id: r.id, out: r.direction === 'out', kind: r.kind, text: String(p.text || (p.type ? '[' + p.type + ']' : '')), image: String(p.image || ''), status: r.status, error: r.error || '', at: r.created_at, by: r.created_by || '', file: files.get(Number(r.id)) || null,
+        ...(Array.isArray(p.buttons) && p.buttons.length ? { buttons: p.buttons.slice(0, 10).map((x: any) => String(x).slice(0, 30)) } : {}), ...(p.flow ? { flow: true } : {}), ...(via.has(Number(r.id)) ? { line: via.get(Number(r.id)) } : {}) } }) })
 })
 
 // ---------- the team's side of a chat (24 Dec 2026, migration 0079) ----------
@@ -2568,6 +2628,8 @@ wa.post('/api/admin/whatsapp/reply', async (c) => {
   const k = await one(c, "SELECT opted_out_at, name, CASE WHEN last_in_at > datetime('now', '-1 day') THEN 1 ELSE 0 END AS open FROM wa_contacts WHERE wa_number = ?", n)
   if (!k || Number(k.open) !== 1) return c.json({ error: ERRORS[131047].words, closed: true }, 409)
   const last = await one(c, "SELECT attendee_id, name, event_id FROM wa_messages WHERE wa_number = ? AND name <> '' ORDER BY id DESC LIMIT 1", n).catch(() => null)
+  // A person is answering now, so a chat flow in the middle steps back.
+  await stopFlowFor(c, n).catch(() => null)
   const sent = await sendNow(c, cfg, { event_id: Number(last?.event_id || 1), direction: 'out', kind: 'reply', wa_number: n, attendee_id: last?.attendee_id ?? null,
     name: oneLine(last?.name || k.name, 120), template: '', payload: JSON.stringify({ text }), created_by: actorOf(c) })
   if (!sent.ok) return c.json({ error: sent.error }, 502)
@@ -2786,5 +2848,12 @@ wa.post('/api/whatsapp/mcp', async (c) => {
   const out = await one1(body)
   return out ? c.json(out) : c.body(null, 202)
 })
+
+// The second set (24 Dec 2026, routes/whatsapp-more.ts): chat flows, forms, the shop and
+// payments in a chat, a second number, the phone app. It is handed what it needs from here.
+moreSetup({ one, all, run, changed, site: SITE, loadCfg, connected: (cfg: any) => connected(cfg), graph: (cfg: any, method: string, path: string, body?: any, extra?: any) => graph(cfg, method, path, body, extra),
+  sendNow: (c: any, cfg: any, row: Record<string, any>, line?: string) => sendNow(c, cfg, row, line), actorOf, accountOf: (c: any) => { try { return Number(hooks.account?.(c)) || 0 } catch { return 0 } }, note, ready, errorWords, shownNumber, secret: linkSecret, hmacHex, sameText,
+  pay: () => hooks.pay, closedWords: ERRORS[131047].words })
+wa.route('/', more)
 
 export default wa
