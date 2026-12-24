@@ -68,7 +68,8 @@
 // 17 Dec 2026 (bhai-v56): style.css?v=20261217, the flat menu button and sentence-case footer labels.
 // 17 Dec 2026 (bhai-v57): style.css?v=20261218, design pass 2 on every page (flat button, one-colour headings, split section heads).
 // 17 Dec 2026 (bhai-v58): style.css?v=20261218b, the flat secondary button.
-const VERSION = 'bhai-v60';
+// 24 Dec 2026 (bhai-v61): style.css?v=20261224a, darker orange text on light pages.
+const VERSION = 'bhai-v61';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${VERSION}`;
 // The badge desk's scanner page, kept so it opens with no internet (12 Nov 2026).
@@ -101,7 +102,7 @@ const PRECACHE = [
   '/manifest.webmanifest',
   '/js/pass-render.js?v=20261202d',
   '/js/vendor/qrcode-generator.js?v=20261029',   // the pass draws its QR with it
-  '/css/style.css?v=20261218b',        // marketing shell: /, /conference, /exhibition, ...
+  '/css/style.css?v=20261224a',        // marketing shell: /, /conference, /exhibition, ...
   '/js/site-menu.js?v=20261216',
   '/js/main.js?v=20261217a',
   '/js/carousel.js?v=20261027',

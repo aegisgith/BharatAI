@@ -396,7 +396,7 @@ check('every booth panel applies for that booth, every partnership row opens the
   p.choose('speak');
   check('choosing something else in the form lets go of the booth', p.els['dl-chosen'].hidden === true && p.els['dl-chosen'].textContent === '');
 }
-check('the effects name where they came from, and no library is loaded', html.includes('Uiverse.io (MIT, (c) 2023 Uiverse.io)') && html.includes('React Bits (MIT + Commons Clause, (c) 2026 David Haz)') && ![...html.matchAll(/<script[^>]* src="([^"]+)"/g)].some((m) => !m[1].startsWith('js/main.js') && !m[1].startsWith('js/home-hero.js') && !m[1].startsWith('/js/site-menu.js')));  // site-menu.js: the grouped menu, our own (16 Dec 2026)
+check('the effects name where they came from, and no library is loaded', html.includes('Uiverse.io (MIT, (c) 2023 Uiverse.io)') && html.includes('React Bits (MIT + Commons Clause, (c) 2026 David Haz)') && ![...html.matchAll(/<script[^>]* src="([^"]+)"/g)].some((m) => !m[1].startsWith('js/main.js') && !m[1].startsWith('js/home-hero.js') && !m[1].startsWith('/js/site-menu.js') && !m[1].startsWith('/js/site-use.js')));  // site-menu.js: the grouped menu, our own (16 Dec 2026); site-use.js: button counts, our own (24 Dec 2026)
 check('the page says the floor plan comes later', body.includes('We will publish the floor plan later'));
 check('the refund policy now names Delhi and its date', read('public/refund.html').includes('<strong>28 July 2027</strong>'));
 const icons = [...new Set([...html.matchAll(/\bfa[sb]? (fa-[a-z0-9-]+)/g)].map((m) => m[1]))];
