@@ -10,6 +10,10 @@
 // The secret is read from BHARTI_REVIEW_SECRET, else from %USERPROFILE%\.bharti-review\secret.
 // It never goes into the prompt, the run folder or a log. The site keeps every draft as
 // 'proposed': nothing reaches Bharti until someone approves it in Admin -> Bharti -> To review.
+//
+// 25 Dec 2026: questions.json may also hold `flow_questions`, what people wrote first on
+// WhatsApp when a chat flow answered instead of Bharti. They count as work to read, and the
+// mark for them (`flow_to`) is always taken from what the site gave, never from drafts.json.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { homedir } from 'node:os';
@@ -78,8 +82,9 @@ function submitBody(dir, body) {
     const q = readJson(qf);
     const all = [...(q.questions || []), ...(q.late_feedback || [])];
     body.seen_down = all.filter(x => x.helpful === -1).map(x => x.id);
-    if (body.read === undefined) body.read = (q.questions || []).length;
+    if (body.read === undefined) body.read = (q.questions || []).length + (q.flow_questions || []).length;
     if (!body.reviewed_to) body.reviewed_to = q.last_id;
+    if (q.flow_last !== undefined) body.flow_to = q.flow_last; else delete body.flow_to;
   }
   return body;
 }
@@ -97,9 +102,10 @@ try {
       + site.map(l => '- ' + l).join('\n') + '\n\n# Facts built into Bharti (house facts and booth sizes)\n\n' + house.map(l => '- ' + l).join('\n') + '\n');
     writeFileSync(join(dir, 'how-bharti-works.md'), howBhartiWorks() || 'The handbook section could not be read on this PC.\n');
     const open = (d.drafts || []).filter(x => x.status !== 'rejected').length;
-    const work = d.questions.length + (d.late_feedback || []).length + (d.team_chats || []).length;
-    writeFileSync(join(dir, 'plan.json'), JSON.stringify({ work, questions: d.questions.length, late_feedback: (d.late_feedback || []).length, team_chats: (d.team_chats || []).length, last_id: d.last_id, site_facts: site.length }));
-    console.log(`questions after #${d.after}: ${d.questions.length} (last #${d.last_id}); late thumbs down: ${(d.late_feedback || []).length}; chats the team answered: ${(d.team_chats || []).length}; notes: ${d.knowledge.length}; drafts waiting: ${open}; rejected before: ${(d.drafts || []).length - open}; site facts: ${site.length}`);
+    const flowQ = (d.flow_questions || []).length;
+    const work = d.questions.length + (d.late_feedback || []).length + (d.team_chats || []).length + flowQ;
+    writeFileSync(join(dir, 'plan.json'), JSON.stringify({ work, questions: d.questions.length, late_feedback: (d.late_feedback || []).length, team_chats: (d.team_chats || []).length, flow_questions: flowQ, last_id: d.last_id, site_facts: site.length }));
+    console.log(`questions after #${d.after}: ${d.questions.length} (last #${d.last_id}); late thumbs down: ${(d.late_feedback || []).length}; first WhatsApp messages a chat flow answered: ${flowQ}; chats the team answered: ${(d.team_chats || []).length}; notes: ${d.knowledge.length}; drafts waiting: ${open}; rejected before: ${(d.drafts || []).length - open}; site facts: ${site.length}`);
     if (!site.length) console.log('WARNING: the site gave no facts (its /llms.txt could not be read). Drafts from this run cannot be checked against the site.');
   } else if (cmd === 'submit' || cmd === 'heartbeat') {
     if (!arg) throw new Error('Give the run folder.');

@@ -1595,6 +1595,16 @@ bh.post('/api/admin/bharti/chat/:chat/handback', async (c) => {
 //  - the review also gets the chats a team member answered in, a thumbs down given after its
 //    question was reviewed, and the site's facts as Bharti reads them live; the last 12 runs
 //    are kept with their summaries (app_settings.bharti_review.history).
+//
+// 25 Dec 2026, WhatsApp chat flows. A message that starts a chat flow (the greeting flow, or a
+// flow started by a word) is answered by the flow and never reaches Bharti: whatsapp.ts calls
+// her only when the flow, form and shop code did not take the message. Such a message is in
+// wa_messages only, so the review could not see what people ask first on WhatsApp. The door now
+// also returns those opening messages (`flow_questions`: the words, when, which flow, how it
+// ended; never the number or the name). Read only: nothing is written to a WhatsApp table. The
+// review's mark for them is its own (`flow_to`, the last wa_flow_runs id a finished review was
+// shown). Before migration 0080, or when the read fails, the list is empty and the rest of the
+// review works as before.
 
 export const REVIEW_COMMAND = 'npx wrangler d1 execute bharatai-production --remote --file=./migrations/0078_bharti_review.sql'
 const REVIEW_KEY = 'bharti_review'
@@ -1605,7 +1615,7 @@ const REVIEW_REMIND_HOURS = 48    // drafts waiting this long get a reminder, at
 const FILL_RE = /\[FILL\b[^\]]*\]/i
 type ReviewRun = { run: string; at: string; added: number; read: number; summary: string }
 type ReviewState = { reviewed_to: number; last_run_at: string; last_run: string; last_summary: string; last_count: number; email: string
-  history: ReviewRun[]; seen_down: number[]; reminded_at: string; problem: string; problem_at: string; problem_mailed_at: string; overdue_mailed_at: string }
+  history: ReviewRun[]; seen_down: number[]; reminded_at: string; problem: string; problem_at: string; problem_mailed_at: string; overdue_mailed_at: string; flow_to: number }
 
 function reviewSecretOk(c: any): 'ok' | 'unset' | 'bad' {
   const want = String(c.env?.BHARTI_REVIEW_SECRET || '')
@@ -1627,11 +1637,11 @@ async function reviewReady(c: any): Promise<boolean> {
   try { await c.env.DB.prepare('SELECT 1 FROM bharti_suggestions LIMIT 1').first(); return true } catch { return false }
 }
 async function loadReview(c: any): Promise<ReviewState> {
-  const d: ReviewState = { reviewed_to: 0, last_run_at: '', last_run: '', last_summary: '', last_count: 0, email: '', history: [], seen_down: [], reminded_at: '', problem: '', problem_at: '', problem_mailed_at: '', overdue_mailed_at: '' }
+  const d: ReviewState = { reviewed_to: 0, last_run_at: '', last_run: '', last_summary: '', last_count: 0, email: '', history: [], seen_down: [], reminded_at: '', problem: '', problem_at: '', problem_mailed_at: '', overdue_mailed_at: '', flow_to: 0 }
   try {
     const r = await c.env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(REVIEW_KEY).first() as any
     const v = r?.value ? JSON.parse(String(r.value)) : {}
-    return { ...d, ...v, reviewed_to: Number(v?.reviewed_to || 0) || 0, last_count: Number(v?.last_count || 0) || 0, email: String(v?.email || ''),
+    return { ...d, ...v, reviewed_to: Number(v?.reviewed_to || 0) || 0, flow_to: Math.max(0, Math.floor(Number(v?.flow_to || 0))) || 0, last_count: Number(v?.last_count || 0) || 0, email: String(v?.email || ''),
       history: Array.isArray(v?.history) ? v.history.slice(0, 12) : [], seen_down: Array.isArray(v?.seen_down) ? v.seen_down.map(Number).filter((n: number) => n > 0) : [] }
   } catch { return d }
 }
@@ -1706,6 +1716,49 @@ export function cleanDraft(d: any, notes: Map<number, any>): { ok: any } | { err
 const REVIEW_Q_COLS = 'id, chat, surface, page, question, answer, answered, intent, helpful, facts, created_at'
 const factsOf = (v: any) => { try { return JSON.parse(String(v || '[]')) } catch { return [] } }
 
+// What people wrote first on WhatsApp when a chat flow answered instead of Bharti (25 Dec 2026).
+// One entry per flow run that a person's own message started (started_by is '' then; a run the
+// team started has their name). Typed words only: a tapped button's label is not a question.
+// The window is the flow's own rule, "what came in the minute before counts as the same hello";
+// an inbound row's updated_at is the moment the site received it. CROSS JOIN keeps the new
+// runs as the outer loop (SQLite does not reorder it), so the inbox is read by number and is
+// never scanned. Read only, and it never fails the review: no WhatsApp tables, or a read that
+// goes wrong, gives an empty list.
+export const FLOW_Q_MAX = 200
+const FLOW_ENDED: Record<string, string> = { waiting: 'still in the flow', done: 'finished the flow', person: 'handed to the team', stopped: 'the team took over', left: 'left the flow' }
+export async function flowOpeners(c: any, after: number): Promise<{ rows: any[]; last: number }> {
+  try {
+    const top = Number(((await c.env.DB.prepare('SELECT MAX(id) AS m FROM wa_flow_runs').first()) as any)?.m || 0)
+    if (top <= after) return { rows: [], last: after }
+    const got = ((await c.env.DB.prepare(`SELECT r.id AS run_id, r.state, f.title AS flow, f.starts, m.id AS mid, m.payload, m.created_at AS at
+        FROM wa_flow_runs r
+        CROSS JOIN wa_messages m ON m.wa_number = r.wa_number AND m.direction = 'in'
+          AND datetime(m.updated_at) >= datetime(r.created_at, '-75 seconds') AND datetime(m.updated_at) <= datetime(r.created_at, '+5 seconds')
+        LEFT JOIN wa_flows f ON f.id = r.flow_id
+        WHERE r.id > ? AND r.started_by = '' ORDER BY r.id, m.id LIMIT ?`).bind(after, FLOW_Q_MAX + 1).all()).results || []) as any[]
+    // Cut at a run's edge, so a run is shown whole to one review and never twice.
+    let last = top, use = got
+    if (got.length > FLOW_Q_MAX) {
+      const next = Number(got[FLOW_Q_MAX].run_id)
+      last = next - 1
+      use = got.filter(g => Number(g.run_id) <= last)
+      if (!use.length) { last = next; use = got.slice(0, FLOW_Q_MAX) }
+    }
+    const runs = new Map<number, any>()
+    for (const g of use) {
+      let p: any = {}
+      try { p = JSON.parse(String(g.payload || '{}')) } catch { p = {} }
+      const text = line(p?.text, 600)
+      if (String(p?.type || '') !== 'text' || !text) continue
+      const had = runs.get(Number(g.run_id))
+      if (had) { had.text = (had.text + ' | ' + text).slice(0, 900); continue }
+      runs.set(Number(g.run_id), { id: 'W' + Number(g.mid), text, at: String(g.at || ''), flow: line(g.flow, 80) || 'a chat flow',
+        starts: g.starts === 'words' ? 'a word in the message' : 'their first message', outcome: FLOW_ENDED[String(g.state)] || 'unknown' })
+    }
+    return { rows: [...runs.values()], last: Math.max(after, last) }
+  } catch { return { rows: [], last: after } }
+}
+
 bh.get('/api/bharti-review/questions', async (c) => {
   const no = reviewGate(c); if (no) return no
   if (!(await ready(c))) return notReady(c)
@@ -1751,7 +1804,10 @@ bh.get('/api/bharti-review/questions', async (c) => {
   // What Bharti answers from, as the live site gives it to her now (not the files on anyone's PC).
   const site = (await siteFacts(c).catch(() => [] as Fact[])).map(f => f.text)
   const house = [...HOUSE_FACTS, ...boothFacts(boothCards(boothChoicesNow()))].map(f => f.text)
+  const flowAfter = c.req.query('flow_after') !== undefined ? Math.max(0, Math.floor(Number(c.req.query('flow_after')) || 0)) : st.flow_to
+  const flow = await flowOpeners(c, flowAfter)
   return c.json({ after, reviewed_to: st.reviewed_to, last_run_at: st.last_run_at, last_id: Math.max(lastQ, lastTeam, after),
+    flow_after: flowAfter, flow_last: flow.last, flow_questions: flow.rows,
     questions: questions.map(q => {
       const turns = before[q.chat] || []
       const i = turns.findIndex(t => t.id === q.id)
@@ -1771,6 +1827,11 @@ bh.post('/api/bharti-review/drafts', async (c) => {
   const reviewedTo = Math.max(0, Math.floor(Number(b?.reviewed_to) || 0))
   const lastId = Number(((await c.env.DB.prepare('SELECT MAX(id) AS m FROM bharti_messages').first()) as any)?.m || 0)
   if (reviewedTo > lastId) return c.json({ error: 'reviewed_to is past the last question (' + lastId + ').' }, 400)
+  // The mark for chat-flow openers: never past the last run there is, never back, and a wrong
+  // value never loses a review's drafts (it is cut down, not refused).
+  const flowAsked = Math.max(0, Math.floor(Number(b?.flow_to) || 0))
+  let flowTop = 0
+  if (flowAsked > 0) { try { flowTop = Number(((await c.env.DB.prepare('SELECT MAX(id) AS m FROM wa_flow_runs').first()) as any)?.m || 0) } catch { flowTop = 0 } }
   const run = line(b?.run, 60) || new Date().toISOString().slice(0, 16)
   const notes = new Map<number, any>((((await c.env.DB.prepare('SELECT id, question, answer, link, active FROM bharti_knowledge').all()).results || []) as any[]).map(k => [Number(k.id), k]))
   const open = ((await c.env.DB.prepare("SELECT kind, knowledge_id, question, status FROM bharti_suggestions WHERE status IN ('proposed', 'approving', 'rejected')").all()).results || []) as any[]
@@ -1794,7 +1855,7 @@ bh.post('/api/bharti-review/drafts', async (c) => {
   const nowIso = new Date().toISOString()
   const summary = String(b?.summary ?? '').replace(/\r/g, '').trim().slice(0, 1500)
   const read = Math.max(0, Math.floor(Number(b?.read) || 0))
-  const next: ReviewState = { ...st, reviewed_to: Math.max(st.reviewed_to, reviewedTo), last_run_at: nowIso, last_run: run, last_summary: summary, last_count: added.length,
+  const next: ReviewState = { ...st, reviewed_to: Math.max(st.reviewed_to, reviewedTo), flow_to: Math.max(st.flow_to, Math.min(flowAsked, flowTop)), last_run_at: nowIso, last_run: run, last_summary: summary, last_count: added.length,
     history: [{ run, at: nowIso, added: added.length, read, summary }, ...st.history].slice(0, 12),
     seen_down: [...new Set([...st.seen_down, ...ids(b?.seen_down, 400)])].sort((x, y) => y - x).slice(0, 500),
     problem: '', problem_at: '', overdue_mailed_at: '' }
@@ -1817,7 +1878,7 @@ bh.post('/api/bharti-review/drafts', async (c) => {
       + '<p>Until someone approves or rejects them, Bharti keeps giving the old answers.</p>')
   }
   if (emailed || reminded) { try { await saveReview(c, { ...next, reminded_at: nowIso }) } catch { /* the note went; the next reminder may come a little early */ } }
-  return c.json({ success: true, added: added.length, ids: added, skipped, reviewed_to: next.reviewed_to, waiting, emailed, reminded }, 201)
+  return c.json({ success: true, added: added.length, ids: added, skipped, reviewed_to: next.reviewed_to, flow_to: next.flow_to, waiting, emailed, reminded }, 201)
 })
 
 // The runner on the organiser's PC says a review did not finish (Claude was signed out, the

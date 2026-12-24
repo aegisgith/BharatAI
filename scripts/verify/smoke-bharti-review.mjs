@@ -387,6 +387,92 @@ reply = null;
 envNow = { ...base };
 
 // ---------- the Admin screen and the runner ----------
+// ---------- 25 Dec 2026: what people wrote first on WhatsApp when a chat flow answered ----------
+{
+  const get = async (q = '') => (await door('GET', '/api/bharti-review/questions' + q)).json || {};
+  let g = await get();
+  check('with no WhatsApp tables the review works as before and the chat-flow list is empty',
+    Array.isArray(g.flow_questions) && g.flow_questions.length === 0 && g.flow_last === 0 && g.flow_after === 0 && Array.isArray(g.questions) && Array.isArray(g.knowledge), JSON.stringify(g).slice(0, 300));
+  db.exec(read('migrations/0065_whatsapp.sql'));
+  db.exec(read('migrations/0080_whatsapp_more.sql'));
+  g = await get();
+  check('with the tables and no flow run yet the list is still empty', g.flow_questions.length === 0 && g.flow_last === 0, JSON.stringify(g.flow_questions));
+  let wamN = 0;
+  const flowRow = (id, title, starts) => db.run('INSERT INTO wa_flows (id, title, is_on, starts) VALUES (?, ?, 1, ?)', [id, title, starts]);
+  // An inbound message as the webhook stores it; secs is when the site received it, against now.
+  const inMsg = (number, name, payload, secs) => {
+    db.run("INSERT INTO wa_messages (direction, kind, wa_number, name, payload, status, wamid, created_at, updated_at) VALUES ('in', 'in', ?, ?, ?, 'received', ?, datetime('now', ?), datetime('now', ?))",
+      [number, name, JSON.stringify(payload), 'wamid.flow' + (++wamN), secs + ' seconds', secs + ' seconds']);
+    return rows('SELECT MAX(id) AS m FROM wa_messages')[0].m;
+  };
+  const runRow = (flowId, number, name, by, state) => {
+    db.run('INSERT INTO wa_flow_runs (flow_id, wa_number, name, started_by, state) VALUES (?, ?, ?, ?, ?)', [flowId, number, name, by, state]);
+    return rows('SELECT MAX(id) AS m FROM wa_flow_runs')[0].m;
+  };
+  const snap = () => JSON.stringify([rows('SELECT * FROM wa_messages ORDER BY id'), rows('SELECT * FROM wa_flow_runs ORDER BY id'), rows('SELECT * FROM wa_flows ORDER BY id'), rows('SELECT * FROM wa_contacts ORDER BY wa_number')]);
+  flowRow(1, 'Welcome menu', 'first'); flowRow(2, 'Booth enquiry', 'words');
+  const a1 = inMsg('919800000001', 'Ravi Kumar', { type: 'text', text: 'Hi' }, -4);
+  inMsg('919800000001', 'Ravi Kumar', { type: 'text', text: 'What is the price of a 9 sqm booth in Delhi?' }, -3);
+  runRow(1, '919800000001', 'Ravi Kumar', '', 'done');
+  inMsg('919800000001', 'Ravi Kumar', { type: 'text', text: 'ravi@example.com' }, 40);       // an answer given inside the flow
+  inMsg('919800000002', 'Meena Shah', { type: 'text', text: 'Please call me today' }, -2);
+  runRow(1, '919800000002', 'Meena Shah', 'Asha (team)', 'waiting');                         // the team started this one
+  inMsg('919800000003', 'Tapper', { type: 'button', text: 'Book a booth' }, -2);
+  runRow(2, '919800000003', 'Tapper', '', 'waiting');                                        // a tapped button, not typed words
+  inMsg('919800000004', 'Old Hello', { type: 'text', text: 'Is parking free at the venue' }, -900);
+  runRow(1, '919800000004', 'Old Hello', '', 'left');                                        // written a quarter of an hour before the flow
+  const a5 = inMsg('919800000005', 'Farah', { type: 'text', text: 'booth <price>' }, -1);
+  const run5 = runRow(2, '919800000005', 'Farah', '', 'person');
+  const s1 = snap();
+  g = await get();
+  const fq = g.flow_questions, all = JSON.stringify(fq);
+  check('one entry per flow run that a person\'s own message started: their words, the flow, how it ended',
+    fq.length === 2 && fq[0].id === 'W' + a1 && fq[0].text === 'Hi | What is the price of a 9 sqm booth in Delhi?' && fq[0].flow === 'Welcome menu' && fq[0].starts === 'their first message' && fq[0].outcome === 'finished the flow'
+    && fq[1].id === 'W' + a5 && fq[1].text === 'booth price' && fq[1].flow === 'Booth enquiry' && fq[1].starts === 'a word in the message' && fq[1].outcome === 'handed to the team', all);
+  check('never the number or the name, no answer given inside the flow, no run the team started, no tapped button, no old message',
+    !/9198000/.test(all) && !/Ravi|Meena|Farah|Tapper|Old Hello/.test(all) && !/ravi@example\.com/.test(all) && !/call me/.test(all) && !/Book a booth/.test(all) && !/parking/.test(all) && !/[<>]/.test(all), all);
+  check('the mark offered is the last run there is', g.flow_last === run5 && g.flow_after === 0, g.flow_last + ' / ' + run5);
+  r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: g.last_id, run: 'review 25 Dec', summary: 'Nothing to draft.', drafts: [], flow_to: 999999 });
+  check('a mark that is too far is cut down to the last run, and the review is kept', r.status === 201 && r.json?.flow_to === run5, r.text);
+  g = await get();
+  check('a finished review is not shown the same openers again', g.flow_questions.length === 0 && g.flow_after === run5 && g.flow_last === run5, JSON.stringify(g.flow_questions));
+  r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: g.last_id, drafts: [], flow_to: 1 });
+  check('the mark never moves back', r.status === 201 && r.json?.flow_to === run5, r.text);
+  r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: g.last_id, drafts: [] });
+  check('a review from an older runner (no mark sent) leaves it where it was', r.status === 201 && r.json?.flow_to === run5, r.text);
+  check('reading and marking wrote nothing to a WhatsApp table', snap() === s1, '');
+  const a6 = inMsg('919800000006', 'Gita', { type: 'text', text: 'Can students come for free?' }, -1);
+  const run6 = runRow(1, '919800000006', 'Gita', '', 'waiting');
+  g = await get();
+  check('a later opener is shown alone', g.flow_questions.length === 1 && g.flow_questions[0].id === 'W' + a6 && g.flow_questions[0].outcome === 'still in the flow' && g.flow_last === run6, JSON.stringify(g.flow_questions));
+  r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: g.last_id, drafts: [{ kind: 'new', question: 'Can students come for free, asked on WhatsApp?', answer: 'Please see the passes page for who can come.',
+    message_ids: ['W' + a6, 3], reason: 'asked on WhatsApp, answered by the chat flow Welcome menu' }] });
+  const keptDraft = rows('SELECT message_ids, reason FROM bharti_suggestions ORDER BY id DESC LIMIT 1')[0] || {};
+  check('a W id put among the question ids by mistake is dropped and the draft is kept', r.status === 201 && r.json?.added === 1 && keptDraft.message_ids === '[3]' && /chat flow Welcome menu/.test(keptDraft.reason || ''), r.text + ' ' + JSON.stringify(keptDraft));
+  g = await get('?flow_after=0');
+  check('?flow_after=0 reads them all again, for a dry run', g.flow_questions.length === 3 && g.flow_after === 0, JSON.stringify(g.flow_questions.map(x => x.id)));
+  db.run('DELETE FROM wa_flows WHERE id = 2');
+  g = await get('?flow_after=0');
+  check('an opener of a flow that was deleted since is still given, without a name', g.flow_questions.length === 3 && g.flow_questions[1].flow === 'a chat flow', JSON.stringify(g.flow_questions[1]));
+  for (let i = 0; i < 205; i++) { const n = '9197' + String(10000000 + i); inMsg(n, 'Bulk ' + i, { type: 'text', text: 'Question number ' + i }, -1); runRow(1, n, 'Bulk ' + i, '', 'done'); }
+  g = await get();
+  const rest = await get('?flow_after=' + g.flow_last);
+  check('a long list is cut at 200 at the edge of a run, and the next review gets the rest',
+    g.flow_questions.length === 200 && g.flow_last === run6 + 199 && rest.flow_questions.length === 6 && rest.flow_questions[0].text === 'Question number 199', g.flow_questions.length + ' / ' + g.flow_last + ' / ' + rest.flow_questions.length);
+  const keepEnv = envNow;
+  envNow = { ...envNow, DB: { ...D1, prepare(sql) { if (/wa_flow_runs/.test(sql)) throw new Error('played: the WhatsApp tables cannot be read'); return D1.prepare(sql); } } };
+  g = await get();
+  r = await door('POST', '/api/bharti-review/drafts', { reviewed_to: g.last_id, drafts: [], flow_to: run6 });
+  check('a failed read of the WhatsApp tables never fails the review, and the mark stays', Array.isArray(g.questions) && g.flow_questions.length === 0 && g.flow_last === g.flow_after && r.status === 201 && r.json?.flow_to === run5, JSON.stringify(g).slice(0, 200) + ' ' + r.text);
+  envNow = keepEnv;
+  const flowPrompt = read('scripts/bharti-review/PROMPT.md'), flowMjs = read('scripts/bharti-review/review.mjs'), flowTask = read('scripts/bharti-review/install-task.ps1');
+  check('the runner counts the openers as work and sends back the mark the site gave, never one from the drafts file',
+    /\(d\.flow_questions \|\| \[\]\)\.length/.test(flowMjs) && /\+ flowQ;/.test(flowMjs) && /if \(q\.flow_last !== undefined\) body\.flow_to = q\.flow_last; else delete body\.flow_to;/.test(flowMjs), '');
+  check('the prompt explains the chat-flow openers and keeps their ids out of message_ids',
+    /`flow_questions`/.test(flowPrompt) && /Never put a W id in `message_ids`/.test(flowPrompt) && /You cannot change a flow/.test(flowPrompt) && /and on WhatsApp/.test(flowPrompt), '');
+  check('the task is registered at normal priority and runs on battery', /-Priority 4 -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries/.test(flowTask), '');
+}
+
 const js = read('public/js/admin-bharti.js');
 check('the Admin screen has the To review tab, blocks [FILL] before sending, and the desk version was bumped',
   /\['review', 'To review'\]/.test(js) && /\/api\/admin\/bharti\/review\//.test(js) && /\\\[FILL/.test(js) && /BHARTI_DESK_VERSION = '20261224b'/.test(read('src/index.tsx')), '');
