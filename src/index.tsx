@@ -1032,7 +1032,7 @@ configureWhatsapp({ inbound: (c: any, x: any) => bhartiWhatsapp(c, x) })
 configureWhatsapp({ account: (c: any) => Number(adminAccountSession(c)?.id) || 0, pay: {
   on: async (c: any) => !!(await onlinePaymentsOn(c)),
   linkToken: (c: any, id: string) => payLinkToken(c, id),
-  page: (t: string, b: string) => payPage(t, b),
+  page: (t: string, b: string) => payPage(t, b, 'plain'),
   h1: (t: string) => payH1(t), p: (t: string) => payP(t), button: (href: string, l: string) => payButton(href, l),
   rows: (r: [string, string][]) => payRows(r), esc: (v: any) => payEsc(v), rupees: (pz: number) => rupees(pz),
   email: (c: any, to: string, subject: string, html: string) => sendAdminEmail(c, to, subject, html, { unsubscribe: false }),
@@ -4920,12 +4920,13 @@ const payRows = (rows: [string, string][]) =>
     `<tr><td valign="top" style="padding:0 16px 8px 0;font-size:12px;color:#888;white-space:nowrap;">${k}</td>` +
     `<td valign="top" style="padding:0 0 8px;font-size:14px;color:#1E2140;font-weight:bold;word-break:break-word;">${v}</td></tr>`).join('') + `</table>`
 
-function payPage(title: string, body: string, delhi: boolean | 'summit' = false): string {
+// 'plain' (24 Dec 2026): a payment asked for in a WhatsApp chat can be for anything, so no event and no date.
+function payPage(title: string, body: string, delhi: boolean | 'summit' | 'plain' = false): string {
   // The summit's pages wear its own colours: its logo bar, and lime buttons for orange (26 Nov 2026).
   if (delhi === 'summit') body = body.split('background:#FF6B00;color:#fff;').join('background:#c6ff3d;color:#07080a;')
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} - ${delhi === 'summit' ? SUMMIT_EVENT_NAME : delhi ? DELHI_EVENT_NAME : 'Bharat AI Innovation 2026'}</title></head>
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} - ${delhi === 'summit' ? SUMMIT_EVENT_NAME : delhi === 'plain' ? 'Bharat AI Innovation' : delhi ? DELHI_EVENT_NAME : 'Bharat AI Innovation 2026'}</title></head>
 <body style="margin:0;padding:24px 12px;background:#f5f5f5;font-family:Arial,sans-serif;"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;">
-${delhi === 'summit' ? summitPageHeader() : emailBrandHeader('', delhi ? DELHI_WHEN : '20&ndash;21 Nov 2026 &bull; WTC Mumbai')}
+${delhi === 'summit' ? summitPageHeader() : emailBrandHeader('', delhi === 'plain' ? '' : delhi ? DELHI_WHEN : '20&ndash;21 Nov 2026 &bull; WTC Mumbai')}
 <div style="padding:26px 24px 30px;">${body}</div></div></body></html>`
 }
 
@@ -4961,7 +4962,7 @@ app.get('/pay/ccavenue/:token', async (c) => {
   if (waPay?.go) return c.redirect(waPay.go, 303) // paid or cancelled since: that page says so
   if (waPay && (order.status !== 'created' || !fresh || !waPay.open)) {
     return c.html(payPage('Start again', payH1('This checkout has closed.') +
-      payP('A payment link is good for one attempt, for an hour. Nothing further has been charged. Please tap the Pay button in our WhatsApp message again.')), 410)
+      payP('A payment link is good for one attempt, for an hour. Nothing further has been charged. Please tap the Pay button in our WhatsApp message again.'), 'plain'), 410)
   }
   if (order.status !== 'created' || !fresh) {
     return c.html(payPage('Start again', payH1('This checkout has closed.') +
@@ -4998,7 +4999,7 @@ app.get('/pay/ccavenue/:token', async (c) => {
     `<form id="f" method="post" action="${cfg.endpoint}"><input type="hidden" name="encRequest" value="${encRequest}"><input type="hidden" name="access_code" value="${payEsc(cfg.accessCode)}">` +
     `<button type="submit" style="padding:13px 24px;background:#FF6B00;color:#fff;border:0;border-radius:9px;font-size:15px;font-weight:bold;cursor:pointer;">Continue to secure payment</button></form>` +
     `<p style="font-size:12px;line-height:1.6;color:#888;margin:16px 0 0;">Payments are handled by CCAvenue. Card and bank details are entered on their page and never reach this site.</p>` +
-    `<script>(function(){var k="pay-sent-${order.order_id}",again=false;try{again=!!sessionStorage.getItem(k);sessionStorage.setItem(k,"1");}catch(e){}if(!again)document.getElementById("f").submit();})();</script>`))
+    `<script>(function(){var k="pay-sent-${order.order_id}",again=false;try{again=!!sessionStorage.getItem(k);sessionStorage.setItem(k,"1");}catch(e){}if(!again)document.getElementById("f").submit();})();</script>`, 'plain'))
 
   return c.html(payPage('Opening secure checkout',
     payH1('Taking you to the secure payment page') +

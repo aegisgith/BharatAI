@@ -316,6 +316,9 @@ check(S + ': Pay now writes the request down and sends one button to our own pay
 const payPath = payUrl.replace(SITE, '');
 r = await raw('GET', payPath);
 check(S + ': the pay page shows what and how much, and asks who is paying', r.status === 200 && /Test item one/.test(r.text) && /25,000/.test(r.text) && /4,500/.test(r.text) && /29,500/.test(r.text) && /name="email"/.test(r.text) && r.headers.get('cache-control') === 'no-store', r.text.slice(0, 300));
+// The pages are not about one event: no date, no city (24 Dec 2026, seen on the live site).
+const noEvent = (t) => !/WTC Mumbai|Nov 2026|July 2027|Innovation 2026/.test(t);
+check(S + ': the pay page and the wrong link page carry no event date', noEvent(r.text) && /<title>Pay - Bharat AI Innovation<\/title>/.test(r.text) && noEvent((await raw('GET', '/pay/w/999-abc')).text), r.text.slice(0, 300));
 check(S + ': a made-up link opens nothing', (await raw('GET', `/pay/w/${pay.id}-00000000000000000000`)).status === 404 && (await raw('GET', '/pay/w/999-abc')).status === 404, '');
 const form = (o) => [new URLSearchParams(o).toString(), { 'Content-Type': 'application/x-www-form-urlencoded' }];
 r = await raw('POST', payPath, ...form({ name: 'Ravi Kumar', email: 'not-an-email' }));
@@ -329,7 +332,7 @@ check(S + ': with their details: one order at our own amount, for no attendee an
 pay = rows('SELECT * FROM wa_pays WHERE id = ?', [pay.id])[0];
 check(S + ': what they typed is kept clean', ((b) => b.name === 'Ravi b Kumar /b' && b.email === 'ravi@example.com' && b.gstin === '27AAACA1234A1Z5')(JSON.parse(pay.buyers)[order.order_id]) && pay.email === '', JSON.stringify(pay));
 r = await raw('GET', r.headers.get('location'));
-check(S + ': the checkout page names the payment and hands over to CCAvenue', r.status === 200 && /Test item one/.test(r.text) && /29,500/.test(r.text) && /name="encRequest"/.test(r.text) && /access_code/.test(r.text), r.status + r.text.slice(0, 200));
+check(S + ': the checkout page names the payment and hands over to CCAvenue, with no event date', r.status === 200 && noEvent(r.text) && /Test item one/.test(r.text) && /29,500/.test(r.text) && /name="encRequest"/.test(r.text) && /access_code/.test(r.text), r.status + r.text.slice(0, 200));
 const mailBefore = W.sent.length, attBefore = JSON.stringify(rows('SELECT id, payment_status, badge_type FROM attendees'));
 before = sends().length;
 const answer = () => raw('POST', '/pay/ccavenue/return', ...form({ encResp: kitEncrypt(gatewayAnswer('talks-session', order)) }));
@@ -600,7 +603,7 @@ const payRow = (id) => rows('SELECT * FROM wa_pays WHERE id = ?', [id])[0];
 let q = await askFor('Two tabs', '10000');
 const one1 = await buy(q.path, 'Hari Rao', 'hari@example.com'), two2 = await buy(q.path, 'Accounts Desk', 'accounts@example.com');
 r = await raw('GET', one1.go);
-check(V + ': a second checkout closes the first one', r.status === 410 && !/encRequest/.test(r.text) && (await raw('GET', two2.go)).status === 200, r.status);
+check(V + ': a second checkout closes the first one', r.status === 410 && noEvent(r.text) && !/encRequest/.test(r.text) && (await raw('GET', two2.go)).status === 200, r.status);
 r = await raw('GET', q.path);
 check(V + ': the pay page never shows one person what another typed', !/hari@example|accounts@example/.test(r.text), '');
 let mb = W.sent.length;
