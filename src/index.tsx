@@ -6755,7 +6755,15 @@ app.patch('/api/admin/staff/:id', async (c) => {
   const { active, password, name } = await c.req.json().catch(() => ({})) as any
   // What the row was, so the audit entry can say what changed and not just that
   // something did. A password reset is recorded as the fact, never the value.
-  const before = (await c.env.DB.prepare('SELECT name, username, active FROM staff WHERE id = ?').bind(id).first() as any) || {}
+  const withRole = await staffRolesEnabled(c)
+  const before = (await c.env.DB.prepare('SELECT name, username, active' + (withRole ? ', role' : '') + ' FROM staff WHERE id = ?').bind(id).first() as any) || {}
+  // The same rule as creating one (24 Dec 2026): an admin account is a named person, so
+  // its password and name can only be changed by someone signed in on an admin account.
+  // With the shared password alone, a reset here was a way to sign in as that person.
+  // Switching one OFF stays open to the shared password: that is how a lost account is stopped.
+  if (before.role === 'admin' && !adminAccountSession(c) && (password !== undefined || name !== undefined || (active !== undefined && active))) {
+    return c.json({ error: 'Changing an admin account needs a signed-in admin account, not the shared password. Sign in at /staff with an admin login first.' }, 403)
+  }
   const detail: Record<string, any> = { username: before.username || null }
   // The name is what check_in rows record, so it has to be editable — the seeded
   // accounts ship as "Badge Desk 3" until someone is actually assigned to them.
@@ -6951,7 +6959,8 @@ app.get('/staff', async (c) => {
   const raw = c.req.query('next') || ''
   const me = await verifyStaffSession(c)
   const home = me && me.role === 'finance' ? '/finance' : '/staff/scan'
-  const next = /^\/[A-Za-z0-9\/._~%-]*$/.test(raw) ? raw : home
+  // One leading slash only: "//host" is another website to a browser (24 Dec 2026).
+  const next = /^\/(?!\/)[A-Za-z0-9\/._~%-]*$/.test(raw) ? raw : home
   if (me) return c.redirect(next)
   return c.html(staffLoginHTML(next))
 })
@@ -11087,7 +11096,7 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
   <div style="max-width:600px;margin:20px auto;background:white;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
     ${emailBrandHeader(payName ? 'Sign in to pay for your ' + payName : 'Sign In to Bharat AI Innovation 2026', 'Conference &amp; Exhibition 2026 &bull; 20&ndash;21 Nov 2026 &bull; WTC Mumbai')}
     <div style="padding:32px;">
-      <p style="color:#333;line-height:1.6;margin:0 0 16px;">Hi <strong>${attendee.name}</strong>,</p>
+      <p style="color:#333;line-height:1.6;margin:0 0 16px;">Hi <strong>${escEmail(attendee.name)}</strong>,</p>
       <p style="color:#555;line-height:1.6;margin:0 0 24px;">${payName
         ? `You are already registered with us, so there is nothing to fill in again. The button below signs you in and opens payment for your <strong>${payName}</strong>. No password needed.`
         : 'Click the button below to sign in to the Bharat AI Innovation 2026. This link will log you in automatically — no password needed.'}</p>
@@ -16904,9 +16913,10 @@ app.get('/api/uploads/*', async (c) => {
   obj.writeHttpMetadata(h)
   h.set('etag', obj.httpEtag)
   h.set('cache-control', 'public, max-age=31536000, immutable')
-  // Files that arrived by email (INBOX SUBMISSIONS): an SVG opened on its own must not
-  // run as a page of this site.
-  if (key.startsWith('submissions/') && !/^image\/(png|jpeg|webp)$|^application\/pdf$/.test(h.get('content-type') || '')) h.set('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'")
+  // An upload opened on its own must not run as a page of this site (an SVG can carry
+  // script). Anything that is not a plain picture, a PDF, video or sound is sandboxed.
+  // Was for submissions/ only; every key since 24 Dec 2026.
+  if (!/^image\/(png|jpe?g|webp|gif|avif)$|^application\/pdf$|^(video|audio)\//.test(h.get('content-type') || '')) h.set('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'")
   return new Response(obj.body, { headers: h })
 })
 
@@ -16942,17 +16952,25 @@ app.post('/api/attendees/:id/company-logo', async (c) => {
 
   const { image } = await c.req.json()
   if (!image) return c.json({ error: 'No image data provided' }, 400)
-  const m = /^data:(image\/(?:png|jpe?g|webp|gif|svg\+xml));base64,(.+)$/.exec(String(image))
+  // No SVG (24 Dec 2026): one could carry script, and it was stored and served from this
+  // site's own address. The app always sends a PNG it drew itself, so nothing is lost.
+  const m = /^data:(image\/(?:png|jpe?g|webp|gif));base64,(.+)$/.exec(String(image))
   if (!m) return c.json({ error: 'Invalid image format. Must be a base64 data:image URL.' }, 400)
   if (image.length > 400000) {
     return c.json({ error: 'Logo too large. Please use a smaller image (max ~300KB).' }, 400)
   }
+  // What the file IS, from its first bytes, never from what the request called it.
+  let bytes: Uint8Array
+  try { bytes = Uint8Array.from(atob(m[2]), ch => ch.charCodeAt(0)) } catch { return c.json({ error: 'Invalid image data.' }, 400) }
+  const sniffed = subSniff(bytes)
+  const realType = /^image\/(png|jpeg|webp)$/.test(sniffed) ? sniffed
+    : (bytes.length > 6 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) ? 'image/gif' : ''
+  if (!realType) return c.json({ error: 'That file is not a PNG, JPEG, WebP or GIF picture.' }, 400)
 
   if (c.env.UPLOADS) {
-    const bytes = Uint8Array.from(atob(m[2]), ch => ch.charCodeAt(0))
-    const ext = m[1].split('/')[1].replace('jpeg', 'jpg').replace('svg+xml', 'svg')
+    const ext = realType.split('/')[1].replace('jpeg', 'jpg')
     const key = 'company-logos/' + id + '-' + Date.now() + '.' + ext
-    await c.env.UPLOADS.put(key, bytes, { httpMetadata: { contentType: m[1], cacheControl: 'public, max-age=31536000' } })
+    await c.env.UPLOADS.put(key, bytes, { httpMetadata: { contentType: realType, cacheControl: 'public, max-age=31536000' } })
     const url = '/api/uploads/' + key
     const prev = await c.env.DB.prepare('SELECT company_logo_url FROM attendees WHERE id = ?').bind(id).first() as any
     await c.env.DB.prepare('UPDATE attendees SET company_logo_url = ? WHERE id = ?').bind(url, id).run()
