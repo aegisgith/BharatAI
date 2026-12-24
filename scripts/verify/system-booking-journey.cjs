@@ -77,8 +77,8 @@ const bodyOf = (m) => m?.Content?.Body?.[0]?.Content || '';
     await fillPaid(page, 'meera.buyer@example.com', '9820011001');
     await page.click('#rpp-gst summary');
     await page.fill('#rpp-gst-name', 'Nair Analytics Pvt Ltd');
-    await sleep(1000);
-    const lead = (await sql("SELECT * FROM checkout_leads WHERE email = 'meera.buyer@example.com'"))[0];
+    let lead; // saved a moment after the last key: up to 15 seconds for a slow computer
+    for (let i = 0; i < 15 && !(lead && lead.name === 'Meera Nair'); i++) { await sleep(1000); lead = (await sql("SELECT * FROM checkout_leads WHERE email = 'meera.buyer@example.com'"))[0]; }
     check('buyer: what is typed is kept as it is typed, as the form says, for the reminder', lead && lead.pass_type === 'Delegate Pass' && lead.name === 'Meera Nair', JSON.stringify(lead));
     await page.evaluate(() => document.getElementById('rpp-submit-btn').scrollIntoView({ block: 'center' }));
     await page.click('#rpp-submit-btn');

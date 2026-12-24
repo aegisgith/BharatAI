@@ -71,7 +71,7 @@ const fill = async (page, v) => { for (const [id, val] of Object.entries(v)) awa
 
     // Everything appears, every picture loads, no face cut off by the phone's row
     for (const sel of ['.gv-rows', '.gv-talks', '.gv-tiles', '.gv-more', '.gv-shows', '.gv-secs', '.gv-chips', '.gv-faq']) {
-      await page.locator(sel).scrollIntoViewIfNeeded();
+      await page.locator(sel).first().scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
     }
     // The Mumbai 2026 photos and the talks are rows that swipe on a phone (11 Dec 2026): bring each card near,
@@ -91,12 +91,12 @@ const fill = async (page, v) => { for (const [id, val] of Object.entries(v)) awa
       return page.evaluate(([s, c]) => { const x = [...document.querySelectorAll(s + ' details')]; return x.length === c && x.every((e) => e.open); }, [sel, n]);
     };
     check('all seven sectors can be read without a tap', await page.evaluate(() => { const x = [...document.querySelectorAll('.gv-secs li p')]; return x.length === 7 && x.every((p) => p.getBoundingClientRect().height > 20); }));
-    check('all six questions open', await opened('.gv-faq', 6));
+    check('all 16 questions open', await opened('.gv-faq', 16));
 
     // The exhibition links tick their box and land on the form
-    await page.click('.gv-show a[data-format="Government Pavilion"]');
+    await page.click('a[data-format="Government Pavilion"]');  // under the Government Pavilion since the December design pass
     await page.waitForTimeout(900);
-    check('"Ask for a place in the pavilion" ticks it and lands on the form', await page.isChecked('input[value="Government Pavilion"]') && await page.evaluate(() => { const r = document.getElementById('nominate').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
+    check('"Ask for a booth" ticks it and lands on the form', await page.isChecked('input[value="Government Pavilion"]') && await page.evaluate(() => { const r = document.getElementById('nominate').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
     await page.click('.gv-show a[data-format="Incubated Startups Showcase"]');
     await page.waitForTimeout(900);
     check('"Showcase your startups" ticks its box too, and keeps the first', await page.isChecked('input[value="Incubated Startups Showcase"]') && await page.isChecked('input[value="Government Pavilion"]'));
