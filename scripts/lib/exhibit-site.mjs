@@ -293,7 +293,7 @@ export function renderTalks(talks) {
     return `<div class="speaker-card reveal" style="text-align:center;align-items:center;">
     ${photo}
     <h4>${esc(t.name)}</h4>
-    ${t.title ? `<p style="font-size:0.8rem;color:var(--saffron);font-weight:600;margin:0;">${esc(t.title)}</p>` : ''}
+    ${t.title ? `<p style="font-size:0.8rem;color:#B84800;font-weight:600;margin:0;">${esc(t.title)}</p>` : ''}
     ${logo(t, '0 auto')}<p class="spk-org" style="font-size:0.78rem;">${esc(t.company)}</p>
     ${topic}
 </div>`
