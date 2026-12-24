@@ -37,7 +37,7 @@ function sameText(a: string, b: string): boolean {
   return d === 0
 }
 async function sig(c: any, id: number, e: string): Promise<string> {
-  const secret = String(c.env?.ADMIN_SECRET || '')
+  const secret = String(c.env?.SIGNING_SECRET || c.env?.ADMIN_SECRET || '')
   if (!secret) return ''
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('inquiry-open|' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const s = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(id + ':' + e)))

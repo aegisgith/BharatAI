@@ -136,7 +136,7 @@ async function hmacHex(secret: string, msg: string): Promise<string> {
   const s = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(msg)))
   return Array.from(s.slice(0, 16)).map(b => b.toString(16).padStart(2, '0')).join('')
 }
-function secretOf(c: any): string { return String(c.env?.PHOTO_SECRET || c.env?.ADMIN_SECRET || '') }
+function secretOf(c: any): string { return String(c.env?.PHOTO_SECRET || c.env?.SIGNING_SECRET || c.env?.ADMIN_SECRET || '') }
 export async function photoSig(c: any, key: string): Promise<string> {
   const s = secretOf(c)
   return s ? hmacHex(s, 'photos:' + key) : ''

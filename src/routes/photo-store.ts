@@ -46,7 +46,7 @@ export const photoKey = (eventId: number, pid: string, part: string) => `event-p
 export const dayNumber = (now = Date.now()) => Math.floor(now / DAY_MS)
 const all = async (c: any, sql: string, ...args: any[]) => (((await c.env.DB.prepare(sql).bind(...args).all()) as any).results || []) as any[]
 
-function secretOf(c: any): string { return String(c.env?.PHOTO_SECRET || c.env?.ADMIN_SECRET || '') }
+function secretOf(c: any): string { return String(c.env?.PHOTO_SECRET || c.env?.SIGNING_SECRET || c.env?.ADMIN_SECRET || '') }
 async function hmac32(secret: string, msg: string): Promise<string> {
   const enc = new TextEncoder()
   const k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])

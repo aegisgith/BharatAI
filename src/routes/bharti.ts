@@ -853,7 +853,7 @@ export function _resetLimits() { ipLimiter.clear() }
 async function ipHash(c: any): Promise<string> {
   const ip = String(c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || '').split(',')[0].trim()
   if (!ip) return ''
-  const salt = String(c.env?.SESSION_SECRET || c.env?.ADMIN_SECRET || 'bharti')
+  const salt = String(c.env?.SESSION_SECRET || c.env?.SIGNING_SECRET || c.env?.ADMIN_SECRET || 'bharti')
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('bharti|' + salt + '|' + ip))
   return Array.from(new Uint8Array(d)).slice(0, 10).map(b => b.toString(16).padStart(2, '0')).join('')
 }
@@ -885,7 +885,7 @@ const LIVE_SQL = "intent IN ('wait', 'team', 'handback')"
 const enc = (s: string) => new TextEncoder().encode(s)
 // The chat's key: only the browser that was given it reads the team's replies.
 export async function chatKey(c: any, chat: string): Promise<string> {
-  const secret = String(c.env?.SESSION_SECRET || c.env?.ADMIN_SECRET || 'bharti')
+  const secret = String(c.env?.SESSION_SECRET || c.env?.SIGNING_SECRET || c.env?.ADMIN_SECRET || 'bharti')
   const k = await crypto.subtle.importKey('raw', enc('bharti-chat|' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc(chat)))
   return btoa(String.fromCharCode(...sig.slice(0, 15))).replace(/\+/g, '-').replace(/\//g, '_')

@@ -75,6 +75,14 @@ type Bindings = {
   // repo or the DB. Every /api/admin/* route requires it (see middleware
   // below). This replaces the old client-side-only `admin123` check.
   ADMIN_SECRET?: string
+  // What signs links, passes and sign-ins when no more specific key is set (24 Dec
+  // 2026). Until it is set, ADMIN_SECRET signs, as before. To change the admin
+  // password without breaking anything already sent: first set this to the password
+  // of the day, deploy, and only then change ADMIN_SECRET. Handbook section 14.
+  SIGNING_SECRET?: string
+  // Staff sign-ins (the bhai_staff cookie). Its own key, so it can be a fresh random
+  // value at any time: every desk and finance person signs in again once.
+  STAFF_SESSION_SECRET?: string
   // Our own Outlook mailbox sends first (lib/outlook-mail.ts): a Microsoft Entra app with Mail.Send.
   MS_TENANT_ID?: string
   MS_CLIENT_ID?: string
@@ -6658,8 +6666,25 @@ async function pbkdf2Verify(password: string, stored: string): Promise<boolean> 
 const staffCookie = (v: string, maxAge: number) =>
   'bhai_staff=' + encodeURIComponent(v) + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + maxAge
 
+// Its own key when STAFF_SESSION_SECRET is set (24 Dec 2026), else the pass key, as before.
+const staffSessionSecret = (c: any): string => c.env.STAFF_SESSION_SECRET || passTokenSecret(c)
+
+// Which step of changing the admin password the site is on (24 Dec 2026, handbook section 14).
+// States only: no secret, nor any part of one, leaves the Worker. Behind the /api/admin/* gate.
+app.get('/api/admin/signing-keys', (c) => {
+  const v = (k: string) => String((c.env as any)?.[k] || '')
+  const sign = v('SIGNING_SECRET')
+  return c.json({
+    signing_key: !sign ? 'not set: the admin password signs everything. Do not change the admin password yet.'
+      : sign === v('ADMIN_SECRET') ? 'set, and the same as the admin password: nothing has changed, and the admin password may now be changed.'
+      : 'set, and different from the admin password. After the admin password was changed, this is what it should say. If it has NOT been changed yet, SIGNING_SECRET was mistyped and links and sign-ins are being refused: set it again to the admin password and deploy.',
+    staff_sign_ins: v('STAFF_SESSION_SECRET') ? 'a key of their own' : 'the same key as passes',
+    also_set: ['SESSION_SECRET', 'PASS_SECRET', 'CERT_SECRET', 'WHATSAPP_LINK_SECRET', 'PHOTO_SECRET', 'MP_SESSION_SECRET', 'CRON_SECRET'].filter(k => !!v(k)),
+  })
+})
+
 async function issueStaffSession(c: any, id: number, role: string | null = null): Promise<number> {
-  const secret = passTokenSecret(c)
+  const secret = staffSessionSecret(c)
   const now = Date.now()
   const exp = staffSessionExpiry(now, role, role === 'desk' ? await staffEventEnd(c) : null)
   const body = id + '.' + exp
@@ -6668,7 +6693,7 @@ async function issueStaffSession(c: any, id: number, role: string | null = null)
 }
 
 async function verifyStaffSession(c: any): Promise<any | null> {
-  const secret = passTokenSecret(c)
+  const secret = staffSessionSecret(c)
   if (!secret) return null
   const raw = (c.req.header('Cookie') || '').split(';').map((x: string) => x.trim())
     .find((x: string) => x.startsWith('bhai_staff='))
@@ -7733,7 +7758,7 @@ function staffScanHTML(me: any): string {
 // The QR on a pass carries a signed token, not an email address. Signing means a
 // pass cannot be forged by guessing an id, and carrying no personal data means a
 // stranger who photographs someone's pass learns nothing from the code itself.
-const passTokenSecret = (c: any): string => c.env.PASS_SECRET || c.env.SESSION_SECRET || c.env.ADMIN_SECRET || ''
+const passTokenSecret = (c: any): string => c.env.PASS_SECRET || c.env.SESSION_SECRET || c.env.SIGNING_SECRET || c.env.ADMIN_SECRET || ''
 
 async function signPassToken(c: any, attendeeId: number | string): Promise<string> {
   const secret = passTokenSecret(c)
@@ -9182,7 +9207,7 @@ async function redeemLoginToken(c: any, eventId: any, email: string, token?: str
 // is active immediately, without waiting for a new secret to be provisioned.
 // Set a dedicated one when convenient: `npx wrangler pages secret put SESSION_SECRET`.
 const attendeeSessionSecret = (c: any): string =>
-  c.env.SESSION_SECRET || c.env.ADMIN_SECRET || ''
+  c.env.SESSION_SECRET || c.env.SIGNING_SECRET || c.env.ADMIN_SECRET || ''
 
 const hmacHexA = async (secret: string, message: string): Promise<string> => {
   const enc = new TextEncoder()
@@ -26522,7 +26547,7 @@ const feedbackOwn = (list: Record<string, string>, v: any): string => {
 const feedbackTableMissing = (e: any) => /no such table/i.test(String(e?.message || e || ''))
 
 async function feedbackSig(c: any, id: any): Promise<string> {
-  const secret = String(c.env?.ADMIN_SECRET || '')
+  const secret = String(c.env?.SIGNING_SECRET || c.env?.ADMIN_SECRET || '')
   const n = Number(id)
   if (!secret || !Number.isInteger(n) || n <= 0) return ''
   return (await hmacHexA(secret, 'feedback:' + n)).slice(0, 32)
@@ -26978,7 +27003,7 @@ const QA_STATUSES = ['live', 'answered', 'hidden']
 const qaTableMissing = (e: any) => /no such table/i.test(String(e?.message || e || ''))
 
 async function qaKey(c: any, sessionId: any): Promise<string> {
-  const secret = String(c.env?.ADMIN_SECRET || '')
+  const secret = String(c.env?.SIGNING_SECRET || c.env?.ADMIN_SECRET || '')
   const n = Number(sessionId)
   if (!secret || !Number.isInteger(n) || n <= 0) return ''
   return (await hmacHexA(secret, 'qa:' + n)).slice(0, 32)
@@ -28311,7 +28336,7 @@ async function sha256(message: string): Promise<string> {
 // server secret so it can't be forged (previously it was a bare, guessable
 // integer). Verification and signing mirror the helpers in routes/marketplace.ts.
 function mpSecret(c: any): string {
-  return c.env.MP_SESSION_SECRET || c.env.ADMIN_SECRET || ''
+  return c.env.MP_SESSION_SECRET || c.env.SIGNING_SECRET || c.env.ADMIN_SECRET || ''
 }
 async function mpHmacHex(secret: string, message: string): Promise<string> {
   const enc = new TextEncoder()

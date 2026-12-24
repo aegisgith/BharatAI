@@ -109,7 +109,7 @@ async function hmacHex(secret: string, message: string): Promise<string> {
   const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message))
   return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('')
 }
-const secretOf = (c: any) => (hooks.secret && hooks.secret(c)) || String(c.env?.ADMIN_SECRET || '') || 'white-papers'
+const secretOf = (c: any) => (hooks.secret && hooks.secret(c)) || String(c.env?.SIGNING_SECRET || c.env?.ADMIN_SECRET || '') || 'white-papers'
 async function wpToken(c: any, slug: string, subject: string, exp: number): Promise<string> {
   return subject + '.' + exp + '.' + (await hmacHex(secretOf(c), `wp:${slug}:${subject}:${exp}`)).slice(0, 24)
 }

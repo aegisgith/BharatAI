@@ -15,6 +15,7 @@ type Bindings = {
   //   npx wrangler pages secret put MP_SESSION_SECRET
   // Falls back to ADMIN_SECRET if unset, so a single secret can cover both.
   MP_SESSION_SECRET?: string
+  SIGNING_SECRET?: string
   ADMIN_SECRET?: string
 }
 const mp = new Hono<{ Bindings: Bindings }>()
@@ -210,7 +211,7 @@ const notifyCompanyOfInquiry = (c: any, listing: any, inq: { name: string; email
 // id under the server secret. A forged/edited id fails the signature check,
 // which closes the previous hole where the cookie was a bare, guessable id.
 const sessionSecret = (c: any): string =>
-  c.env.MP_SESSION_SECRET || c.env.ADMIN_SECRET || ''
+  c.env.MP_SESSION_SECRET || c.env.SIGNING_SECRET || c.env.ADMIN_SECRET || ''
 
 const hmacHex = async (secret: string, message: string): Promise<string> => {
   const enc = new TextEncoder()

@@ -635,7 +635,7 @@ async function hmac(secret: string, text: string): Promise<string> {
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text))
   return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32)
 }
-const stopSecret = (c: any) => (hooks.secret ? hooks.secret(c) : '') || String(c.env?.SESSION_SECRET || c.env?.ADMIN_SECRET || '') || 'exh-mail'
+const stopSecret = (c: any) => (hooks.secret ? hooks.secret(c) : '') || String(c.env?.SESSION_SECRET || c.env?.SIGNING_SECRET || c.env?.ADMIN_SECRET || '') || 'exh-mail'
 export async function stopSig(c: any, attendeeId: number, key: number) { return hmac(stopSecret(c), `exhstop:${attendeeId}:${key}`) }
 async function stopUrl(c: any, attendeeId: number, key: number) {
   return `${SITE}/exh-mail/stop?a=${attendeeId}&x=${key}&t=${await stopSig(c, attendeeId, key)}`

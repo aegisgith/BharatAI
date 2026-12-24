@@ -374,7 +374,7 @@ function sameText(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i)
   return d === 0
 }
-const linkSecret = (c: any) => String(c.env?.WHATSAPP_LINK_SECRET || c.env?.SESSION_SECRET || c.env?.ADMIN_SECRET || '')
+const linkSecret = (c: any) => String(c.env?.WHATSAPP_LINK_SECRET || c.env?.SESSION_SECRET || c.env?.SIGNING_SECRET || c.env?.ADMIN_SECRET || '')
 // The end of every button link: the row and a signature, so a link cannot be guessed.
 export async function codeFor(c: any, id: number | string): Promise<string> {
   const s = linkSecret(c)
@@ -385,7 +385,7 @@ export async function codeFor(c: any, id: number | string): Promise<string> {
 export async function verifyToken(c: any): Promise<string> {
   const own = String(c.env?.WHATSAPP_VERIFY_TOKEN || '').trim()
   if (own) return own
-  const s = String(c.env?.ADMIN_SECRET || c.env?.SESSION_SECRET || '')
+  const s = String(c.env?.SIGNING_SECRET || c.env?.ADMIN_SECRET || c.env?.SESSION_SECRET || '')
   return s ? 'bhai' + (await hmacHex(s, 'wa-webhook-verify')).slice(0, 24) : ''
 }
 
