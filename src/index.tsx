@@ -7393,7 +7393,7 @@ function staffScanHTML(me: any): string {
    // the answer is shown over the camera, which keeps running, so the next person is
    // one tap away. If that call cannot be made the page falls back: to the saved list
    // when the phone has no internet, otherwise to the full /verify page as before.
-   var busy=false, lastTok='', lastAt=0, roster=null, queue=[], flushing=false;
+   var busy=false, lastTok='', lastAt=0, heldTok='', heldTill=0, roster=null, queue=[], flushing=false;
    try{ roster=JSON.parse(localStorage.getItem('desk_roster')||'null'); queue=JSON.parse(localStorage.getItem('desk_queue')||'[]')||[]; }catch(err){ roster=null; queue=[]; }
    function tx(s){ var d=document.createElement('div'); d.textContent=String(s==null?'':s); return d.innerHTML; }
    function stopCam(){ stopped=true; try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(err){} awake(false); }
@@ -7402,6 +7402,9 @@ function staffScanHTML(me: any): string {
      var m=VERIFY.exec(String(raw||''));
      if(!m) return false;
      touch();
+     // After Undo the pass is still in front of the camera (25 Dec 2026): scanning it again at once
+     // checked the person in again. It waits until it has been out of view for five seconds.
+     if(m[1]===heldTok){ if(Date.now()<heldTill){ heldTill=Date.now()+5000; return false; } heldTok=''; }
      if(busy||(m[1]===lastTok&&Date.now()-lastAt<5000)) return false;
      lastTok=m[1]; lastAt=Date.now(); busy=true;
      quick(m);
@@ -7457,7 +7460,7 @@ function staffScanHTML(me: any): string {
        u.disabled=true; u.textContent='Undoing...';
        try{
          var r=await fetch('/api/verify/'+encodeURIComponent(o.token)+'/undo',{method:'POST'});
-         if(r.ok){ d.remove(); busy=false; lastTok=''; if(o.counted) count(-1); wakeCam(); e.textContent='That check-in was undone.'; return; }
+         if(r.ok){ d.remove(); busy=false; lastTok=''; heldTok=o.token; heldTill=Date.now()+5000; if(o.counted) count(-1); wakeCam(); e.textContent='That check-in was undone. To scan the same pass again, take it away from the camera for 5 seconds.'; return; }
        }catch(err){}
        u.disabled=false; u.textContent='Could not undo. Open full details.';
      };

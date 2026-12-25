@@ -178,6 +178,15 @@ await fast('already today, and undo', { reply: { state: 'already', at_ist: '20 N
   await page.locator('#card-undo').tap();
   await page.waitForFunction(() => !document.getElementById('card'), null, { timeout: 5000 }).catch(() => {});
   check('Undo takes the check-in back and says so', seen.undo === 1 && await page.locator('#card').count() === 0 && /undone/.test(await page.locator('#e').innerText()), 'undo=' + seen.undo);
+  // The pass is still in front of the camera, as it is at a real desk. Until 25 Dec 2026 the page
+  // scanned it again at once and the person was checked in again.
+  await page.waitForTimeout(8000);
+  check('after Undo the pass left in front of the camera is not scanned again', seen.scans.length === 1 && await page.locator('#card').count() === 0 && /undone/.test(await page.locator('#e').innerText()), 'scans=' + seen.scans.length);
+  await page.evaluate(() => { window.__blank = true; });
+  await page.waitForTimeout(7000);
+  await page.evaluate(() => { window.__blank = false; });
+  const back = await cardText(15000);
+  check('taken away for a few seconds and shown again, the same pass scans', /^already \|/.test(back) && seen.scans.length === 2, back + ' scans=' + seen.scans.length);
 } });
 
 await fast('payment pending', { reply: { state: 'payment_pending', ...PERSON, pass: 'VIP Pass' }, run: async ({ cardText }) => {
@@ -219,11 +228,16 @@ await fast('the scanner as an app', { reply: { state: 'ok', undoable: true, ...P
   check('the page carries the Badge Desk app: its manifest, icon, name and colour, and stays out of search', head.manifest === '/staff.webmanifest' && head.touch === '/images/icon-desk-192.png' && head.title === 'Badge Desk' && head.theme === '#0a0e1f' && head.robots === 'noindex', JSON.stringify(head));
   let t = await cardText();
   check('a good pass: one short buzz, and it is counted on this phone', /^ok \|/.test(t) && JSON.stringify(await page.evaluate(() => window.__buzz)) === '[70]' && await page.locator('#cnt').innerText() === 'Checked in on this phone today: 1', t + ' buzz=' + JSON.stringify(await page.evaluate(() => window.__buzz)) + ' ' + await page.locator('#cnt').innerText());
-  // Undo it; the pass still under the camera is then read again, this time as not valid.
+  // Undo it, take the pass away for longer than the five seconds it is held, and show it again:
+  // it is read again, this time as not valid.
   seen.reply = { state: 'invalid' };
+  await page.evaluate(() => { window.__blank = true; });
   await page.locator('#card-undo').tap();
-  // The old card goes and the pass still under the camera is read again: wait for the new card.
-  await waitFor(() => page.evaluate(() => { const d = document.getElementById('card'); return !!d && d.getAttribute('data-state') === 'invalid'; }));
+  await waitFor(() => seen.undo === 1);
+  await page.waitForTimeout(7000);
+  await page.evaluate(() => { window.__blank = false; });
+  // The old card is gone and the pass is read again: wait for the new card.
+  await waitFor(() => page.evaluate(() => { const d = document.getElementById('card'); return !!d && d.getAttribute('data-state') === 'invalid'; }), 15000);
   t = await cardText();
   check('undo takes it off the count; a bad pass buzzes twice, long', seen.undo === 1 && /^invalid \|/.test(t) && await page.locator('#cnt').innerText() === 'Checked in on this phone today: 0' && JSON.stringify((await page.evaluate(() => window.__buzz)).slice(-1)[0]) === '[160,90,160]', t + ' ' + await page.locator('#cnt').innerText() + ' buzz=' + JSON.stringify(await page.evaluate(() => window.__buzz)));
   await page.evaluate(() => { window.__blank = true; });
