@@ -101,7 +101,37 @@ export async function outlookCheck(c: any): Promise<{ ok: boolean; error?: strin
 }
 let lastTokenError = ''
 
-export type OutlookMail = { from: { email: string; name: string }; to: string; cc?: string[]; bcc?: string[]; subject: string; html: string; personal: boolean }
+export type OutlookFile = { name: string; type: string; base64: string }
+export type OutlookMail = { from: { email: string; name: string }; to: string; cc?: string[]; bcc?: string[]; replyTo?: string; files?: OutlookFile[]; subject: string; html: string; personal: boolean }
+
+// Microsoft takes at most 4 MB in one sendMail call, the email's own text included.
+const FILES_MAX = 3000000
+const ADDRESS = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/
+
+// Several senders still write their email the way Elastic Email takes it (its v4 "transactional" body). This
+// reads such a body as one email for our mailbox, so they can go this way first too (25 Dec 2026). null: it is
+// not one-to-one mail (more than one person, or it carries an unsubscribe line), or it does not fit here; then
+// Elastic sends it as before.
+export function outlookFromElastic(body: any): OutlookMail | null {
+  try {
+    const o = typeof body === 'string' ? JSON.parse(body) : body
+    const C = o && o.Content, R = o && o.Recipients
+    const to: string[] = (R && R.To) || []
+    if (!C || to.length !== 1 || !ADDRESS.test(String(to[0]).trim())) return null
+    if (C.Headers && Object.keys(C.Headers).some((k) => k.toLowerCase() === 'list-unsubscribe')) return null
+    const part = (C.Body || []).find((x: any) => String(x?.ContentType || '').toUpperCase() === 'HTML' && typeof x.Content === 'string')
+    if (!part) return null
+    const f = /^(.*)<([^>]+)>\s*$/.exec(String(C.From || ''))
+    const from = f ? { name: f[1].trim().replace(/^"|"$/g, ''), email: f[2].trim() } : { name: '', email: String(C.From || '').trim() }
+    if (!ADDRESS.test(from.email)) return null
+    const files: OutlookFile[] = (C.Attachments || []).map((a: any) => ({ name: String(a.Name || 'file'), type: String(a.ContentType || 'application/octet-stream'), base64: String(a.BinaryContent || '') }))
+    if (files.reduce((n, x) => n + x.base64.length, part.Content.length) > FILES_MAX) return null
+    const reply = String(C.ReplyTo || '').trim()
+    return { from, to: String(to[0]).trim(), cc: R.CC || [], bcc: R.BCC || [], subject: String(C.Subject || ''), html: part.Content, personal: true,
+      ...(ADDRESS.test(reply) && reply.toLowerCase() !== from.email.toLowerCase() ? { replyTo: reply } : {}), ...(files.length ? { files } : {}) }
+  } catch { return null }
+}
+
 // Sends through our Outlook mailbox when it may; { ok: false } means "use Elastic", never "lost".
 export async function outlookSend(c: any, m: OutlookMail): Promise<{ ok: true } | { ok: false; why: string }> {
   const mode = await outlookMode(c)
@@ -125,6 +155,8 @@ export async function outlookSend(c: any, m: OutlookMail): Promise<{ ok: true } 
           toRecipients: [addr(m.to)],
           ...(cc.length ? { ccRecipients: cc.map(addr) } : {}),
           ...(bcc.length ? { bccRecipients: bcc.map(addr) } : {}),
+          ...(m.replyTo ? { replyTo: [addr(m.replyTo)] } : {}),
+          ...(m.files && m.files.length ? { attachments: m.files.map((x) => ({ '@odata.type': '#microsoft.graph.fileAttachment', name: x.name, contentType: x.type, contentBytes: x.base64 })) } : {}),
         },
         saveToSentItems: true,
       }),

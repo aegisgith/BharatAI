@@ -54,7 +54,12 @@ check('anything it cannot read goes on unchanged', L.elasticBodyWithPartners('no
 const src = readFileSync(join(ROOT, 'src/index.tsx'), 'utf8')
 const rawSends = (src.match(/[^A-Za-z]fetch\('https:\/\/api\.elasticemail\.com\/v4\/emails\/transactional'/g) || []).length
 const wrapped = (src.match(/elasticFetch\('https:\/\/api\.elasticemail\.com\/v4\/emails\/transactional'/g) || []).length
-check('no email is sent to Elastic Email except through elasticFetch', rawSends === 0 && wrapped >= 11, { rawSends, wrapped })
+// One-to-one mail (25 Dec 2026) goes through oneToOneFetch: the block first, then our Outlook mailbox, then elasticFetch.
+const oneToOne = (src.match(/oneToOneFetch\(c, 'https:\/\/api\.elasticemail\.com\/v4\/emails\/transactional'/g) || []).length
+const helper = (src.match(/async function oneToOneFetch\([\s\S]*?\n\}\n/) || src.match(/async function oneToOneFetch\([\s\S]*?\r\n\}\r\n/) || [''])[0]
+check('no email is sent to Elastic Email except through elasticFetch or oneToOneFetch', rawSends === 0 && wrapped + oneToOne >= 11, JSON.stringify({ rawSends, wrapped, oneToOne }))
+check('...and oneToOneFetch puts the block on before our mailbox sees the email, and calls Elastic through elasticFetch',
+  helper.includes('outlookFromElastic(elasticBodyWithPartners(init?.body))') && helper.includes('await elasticFetch(url, init)') && !/[^A-Za-z]fetch\(/.test(helper))
 let routesSend = ''
 // The sending address, not the host: inquiry-mail.ts asks the same host what happened to an email, which sends nothing (24 Dec 2026).
 try { routesSend = execFileSync('git', ['grep', '-l', 'emails/transactional', '--', 'src/routes', 'src/lib'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { routesSend = '' } // exit 1: none found

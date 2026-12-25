@@ -50,12 +50,47 @@ import { withPartners, withoutPartners, elasticBodyWithPartners, partnersStripHT
 
 // Every email handed to Elastic Email goes through here, so each one carries "Powered by
 // IDFC FIRST Bank" and the partners' logos once (the organiser, 23 Nov 2026;
-// src/lib/partners.ts). A new sender must call elasticFetch, never fetch.
+// src/lib/partners.ts). A new sender must call elasticFetch, or oneToOneFetch below for
+// an email to one person, never fetch.
 function elasticFetch(url: string, init: any): Promise<Response> {
   return fetch(url, init && typeof init.body === 'string' ? { ...init, body: elasticBodyWithPartners(init.body) } : init)
 }
 import { signInLink as mpSignInLink } from './routes/marketplace'
-import { outlookConfigured, outlookSend, outlookMode, outlookToday, outlookCheck } from './lib/outlook-mail'
+import { outlookConfigured, outlookSend, outlookMode, outlookToday, outlookCheck, outlookFromElastic } from './lib/outlook-mail'
+
+// One email to one person, from a sender that writes it the way Elastic Email takes it (25 Dec 2026). The rule
+// of 15 Dec 2026 (our Outlook mailbox first, Elastic after) reached only what goes through sendAdminEmail; the
+// welcome email, receipts, sign-in links, the Delhi waiting list and the team's "new enquiry" note still went to
+// Elastic alone, and when Elastic refused them nobody was told. Same answer as Elastic's, so a caller reads res.ok
+// as before. A send that neither takes is written to the history ('mail.failed').
+async function oneToOneFetch(c: any, url: string, init: any): Promise<Response> {
+  const mail = outlookFromElastic(elasticBodyWithPartners(init?.body))
+  let why = ''
+  if (mail) {
+    const r = await outlookSend(c, mail)
+    if (r.ok) return new Response(JSON.stringify({ via: 'outlook' }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    why = r.why
+  }
+  const failed = async (status: number, error: string) => audit(c, 'mail.failed', 'email', null,
+    { to: mail?.to || '', subject: String(mail?.subject || '').slice(0, 160), status, error: error.slice(0, 200), ...(why ? { outlook: why } : {}) }, { actor: 'automatic', kind: 'system' })
+  if (!String(init?.headers?.['X-ElasticEmail-ApiKey'] || '')) {
+    const error = 'Our Outlook mailbox did not take it (' + (why || 'not one-to-one') + ') and Elastic Email has no API key.'
+    await failed(503, error)
+    return new Response(JSON.stringify({ Error: error }), { status: 503, headers: { 'Content-Type': 'application/json' } })
+  }
+  try {
+    const res = await elasticFetch(url, init)
+    if (!res.ok) {
+      let error = ''
+      try { error = String((await res.clone().json() as any)?.Error || '') } catch { /* no words from them */ }
+      await failed(res.status, error || 'HTTP ' + res.status)
+    }
+    return res
+  } catch (e: any) {
+    await failed(0, String(e?.message || e))
+    throw e
+  }
+}
 import { marketplacePageHTML, marketplaceListingPageHTML, marketplaceDashboardPageHTML, marketplaceAdminPageHTML, marketplaceFaqPageHTML } from './routes/marketplace-pages'
 
 type Bindings = {
@@ -1879,7 +1914,7 @@ function changedFields(before: any, after: Record<string, any>): Record<string, 
 async function notifyTeamOfInquiry(c: any, row: { id: any; inquiry_type: string; name: string; email: string; phone?: string; organization?: string; subject?: string; message?: string; owner?: string }) {
   const g = async (k: string) => ((await c.env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(k).first()) as any)?.value
   const apiKey = await elasticKey(c)
-  if (!apiKey) return
+  if (!apiKey && !outlookConfigured(c)) return
   const to = (await g('inquiry_notify_email')) || 'info@bharataiinnovation.com'
   const fromEmail = senderEmailOrDefault(await g('sender_email'))
   const fromName = (await g('sender_name')) || 'Bharat AI Innovation'
@@ -1899,7 +1934,7 @@ async function notifyTeamOfInquiry(c: any, row: { id: any; inquiry_type: string;
       </div>
     </div></body></html>`
   try {
-    await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {
+    await oneToOneFetch(c, 'https://api.elasticemail.com/v4/emails/transactional', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-ElasticEmail-ApiKey': apiKey },
       body: JSON.stringify({
@@ -1921,7 +1956,7 @@ async function notifyTeamOfInquiry(c: any, row: { id: any; inquiry_type: string;
 async function teamNetAlert(c: any, subject: string, rows: [string, string][], link: string): Promise<void> {
   try {
     const apiKey = await elasticKey(c)
-    if (!apiKey) return
+    if (!apiKey && !outlookConfigured(c)) return
     const g = async (k: string) => ((await c.env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(k).first()) as any)?.value
     const to = (await g('inquiry_notify_email')) || 'info@bharataiinnovation.com'
     const fromEmail = senderEmailOrDefault(await g('sender_email'))
@@ -1933,7 +1968,7 @@ async function teamNetAlert(c: any, subject: string, rows: [string, string][], l
       <div style="padding:24px;"><table style="width:100%;border-collapse:collapse;">${rows.map(([k, v]) => `<tr><td style="padding:6px 12px;color:#666;font-size:13px;vertical-align:top;">${esc(k)}</td><td style="padding:6px 12px;font-size:13px;">${esc(v)}</td></tr>`).join('')}</table>
         <p style="margin:18px 0 0;"><a href="${esc(link)}" style="display:inline-block;padding:10px 20px;background:#C84F00;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;font-size:13px;">Open in Admin</a></p>
       </div></div></body></html>`
-    await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {
+    await oneToOneFetch(c, 'https://api.elasticemail.com/v4/emails/transactional', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-ElasticEmail-ApiKey': apiKey },
       body: JSON.stringify({ Recipients: { To: [to] }, Content: { Body: [{ ContentType: 'HTML', Charset: 'utf-8', Content: html }], From: `${fromName} <${fromEmail}>`, Subject: subject }, Options: { TrackClicks: false, TrackOpens: false } }),
@@ -1950,7 +1985,7 @@ async function teamNetAlert(c: any, subject: string, rows: [string, string][], l
 async function sendRegistrationEmail(c: any, attendee: any, opts: { receipt?: string } = {}) {
   const g = async (k: string) => ((await c.env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(k).first()) as any)?.value
   const apiKey = await elasticKey(c)
-  if (!apiKey || !attendee?.email) return
+  if ((!apiKey && !outlookConfigured(c)) || !attendee?.email) return
   const fromEmail = senderEmailOrDefault(await g('sender_email'))
   const fromName = (await g('sender_name')) || 'Bharat AI Innovation'
   const appUrl = (await g('app_url')) || 'https://bharataiinnovation.com/app'
@@ -2108,7 +2143,7 @@ async function sendRegistrationEmail(c: any, attendee: any, opts: { receipt?: st
     </div></body></html>`
 
   try {
-    await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {
+    await oneToOneFetch(c, 'https://api.elasticemail.com/v4/emails/transactional', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-ElasticEmail-ApiKey': apiKey },
       body: JSON.stringify({
@@ -2195,12 +2230,12 @@ async function waitlistEmail(c: any, attendee: any): Promise<{ subject: string; 
 }
 async function sendWaitlistEmail(c: any, attendee: any) {
   const apiKey = await elasticKey(c)
-  if (!apiKey || !attendee?.email) return
+  if ((!apiKey && !outlookConfigured(c)) || !attendee?.email) return
   const fromEmail = senderEmailOrDefault(await settingValue(c, 'sender_email'))
   const fromName = (await settingValue(c, 'sender_name')) || 'Bharat AI Innovation'
   const mail = await waitlistEmail(c, attendee)
   try {
-    const res = await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {
+    const res = await oneToOneFetch(c, 'https://api.elasticemail.com/v4/emails/transactional', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-ElasticEmail-ApiKey': apiKey },
       body: JSON.stringify({
@@ -2619,7 +2654,7 @@ async function sendPanelConfirmationEmail(c: any, attendee: any, panel: CampusPa
   if (opts.preview) return { ok: true, html: outHtml }
 
   try {
-    const resp = await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {
+    const resp = await oneToOneFetch(c, 'https://api.elasticemail.com/v4/emails/transactional', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-ElasticEmail-ApiKey': apiKey },
       body: JSON.stringify({
@@ -3448,8 +3483,8 @@ async function issueInvoice(c: any, b: any, who?: { actor: string; kind: string 
   const token = await invoiceTokenFor(c, id, invoiceNo)
   if (b.send_email !== false) {
     const row = await c.env.DB.prepare('SELECT * FROM invoices WHERE id = ?').bind(id).first()
-    await sendInvoiceEmail(c, row, token, set)
-    await c.env.DB.prepare("UPDATE invoices SET emailed_at = datetime('now') WHERE id = ?").bind(id).run()
+    // "emailed" means it went (25 Dec 2026): until then a refused email was marked as sent too.
+    if ((await sendInvoiceEmail(c, row, token, set)).ok) await c.env.DB.prepare("UPDATE invoices SET emailed_at = datetime('now') WHERE id = ?").bind(id).run()
   }
   return { id, invoice_no: invoiceNo, url: '/invoice/' + token }
 }
@@ -6303,7 +6338,8 @@ async function emailInvoice(c: any, invoiceId: any) {
   const row = await c.env.DB.prepare('SELECT * FROM invoices WHERE id = ?').bind(invoiceId).first() as any
   if (!row) return c.json({ error: 'Not found' }, 404)
   const set = await invoiceSettings(c)
-  await sendInvoiceEmail(c, row, await invoiceTokenFor(c, row.id, row.invoice_no), set)
+  const sent = await sendInvoiceEmail(c, row, await invoiceTokenFor(c, row.id, row.invoice_no), set)
+  if (!sent.ok) return c.json({ error: 'The email was not sent: ' + (sent.error || 'no reason given') }, 502)
   await c.env.DB.prepare("UPDATE invoices SET emailed_at = datetime('now') WHERE id = ?").bind(row.id).run()
   return c.json({ success: true })
 }
@@ -6526,10 +6562,11 @@ function invoiceHTML(v: any, set: Record<string, string>, pdfUrl = ''): string {
 </div></body></html>`
 }
 
-async function sendInvoiceEmail(c: any, v: any, token: string, set: Record<string, string>) {
+async function sendInvoiceEmail(c: any, v: any, token: string, set: Record<string, string>): Promise<{ ok: boolean; error?: string }> {
   const g = async (k: string) => ((await c.env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(k).first()) as any)?.value
   const apiKey = await elasticKey(c)
-  if (!apiKey || !v?.buyer_email) return
+  if (!v?.buyer_email) return { ok: false, error: 'There is no email address on it.' }
+  if (!apiKey && !outlookConfigured(c)) return { ok: false, error: 'Email service is not configured (no API key in Settings).' }
   const fromEmail = senderEmailOrDefault(await g('sender_email'))
   // A summit order's invoice is from the summit (2 Dec 2026), as its other emails are.
   const fromName = String(v.item_desc || '').includes(SUMMIT_EVENT_NAME)
@@ -6585,7 +6622,7 @@ async function sendInvoiceEmail(c: any, v: any, token: string, set: Record<strin
     </div></body></html>`
 
   try {
-    await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {
+    const res = await oneToOneFetch(c, 'https://api.elasticemail.com/v4/emails/transactional', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-ElasticEmail-ApiKey': apiKey },
       body: JSON.stringify({
@@ -6602,7 +6639,9 @@ async function sendInvoiceEmail(c: any, v: any, token: string, set: Record<strin
         Options: { TrackClicks: false, TrackOpens: false },
       }),
     })
-  } catch { /* the invoice exists either way; a failed send must not lose it */ }
+    const answer = await res.json().catch(() => ({})) as any
+    return res.ok ? { ok: true } : { ok: false, error: String(answer?.Error || 'Email service returned HTTP ' + res.status) }
+  } catch (e: any) { return { ok: false, error: e?.message || 'Could not reach the email service.' } } // the invoice exists either way; a failed send must not lose it
 }
 
 // ==================== BADGE-DESK STAFF ====================
@@ -11210,7 +11249,7 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
   const senderRow = await c.env.DB.prepare("SELECT value FROM app_settings WHERE key = 'sender_email'").first() as any
   const senderNameRow = await c.env.DB.prepare("SELECT value FROM app_settings WHERE key = 'sender_name'").first() as any
 
-  if (!apiKeyRow?.value) {
+  if (!apiKeyRow?.value && !outlookConfigured(c)) {
     return c.json({ error: 'Email service not configured.' }, 500)
   }
 
@@ -11228,7 +11267,7 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
       },
       Options: { TrackClicks: false, TrackOpens: false }
     }
-    const res = await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {
+    const res = await oneToOneFetch(c, 'https://api.elasticemail.com/v4/emails/transactional', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -26328,7 +26367,7 @@ async function sendDelhiPayReminder(c: any, r: any): Promise<{ sent: boolean; sk
   let res: any
   try {
     const mail = await delhiPayReminderMail(c, r)
-    res = await sendAdminEmail(c, r.email, mail.subject, mail.html)
+    res = await sendAdminEmail(c, r.email, mail.subject, mail.html, { personal: true }) // about their own order: our Outlook mailbox first
   } catch (e: any) { res = { ok: false, error: String(e?.message || e) } }
   const error = res?.ok ? null : String(res?.error || 'not sent').slice(0, 300)
   await c.env.DB.prepare(res?.ok
@@ -27254,7 +27293,7 @@ async function sendDelhiPassEmail(c: any, p: { name: string; email: string; comp
       </div>
     </div></body></html>`
   try {
-    const res = await elasticFetch('https://api.elasticemail.com/v4/emails/transactional', {
+    const res = await oneToOneFetch(c, 'https://api.elasticemail.com/v4/emails/transactional', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-ElasticEmail-ApiKey': apiKey },
       body: JSON.stringify({

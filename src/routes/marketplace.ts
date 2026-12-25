@@ -24,7 +24,7 @@ const mp = new Hono<{ Bindings: Bindings }>()
 // src/index.tsx owns email, the admin panel's authentication and its audit log.
 // They are handed in rather than imported because index.tsx imports this module.
 // Anything not configured is simply skipped.
-type Mailer = (c: any, to: string, subject: string, html: string) => Promise<{ ok: boolean; error?: string }>
+type Mailer = (c: any, to: string, subject: string, html: string, opts?: { personal?: boolean }) => Promise<{ ok: boolean; error?: string }>
 type MarketplaceHooks = {
   // sendAdminEmail: Elastic Email, key in app_settings.
   sendEmail?: Mailer
@@ -87,12 +87,16 @@ const emailRow = (k: string, v: any) => v
   ? `<tr><td style="padding:5px 12px 5px 0;color:#666;font-size:13px;vertical-align:top">${htmlEsc(k)}</td><td style="padding:5px 0;font-size:13px"><strong>${htmlEsc(v)}</strong></td></tr>`
   : ''
 
+// The emails that go out in rounds. Every other kind answers what one person just did (a sign-in link, a
+// code, their listing), so it goes from our own Outlook mailbox first (25 Dec 2026; lib/outlook-mail.ts).
+const MAIL_IN_ROUNDS = new Set(['company-reminder', 'exhibitor-invite', 'team-request'])
+
 // Returns whether the mail service accepted it. Cloudflare's live log is the only
 // record of these sends, so every attempt writes one line there (never the address).
 const sendMail = async (c: any, kind: string, to: string, subject: string, html: string): Promise<boolean> => {
   if (!hooks.sendEmail || !to) return false
   let ok = false, error: string | undefined
-  try { const r = await hooks.sendEmail(c, to, subject, html); ok = !!r.ok; error = r.ok ? undefined : r.error }
+  try { const r = await hooks.sendEmail(c, to, subject, html, { personal: !MAIL_IN_ROUNDS.has(kind) }); ok = !!r.ok; error = r.ok ? undefined : r.error }
   catch (e: any) { error = e?.message || 'send threw' }
   console.log(JSON.stringify({ marketplaceMail: kind, ok, error }))
   return ok
