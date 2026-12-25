@@ -81,6 +81,9 @@ type Hooks = {
   // admin's event tab; a summit pass is not in the Bharat AI app).
   summitPass?: (c: any, id: number) => Promise<string>
   eventName?: (id: number) => string
+  // Delhi 2027 (25 Dec 2026): its pass is its own signed page (/delhi-pass/<token>), and Delhi has
+  // its own rule for whose pass is confirmed. The same two its emails use, and its two days in words.
+  delhiPass?: { ready: (a: any) => boolean; link: (c: any, id: number) => Promise<string>; days: string }
   // Networking alerts (6 Dec 2026): the events still to come, and the one-tap answer link
   // for a connection ('c') or meeting ('m') request (index.tsx, routes/networking-plus.ts).
   eventsAhead?: () => number[]
@@ -92,7 +95,11 @@ type Hooks = {
   // A payment asked for in a chat (24 Dec 2026, routes/whatsapp-more.ts): the checkout pages and emails of index.tsx.
   pay?: PayHooks
 }
+const DELHI_EVENT = 2
 const SUMMIT_EVENT = 3
+// Where the button of a TEST pass message goes: the event's own page. A test is typed to any
+// number, and a real pass page carries that person's name and the QR code the desk scans.
+const TEST_PASS_PAGE: Record<number, string> = { 1: 'https://bharataiinnovation.com/app', 2: 'https://bharataiinnovation.com/delhi', 3: 'https://aiagentssummit.org/' }
 let hooks: Hooks = {}
 export function configureWhatsapp(h: Hooks) { hooks = { ...hooks, ...h } }
 
@@ -576,6 +583,15 @@ async function stoppedNumbers(c: any): Promise<Set<string>> {
   try { return new Set((await all(c, 'SELECT wa_number FROM wa_contacts WHERE opted_out_at IS NOT NULL')).map(r => String(r.wa_number))) } catch { return new Set() }
 }
 
+// The event a pass message names. Delhi's days are in it: its passes go out months ahead.
+async function passEvent(c: any, eventId: number): Promise<string> {
+  const ev = await one(c, 'SELECT title FROM events WHERE id = ?', eventId).catch(() => null)
+  const name = (hooks.eventName && hooks.eventName(eventId)) || ev?.title || 'Bharat AI Innovation'
+  return blank(eventId === DELHI_EVENT && hooks.delhiPass ? name + ' (' + hooks.delhiPass.days + ')' : name, 60)
+}
+// "your Exhibitor for ... is ready" reads badly: a badge that is not called a pass becomes one.
+const passWords = (badge: unknown): string => { const b = oneLine(badge, 35) || 'pass'; return blank(/\b(pass|badge)\b/i.test(b) ? b : b + ' Pass', 40) }
+
 // Everyone a send would reach, each with their own words, picture and link, and a count
 // of everyone left out and why. links: false only counts (no signing, no extra reads).
 async function build(c: any, spec: Spec, tpl: Tpl, links = true): Promise<Built> {
@@ -665,19 +681,23 @@ async function build(c: any, spec: Spec, tpl: Tpl, links = true): Promise<Built>
   }
 
   if (spec.kind === 'pass') {
-    const ev = await one(c, 'SELECT title FROM events WHERE id = ?', eventId).catch(() => null)
-    const title = blank((hooks.eventName && hooks.eventName(eventId)) || ev?.title || 'Bharat AI Innovation', 60)
-    const where = "payment_status IN ('paid', 'waived')" + (has('main_event') ? ' AND main_event = 1' : '') + (has('entry_status') ? " AND COALESCE(entry_status, '') <> 'waitlisted'" : '')
+    const title = await passEvent(c, eventId)
+    const delhi = eventId === DELHI_EVENT ? hooks.delhiPass : undefined
+    if (eventId === DELHI_EVENT && !delhi) return { people, skipped, error: 'Delhi passes cannot be sent from this server.' }
+    const rule = delhi ? ', payment_status' + (has('main_event') ? ', main_event' : '') + (has('entry_status') ? ', entry_status' : '') : ''
+    const where = delhi ? "payment_status IN ('paid', 'waived')" : "payment_status IN ('paid', 'waived')" + (has('main_event') ? ' AND main_event = 1' : '') + (has('entry_status') ? " AND COALESCE(entry_status, '') <> 'waitlisted'" : '')
       // The summit: a Buyer or Investor Pass is a pass once the team has confirmed it.
       + (eventId === SUMMIT_EVENT ? " AND (COALESCE(badge_type, '') NOT IN ('Buyer Pass', 'Investor Pass') OR EXISTS (SELECT 1 FROM admin_audit au WHERE au.action = 'summit.confirm' AND CAST(au.entity_id AS TEXT) = CAST(attendees.id AS TEXT)))" : '')
     const appUrl = hooks.appUrl ? await hooks.appUrl(c).catch(() => SITE + '/app') : SITE + '/app'
-    for (const a of await all(c, `SELECT id, name, email, mobile, badge_type, registration_source${consent} FROM attendees WHERE event_id = ? AND ${where}${one1} ORDER BY id`, eventId)) {
+    for (const a of await all(c, `SELECT id, name, email, mobile, badge_type, registration_source${consent}${rule} FROM attendees WHERE event_id = ? AND ${where}${one1} ORDER BY id`, eventId)) {
+      if (delhi && !delhi.ready(a)) continue // not confirmed: the page itself would not open
       const n = numberFor(a, false) // their own pass: a service message, sent even to someone who left the mailing list
       if (!n) continue
-      const params = [greet(a.name), blank(a.badge_type || 'pass', 40), title]
+      const params = [greet(a.name), passWords(a.badge_type), title]
       const p: Person = { attendee_id: Number(a.id), person: '', name: String(a.name || ''), number: n, params, image: '', target: '', text: fill(tpl.text, params) }
       const src = String(a.registration_source || '')
-      if (eventId === SUMMIT_EVENT && hooks.summitPass) p.target = links ? await hooks.summitPass(c, Number(a.id)) : SITE
+      if (delhi) p.target = links ? await delhi.link(c, Number(a.id)) : SITE
+      else if (eventId === SUMMIT_EVENT && hooks.summitPass) p.target = links ? await hooks.summitPass(c, Number(a.id)) : SITE
       else if (isNoEmail(a.email) || /^(team|exhibitor):/.test(src)) p.target = links && hooks.passToken ? `${SITE}/pass/${await hooks.passToken(c, Number(a.id))}` : SITE
       else { p.target = `${appUrl}?email=${encodeURIComponent(String(a.email || ''))}&action=download-pass`; p.signin = { email: String(a.email || ''), action: 'download-pass' } }
       people.push(p)
@@ -1846,7 +1866,7 @@ async function overview(c: any) {
     after.set(Number(r.batch_id), a)
   }
   const times = await scheduleTimes(c, ids).catch(() => new Map<number, string>())
-  return { ...base, desk: await deskState(c, cfg), templates: shapeTemplates(tpls), used_today: await usedToday(c), unread: Number(unread?.n || 0), events, quick: quickReplies(cfg), said_yes: Number(saidYes?.n || 0),
+  return { ...base, desk: await deskState(c, cfg), templates: shapeTemplates(tpls), used_today: await usedToday(c), unread: Number(unread?.n || 0), events: events.map((e: any) => ({ id: Number(e.id), title: String(e.title || ''), over: hooks.eventsAhead ? !hooks.eventsAhead().includes(Number(e.id)) : false })), quick: quickReplies(cfg), said_yes: Number(saidYes?.n || 0),
     totals: { ...sum, taps }, trouble: await accountTrouble(c), tests: await recentTests(c),
     batches: batches.map(b => {
       const counts: Record<string, number> = {}
@@ -2162,8 +2182,11 @@ async function specOf(c: any, b: any): Promise<{ spec: Spec; tpl: Tpl; row: any 
   const spec: Spec = { kind, template: name, event: kind === 'photos' ? 1 : Math.max(1, Math.floor(Number(b.event) || 1)), audience: String(b.audience || 'everyone'),
     list: String(b.list || ''), only_new: b.only_new !== false, attendee_id: Number(b.attendee_id) > 0 ? Math.floor(Number(b.attendee_id)) : undefined,
     number: b.number ? String(b.number) : undefined, name: b.name ? String(b.name) : undefined }
+  if (kind === 'pass' && spec.attendee_id && !Number(b.event)) spec.event = Number((await one(c, 'SELECT event_id FROM attendees WHERE id = ?', spec.attendee_id).catch(() => null))?.event_id || 1)
   return { spec, tpl: got.tpl, row: got.row }
 }
+// The blanks to show when there is nobody to show them for.
+const samplesFor = async (c: any, s: { spec: Spec; tpl: Tpl }): Promise<string[]> => s.spec.kind === 'pass' ? [s.tpl.samples[0], s.tpl.samples[1], await passEvent(c, Number(s.spec.event || 1))] : s.tpl.samples
 const maskNumber = (n: string) => shownNumber(n).replace(/\d(?=(?:\D*\d){4})/g, (d, i) => (i < 4 ? d : '•'))
 
 // How many, who is left out and why, and how it will read. Sends nothing.
@@ -2184,7 +2207,7 @@ wa.post('/api/admin/whatsapp/audience', async (c) => {
   const cfg = await loadCfg(c)
   const daily = numberSetting(cfg, 'whatsapp_daily_limit', DEFAULT_DAILY_LIMIT, 1, 1000000)
   return c.json({ count: built.people.length, skipped: skippedWords(built.skipped), sample: built.people.slice(0, 5).map(p => ({ name: p.name, number: maskNumber(p.number) })),
-    preview: { name: first?.name || 'Asha', text: first ? first.text : fill(s.tpl.text, s.tpl.samples), image, button: s.tpl.button, footer: FOOTER },
+    preview: { name: first?.name || 'Asha', text: first ? first.text : fill(s.tpl.text, await samplesFor(c, s)), image, button: s.tpl.button, footer: FOOTER },
     status: String(s.row?.status || 'draft'), category: String(s.row?.meta_category || s.tpl.category), daily_limit: daily, used_today: await usedToday(c),
     days: Math.max(1, Math.ceil(built.people.length / daily)) })
 })
@@ -2225,9 +2248,11 @@ wa.post('/api/admin/whatsapp/test', async (c) => {
   if (p && s.spec.kind !== 'custom') p = (await build(c, { ...s.spec, attendee_id: p.attendee_id || undefined, only_new: false }, s.tpl, true)).people[0]
   if (!p) {
     if (s.tpl.image && !s.tpl.imageUrl) return c.json({ error: 'There is nobody to send this to yet, so there is no picture to test with.' }, 409)
-    p = { attendee_id: null, person: '', name: 'Asha', number: to, params: s.tpl.samples, image: s.tpl.imageUrl ? SITE + s.tpl.imageUrl : '', target: s.tpl.buttonUrl || SITE, text: fill(s.tpl.text, s.tpl.samples) }
+    const samples = await samplesFor(c, s)
+    p = { attendee_id: null, person: '', name: 'Asha', number: to, params: samples, image: s.tpl.imageUrl ? SITE + s.tpl.imageUrl : '', target: s.tpl.buttonUrl || SITE, text: fill(s.tpl.text, samples) }
   }
-  const sent = await sendNow(c, cfg, rowFor({ ...p, number: to, signin: undefined, target: p.signin ? SITE + '/app' : p.target }, s.spec, s.tpl, actorOf(c), { test: 1, attendee_id: null }), lineChoice(b))
+  const target = s.spec.kind === 'pass' ? TEST_PASS_PAGE[Number(s.spec.event || 1)] || SITE : p.target
+  const sent = await sendNow(c, cfg, rowFor({ ...p, number: to, signin: undefined, target }, s.spec, s.tpl, actorOf(c), { test: 1, attendee_id: null }), lineChoice(b))
   if (!sent.ok) return c.json({ error: sent.error, id: sent.id }, 502)
   await note(c, 'whatsapp.test', sent.id, { kind: s.spec.kind, template: s.tpl.name })
   return c.json({ success: true, to: shownNumber(to), as: p.name, id: sent.id })
@@ -2265,7 +2290,7 @@ wa.post('/api/admin/whatsapp/send', async (c) => {
     await note(c, 'whatsapp.send.one', sent.id, { kind: s.spec.kind, template: s.tpl.name, attendee: people[0].attendee_id })
     return c.json({ success: true, sent: 1, to: people[0].name })
   }
-  const title = s.spec.kind === 'custom' ? s.tpl.title : s.tpl.title + (s.spec.kind === 'pass' ? ' (event ' + s.spec.event + ')' : '')
+  const title = s.spec.kind === 'custom' ? s.tpl.title : s.tpl.title + (s.spec.kind === 'pass' ? ': ' + (await passEvent(c, Number(s.spec.event || 1))).replace(/ \(.*$/, '') : '')
   const ins = await run(c, "INSERT INTO wa_batches (event_id, kind, template, title, audience, status, total, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     s.spec.event, s.spec.kind, s.tpl.name, title.slice(0, 120), String(s.spec.audience || '').slice(0, 80), at ? 'scheduled' : 'running', people.length, by)
   const batchId = Number(ins?.meta?.last_row_id || 0)
@@ -2559,6 +2584,22 @@ async function personFor(c: any, n: string): Promise<any> {
   } catch { return null }
 }
 
+// The confirmed passes behind a number, so a chat can send the right one: someone who came to
+// Mumbai and has a Delhi pass asks for the Delhi one. The events still to come are first.
+async function passesFor(c: any, n: string): Promise<{ attendee_id: number; event_id: number; event: string; name: string; pass: string }[]> {
+  try {
+    const ten = n.slice(-10)
+    if (ten.length !== 10) return []
+    const rows = await all(c, `SELECT a.*, e.title AS event_title FROM attendees a LEFT JOIN events e ON e.id = a.event_id
+       WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(a.mobile, ''), ' ', ''), '-', ''), '+', ''), '(', ''), ')', '') LIKE ? AND a.payment_status IN ('paid', 'waived') ORDER BY a.id DESC LIMIT 12`, '%' + ten)
+    const ahead = hooks.eventsAhead ? hooks.eventsAhead() : []
+    // The pass goes to the number on the registration, so only one that is this very number.
+    return rows.filter(a => whatsappNumber(a.mobile) === n && (Number(a.event_id) !== DELHI_EVENT || !!hooks.delhiPass?.ready(a)))
+      .map(a => ({ attendee_id: Number(a.id), event_id: Number(a.event_id), event: String((hooks.eventName && hooks.eventName(Number(a.event_id))) || a.event_title || ''), name: String(a.name || ''), pass: String(a.badge_type || 'Pass') }))
+      .sort((x, y) => Number(ahead.includes(y.event_id)) - Number(ahead.includes(x.event_id)))
+  } catch { return [] }
+}
+
 wa.get('/api/admin/whatsapp/thread/:number', async (c) => {
   if (!(await ready(c))) return notReady(c)
   const n = String(c.req.param('number')).replace(/\D/g, '')
@@ -2571,7 +2612,7 @@ wa.get('/api/admin/whatsapp/thread/:number', async (c) => {
   const via = await lineOfMessages(c, tcfg, rows.map(r => Number(r.id))).catch(() => new Map<number, string>())
   const onLine = (await lineOfChats(c, tcfg, [n]).catch(() => new Map<string, string>())).get(n) || ''
   const flowRun = await one(c, "SELECT f.title FROM wa_flow_runs r JOIN wa_flows f ON f.id = r.flow_id WHERE r.wa_number = ? AND r.state = 'waiting'", n).catch(() => null)
-  return c.json({ number: n, line: onLine, flow: flowRun ? String(flowRun.title) : '', shown: shownNumber(n), name: String(k?.name || ''), open: Number(k?.open || 0) === 1, stopped: !!k?.opted_out_at, person: await personFor(c, n), ...chat, notes: await deskNotes(c, n).catch(() => []),
+  return c.json({ number: n, line: onLine, flow: flowRun ? String(flowRun.title) : '', shown: shownNumber(n), name: String(k?.name || ''), open: Number(k?.open || 0) === 1, stopped: !!k?.opted_out_at, person: await personFor(c, n), passes: await passesFor(c, n), ...chat, notes: await deskNotes(c, n).catch(() => []),
     messages: rows.reverse().map(r => { let p: any = {}; try { p = JSON.parse(r.payload || '{}') } catch { p = {} }
       return { id: r.id, out: r.direction === 'out', kind: r.kind, text: String(p.text || (p.type ? '[' + p.type + ']' : '')), image: String(p.image || ''), status: r.status, error: r.error || '', at: r.created_at, by: r.created_by || '', file: files.get(Number(r.id)) || null,
         ...(Array.isArray(p.buttons) && p.buttons.length ? { buttons: p.buttons.slice(0, 10).map((x: any) => String(x).slice(0, 30)) } : {}), ...(p.flow ? { flow: true } : {}), ...(via.has(Number(r.id)) ? { line: via.get(Number(r.id)) } : {}) } }) })

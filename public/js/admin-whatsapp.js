@@ -135,7 +135,7 @@
       : h.type === 'text' && h.text ? '<b class="wad-bubble-top">' + esc(h.text) + '</b>' : '';
     var btns = p.buttons && p.buttons.length ? p.buttons : (p.button ? [{ type: 'url', text: p.button }] : []);
     return '<div class="wad-phone"><div class="wad-bubble">' + top
-      + '<p>' + esc(p.text).replace(/\n/g, '<br>') + '</p>'
+      + '<p>' + esc(p.text).replace(/\*(\S(?:[^*\n]*\S)?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</p>'
       + (p.footer ? '<small>' + esc(p.footer) + '</small>' : '')
       + btns.map(function (b) { return '<span class="wad-bubble-btn"><i class="fas ' + (BTN_ICON[b.type] || BTN_ICON.url) + '" aria-hidden="true"></i> ' + esc(b.text || '...') + '</span>'; }).join('')
       + '</div></div>';
@@ -231,13 +231,15 @@
     var who = '';
     var events = ((D && D.events) || []);
     var eventPick = events.length > 1 ? '<label class="wad-field"><span>Which event</span><select data-field="event">' + events.map(function (e) {
-      return '<option value="' + e.id + '"' + (Number(draft.event) === Number(e.id) ? ' selected' : '') + '>' + esc(e.title) + '</option>';
+      return '<option value="' + e.id + '"' + (Number(draft.event) === Number(e.id) ? ' selected' : '') + '>' + esc(e.title) + (e.over ? ' (over)' : '') + '</option>';
     }).join('') + '</select></label>' : '';
+    var chosen = events.filter(function (e) { return Number(e.id) === Number(draft.event); })[0] || {};
     var onlyNew = '<label class="wad-check"><input type="checkbox" data-field="only_new"' + (draft.only_new ? ' checked' : '') + '> Leave out anyone who was already sent this</label>';
     if (draft.kind === 'photos') {
       who = '<p class="wad-sub">Goes to everyone found in the Mumbai photos who has a mobile number on their registration. Speakers and guests of honour got theirs by email.</p>' + onlyNew;
     } else if (draft.kind === 'pass') {
-      who = eventPick + '<p class="wad-sub">Goes to everyone holding a confirmed pass for that event. A pass still waiting for payment is left out.</p>' + onlyNew;
+      who = eventPick + '<p class="wad-sub">Goes to everyone holding a confirmed pass for that event. A pass still waiting for payment is left out.' + (Number(draft.event) === 2 ? ' The button opens each person&rsquo;s own Delhi pass page.' : '') + '</p>'
+        + (chosen.over ? '<p class="wad-warn">This event is over, so nobody needs a pass for it any more. Choose the event you mean.</p>' : '') + onlyNew;
     } else {
       var all = templatesOf('custom');
       var options = all.map(function (t) {
@@ -288,11 +290,12 @@
       + sendFromHtml(single)
       + '<div class="wad-test"><label class="wad-field"><span>Send a test to my own phone first</span><input type="tel" data-field="testTo" value="' + esc(testTo) + '" placeholder="98765 43210"></label>'
       + '<button class="wad-btn" data-act="test"' + (canTest && !busy ? '' : ' disabled') + '>Send test</button></div>'
+      + (draft.kind === 'pass' ? '<p class="wad-sub">In a test the button opens the event&rsquo;s page. Only the real message opens a person&rsquo;s own pass.</p>' : '')
       + testLineHtml() + recentTestsHtml()
       + '<div class="wad-actions"><button class="wad-btn wad-primary wad-big" data-act="send"' + (canSend && !busy ? '' : ' disabled') + '><i class="fas fa-paper-plane" aria-hidden="true"></i> Send to ' + people(aud.count) + '</button></div>'
       + (single || !desk().ready ? '' : '<div class="wad-test wad-later"><label class="wad-field"><span>Or send it later (India time)</span><input type="datetime-local" data-field="sendAt" value="' + esc(sendAt) + '"></label>'
         + '<button class="wad-btn" data-act="send-later"' + (canSend && !busy ? '' : ' disabled') + '>Set it</button></div>'
-        + '<p class="wad-sub">The people are fixed when you set it. Anyone who writes STOP before then is left out. ' + (draft.kind === 'custom' ? 'Up to 30 days ahead.' : 'Up to 3 days ahead, because the sign-in button in it lasts 7 days.') + '</p>')
+        + '<p class="wad-sub">The people are fixed when you set it. Anyone who writes STOP before then is left out. ' + (draft.kind === 'custom' ? 'Up to 30 days ahead.' : draft.kind === 'pass' && Number(draft.event) !== 1 ? 'Up to 3 days ahead.' : 'Up to 3 days ahead, because the sign-in button in it lasts 7 days.') + '</p>')
       + '</div><div><p class="wad-sub">How it reads for ' + esc(aud.preview && aud.preview.name ? aud.preview.name : 'each person') + ':</p>' + bubble(aud.preview) + '</div></div></div>';
   }
 
@@ -387,7 +390,10 @@
     ((D && D.templates) || []).forEach(function (t) {
       if (t.status !== 'APPROVED') return;
       if (t.kind === 'custom') out.push(['custom:' + t.name, t.title]);
-      else if (t.kind === 'pass' && p && (p.payment === 'paid' || p.payment === 'waived')) out.push(['pass', 'Their pass (' + (p.pass || 'pass') + ')']);
+      else if (t.kind === 'pass') {
+        var held = (thread && thread.passes) || [], more1 = held.some(function (x) { return x.name !== held[0].name; });
+        held.forEach(function (x) { out.push(['pass:' + x.attendee_id + ':' + x.event_id, 'Their pass: ' + String(x.event).replace(/^Bharat AI Innovation (?=[A-Z])/, '') + ' (' + x.pass + (more1 ? ', ' + x.name : '') + ')']); });
+      }
       else if (t.kind === 'photos' && p) out.push(['photos', 'Their event photos']);
     });
     return out;
@@ -1078,6 +1084,7 @@
       if (!thread || !pickTpl) { toast('Choose the message to send.', 'error'); return; }
       var pp = thread.person || {};
       var body = pickTpl.indexOf('custom:') === 0 ? { kind: 'custom', template: pickTpl.slice(7), audience: 'one', number: '+' + thread.number, name: thread.name || pp.name || '' }
+        : pickTpl.indexOf('pass:') === 0 ? { kind: 'pass', event: Number(pickTpl.split(':')[2]), attendee_id: Number(pickTpl.split(':')[1]), only_new: false }
         : { kind: pickTpl, event: pp.event_id || 1, attendee_id: pp.attendee_id, only_new: false };
       await work(async function () {
         var r = await opts.api.post('/api/admin/whatsapp/send', body);
@@ -1248,6 +1255,13 @@
   // A picture, video or PDF goes to the server as the file itself; a picture is made a
   // sensible size first. The form keeps only where it is stored.
   var MAX_BYTES = { video: 16 * 1024 * 1024, document: 15 * 1024 * 1024 };
+  async function storeFile(body, type, name) {
+    var res = await w.fetch('/api/admin/whatsapp/media', { method: 'POST', headers: Object.assign({}, opts.authHeaders ? opts.authHeaders() : {}, { 'Content-Type': type, 'X-File-Name': encodeURIComponent(name || '') }), body: body });
+    var j = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(j.error || 'The file could not be added.');
+    return j;
+  }
+  async function storePicture(file) { return storeFile(await (await w.fetch(await readPicture(file))).blob(), 'image/jpeg', file.name); }
   async function addHeaderFile(file) {
     if (!file || !form) return;
     var kind = form.header.type;
@@ -1258,9 +1272,7 @@
       else if (kind === 'document' && type !== 'application/pdf') throw new Error('Choose a PDF.');
       if (MAX_BYTES[kind] && file.size > MAX_BYTES[kind]) throw new Error(kind === 'video' ? 'The video is over 16 MB, WhatsApp’s limit. Make it shorter or smaller.' : 'The PDF is over 15 MB. Use a smaller one.');
       form.uploading = true; draw();
-      var res = await w.fetch('/api/admin/whatsapp/media', { method: 'POST', headers: Object.assign({}, opts.authHeaders ? opts.authHeaders() : {}, { 'Content-Type': type, 'X-File-Name': encodeURIComponent(file.name || '') }), body: body });
-      var j = await res.json().catch(function () { return {}; });
-      if (!res.ok) throw new Error(j.error || 'The file could not be added.');
+      var j = await storeFile(body, type, file.name);
       if (form && form.header.type === kind) { form.header.url = j.url; form.header.filename = kind === 'document' ? (j.filename || 'Document.pdf') : (j.filename || (kind === 'video' ? 'Video' : 'Picture')); }
       toast('Added.');
     } catch (err) { fail(err); }
@@ -1332,7 +1344,7 @@
   }
 
   // What admin-whatsapp-more.js borrows from this file.
-  var X = { esc: esc, num: num, when: when, chip: chip, toast: toast, fail: fail, work: work, draw: draw, load: load, bubble: bubble,
+  var X = { esc: esc, num: num, when: when, chip: chip, toast: toast, fail: fail, work: work, draw: draw, load: load, bubble: bubble, storePicture: storePicture,
     api: function () { return opts.api; }, opts: function () { return opts; }, D: function () { return D; }, busy: function () { return busy; }, more: more,
     thread: function () { return thread; },
     reloadThread: async function () { if (thread) thread = await opts.api.get('/api/admin/whatsapp/thread/' + encodeURIComponent(thread.number)); },

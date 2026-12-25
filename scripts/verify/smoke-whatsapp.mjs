@@ -77,6 +77,7 @@ const get = (path, headers = {}) => W.fetchRaw(new Request(SITE + path, { redire
 // ---------- the people ----------
 db.exec(read('migrations/0051_leads_and_daily_checkins.sql'));
 db.exec(read('migrations/0064_event_photos.sql'));
+db.exec(read('migrations/0056_free_pass_waitlist.sql')); // the live table has the waiting list columns
 const ATT = JSON.parse(read('src/data/attendee-photos.json'));
 // Strong matches only: a weaker match (check) goes only once looked at (src/data/photo-checks.json).
 const keys = Object.keys(ATT.albums).filter(k => !ATT.albums[k].check).slice(0, 7);
@@ -1183,6 +1184,69 @@ check('refused later for one person (not on WhatsApp): only that one is marked, 
   await tick(); hold(); await tick(); hold(); await tick();
   check(D + ': switched on: tried again twice, never a third time', sends().length === b3 + 2, sends().length - b3);
   await as('POST', '/api/admin/whatsapp/desk-replies', { auto_retry: false });
+}
+
+// ---------- the Delhi 2027 pass message (25 Dec 2026) ----------
+{
+  const P = 'Delhi pass';
+  const delhiPage = new RegExp('^' + SITE + '/delhi-pass/(\\d+)\\.\\d+\\.[0-9a-f]{32}$');
+  const aud = async (extra = {}) => (await as('POST', '/api/admin/whatsapp/audience', { kind: 'pass', event: 2, only_new: false, ...extra })).json;
+  db.run('DELETE FROM attendees WHERE event_id = 2');
+  r = await aud();
+  check(P + ': with nobody to send to yet, the example already names Delhi, never Mumbai 2026', r.count === 0 && /Bharat AI Innovation Delhi 2027 \(28 and 29 July\) is ready/.test(r.preview.text) && !/2026/.test(r.preview.text), JSON.stringify(r.preview));
+  person(990701, 'Dr. Vani Rao', '+91 98555 00001', { event_id: 2, badge_type: 'VIP Pass' });
+  person(990702, 'Esha Exhibitor', '98555 00002', { event_id: 2, badge_type: 'Exhibitor', email: 'mobile-919855500002@noemail.invalid' });
+  person(990703, 'Pavan Pending', '98555 00003', { event_id: 2, badge_type: 'Delegate Pass', payment_status: 'pending' });
+  person(990704, 'Wali Waiting', '98555 00004', { event_id: 2, badge_type: 'Visitor Pass', payment_status: 'waived', entry_status: 'waitlisted' });
+  person(990705, 'Dina Delegate', '98555 00005', { event_id: 2, badge_type: 'Delegate Pass', entry_status: 'waitlisted' });
+  person(990706, 'Olaf Off', '98555 00006', { event_id: 2, badge_type: 'Delegate Pass', main_event: 0 });
+  person(990707, 'Nita Nophone', '', { event_id: 2, badge_type: 'VIP Pass' });
+  r = await aud();
+  check(P + ': goes to Delhi’s own confirmed passes: not the unpaid one, not a free pass on the waiting list, not one switched off', r.count === 3 && r.sample.map(x => x.name).join() === 'Dr. Vani Rao,Esha Exhibitor,Dina Delegate' && r.skipped.some(x => x.why === 'no_mobile' && x.n === 1), JSON.stringify(r).slice(0, 500));
+  check(P + ': the words name the pass, Delhi 2027 and its two days', r.preview.text === 'Hello Dr. Vani, your VIP Pass for Bharat AI Innovation Delhi 2027 (28 and 29 July) is ready. Tap the button to open it on your phone, and show the QR code at the entry desk.', r.preview.text);
+  const desk = (await as('GET', '/api/admin/delhi/entry-passes')).json;
+  check(P + ': WhatsApp and the Delhi email agree on who holds a pass', desk?.holders === 4 /* the same three, and the one with no mobile */, JSON.stringify(desk));
+
+  r = await as('POST', '/api/admin/whatsapp/send', { kind: 'pass', event: 2, attendee_id: 990701 });
+  const mine = msgs("kind = 'pass' AND attendee_id = 990701")[0] || {};
+  const page = delhiPage.exec(mine.target_url || '');
+  check(P + ': the button is that person’s own Delhi pass page, never Mumbai’s app', r.status === 200 && page?.[1] === '990701' && !/signin/.test(mine.payload) && mine.event_id === 2, mine.target_url);
+  const code = sends().at(-1).body.template.components.find(x => x.type === 'button').parameters[0].text;
+  g = await get('/w/' + code, { 'User-Agent': 'Mozilla/5.0 (iPhone)' });
+  const opened = await get(String(g.headers.get('location')).replace(SITE, ''));
+  const html = await opened.text();
+  check(P + ': tapping it opens a pass with their name, pass and Delhi’s days', g.status === 302 && opened.status === 200 && /Your pass, Dr\. Vani</.test(html) && /VIP Pass/.test(html) && /28 and 29 July 2027/.test(html), opened.status + html.slice(0, 200));
+  r = await as('POST', '/api/admin/whatsapp/send', { kind: 'pass', event: 2, attendee_id: 990702 });
+  check(P + ': a badge that is not called a pass reads as one, and somebody with no email gets the same page', r.status === 200 && /your Exhibitor Pass for/.test(msgs("kind = 'pass' AND attendee_id = 990702")[0].payload) && delhiPage.test(msgs("kind = 'pass' AND attendee_id = 990702")[0].target_url), '');
+  let sent0 = sends().length;
+  const no = [];
+  for (const id of [990703, 990704, 990706]) no.push((await as('POST', '/api/admin/whatsapp/send', { kind: 'pass', event: 2, attendee_id: id })).status);
+  check(P + ': one that is not confirmed is refused, one by one too', no.join() === '409,409,409' && sends().length === sent0, no.join());
+  r = await as('POST', '/api/admin/whatsapp/send', { kind: 'pass', attendee_id: 990705 });
+  check(P + ': a pass sent by its holder alone goes for their own event', r.status === 200 && msgs("kind = 'pass' AND attendee_id = 990705")[0].event_id === 2 && delhiPage.test(msgs("kind = 'pass' AND attendee_id = 990705")[0].target_url), r.text);
+
+  // a test is typed to any number: it must never carry a real pass
+  const lastTest = () => msgs('test = 1').at(-1);
+  r = await as('POST', '/api/admin/whatsapp/test', { kind: 'pass', event: 2, to: '98200 12345' });
+  check(P + ': a test reads the same, and its button opens the Delhi page, never a real person’s pass', r.status === 200 && lastTest().target_url === SITE + '/delhi' && /Delhi 2027/.test(lastTest().payload), lastTest()?.target_url);
+  r = await as('POST', '/api/admin/whatsapp/test', { kind: 'pass', event: 3, to: '98200 12345' });
+  check(P + ': nor does a test of the summit’s pass message', r.status === 200 && lastTest().target_url === 'https://aiagentssummit.org/', lastTest()?.target_url);
+
+  // the send to everyone
+  person(990708, 'Gita Group', '98555 00008', { event_id: 2, badge_type: 'Delegate Pass' });
+  r = await as('POST', '/api/admin/whatsapp/send', { kind: 'pass', event: 2, expect: 1 });
+  const made = rows('SELECT * FROM wa_batches WHERE id = ?', [r.json?.batch])[0];
+  check(P + ': the send to everyone takes only who has not had it, and is named for Delhi', r.status === 200 && r.json.count === 1 && made.title === 'Your pass is ready: Bharat AI Innovation Delhi 2027' && made.event_id === 2 && msgs('batch_id = ' + made.id).every(m => delhiPage.test(m.target_url)), r.text + JSON.stringify(made));
+
+  // in a chat: someone who came to Mumbai and has a Delhi pass
+  person(990709, 'Farah Former', '+91 98555 00009', { event_id: 1, badge_type: 'Delegate Pass' });
+  person(990710, 'Farah Former', '98555 00009', { event_id: 2, badge_type: 'VIP Pass', email: 'farah.delhi@example.com' });
+  person(990711, 'Other Person', '+1 98555 00009', { event_id: 2, badge_type: 'VIP Pass' });
+  await hooked(inMsg('919855500009', 'Please send me my pass', 'wamid.DP1', 'Farah'));
+  r = await as('GET', '/api/admin/whatsapp/thread/919855500009');
+  check(P + ': a chat offers each confirmed pass on that number, the coming event first, and nobody else’s', r.json?.passes?.map(x => x.attendee_id).join() === '990710,990709' && r.json.passes[0].event === 'Bharat AI Innovation Delhi 2027' && r.json.passes[0].pass === 'VIP Pass', JSON.stringify(r.json?.passes));
+  const evs = (await as('GET', '/api/admin/whatsapp')).json.events;
+  check(P + ': the Send tab knows Mumbai is over and Delhi is not', evs.find(e => e.id === 1)?.over === true && evs.filter(e => e.id === 2).every(e => e.over === false), JSON.stringify(evs));
 }
 
 // ---------- Meta registers the number but its answer is lost (23 Nov: it took over 12 seconds) ----------

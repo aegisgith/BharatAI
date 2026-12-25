@@ -307,6 +307,37 @@ check(S + ': a tap on a row brings its card: the words, the price with GST, Pay 
 await tap(A, 'Ravi K', 's:' + it2.id, 'Test item two', true);
 out = lastSend();
 check(S + ': something with no price says so and links out', out.interactive.type === 'cta_url' && /Price on request/.test(out.interactive.body.text) && out.interactive.action.parameters.url === 'https://bharataiinnovation.com/sponsor', JSON.stringify(out).slice(0, 300));
+// ---------- a picture on top of a card (25 Dec 2026) ----------
+{
+  const store = new Map(), before0 = W.env.UPLOADS;
+  W.env.UPLOADS = { put: async (k, v, o) => { store.set(k, { v, o }); }, get: async (k) => { const x = store.get(k); return x ? { body: x.v, size: x.v.byteLength, httpEtag: '"x"', httpMetadata: x.o?.httpMetadata, writeHttpMetadata: (h) => h.set('content-type', x.o?.httpMetadata?.contentType) } : null; } };
+  const save = (o) => as('POST', '/api/admin/whatsapp/shop/items', { id: it1.id, name: it1.name, short: it1.short, details: it1.details, price: '25000', sort: 1, ...o });
+  const put = async (bytes, type) => { const x = await raw('POST', '/api/admin/whatsapp/media', bytes, { ...W.admin, 'Content-Type': type, 'X-File-Name': 'booth.jpg' }); let j = null; try { j = JSON.parse(x.text); } catch { /* not JSON */ } return { ...x, json: j }; };
+  const up = await put(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...Array(200).fill(7)]), 'image/jpeg');
+  const pic = up.json?.url;
+  r = await save({ image_url: pic });
+  const kept = (await as('GET', '/api/admin/whatsapp/shop')).json.items.find(i => i.id === it1.id);
+  check(S + ': a picture is stored and kept with the thing it shows', up.status === 200 && /^\/api\/uploads\/whatsapp\/[a-f0-9]{20}\.jpg$/.test(pic) && r.status === 200 && kept.image_url === pic && kept.base_paise === 2500000, up.text + r.text);
+  const seen = await raw('GET', pic);
+  check(S + ': WhatsApp can fetch it: the address opens without signing in', seen.status === 200 && /image\/jpeg/.test(seen.headers.get('content-type') || ''), seen.status + ' ' + seen.headers.get('content-type'));
+  await tap(A, 'Ravi K', 's:' + it1.id, 'Test item one', true);
+  out = lastSend();
+  check(S + ': its card has the picture on top, with the same words and buttons', out.interactive.header?.type === 'image' && out.interactive.header.image.link === SITE + pic && /Rs 29,500/.test(out.interactive.body.text) && out.interactive.action.buttons.length === 2, JSON.stringify(out).slice(0, 400));
+  check(S + ': Replies shows the picture in the chat', (await thread(A)).messages.at(-1).image === SITE + pic, JSON.stringify((await thread(A)).messages.at(-1)));
+  await as('POST', '/api/admin/whatsapp/shop/items', { id: it2.id, name: it2.name, details: it2.details, link: it2.link, sort: 2, image_url: pic });
+  r = await as('POST', '/api/admin/whatsapp/shop/send', { number: A, item_id: it2.id });
+  check(S + ': so does a card that links out, sent by hand', r.status === 200 && lastSend().interactive.type === 'cta_url' && lastSend().interactive.header?.image?.link === SITE + pic, JSON.stringify(lastSend()).slice(0, 300));
+  r = await as('POST', '/api/admin/whatsapp/shop/send', { number: A });
+  check(S + ': the list itself carries no picture (WhatsApp refuses one there)', r.status === 200 && lastSend().interactive.type === 'list' && !JSON.stringify(lastSend()).includes('image'), '');
+  const wrong = [];
+  for (const x of ['https://example.com/a.jpg', '/api/uploads/whatsapp/../secret.jpg', pic.replace('.jpg', '.svg')]) { const y = await save({ image_url: x }); wrong.push(y.status + y.json?.field); }
+  check(S + ': only a picture stored here can be used', wrong.join() === '400image_url,400image_url,400image_url' && (await as('GET', '/api/admin/whatsapp/shop')).json.items.find(i => i.id === it1.id).image_url === pic, wrong.join());
+  await save({ image_url: '' });
+  await as('POST', '/api/admin/whatsapp/shop/items', { id: it2.id, name: it2.name, details: it2.details, link: it2.link, sort: 2 });
+  await tap(A, 'Ravi K', 's:' + it1.id, 'Test item one', true);
+  check(S + ': removed, the card goes without one', !lastSend().interactive.header && !(await thread(A)).messages.at(-1).image, JSON.stringify(lastSend()).slice(0, 200));
+  W.env.UPLOADS = before0;
+}
 await tap(A, 'Ravi K', 'p:' + it1.id, 'Pay now');
 out = lastSend();
 let pay = rows('SELECT * FROM wa_pays ORDER BY id DESC LIMIT 1')[0];

@@ -16,7 +16,7 @@ import { ITEMS_MAX, PAY_TYPE, amounts, cleanBuyer, cleanItem, cleanPay, itemMess
 import { PHONE_MANIFEST, PHONE_SW, cleanSub, phonePage, phoneSetup, pushChat, pushOne, vapidFor } from './whatsapp-phone'
 
 export { MORE_MIGRATION, moreReady, stopFlowFor, tidyRuns }
-export const MORE_VERSION = '20261224d'
+export const MORE_VERSION = '20261225a'
 
 // What index.tsx lends us for the pay page: its checkout is the only one there is.
 export type PayHooks = {
@@ -530,7 +530,7 @@ more.post('/api/admin/whatsapp/shop/send', async (c) => {
     const r = await M.one(c, 'SELECT * FROM wa_items WHERE id = ? AND is_on = 1', Number(b.item_id))
     if (!r) return c.json({ error: 'That is not on the list any more.' }, 404)
     const m = itemMessage(shapeItem(r), M.site, await payOn(c))
-    p = { text: m.text, interactive: m.interactive, buttons: m.buttons }
+    p = { text: m.text, image: m.image, interactive: m.interactive, buttons: m.buttons }
   } else {
     const msg = shopMessage(await itemsOn(c), line(b.text, 900))
     if (!msg) return c.json({ error: 'The shop has nothing in it yet. Add something first.' }, 409)
@@ -567,7 +567,7 @@ async function shopTap(c: any, cfg: any, n: string, who: Who, tap: { kind: 's' |
   const item = r && Number(r.is_on) === 1 ? shapeItem(r) : null
   const auto = (p: any) => sendTo(c, cfg, n, who, { ...p, auto: 1, flow: 1 }, 'automatic')
   const canPay = await payOn(c)
-  if (item && tap.kind === 's') { const m = itemMessage(item, M.site, canPay); await auto({ text: m.text, interactive: m.interactive, buttons: m.buttons }); return { took: true, person: false } }
+  if (item && tap.kind === 's') { const m = itemMessage(item, M.site, canPay); await auto({ text: m.text, image: m.image, interactive: m.interactive, buttons: m.buttons }); return { took: true, person: false } }
   if (item && tap.kind === 'p' && canPay && item.base_paise > 0) {
     const today = await M.one(c, "SELECT COUNT(*) AS n FROM wa_pays WHERE wa_number = ? AND created_at > datetime('now', '-1 day')", n)
     if (Number(today?.n || 0) < PAYS_A_DAY) { await askPay(c, cfg, n, who, item.name, item.base_paise, item.id, ''); return { took: true, person: false } }

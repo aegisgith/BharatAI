@@ -91,7 +91,8 @@
       + (passes ? '<p class="dld-note">' + Number(p.holders) + ' confirmed, ' + Number(p.sent) + ' sent, ' + Number(p.to_send) + ' to send.</p>' : '<p class="dld-warn">The pass counts did not load.</p>')
       + '<p style="margin:10px 0 0"><button type="button" class="dld-btn" data-act="pass-test">Send me a test</button> '
       + '<button type="button" class="dld-btn" data-act="pass-send">Email entry passes</button> '
-      + '<button type="button" class="dld-btn" data-act="pass-link">One person&rsquo;s link</button></p></div>';
+      + '<button type="button" class="dld-btn" data-act="pass-link">One person&rsquo;s link</button></p>'
+      + '<p class="dld-note" style="margin-top:10px">On WhatsApp too: open WhatsApp, Send, Pass, and choose Delhi 2027. It goes from our own number, with a button that opens the same pass page.</p></div>';
     // The Delhi app (6 Dec 2026): closed until the organiser opens it.
     var a = appInfo;
     var appCard = '<div class="dld-card"><h2><i class="fas fa-mobile-alt" aria-hidden="true"></i> The Delhi app</h2>'

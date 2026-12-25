@@ -399,22 +399,53 @@
     var base = Math.round(Number(s) * 100), gst = Math.round(base * 18 / 100);
     return esc(rupees(base) + ' + 18% GST (' + rupees(gst) + ') = ' + rupees(base + gst) + ' to pay');
   }
+  // The card as the person reads it, the same words the server puts together (itemMessage()).
+  function itemCard() {
+    var s = String(item.price || '').replace(/[,\s]/g, ''), base = /^\d{1,9}(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : 0;
+    var pay = shop.pay_on && base > 0, link = String(item.link || '').trim();
+    var price = base > 0 ? rupees(base) + ' + 18% GST = ' + rupees(base + Math.round(base * 18 / 100)) : 'Price on request';
+    return X.bubble({ image: item.image_url, text: ['*' + (item.name || 'Its name') + '*', item.details || item.short, price, pay && link ? link : ''].filter(Boolean).join('\n\n'),
+      buttons: pay ? [{ type: 'reply', text: 'Pay now' }, { type: 'reply', text: 'Talk to us' }] : link ? [{ type: 'url', text: 'See more' }] : [{ type: 'reply', text: 'Talk to us' }] });
+  }
+  function patchItem() {
+    var pv = w.document.querySelector('[data-item-pv]');
+    if (!pv || !item) return;
+    pv.style.minHeight = pv.offsetHeight + 'px';     // or a page scrolled to its end jumps
+    pv.innerHTML = itemCard();
+    pv.style.minHeight = '';
+  }
+  // Its picture (25 Dec 2026): stored like a picture on a message, made a sensible size first.
+  function itemPicture() {
+    var pick = '<input type="file" accept="image/jpeg,image/png" data-more="it.file"' + (item.adding ? ' disabled' : '') + '>';
+    return field(item.adding ? 'Adding the picture...' : item.image_url ? 'Choose another picture' : 'Its picture (optional)', pick, 'A JPG or a PNG. It shows on top of its card. A wide picture works best: WhatsApp may cut off the top and bottom of a tall one. WhatsApp shows no pictures in the list itself.')
+      + (item.image_url && !item.adding ? '<div class="wad-actions wam-pic">' + '<img src="' + esc(item.image_url) + '" alt="The picture for ' + esc(item.name || 'this') + '">' + btn('item-nopic', 'Remove the picture') + '</div>' : '');
+  }
+  async function addPicture(file) {
+    var mine = item;
+    if (!file || !mine) return;
+    mine.adding = true; X.draw();
+    try { mine.image_url = (await X.storePicture(file)).url; toast('Picture added. Press Save to keep it.'); } catch (err) { X.fail(err); }
+    mine.adding = false;
+    if (item === mine) X.draw();
+  }
   function shopHtml() {
     if (!X.more().ready) return notReady();
     if (!shop) return card('<p class="wad-sub">Loading...</p>');
     var list;
     if (item) {
-      list = '<div class="wam-q">' + '<div class="wam-two">' + field('Its name (24 letters: WhatsApp shows no more in a list)', input('it.name', item.name, { max: 24 }))
+      list = '<div class="wad-review"><div class="wam-q">' + '<div class="wam-two">' + field('Its name (24 letters: WhatsApp shows no more in a list)', input('it.name', item.name, { max: 24 }))
         + field('One line under the name (optional)', input('it.short', item.short, { max: 72 })) + '</div>'
         + field('What they read when they tap it', area('it.details', item.details, { max: 700, rows: 3 }))
+        + itemPicture()
         + '<div class="wam-two">' + field('Price before GST, in rupees (optional)', input('it.price', item.price, { max: 12, mode: 'decimal' }), '<span data-price-line>' + priceLine(item.price) + '</span>')
         + field('A page with more about it (optional)', input('it.link', item.link, { type: 'url', max: 400, ph: 'https://' })) + '</div>'
         + '<div class="wam-two">' + field('Its place in the list (1 comes first)', input('it.sort', item.sort, { type: 'number', max: 3 }))
         + '<label class="wad-check"><input type="checkbox" data-more="it.on"' + (item.on === false ? '' : ' checked') + '> Show it in the list</label></div>'
-        + '<div class="wad-actions">' + btn('item-save', 'Save', { primary: true, small: false }) + btn('item-close', 'Cancel', { small: false }) + '</div></div>';
+        + '<div class="wad-actions">' + btn('item-save', 'Save', { primary: true, small: false, off: !!item.adding }) + btn('item-close', 'Cancel', { small: false }) + '</div></div>'
+        + '<div><p class="wad-sub">The card they get when they tap it:</p><div data-item-pv>' + itemCard() + '</div></div></div>';
     } else {
       list = (shop.items.length ? shop.items.map(function (i) {
-        return '<div class="wam-row"><div><b>' + esc(i.name) + '</b> ' + chip(i.on ? ['In the list', 'good'] : ['Hidden', 'muted']) + '<small>' + esc(i.short || i.details || '') + '</small>'
+        return '<div class="wam-row"><div>' + (i.image_url ? '<img class="wam-thumb" src="' + esc(i.image_url) + '" alt="" loading="lazy">' : '') + '<b>' + esc(i.name) + '</b> ' + chip(i.on ? ['In the list', 'good'] : ['Hidden', 'muted']) + '<small>' + esc(i.short || i.details || '') + '</small>'
           + '<small>' + (i.base_paise ? esc(rupees(i.base_paise) + ' + 18% GST = ' + rupees(Math.round(i.base_paise * 1.18))) : 'Price on request') + (i.link ? ' · has a link' : '') + '</small></div>'
           + '<div class="wad-actions">' + btn('item-edit', 'Change', { id: i.id }) + btn('item-del', 'Remove', { id: i.id }) + '</div></div>';
       }).join('') : '<p class="wad-sub">Nothing here yet. Add what people can ask for: a booth, a sponsorship, a pass. The first ten that are switched on make the list.</p>')
@@ -428,7 +459,7 @@
         + (p.twice || []).map(function (o) { return '<small class="wam-bad">' + esc('Paid a second time: order ' + o.order_id + ', CCAvenue ' + o.reference + '. Send this one back in the CCAvenue dashboard.') + '</small>'; }).join('') + '</div>'
         + '<div class="wad-actions">' + (p.state === 'open' ? btn('pay-cancel', 'Cancel it', { id: p.id }) : '') + '</div></div>';
     }).join('') : '<p class="wad-sub">No payment has been asked for yet. Ask for one from inside a chat in Replies.</p>';
-    return card(list, 'What we offer', 'In a chat, &ldquo;Our list&rdquo; sends these as a WhatsApp list. A tap on one brings its card' + (shop.pay_on ? ', with Pay now and Talk to us.' : ' and Talk to us.'))
+    return card(list, 'What we offer', 'In a chat, &ldquo;Our list&rdquo; sends these as a WhatsApp list. A tap on one brings its card: its picture, its words' + (shop.pay_on ? ', Pay now and Talk to us.' : ' and Talk to us.'))
       + card((shop.pay_on ? '' : '<p class="wad-note">Paying online is switched off on this site, so no pay button can be sent and a card shows &ldquo;Talk to us&rdquo; only.</p>') + pays, 'Payments asked for in a chat',
         'The pay button opens our own checkout page (CCAvenue), where the person types their name, email and invoice details. When it is paid the chat is told and labelled Paid, and the team gets an email. The GST invoice is raised by the team from the finance page: nothing is invoiced automatically.');
   }
@@ -586,9 +617,10 @@
     if (a === 'form-answers-close') { fAns = null; X.draw(); return; }
     if (a === 'form-csv') { await X.work(async function () { await download(API + '/forms/' + id + '/answers?csv=1', 'form-answers.csv'); }); return; }
     // ----- the shop -----
-    if (a === 'item-new') { item = { id: 0, name: '', short: '', details: '', price: '', link: '', sort: shop.items.length + 1, on: true }; X.draw(); return; }
+    if (a === 'item-new') { item = { id: 0, name: '', short: '', details: '', price: '', image_url: '', link: '', sort: shop.items.length + 1, on: true }; X.draw(); return; }
     if (a === 'item-edit') { var i0 = shop.items.filter(function (q) { return q.id === id; })[0]; if (i0) { item = Object.assign({}, i0, { price: i0.base_paise ? String(i0.base_paise / 100) : '' }); X.draw(); } return; }
     if (a === 'item-close') { item = null; X.draw(); return; }
+    if (a === 'item-nopic') { if (item) { item.image_url = ''; X.draw(); toast('Removed. Press Save to keep it that way.'); } return; }
     if (a === 'item-save') { await X.work(async function () { await api().post(API + '/shop/items', Object.assign({}, item, { id: item.id || undefined })); item = null; await load('shop'); toast('Saved.'); X.load(); }); return; }
     if (a === 'item-del') { if (!w.confirm('Remove this from the list?')) return; await X.work(async function () { await api().post(API + '/shop/items/' + id + '/delete', {}); await load('shop'); X.load(); }); return; }
     if (a === 'pay-cancel') { if (!w.confirm('Cancel this payment request? Its pay button will stop working.')) return; await X.work(async function () { await api().post(API + '/shop/pay/' + id + '/cancel', {}); await load('shop'); }); return; }
@@ -649,6 +681,8 @@
   function change(el, e) {
     var key = el.getAttribute('data-more'), v = el.type === 'checkbox' ? el.checked : el.value, pick = el.tagName === 'SELECT' || el.type === 'checkbox';
     var redraw = function () { if (pick && e.type === 'change') X.draw(); };
+    // A chosen file says "input" and then "change": one of them is enough.
+    if (key === 'it.file') { if (e.type === 'change') addPicture(el.files && el.files[0]); return; }
     // Leaving a typed box says "change" after its "input" has done the work. Redrawing then
     // would move the button under the finger that is pressing it.
     if (!pick && e.type === 'change') return;
@@ -668,6 +702,7 @@
     if (key.indexOf('it.') === 0 && item) {
       item[key.slice(3)] = v;
       if (key === 'it.price') { var pl = w.document.querySelector('[data-price-line]'); if (pl) pl.innerHTML = priceLine(v); }
+      patchItem();
       return;
     }
     if (key.indexOf('tool.') === 0) {

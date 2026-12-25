@@ -366,3 +366,9 @@
   .wad-app .wad-split-open > div:first-child { display: none; }
 }
 .wam-row small.wam-bad{color:#b3261e;font-weight:600}
+/* A picture for something in the shop (25 Dec 2026). */
+.wam-row > div:first-child { display: flow-root; }
+.wam-thumb { float: left; width: 64px; height: 64px; margin: 2px 12px 4px 0; border-radius: 8px; object-fit: cover; background: var(--wa-soft); }
+.wam-pic { align-items: center; margin: 0 0 14px; }
+.wam-pic img { width: 120px; height: 63px; border-radius: 8px; object-fit: cover; background: #fff; border: 1px solid var(--wa-line); }
+.wad-review > .wam-q { margin: 0; }

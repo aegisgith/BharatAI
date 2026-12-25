@@ -928,6 +928,7 @@ app.route('/', morePhotos)
 // The button on a pass message signs the person in, as the links in our emails do.
 configureWhatsapp({ audit, actor: (c: any) => adminActor(c).actor, columns: (c: any) => attendeeColumns(c),
   summitPass: (c: any, id: number) => summitPassLink(c, id),
+  delhiPass: { ready: (a: any) => delhiPassSettled({ ...a, event_id: DELHI_EVENT_ID }), link: (c: any, id: number) => delhiPassLink(c, id), days: '28 and 29 July' },
   eventName: (id: number) => id === SUMMIT_EVENT_ID ? SUMMIT_EVENT_NAME : id === DELHI_EVENT_ID ? DELHI_EVENT_NAME : '',
   passToken: (c: any, id: number) => signPassToken(c, id),
   appUrl: async (c: any) => (await settingValue(c, 'app_url')) || 'https://bharataiinnovation.com/app',
@@ -27670,7 +27671,7 @@ async function delhiPassSentIds(c: any): Promise<Set<string>> {
 }
 
 function delhiPassPageHTML(p: any | null, qrToken: string): string {
-  const first = p ? String(p.name || '').trim().split(/\s+/)[0] : ''
+  const first = p ? titledName(p.name) : '' // "Dr. Vani", not "Dr."
   const data = p ? JSON.stringify({ pass: p, token: qrToken }).replace(/</g, '\\u003c') : ''
   return `<!DOCTYPE html>
 <html lang="en"><head>
@@ -47239,7 +47240,7 @@ function adminPageScript(): string {
     // WhatsApp: sending from our own number and the replies live in /js/admin-whatsapp.js
     // (one global, WaDesk) with their own stylesheet, loaded the first time the section
     // opens. Bump WA_DESK_VERSION on any change to either.
-    var WA_DESK_VERSION = '20261224d';
+    var WA_DESK_VERSION = '20261225a';
     var waDeskAssets = null;
     function waDeskLoadAssets() {
       if (window.WaDesk) return Promise.resolve();
@@ -47478,7 +47479,7 @@ function adminPageScript(): string {
     // Delhi 2027: partner and discount codes, in /js/admin-delhi.js (one global, DelhiDesk)
     // with its own stylesheet, loaded the first time the section opens. Bump
     // DELHI_DESK_VERSION on any change to either.
-    var DELHI_DESK_VERSION = '20261212a';
+    var DELHI_DESK_VERSION = '20261225a';
     var delhiDeskAssets = null;
     function delhiDeskLoadAssets() {
       if (window.DelhiDesk) return Promise.resolve();
