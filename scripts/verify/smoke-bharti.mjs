@@ -13,6 +13,7 @@
 //  - Admin: the list and its views, a chat, settings, what Bharti knows (a note wins), Try;
 //  - WhatsApp: the chat code joins the website chat; off by default; on: a hello, an answer,
 //    a booth's 3D picture; the team answering by hand quiets her; STOP is never answered;
+//    no "tap our team" there (WhatsApp has no such button): a person replies in the same chat;
 //  - a person from the team, in the chat: each chat's key (nobody joins another's chat),
 //    "Chat with a person" with nobody at the desk and with someone there, Live chats in Admin,
 //    a reply reaching the visitor under the first name, Bharti quiet while the team answers
@@ -487,6 +488,35 @@ st = await hooked(inMsg('919820077777', 'How much is the VIP pass?', 'Vikram Rao
 {
   const o = sentTo('919820077777').at(-1)?.body?.text?.body || '';
   check('...a pass question on WhatsApp ends with Buy your pass and the pass page with that pass chosen', /Buy your pass: https:\/\/bharataiinnovation\.com\/delhi-register#vip/.test(o), o);
+}
+// 26 Dec 2026: WhatsApp has no "Talk to our team" button, so she never tells anyone to tap it.
+{
+  const NOBUTTON = /\btap\b|Talk to our team|carry on with us|दबाइए/i;
+  const last = (n) => sentTo(n).at(-1)?.body?.text?.body || '';
+  const N = '919820066666', PERSON = 'Someone from our team will reply to you here.';
+  reply = 'NOANSWER';
+  await hooked(inMsg(N, 'Is there a dress code?', 'Meera Shah'));
+  check('WhatsApp, no answer: she says a person will reply here, once, and names no button', last(N) === 'I do not have that answer. ' + PERSON, last(N));
+  const sys = calls.at(-1).sys;
+  check('...on WhatsApp the model is told there are no buttons, and no line it reads names one', /This is WhatsApp: there are no buttons/.test(sys) && !/Talk to our team|carry on with us on WhatsApp|or in this chat, and paid/.test(sys), sys.split('\n').filter(l => /Talk to our team|carry on|in this chat/.test(l)).join('\n'));
+  await hooked(inMsg(N, 'क्या वहाँ लॉकर मिलेगा?', 'Meera Shah'));
+  check('...in Hindi too, all of it in Hindi', last(N) === 'इसका जवाब अभी मेरे पास नहीं है। हमारी टीम से कोई आपको यहीं जवाब देगा।', last(N));
+  const asked = calls.length;
+  for (const q of ['talk to the team', 'Hi, I want to speak to a person from your team please', 'Can you connect me to someone?']) {
+    await hooked(inMsg(N, q, 'Meera Shah'));
+    check('..."' + q + '": a person will reply here, without asking the model', last(N) === 'Of course. ' + PERSON && calls.length === asked, last(N));
+  }
+  reply = 'You are welcome.\ntap Talk to our team';
+  await hooked(inMsg(N, 'Thanks so much', 'Meera Shah'));
+  check('...a model that still writes "tap Talk to our team" is put right', last(N).startsWith('You are welcome.\nreply "talk to the team" here') && !NOBUTTON.test(last(N)), last(N));
+  reply = (sys2) => 'Workshops run on both days [' + idOf(factWith(sys2, /workshop/i)) + ']. For group seats, please tap "Talk to our team" button. Talk to our team for more.';
+  await hooked(inMsg(N, 'Are there workshops?', 'Meera Shah'));
+  check('...in the middle of a sentence and at its start', /For group seats, reply "talk to the team" here\. Reply "talk to the team" here for more\./.test(last(N)) && !NOBUTTON.test(last(N)), last(N));
+  reply = 'NOANSWER';
+  r = await admin('POST', '/api/admin/bharti/try', { q: 'Is there a dress code?', surface: 'whatsapp' });
+  check('...Try in Admin shows the same words', r.json?.whatsapp === 'I do not have that answer. ' + PERSON, r.json?.whatsapp);
+  r = await ask('Is there a dress code?', {}, { ip: '192.0.2.77' });
+  check('...the website keeps its button and its words', /tap Talk to our team and they will get back to you, or carry on with us on WhatsApp\.$/.test(r.json?.answer || '') && /"tap Talk to our team"/.test(calls.at(-1).sys) && !/This is WhatsApp/.test(calls.at(-1).sys), r.text);
 }
 reply = 'NOANSWER';
 st = await hooked(inMsg('919820011111', 'Show me the Innovator Booth in 3D'));

@@ -500,9 +500,33 @@ export function actionsFor(intent: Intent, q: string, o: { signedIn?: boolean; a
   return a.slice(0, 4)
 }
 
+// ---------- on WhatsApp ----------
+// WhatsApp has no "Talk to our team" button. Until 26 Dec 2026 she wrote "tap our team" there.
+// Someone who wants a person writes it, and the team answers in the same chat.
+export const WA_ASK = 'reply "talk to the team" here'
+export const WA_PERSON = 'Someone from our team will reply to you here.'
+export const WA_PERSON_HI = 'हमारी टीम से कोई आपको यहीं जवाब देगा।'
+// Only that, and no question with it ("talk to the team", "I want to speak to a person please").
+export const WA_BARE_RE = /^\W*(?:(?:hi|hello|please|pls|ok|yes|i|we|want|need|would|like|can|could|may|let|me|to|you)\W+)*(?:talk|speak|chat|connect)(?: me)? (?:to|with) (?:a |an |the |your |our )?(?:real )?(?:team|person|human|someone|executive)(?: (?:from|in|on|of) (?:the |your )?team)?(?:\W+(?:please|pls|now|here|thanks|thank you))*\W*$/i
+// The house facts name the website chat's own button and its own pass form.
+const waFact = (f: Fact): Fact => f.id === 'H5' || f.id === 'H8'
+  ? { ...f, text: f.text.replace('use Talk to our team in this chat, carry on with us on WhatsApp, or write to', WA_ASK + ' and a person answers, or write to').replace(' or in this chat, and paid', ', and paid') }
+  : f
+// Whatever the model still says about tapping a button becomes what a person can do here.
+export function waWords(s: string): string {
+  const up = (m: string, w: string) => (/^["“']?[A-Z]/.test(m) ? w.charAt(0).toUpperCase() + w.slice(1) : w)
+  return String(s || '')
+    .replace(/["“”']?Talk to our team["“”']?(?: बटन)?(?: पर)? ?(?:दबाइए|दबाएँ|दबाएं|दबाये|दबाओ|टैप (?:करें|कीजिए))/gi, 'यहाँ "talk to the team" लिखिए')
+    .replace(/\b(?:please )?(?:tap|click|press)(?: on)?(?: the)? ["“']?(?:talk to )?our team["”']?(?: button)?/gi, m => up(m, WA_ASK))
+    .replace(/\b(?:please )?(?:use|choose|select)(?: the)? ["“']?talk to our team["”']?(?: button)?/gi, m => up(m, WA_ASK))
+    .replace(/(^|[.!?:]\s+|\n\s*(?:- )?)["“]?Talk to our team["”]?/g, (_m, before) => before + up('T', WA_ASK))
+    .replace(/Talk to our team/g, 'our team')
+}
+
 // ---------- the model ----------
 
 export function bhartiSystem(facts: Fact[], surface: string): string {
+  const wa = surface === 'whatsapp'
   return [
     'You are Bharti, the virtual assistant of Bharat AI Innovation, an international AI conference and exhibition in India organised by Aegis Knowledge Trust. You help visitors, buyers, exhibitors, sponsors, speakers and attendees' + (surface === 'whatsapp' ? ', on WhatsApp.' : surface === 'app' ? ', inside the event app.' : ', on the event website.'),
     'Answer ONLY from the FACTS below. Never invent a date, a time, a price, a number, a name, a place, a person or a rule.',
@@ -514,12 +538,13 @@ export function bhartiSystem(facts: Fact[], surface: string): string {
     'Reply in the language the person writes in: English, Hindi or Hinglish.',
     'Write plain, short, friendly sentences for someone reading on a phone: at most 80 words. No headings, no tables, no markdown. A short list may use up to four lines that start with "- ".',
     'After each thing you state, put the id of the fact it came from in square brackets, for example [L12].',
-    'When it helps, end with one next step: the page to open (its link from the FACTS) or "tap Talk to our team".',
+    wa ? 'When it helps, end with one next step: the page to open (its link from the FACTS), or that they can ' + WA_ASK + ' to reach a person. This is WhatsApp: there are no buttons, so never tell anyone to tap, click or press anything.'
+      : 'When it helps, end with one next step: the page to open (its link from the FACTS) or "tap Talk to our team".',
     'Never tell anyone to pick or choose a numbered booth or a place on the floor plan: they apply for a booth size, and the 3D floor only shows what the sizes look like.',
     'Never ask for a password, card details, a PIN or an OTP. If asked whether you are a person, say you are an AI assistant and that the team can help.',
     '',
     'FACTS:',
-    ...facts.map(f => '[' + f.id + '] ' + f.text),
+    ...(wa ? facts.map(waFact) : facts).map(f => '[' + f.id + '] ' + f.text),
   ].join('\n')
 }
 export function tidy(raw: unknown): string {
@@ -766,7 +791,10 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
   const done = fixedAnswer(x.q, x.surface)
   if (done) return done
   const direct = intentOf(x.q)
-  const intent = intentWithHistory(x.q, x.history)
+  const wa = x.surface === 'whatsapp'
+  // "talk to the team", and nothing else: the team, never the model telling them to write it again.
+  const bare = wa && WA_BARE_RE.test(x.q)
+  const intent = bare ? 'human' : intentWithHistory(x.q, x.history)
   const [site, knowledge] = await Promise.all([siteFacts(c), x.knowledge ? Promise.resolve(x.knowledge) : knowledgeFacts(c)])
   const cards = boothCards(boothChoicesNow())
   const named = boothNamed(x.q, cards)
@@ -774,7 +802,8 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
   const facts = pickFacts(x.q, { history: x.history.map(t => t.q), page: x.page, knowledge: pf ? [...knowledge, pf] : knowledge, site, app: x.appFacts || [], booths: boothFacts(cards) })
   const me = intent === 'fulfil' && x.surface !== 'whatsapp' ? await meCard(c, x.surface).catch(() => null) : null
   let answer = '', why = '', cites: string[] = [], model = ''
-  if (facts.length) {
+  if (bare) why = 'asked_person'
+  else if (facts.length) {
     const out = await runModel(c, bhartiSystem(facts, x.surface), x.history, x.q)
     model = out.model
     if (!out.text) why = 'no_model'
@@ -791,7 +820,10 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
   const answered = !!answer
   // Without an answer the best lines are shown as they are on the site, when they match at all.
   let found = !answered && (why === 'no_model' || why === 'unchecked_numbers') ? facts.filter(f => !f.id.startsWith('H')).slice(0, 3).map(f => f.text.replace(/^\([^)]*\)\s*/, '').slice(0, 260)) : []
-  if (!answered) {
+  if (!answered && wa && !found.length) {
+    const hi = hindi(x.q)
+    answer = (intent === 'human' ? (hi ? 'ज़रूर।' : 'Of course.') : (hi ? 'इसका जवाब अभी मेरे पास नहीं है।' : 'I do not have that answer.')) + ' ' + (hi ? WA_PERSON_HI : WA_PERSON)
+  } else if (!answered) {
     answer = hindi(x.q)
       ? (found.length ? 'यह जानकारी हमारी वेबसाइट पर है:' : 'इसका जवाब अभी मेरे पास नहीं है। हमारी टीम मदद करेगी: "Talk to our team" दबाइए, या WhatsApp पर बात जारी रखिए।')
       : found.length
@@ -832,7 +864,8 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
   if (named && booths.length) booths = [named, ...booths.filter(b => b !== named)]
   const actions = actionsFor(intent, x.q, { signedIn: !!me, answered, surface: x.surface, booth: named, live: !!x.live })
   // "Tap Talk to our team" with no such button under it (16 Dec review): the words go.
-  if (!actions.some(a => a.do === 'lead')) answer = answer.replace(/[ \t]*(\.\s*)?(please )?tap talk to our team[^.\n]*\.?/gi, (m, dot) => dot ? '.' : '').replace(/\n{3,}/g, '\n\n').trim()
+  if (wa) answer = waWords(answer)
+  else if (!actions.some(a => a.do === 'lead')) answer = answer.replace(/[ \t]*(\.\s*)?(please )?tap talk to our team[^.\n]*\.?/gi, (m, dot) => dot ? '.' : '').replace(/\n{3,}/g, '\n\n').trim()
   return { answer, answered, why, intent, actions, cites, found, model, me,
     booths, booth: named && booths.length ? named.name : '', picked: facts.map(f => f.id) }
 }
@@ -1274,8 +1307,9 @@ export function waText(r: Answer): string {
   if (r.found.length) parts.push(r.found.map(f => '- ' + f).join('\n'))
   const links = r.actions.filter(a => a.href).map(a => a.label + ': ' + SITE + a.href)
   if (links.length) parts.push(links.join('\n'))
-  if (!r.answered || r.intent === 'human') parts.push('Someone from our team will also reply to you here.')
-  return parts.join('\n\n').replace(/Talk to our team/g, 'our team').slice(0, 3000) // a WhatsApp text holds 4,096
+  if ((!r.answered || r.intent === 'human') && !r.answer.includes(WA_PERSON) && !r.answer.includes(WA_PERSON_HI))
+    parts.push(hindi(r.answer) ? 'हमारी टीम से कोई आपको यहीं जवाब भी देगा।' : 'Someone from our team will also reply to you here.')
+  return waWords(parts.join('\n\n')).slice(0, 3000) // a WhatsApp text holds 4,096
 }
 // The 3D picture of the booth a WhatsApp question names (WhatsApp takes JPEG, not WebP).
 export function waImage(r: Answer): string { return r.booth && r.booths[0] ? SITE + r.booths[0].image_jpg : '' }
