@@ -1680,16 +1680,21 @@ async function applyInbound(c: any, cfg: Cfg, m: any, profile: string, phoneId =
     // After Meta has its answer: a flow's steps, or Bharti writing a reply, take some seconds.
     // One message gets one kind of answer: a chat flow, the shop or a form first (24 Dec 2026);
     // else Bharti; else the keyword, away or welcome words. Then the team's phones are told,
-    // unless Bharti answered or a flow is still in the middle of its questions.
+    // unless Bharti answered or a flow is still in the middle of its questions. Bharti saying
+    // "someone from our team will reply to you here" is not an answer: the phones are told.
     const job = (async () => {
       const took: { took: boolean; person: boolean; ended?: boolean } = type === 'reaction' ? { took: false, person: false }
         : await moreInbound(c, cfg, { from, text, kept, tapId, type, messageId, form }).catch(() => ({ took: false, person: false }))
-      let bharti = false
+      let bharti = false, promised = false
       if (!took.took) {
-        if (hooks.inbound && text.trim()) bharti = !!(await hooks.inbound(c, { from, text, name: oneLine(profile, 120), type, reply }).catch(() => null))?.replied
+        if (hooks.inbound && text.trim()) {
+          const b = await hooks.inbound(c, { from, text, name: oneLine(profile, 120), type, reply }).catch(() => null)
+          bharti = !!b?.replied
+          promised = !!b?.person
+        }
         if (!bharti) await deskAnswer().catch(() => null)
       }
-      if (type !== 'reaction' && (took.person || took.ended || (!took.took && !bharti)))
+      if (type !== 'reaction' && (took.person || took.ended || promised || (!took.took && !bharti)))
         await moreAlert(c, { from, name: oneLine(last?.name || profile, 80), text: kept.slice(0, 160), messageId, force: took.person }).catch(() => 0)
     })().catch(() => null)
     await later(job)

@@ -1297,6 +1297,9 @@ bh.post('/api/bharti/my-pass', async (c) => {
 export function handoverText(chat: string, lastQ = ''): string {
   return 'Hi Bharti, I would like to carry on our chat from the website. My chat code is ' + chat + '.' + (lastQ ? '\nMy question: ' + lastQ.slice(0, 200) : '')
 }
+// Answers that say a person will reply here. The same test decides that line in the message and
+// the alert on the team's phones (routes/whatsapp.ts), so she never promises it unheard.
+export const waPromise = (r: Answer): boolean => !r.answered || r.intent === 'human'
 // An answer as one WhatsApp message: words, then each page as a full link.
 export function waText(r: Answer): string {
   const parts = [r.answer]
@@ -1307,7 +1310,7 @@ export function waText(r: Answer): string {
   if (r.found.length) parts.push(r.found.map(f => '- ' + f).join('\n'))
   const links = r.actions.filter(a => a.href).map(a => a.label + ': ' + SITE + a.href)
   if (links.length) parts.push(links.join('\n'))
-  if ((!r.answered || r.intent === 'human') && !r.answer.includes(WA_PERSON) && !r.answer.includes(WA_PERSON_HI))
+  if (waPromise(r) && !r.answer.includes(WA_PERSON) && !r.answer.includes(WA_PERSON_HI))
     parts.push(hindi(r.answer) ? 'हमारी टीम से कोई आपको यहीं जवाब भी देगा।' : 'Someone from our team will also reply to you here.')
   return waWords(parts.join('\n\n')).slice(0, 3000) // a WhatsApp text holds 4,096
 }
@@ -1315,8 +1318,9 @@ export function waText(r: Answer): string {
 export function waImage(r: Answer): string { return r.booth && r.booths[0] ? SITE + r.booths[0].image_jpg : '' }
 type WaIn = { from: string; text: string; name: string; type: string; reply: (text: string, image?: string) => Promise<boolean> }
 // Called by routes/whatsapp.ts for each text someone sends our number (never STOP or START).
-export async function bhartiWhatsapp(c: any, x: WaIn): Promise<{ linked: string; answered: boolean; replied: boolean; why: string }> {
-  const out = { linked: '', answered: false, replied: false, why: '' }
+// `person`: her reply said that a person will reply, so the team's phones are told.
+export async function bhartiWhatsapp(c: any, x: WaIn): Promise<{ linked: string; answered: boolean; replied: boolean; person: boolean; why: string }> {
+  const out = { linked: '', answered: false, replied: false, person: false, why: '' }
   const from = String(x.from || '').replace(/\D/g, '')
   const text = String(x.text || '').trim()
   if (!from || !text) { out.why = 'empty'; return out }
@@ -1368,6 +1372,7 @@ export async function bhartiWhatsapp(c: any, x: WaIn): Promise<{ linked: string;
     if (out.replied) await x.reply('The ' + r.booths[0].name + ' in 3D, with the event branding on its walls.', img).catch(() => false)
   } else out.replied = await x.reply(words, img || undefined).catch(() => false)
   out.answered = r.answered
+  out.person = out.replied && waPromise(r)
   await keep(c, { chat, surface: 'whatsapp', wa_number: from, question: redact(q).slice(0, 500), answer: redact(words).slice(0, 2000), answered: r.answered ? 1 : 0, intent: r.intent,
     facts: JSON.stringify(r.cites.length ? r.cites : r.why ? [r.why] : []) })
   out.why = r.why || 'answered'

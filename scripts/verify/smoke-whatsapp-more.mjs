@@ -507,6 +507,34 @@ check(P + ': two messages at the same moment make one alert, never none', pushes
 pb = pushes.length;
 await say('919811100022', 'Tara', 'Nobody has this chat yet');
 check(P + ': a chat nobody looks after yet buzzes every phone', pushes.length === pb + 2, pushes.slice(pb).map(p => p.url).join());
+// 26 Dec 2026: Bharti saying "someone from our team will reply to you here" tells the phones. Her real answers do not.
+{
+  db.exec(read('migrations/0077_bharti.sql'));
+  let says = 'NOANSWER';
+  const aiWas = env.AI;
+  env.AI = { run: async (_m, input) => { return { response: typeof says === 'function' ? says(input.messages[0].content) : says }; } };
+  const on = await as('PUT', '/api/admin/bharti/settings', { whatsapp: true });
+  const B = '919811100024', words = () => String(lastSend()?.text?.body || '');
+  const quiet = () => db.run("UPDATE wa_alerts SET at = datetime('now', '-5 minutes') WHERE wa_number = ?", [B]);
+  await say(B, 'Zoya', 'Hello'); // the greeting flow has its turn first
+  quiet(); pb = pushes.length;
+  await say(B, 'Zoya', 'Is there a prayer room?');
+  got = pushes.length === pb + 2 ? readPush(pushes.slice(pb).find(p => /fcm/.test(p.url)), ph1) : null;
+  check(P + ': Bharti has no answer and says a person will reply here: the phones are told, with the question', on.status === 200 && words() === 'I do not have that answer. Someone from our team will reply to you here.'
+    && got?.note.title === 'Zoya' && got.note.body === 'Is there a prayer room?' && got.note.url === '/whatsapp-app#chat/' + B, on.status + ' | ' + words() + ' | ' + (pushes.length - pb) + ' | ' + JSON.stringify(got?.note));
+  pb = pushes.length;
+  await say(B, 'Zoya', 'And a cloakroom?');
+  check(P + ': ...a second one within a moment does not buzz again', pushes.length === pb && /will reply to you here/.test(words()), pushes.length - pb);
+  quiet(); pb = pushes.length;
+  await say(B, 'Zoya', 'talk to the team');
+  check(P + ': ...someone asking for a person: told a person will reply, and the phones are told', pushes.length === pb + 2 && words() === 'Of course. Someone from our team will reply to you here.', (pushes.length - pb) + ' | ' + words());
+  says = (sys) => { const l = sys.split('\n').find(x => /^\[[A-Z]\d+\] /.test(x)); return 'It is all on the website [' + (/^\[([A-Z]\d+)\]/.exec(l || '') || [])[1] + '].'; };
+  quiet(); pb = pushes.length;
+  await say(B, 'Zoya', 'Where can I read more?');
+  check(P + ': ...a question Bharti answered buzzes nobody', pushes.length === pb && /all on the website/.test(words()) && !/will (also )?reply to you here/.test(words()), (pushes.length - pb) + ' | ' + words());
+  await as('PUT', '/api/admin/bharti/settings', { whatsapp: false });
+  if (aiWas === undefined) delete env.AI; else env.AI = aiWas;
+}
 r = await as('POST', '/api/admin/whatsapp/push/test', { endpoint: 'https://fcm.googleapis.com/fcm/send/abc123' });
 check(P + ': a test alert goes to one phone', r.status === 200 && readPush(pushes.slice(-1)[0], ph1).note.title === 'Alerts are on', r.text);
 pushStatus = 410; pb = pushes.length;
