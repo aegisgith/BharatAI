@@ -532,6 +532,35 @@ check(P + ': a chat nobody looks after yet buzzes every phone', pushes.length ==
   quiet(); pb = pushes.length;
   await say(B, 'Zoya', 'Where can I read more?');
   check(P + ': ...a question Bharti answered buzzes nobody', pushes.length === pb && /all on the website/.test(words()) && !/will (also )?reply to you here/.test(words()), (pushes.length - pb) + ' | ' + words());
+  // D1 refuses a LIKE pattern over 50 bytes ("LIKE or GLOB pattern too complex"); the SQLite here does not, so the source is read.
+  const long = ['whatsapp', 'whatsapp-desk', 'whatsapp-more', 'whatsapp-flows', 'whatsapp-forms', 'whatsapp-shop', 'whatsapp-phone', 'bharti'].flatMap(f => [...read(`src/routes/${f}.ts`).matchAll(/\bLIKE\s+'([^'\n]*)'/g)].filter(m => Buffer.byteLength(m[1]) > 50).map(m => f + ': ' + m[1]));
+  check(P + ': no LIKE pattern in the WhatsApp code is longer than D1 takes', long.length === 0, long.join(' | '));
+  // The chat stays under "Waiting for our reply" from her promise until a person on the team answers.
+  const waits = async (n = B) => (await inbox(n))?.waiting;
+  check(P + ': the chat waits for us though Bharti wrote last, also after she answered another question', await waits() === true, '');
+  db.run("INSERT INTO wa_messages (direction, kind, wa_number, payload, status, created_by, batch_id, created_at) VALUES ('out', 'custom', ?, '{}', 'sent', 'Puja Shah', 901, datetime('now'))", [B]);
+  db.run("INSERT INTO wa_messages (direction, kind, wa_number, payload, status, created_by, created_at) VALUES ('out', 'reply', ?, '{}', 'failed', 'Puja Shah', datetime('now'))", [B]);
+  check(P + ': ...a send to many people and a reply that did not go do not count as an answer', await waits() === true, '');
+  await as('POST', '/api/admin/whatsapp/reply', { number: B, text: 'Hello Zoya, Puja here. Yes, on the first floor.' });
+  check(P + ': ...the team answers: no longer waiting', await waits() === false, '');
+  db.run("UPDATE wa_messages SET created_at = datetime('now', '-13 hours') WHERE wa_number = ? AND created_by <> 'bharti' AND direction = 'out'", [B]); // Bharti speaks again 12 hours after a person
+  await say(B, 'Zoya', 'Where is the entrance?');
+  check(P + ': ...a chat Bharti answered, with no promise since, is not waiting', await waits() === false && /all on the website/.test(words()), words());
+  says = 'NOANSWER';
+  await say(B, 'Zoya', 'Is there a cloakroom?');
+  const again = await waits();
+  await as('POST', '/api/admin/whatsapp/chat/' + B, { closed: true });
+  says = 'It is all on the website.';
+  await say(B, 'Zoya', 'Where can I read more?');
+  const back = await inbox(B);
+  check(P + ': ...marked Done: dealt with, so her next answered question does not bring the old promise back', again === true && back?.closed === false && back.waiting === false, JSON.stringify([again, back?.closed, back?.waiting, words()]));
+  const O = '919811100025';
+  await say(O, 'Omar', 'Hello');
+  db.run("INSERT INTO wa_messages (direction, kind, wa_number, payload, status, created_by, created_at) VALUES ('out', 'reply', ?, ?, 'read', 'bharti', datetime('now'))", [O, JSON.stringify({ text: 'I do not have that answer.\n\nSomeone from our team will also reply to you here.', auto: 1 })]);
+  const old = await waits(O);
+  await as('POST', '/api/admin/whatsapp/chat/' + O, { closed: true });
+  await as('POST', '/api/admin/whatsapp/chat/' + O, { closed: false });
+  check(P + ': ...a promise from before 26 Dec 2026 counts too, until it is marked Done', old === true && await waits(O) === false, JSON.stringify([old, await waits(O)]));
   await as('PUT', '/api/admin/bharti/settings', { whatsapp: false });
   if (aiWas === undefined) delete env.AI; else env.AI = aiWas;
 }

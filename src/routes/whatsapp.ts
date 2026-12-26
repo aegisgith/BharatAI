@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { DESK_MIGRATION, REPLIES_KEY, RETRY_KEY, autoRetry, chatChange, chatShape, cleanReplies, deskChats, deskInbound, deskNotes, deskReady, deskReplyFor, deskReport, deskSetup, deskTeam,
-  fetchMedia, inboundWords, laterTime, mediaFor, mediaResponse, readReplies, saveChat, scheduleTimes, startDue } from './whatsapp-desk'
+  fetchMedia, inboundWords, laterTime, mediaFor, mediaResponse, owedSql, readReplies, saveChat, scheduleTimes, startDue } from './whatsapp-desk'
 import more, { MORE_MIGRATION, batchLine, lineOfChats, lineOfMessages, linePhone, lineSeen, linesOn, moreAlert, moreFormAnswer, moreInbound, moreSetup, moreState, stopFlowFor, tidyRuns, type PayHooks } from './whatsapp-more'
 export { isWaPayOrder, settleWaPayOrder, waPayCheckout, waPayResult } from './whatsapp-more'
 import { titledName } from '../lib/greet'
@@ -91,7 +91,7 @@ type Hooks = {
   // Bharti (15 Dec 2026, routes/bharti.ts): each text someone sends us, except STOP and START.
   // It joins a chat carried over from the website, and answers when Admin -> Bharti says so,
   // through reply(), which sends nothing to someone who said STOP.
-  inbound?: (c: any, x: { from: string; text: string; name: string; type: string; reply: (text: string, image?: string) => Promise<boolean> }) => Promise<any>
+  inbound?: (c: any, x: { from: string; text: string; name: string; type: string; reply: (text: string, image?: string, person?: boolean) => Promise<boolean> }) => Promise<any>
   // A payment asked for in a chat (24 Dec 2026, routes/whatsapp-more.ts): the checkout pages and emails of index.tsx.
   pay?: PayHooks
 }
@@ -1668,11 +1668,12 @@ async function applyInbound(c: any, cfg: Cfg, m: any, profile: string, phoneId =
       if (a) await sendNow(c, cfg, { event_id: Number(last?.event_id || 1), direction: 'out', kind: 'reply', wa_number: from, attendee_id: last?.attendee_id ?? null,
         name: oneLine(last?.name || profile, 120), template: '', payload: JSON.stringify({ text: a.text, auto: 1, desk: a.kind }), created_by: 'automatic' })
     }
-    const reply = async (words: string, image?: string) => {
+    // `person`: these words say that a person will reply, so the chat waits for one (owedSql).
+    const reply = async (words: string, image?: string, person?: boolean) => {
       if (!connected(cfg) || !String(words || '').trim()) return false
       const k = await one(c, 'SELECT opted_out_at FROM wa_contacts WHERE wa_number = ?', from).catch(() => null)
       if (k?.opted_out_at) return false
-      const payload = /^https:\/\//.test(String(image || '')) ? { text: words, image, auto: 1 } : { text: words, auto: 1 }
+      const payload = { text: words, ...(/^https:\/\//.test(String(image || '')) ? { image } : {}), auto: 1, ...(person ? { person: 1 } : {}) }
       const sent = await sendNow(c, cfg, { event_id: Number(last?.event_id || 1), direction: 'out', kind: 'reply', wa_number: from, attendee_id: last?.attendee_id ?? null,
         name: oneLine(last?.name || profile, 120), template: '', payload: JSON.stringify(payload), created_by: 'bharti' })
       return sent.ok
@@ -2561,6 +2562,7 @@ wa.get('/api/admin/whatsapp/inbox', async (c) => {
        (SELECT payload FROM wa_messages m WHERE m.wa_number = k.wa_number AND m.direction = 'in' ORDER BY m.id DESC LIMIT 1) AS last,
        (SELECT name FROM wa_messages m WHERE m.wa_number = k.wa_number AND m.name <> '' ORDER BY m.id DESC LIMIT 1) AS known,
        (SELECT direction FROM wa_messages m WHERE m.wa_number = k.wa_number AND COALESCE(m.created_by, '') <> 'automatic' AND m.test = 0 ORDER BY m.id DESC LIMIT 1) AS last_dir,
+       ${owedSql('k.wa_number')} AS owed,
        CASE WHEN k.last_in_at > datetime('now', '-1 day') THEN 1 ELSE 0 END AS open
      FROM wa_contacts k WHERE k.last_in_at IS NOT NULL ORDER BY k.last_in_at DESC LIMIT 200`)
   const chats = await deskChats(c, rows.map(r => String(r.wa_number))).catch(() => new Map<string, any>())
@@ -2569,8 +2571,8 @@ wa.get('/api/admin/whatsapp/inbox', async (c) => {
   const inFlow = new Set<string>((await all(c, "SELECT wa_number FROM wa_flow_runs WHERE state = 'waiting'").catch(() => [] as any[])).map(r => String(r.wa_number)))
   return c.json({ rows: rows.map(r => { let t = ''; try { const p = JSON.parse(r.last || '{}'); t = String(p.text || (p.type ? '[' + p.type + ']' : '')) } catch { t = '' }
     return { number: String(r.wa_number), shown: shownNumber(String(r.wa_number)), name: String(r.known || r.name || ''), unread: Number(r.unread || 0), last_in_at: r.last_in_at, last: t.slice(0, 140), open: Number(r.open) === 1, stopped: !!r.opted_out_at,
-      // They wrote last and nobody on the team has answered yet.
-      waiting: String(r.last_dir || '') === 'in', ...chatShape(chats.get(String(r.wa_number))),
+      // They wrote last and nobody on the team has answered yet, or Bharti said a person will.
+      waiting: String(r.last_dir || '') === 'in' || Number(r.owed) === 1, ...chatShape(chats.get(String(r.wa_number))),
       ...(lines.has(String(r.wa_number)) ? { line: lines.get(String(r.wa_number)) } : {}), ...(inFlow.has(String(r.wa_number)) ? { flow: true } : {}) } }) })
 })
 // Who is writing: the registration behind a number, from a message we sent them, or else

@@ -1298,7 +1298,8 @@ export function handoverText(chat: string, lastQ = ''): string {
   return 'Hi Bharti, I would like to carry on our chat from the website. My chat code is ' + chat + '.' + (lastQ ? '\nMy question: ' + lastQ.slice(0, 200) : '')
 }
 // Answers that say a person will reply here. The same test decides that line in the message and
-// the alert on the team's phones (routes/whatsapp.ts), so she never promises it unheard.
+// the alert on the team's phones (routes/whatsapp.ts) and keeps the chat under "Waiting for our
+// reply" (owedSql in whatsapp-desk.ts), so she never promises it unheard.
 export const waPromise = (r: Answer): boolean => !r.answered || r.intent === 'human'
 // An answer as one WhatsApp message: words, then each page as a full link.
 export function waText(r: Answer): string {
@@ -1316,7 +1317,7 @@ export function waText(r: Answer): string {
 }
 // The 3D picture of the booth a WhatsApp question names (WhatsApp takes JPEG, not WebP).
 export function waImage(r: Answer): string { return r.booth && r.booths[0] ? SITE + r.booths[0].image_jpg : '' }
-type WaIn = { from: string; text: string; name: string; type: string; reply: (text: string, image?: string) => Promise<boolean> }
+type WaIn = { from: string; text: string; name: string; type: string; reply: (text: string, image?: string, person?: boolean) => Promise<boolean> }
 // Called by routes/whatsapp.ts for each text someone sends our number (never STOP or START).
 // `person`: her reply said that a person will reply, so the team's phones are told.
 export async function bhartiWhatsapp(c: any, x: WaIn): Promise<{ linked: string; answered: boolean; replied: boolean; person: boolean; why: string }> {
@@ -1364,15 +1365,15 @@ export async function bhartiWhatsapp(c: any, x: WaIn): Promise<{ linked: string;
     turns = rows.reverse().map(r => ({ q: String(r.question || ''), a: String(r.answer || '') }))
   } catch { turns = [] }
   const r = await answerQuestion(c, { q: q.slice(0, 500), history: turns, page: 'whatsapp', surface: 'whatsapp', wa: from })
-  const words = waText(r)
+  const words = waText(r), person = waPromise(r)
   const img = waImage(r)
   // A picture's caption holds 1,024 characters: a longer answer goes first, the picture after it.
   if (img && words.length > 1000) {
-    out.replied = await x.reply(words).catch(() => false)
+    out.replied = await x.reply(words, undefined, person).catch(() => false)
     if (out.replied) await x.reply('The ' + r.booths[0].name + ' in 3D, with the event branding on its walls.', img).catch(() => false)
-  } else out.replied = await x.reply(words, img || undefined).catch(() => false)
+  } else out.replied = await x.reply(words, img || undefined, person).catch(() => false)
   out.answered = r.answered
-  out.person = out.replied && waPromise(r)
+  out.person = out.replied && person
   await keep(c, { chat, surface: 'whatsapp', wa_number: from, question: redact(q).slice(0, 500), answer: redact(words).slice(0, 2000), answered: r.answered ? 1 : 0, intent: r.intent,
     facts: JSON.stringify(r.cites.length ? r.cites : r.why ? [r.why] : []) })
   out.why = r.why || 'answered'

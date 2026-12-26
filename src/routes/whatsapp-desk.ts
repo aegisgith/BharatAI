@@ -67,6 +67,17 @@ export async function deskNotes(c: any, n: string): Promise<any[]> {
   return (await d.all(c, 'SELECT id, body, created_by, created_at FROM wa_notes WHERE wa_number = ? ORDER BY id DESC LIMIT 50', n))
     .map(r => ({ id: Number(r.id), text: String(r.body), by: String(r.created_by || ''), at: r.created_at }))
 }
+// ---------- Bharti said that a person will reply ----------
+// Her message carries "person":1 (routes/whatsapp.ts writes it). Before 26 Dec 2026 it carried
+// only the words. Marking the chat Done sets "person":0: the promise is dealt with.
+// instr, not LIKE: D1 refuses a LIKE pattern over 50 bytes, and the whole list with it.
+const promiseSql = (m: string) => `${m}.direction = 'out' AND ${m}.created_by = 'bharti' AND (instr(${m}.payload, '"person":1') > 0
+  OR (instr(${m}.payload, 'Someone from our team will also reply to you here.') > 0 AND instr(${m}.payload, '"person":') = 0))`
+// 1 while nobody on the team has written to number `n` (a column) since. Bharti, the automatic
+// answers, a chat flow, a send to many people and a message that did not go do not count.
+export const owedSql = (n: string) => `EXISTS (SELECT 1 FROM wa_messages b WHERE b.wa_number = ${n} AND b.test = 0 AND ${promiseSql('b')}
+  AND NOT EXISTS (SELECT 1 FROM wa_messages t WHERE t.wa_number = b.wa_number AND t.id > b.id AND t.direction = 'out' AND t.test = 0 AND t.batch_id IS NULL
+    AND COALESCE(t.created_by, '') NOT IN ('automatic', 'bharti', 'chat flow') AND t.status IN ('queued', 'sending', 'sent', 'delivered', 'read')))`
 export type ChatChange = { assigned_to?: string; closed?: boolean; labels?: string[] }
 export function chatChange(b: any): ChatChange {
   const out: ChatChange = {}
@@ -83,6 +94,7 @@ export async function saveChat(c: any, n: string, ch: ChatChange, by: string) {
   if (ch.labels !== undefined) { sets.push('labels = ?'); args.push(JSON.stringify(ch.labels)) }
   if (!sets.length) return
   await d.run(c, `UPDATE wa_chats SET ${sets.join(', ')}, updated_by = ?, updated_at = datetime('now') WHERE wa_number = ?`, ...args, by, n)
+  if (ch.closed) await d.run(c, `UPDATE wa_messages SET payload = json_set(payload, '$.person', 0) WHERE wa_number = ? AND ${promiseSql('wa_messages')}`, n).catch(() => null)
 }
 
 // ---------- what someone sent us ----------
