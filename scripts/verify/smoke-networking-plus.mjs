@@ -38,14 +38,16 @@ const m51 = readFileSync(new URL('../../migrations/0051_leads_and_daily_checkins
 db.exec(m51.slice(m51.indexOf('CREATE TABLE IF NOT EXISTS checkins')));
 const clean = (a) => a.map(v => (v === undefined ? null : typeof v === 'boolean' ? Number(v) : v));
 const rows = (sql, args) => { const st = db.prepare(sql); st.bind(args); const out = []; while (st.step()) out.push(st.getAsObject()); st.free(); return out; };
+// D1 refuses a LIKE pattern over 50 bytes; the SQLite here takes any length (27 Dec 2026).
+const asD1 = (sql, args) => { if (/\bLIKE\s+\?/i.test(sql) && args.some(v => typeof v === 'string' && v.includes('%') && Buffer.byteLength(v) > 50)) throw new Error('D1_ERROR: LIKE or GLOB pattern too complex: SQLITE_ERROR'); };
 const D1 = {
   prepare(sql) {
     let args = [];
     const s = {
       bind(...a) { args = clean(a); return s; },
-      async first() { return rows(sql, args)[0] || null; },
-      async all() { return { results: rows(sql, args) }; },
-      async run() { db.run(sql, args); return { meta: { last_row_id: db.exec('SELECT last_insert_rowid()')[0].values[0][0], changes: db.getRowsModified() } }; },
+      async first() { asD1(sql, args); return rows(sql, args)[0] || null; },
+      async all() { asD1(sql, args); return { results: rows(sql, args) }; },
+      async run() { asD1(sql, args); db.run(sql, args); return { meta: { last_row_id: db.exec('SELECT last_insert_rowid()')[0].values[0][0], changes: db.getRowsModified() } }; },
       _rows() { return rows(sql, args); },
     };
     return s;
@@ -428,6 +430,31 @@ check('a Delegate Pass someone paid for is kept, and they still get the mark and
   && sent.some((m) => m.to === 'p6@example.com' && /^You are a Hosted Buyer/.test(m.subject)) && /keeps their Delegate Pass/.test(r.json?.message || ''), r.text);
 r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: q("SELECT id FROM inquiries WHERE inquiry_type <> 'hosted_buyer' LIMIT 1")[0]?.id || 999999 }, ADMIN);
 check('anything but a Hosted Buyer application is refused', r.status === 400 || r.status === 404, r.status);
+
+// ---- Searching the app for people and exhibitors with long words (27 Dec 2026) ----
+{
+  const NAME = 'Venkatanarasimharajuvaripeta Subrahmanyam Chandrasekaran', ORG = 'National Institute for Advanced Semiconductor Research and Education', HINDI = 'भारतीय कृत्रिम बुद्धिमत्ता अनुसंधान संस्थान नई दिल्ली';
+  const LONG = 'early detection of crop disease with artificial intelligence';
+  person(34, NAME, 3, { company: ORG, job_title: 'Dean 100% online', interests: LONG + ', robotics' });
+  person(35, 'Hari Hindi', 3, { company: HINDI, interests: LONG });
+  const find = async (qs) => { const x = await hit('GET', '/api/events/3/attendees?limit=100&' + qs, undefined, as(31)); return x.status === 200 ? listOf(x.json).map((p) => Number(p.id)).sort((a, b) => a - b).join() : 'status ' + x.status; };
+  const by = (k, v) => find(k + '=' + encodeURIComponent(v));
+  const got = { name: await by('search', NAME), org: await by('search', ORG.toUpperCase()), hindi: await by('search', HINDI), interest: await by('interest', LONG), none: await by('search', 'nobody at this event has a name or a company anything like this one') };
+  check('a long name, a long organisation in capitals and one in Hindi each find their person; nobody is an empty list', got.name === '34' && got.org === '34' && got.hindi === '35' && got.interest === '34,35' && got.none === '', JSON.stringify(got));
+  const short = { part: await by('search', 'CHANDRASEK'), title: await by('search', 'DEAN'), pass: await by('role', 'delegate pass'), percent: await by('search', '100%'), wild: await by('search', 'S%a Summit') };
+  check('short words work as before in any case, and a percent sign is only a percent sign', short.part === '34' && short.title === '34' && short.pass.split(',').includes('32') && short.percent === '34' && short.wild === '', JSON.stringify(short));
+  let x = await hit('GET', '/api/events/3/suggested-attendees', undefined, as(35));
+  check('someone with a long interest gets their suggested people, the one who shares it among them', x.status === 200 && listOf(x.json).some((p) => Number(p.id) === 34), x.status + ' ' + x.text.slice(0, 200));
+  db.run("INSERT INTO exhibitors (event_id, company_name, products, category) VALUES (3, ?, 'Wafer inspection', 'Hardware')", [ORG]);
+  const stand = async (w) => { const e = await hit('GET', '/api/events/3/exhibitors?search=' + encodeURIComponent(w), undefined, ADMIN); return e.status === 200 ? listOf(e.json).map((v) => v.company_name).join('|') : 'status ' + e.status; };
+  const st = { long: await stand(ORG.toLowerCase()), short: await stand('WAFER'), none: await stand('no stand in the hall sells anything that sounds at all like this') };
+  check('an exhibitor is found by its long name and by a product; none is an empty list', st.long === ORG && st.short === ORG && st.none === '', JSON.stringify(st));
+  env.AI = { async run() { return { response: JSON.stringify({ goals: [], industries: [], roles: [], keywords: [HINDI], city: '' }) }; } };
+  person(36, 'Lata Lab', 2, { company: HINDI });
+  x = await hit('POST', '/api/net/concierge', { q: HINDI }, as(1));
+  delete env.AI;
+  check('"Find people for me" in Hindi answers with the person', x.status === 200 && (x.json?.people || []).some((p) => Number(p.id) === 36), x.status + ' ' + x.text.slice(0, 200));
+}
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

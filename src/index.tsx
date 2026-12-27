@@ -9716,6 +9716,10 @@ app.get('/api/events/:id/glimpse', async (c) => {
   return c.json({ people, locked })
 })
 
+// A column that holds the words, whatever their case (27 Dec 2026). Not LIKE: D1 refuses a LIKE
+// pattern over 50 bytes, so a long name or company, or 16 letters of Hindi, brought an error.
+const hasWords = (col: string): string => `instr(lower(${col}), lower(?)) > 0`
+
 app.get('/api/events/:id/attendees', async (c) => {
   // Bulk. This is the one that was worth walking.
   const eventId = c.req.param('id')
@@ -9749,21 +9753,20 @@ app.get('/api/events/:id/attendees', async (c) => {
   const params: any[] = [eventId]
 
   if (search) {
-    where += ' AND (name LIKE ? OR company LIKE ? OR job_title LIKE ?)'
-    const s = `%${search}%`
-    params.push(s, s, s)
+    where += ` AND (${hasWords('name')} OR ${hasWords('company')} OR ${hasWords('job_title')})`
+    params.push(search, search, search)
   }
   if (role) {
     // One dropdown, two different fields behind it: directory roles (Speaker,
     // Exhibitor, Jury) live in `role`, pass tiers (Delegate Pass, VIP Pass,
     // Visitor Pass) live in `badge_type`. Matching only `role` meant every pass
     // option searched a column that never holds a pass name.
-    where += ` AND (role LIKE ? OR ${publicBadgeSql()} LIKE ?)`
-    params.push(`%${role}%`, `%${role}%`)
+    where += ` AND (${hasWords('role')} OR ${hasWords(publicBadgeSql())})`
+    params.push(role, role)
   }
   if (interest) {
-    where += ' AND interests LIKE ?'
-    params.push(`%${interest}%`)
+    where += ' AND ' + hasWords('interests')
+    params.push(interest)
   }
   // industry is a closed dropdown, so it matches exactly; city is typed by hand,
   // so "mumbai" and "Mumbai " are the same city.
@@ -9777,8 +9780,8 @@ app.get('/api/events/:id/attendees', async (c) => {
   }
   // networking_goals is a comma list of the closed vocabulary in migration 0035.
   if (goal) {
-    where += ' AND networking_goals LIKE ?'
-    params.push(`%${goal}%`)
+    where += ' AND ' + hasWords('networking_goals')
+    params.push(goal)
   }
   // Here today (checked in at the desk today) and Hosted Buyers (6 Dec 2026,
   // routes/networking-plus.ts); and never anyone this person blocked, or who blocked them.
@@ -10012,10 +10015,10 @@ app.get('/api/events/:id/suggested-attendees', async (c) => {
   }
 
   if (terms.length) {
-    const ors = terms.map(() => 'interests LIKE ?').join(' OR ')
+    const ors = terms.map(() => hasWords('interests')).join(' OR ')
     const rows = ((await c.env.DB.prepare(
       `SELECT ${ATTENDEE_PUBLIC_COLS} FROM attendees WHERE event_id = ?${mc} AND id <> ? AND (${ors}) LIMIT ${SUGGEST_POOL}`
-    ).bind(eventId, me, ...terms.map((t: string) => '%' + t + '%')).all()).results || []) as any[]
+    ).bind(eventId, me, ...terms).all()).results || []) as any[]
     for (const r of rows) { if (!seen.has(r.id)) { seen.add(r.id); out.push(r) } }
   }
 
@@ -13069,9 +13072,8 @@ app.get('/api/events/:id/exhibitors', async (c) => {
   if (search) {
     // The description is not searched: a search for a staff name would list that
     // person's accounts through the internal notes.
-    query += ' AND (company_name LIKE ? OR products LIKE ? OR category LIKE ?)'
-    const s = `%${search}%`
-    params.push(s, s, s)
+    query += ` AND (${hasWords('company_name')} OR ${hasWords('products')} OR ${hasWords('category')})`
+    params.push(search, search, search)
   }
 
   const order = ' ORDER BY booth_size DESC, company_name ASC'

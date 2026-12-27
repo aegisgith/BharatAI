@@ -603,7 +603,8 @@ r.post('/api/net/concierge', async (c) => {
   if (used >= CONCIERGE_PER_DAY) return c.json({ error: 'That is ' + CONCIERGE_PER_DAY + ' searches today. Try the directory\u2019s filters, or come back tomorrow.' }, 429)
   const ask = await understand(c, q)
   const ors: string[] = [], binds: any[] = []
-  const like = (col: string, v: string) => { ors.push(col + ' LIKE ?'); binds.push('%' + v + '%') }
+  // instr, not LIKE: D1 refuses a LIKE pattern over 50 bytes (about 16 letters of Hindi).
+  const like = (col: string, v: string) => { ors.push(`instr(lower(${col}), lower(?)) > 0`); binds.push(v) }
   ask.goals.forEach((g) => like('networking_goals', g))
   ask.industries.forEach((v) => like('industry', v))
   ask.roles.forEach((v) => like('job_title', v))
