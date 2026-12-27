@@ -692,6 +692,24 @@
 
   // ---------- Setup ----------
 
+  // Our name instead of our number at the top of people's chats (27 Dec 2026). Meta puts an
+  // approved name in use when the number is registered again: this card says where we stand and does it.
+  function nameHtml(d, ck) {
+    var n = d.our_name;
+    if (!d.connected || !ck || !n) return '';
+    var form = '<div class="wad-test"><label class="wad-field"><span>6-digit PIN</span><input type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-field="namePin" placeholder="6 digits"></label>'
+      + '<button class="wad-btn' + (n.state === 'apply' ? ' wad-primary' : '') + '" data-act="name-apply"' + (busy ? ' disabled' : '') + '>' + (n.state === 'apply' ? 'Send our name to WhatsApp' : 'Send the name again') + '</button></div>'
+      + '<label class="wad-check"><input type="checkbox" data-field="newPin"> <span>I do not know the PIN. Make this one the new PIN (write it down).</span></label>'
+      + '<p class="wad-note">The PIN goes to Meta and is kept nowhere here. Sending goes on as usual. Meta allows 10 tries in 3 days.</p>';
+    var biz = String(ck.business || '').toLowerCase();
+    return '<div class="wad-card" id="wad-name"><div class="wad-card-head"><h2>Our name in people&rsquo;s chats</h2><p>' + esc(n.words) + '</p></div>'
+      + '<div class="wad-stats"><div><b>' + esc(n.name || '-') + '</b><span>Name</span></div>'
+      + '<div><b>' + esc({ apply: 'Approved, not sent yet', applied: 'Sent to WhatsApp', waiting: 'Meta is looking', refused: 'Refused', limit: 'Daily limit too low', unknown: 'Not asked yet' }[n.state] || '-') + '</b><span>' + (n.state === 'applied' && n.at ? 'on ' + esc(when(n.at)) : 'Where it stands') + '</span></div>'
+      + (biz ? '<div><b>' + (biz === 'verified' ? 'Yes' : 'No') + '</b><span>Business verified by Meta</span></div>' : '') + '</div>'
+      + (biz && biz !== 'verified' ? '<p class="wad-warn">Meta has not verified our business (' + esc(biz.replace(/_/g, ' ')) + '). If the name still does not show after it is sent, verify the business in Meta Business settings, Security Centre.</p>' : '')
+      + (n.state === 'apply' ? form : n.state === 'applied' ? '<details><summary>It still shows the number?</summary>' + form + '</details>' : '') + '</div>';
+  }
+
   function setupHtml() {
     var d = D || {}, c = d.config || {}, from = d.config_from || {}, s = d.settings || {}, ck = checkResult || d.checked;
     function box(field, label, hint, type) {
@@ -711,7 +729,7 @@
       'Later: verify the business in Meta&rsquo;s <b>Security Centre</b>. It raises the limit from 250 people a day to 2000.'
     ];
     var check = ck ? '<div class="wad-stats">'
-      + '<div><b>' + esc(ck.number || '-') + '</b><span>Our number</span></div><div><b>' + esc(ck.name || '-') + '</b><span>Name people see</span></div>'
+      + '<div><b>' + esc(ck.number || '-') + '</b><span>Our number</span></div><div><b>' + esc(ck.name || '-') + '</b><span>Our name at Meta</span></div>'
       + '<div><b>' + esc(ck.number_status ? (notRegistered(ck) ? 'Not registered' : 'Ready') : '-') + '</b><span>Can send</span></div>'
       + '<div><b>' + esc({ GREEN: 'Good', YELLOW: 'At risk', RED: 'Poor', UNKNOWN: 'Not rated yet' }[ck.quality] || ck.quality || '-') + '</b><span>Number health</span></div>'
       + '<div><b>' + (ck.daily_limit ? num(ck.daily_limit) : '-') + '</b><span>People a day</span></div>'
@@ -727,7 +745,7 @@
       + '<div class="wad-actions"><button class="wad-btn wad-primary" data-act="cfg-save"' + (busy ? ' disabled' : '') + '>Save</button><button class="wad-btn" data-act="cfg-check"' + (busy || !d.connected ? ' disabled' : '') + '>Check the connection</button></div>' + check + '</div>'
       + (d.connected && notRegistered(ck) ? '<div class="wad-card"><div class="wad-card-head"><h2>Register our number</h2><p>Meta says our number is not registered for sending yet (' + esc(ck.number_status) + '), so every message is refused. This is done once. Choose a 6-digit PIN: it becomes the number&rsquo;s two-step PIN, so write it down. If the number already has one, type that. It goes to Meta and is kept nowhere here. Meta allows 10 tries in 3 days.</p></div>'
         + '<div class="wad-test"><label class="wad-field"><span>6-digit PIN</span><input type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-field="regPin" placeholder="6 digits"></label>'
-        + '<button class="wad-btn wad-primary" data-act="register"' + (busy ? ' disabled' : '') + '>Register</button></div></div>' : '')
+        + '<button class="wad-btn wad-primary" data-act="register"' + (busy ? ' disabled' : '') + '>Register</button></div></div>' : nameHtml(d, ck))
       + '<div class="wad-card"><div class="wad-card-head"><h2>For step 7: the webhook</h2></div>'
       + copyRow('Callback URL', d.webhook_url) + copyRow('Verify token', d.verify_token)
       + (c.app_secret ? '' : '<p class="wad-warn">Until the App secret is saved above, nothing Meta tells us is believed: messages still go, but they stay at &ldquo;Sent&rdquo; and replies do not arrive.</p>') + '</div>'
@@ -1172,6 +1190,16 @@
         if (checkResult) checkResult.number_status = r.number_status;
         take(r);
         toast(r.already ? 'Our number was already registered. You can send.' : 'Registered. Our number can send now: try the test again.');
+      });
+      return;
+    }
+    if (act === 'name-apply') {
+      var npin = val('[data-field="namePin"]').replace(/\s+/g, ''), tick = host.querySelector('[data-field="newPin"]');
+      if (!/^\d{6}$/.test(npin)) { toast('The PIN is 6 digits.', 'error'); return; }
+      await work(async function () {
+        var r = await opts.api.post('/api/admin/whatsapp/register', { pin: npin, again: true, new_pin: !!(tick && tick.checked) });
+        checkResult = null; take(r);
+        toast(r.again ? 'Done. Send yourself a message to see if the name shows.' : 'Our number is registered.');
       });
       return;
     }

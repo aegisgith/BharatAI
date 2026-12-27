@@ -325,6 +325,10 @@ export const ERRORS: Record<number, { words: string; stop?: boolean; soft?: bool
   368: { words: 'Meta has restricted the WhatsApp account for breaking a rule. Open WhatsApp Manager to see why.', stop: true },
   133010: { words: 'Our number is not registered with WhatsApp yet. Register it once in Setup, with a 6-digit PIN.', stop: true },
   133016: { words: 'Too many tries to register our number: Meta allows 10 in 3 days. Try again after 72 hours.', stop: true },
+  133005: { words: 'That is not the PIN our number has. If nobody knows it, tick "I do not know the PIN" and choose a new one.' },
+  133006: { words: 'Meta wants our number confirmed with a code first. Open WhatsApp Manager, then Phone numbers.' },
+  133008: { words: 'Too many wrong PINs. Meta makes us wait before the next try: leave it for a few hours.' },
+  133009: { words: 'The PIN was tried again too quickly. Wait a few minutes, then try once more.' },
   190: { words: 'The access key from Meta has expired or is wrong. Paste a new one in Setup.', stop: true },
   10: { words: 'The access key from Meta is not allowed to send WhatsApp messages. Give the system user the two WhatsApp permissions and make a new key.', stop: true },
   200: { words: 'The access key from Meta is not allowed to send WhatsApp messages. Give the system user the two WhatsApp permissions and make a new key.', stop: true },
@@ -368,6 +372,35 @@ export function tierNumber(tier: unknown): number {
   const m = /^(\d+)(K?)$/.exec(t)
   return m ? Number(m[1]) * (m[2] ? 1000 : 1) : 0
 }
+
+// ---------- our name in people's chats (27 Dec 2026) ----------
+// People saw +91 91373 69984 at the top of our messages, not our name, though Meta had
+// approved it, the business is verified and the daily limit is 2,000. Meta's page on display
+// names: once a name is approved, the number is registered AGAIN (POST /<phone>/register) so
+// that WhatsApp uses it; a CHANGED name has 14 days for that. Meta writes this for a changed
+// name and does not say whether a first name needs it too. Ours was never registered again:
+// our register route refused a number that was already connected. So this is the step that is
+// left to try, not a promise. A person who saved our number always sees what they saved.
+export type NameState = { state: 'unknown' | 'waiting' | 'refused' | 'limit' | 'apply' | 'applied'; name: string; words: string }
+export function nameState(ck: any, applied: any): NameState {
+  const up = (v: any) => String(v || '').toUpperCase()
+  const name = String(ck?.name || ''), now = up(ck?.name_status), next = String(ck?.new_name || ''), nextIs = next ? up(ck?.new_name_status) : ''
+  const out = (state: NameState['state'], n: string, words: string): NameState => ({ state, name: n, words })
+  if (nextIs === 'APPROVED') return out('apply', next, 'Meta has approved the new name. WhatsApp uses it only after our number is registered again, within 14 days of the approval.')
+  if (nextIs === 'PENDING_REVIEW') return out('waiting', next, 'Meta is still looking at the new name. Press "Check the connection" again tomorrow.')
+  if (nextIs === 'DECLINED') return out('refused', next, 'Meta said no to the new name. Open WhatsApp Manager, then Phone numbers, to see why and send another.')
+  if (!now) return out('unknown', name, 'Press "Check the connection" to ask Meta about our name.')
+  if (now === 'DECLINED' || now === 'EXPIRED') return out('refused', name, now === 'EXPIRED' ? 'The approval of our name has run out. Open WhatsApp Manager, then Phone numbers, and send the name again.' : 'Meta said no to our name. Open WhatsApp Manager, then Phone numbers, to see why and send another.')
+  if (now !== 'APPROVED') {
+    const small = Number(ck?.daily_limit || 0) > 0 && Number(ck.daily_limit) < 2000
+    return small ? out('limit', name, 'Meta reviews our name by itself once our daily limit is 2,000. It is ' + Number(ck.daily_limit) + ' now. Verifying the business in Meta Business settings raises it.')
+      : out('waiting', name, 'Meta has not approved our name yet. Open WhatsApp Manager, then Phone numbers, to see where it stands.')
+  }
+  if (applied?.name && applied.name === name) return out('applied', name, 'The name was sent to WhatsApp. Send yourself a message to see it. Someone who saved our number sees what they saved.')
+  return out('apply', name, 'Meta has approved the name. If phones still show our number, send the name to WhatsApp here: our number is registered again, which is how Meta says an approved name is put in use. Not done from here yet.')
+}
+const NAME_APPLIED = 'whatsapp_name_applied'
+const appliedName = (cfg: { set: Record<string, string> }) => { try { return JSON.parse(cfg.set[NAME_APPLIED] || 'null') } catch { return null } }
 
 async function hmacHex(secret: string, msg: string): Promise<string> {
   const enc = new TextEncoder()
@@ -1879,7 +1912,7 @@ async function overview(c: any) {
   let checked: any = null
   try { checked = cfg.set.whatsapp_checked ? JSON.parse(cfg.set.whatsapp_checked) : null } catch { checked = null }
   const base: any = { ready: isReady, command: isReady ? '' : MIGRATION, connected: connected(cfg), config: state, config_from: cfg.from,
-    webhook_url: SITE + '/api/whatsapp/webhook', verify_token: await verifyToken(c), checked,
+    webhook_url: SITE + '/api/whatsapp/webhook', verify_token: await verifyToken(c), checked, our_name: { ...nameState(checked, appliedName(cfg)), at: String(appliedName(cfg)?.at || '') },
     settings: { sending: cfg.set.whatsapp_sending === 'off' ? 'off' : 'on', per_minute: numberSetting(cfg, 'whatsapp_per_minute', DEFAULT_PER_MINUTE, 1, 60),
       daily_limit: numberSetting(cfg, 'whatsapp_daily_limit', DEFAULT_DAILY_LIMIT, 1, 1000000), hours_from: from, hours_to: to },
     open_now: indiaHour() >= from && indiaHour() < to, footer: FOOTER, mcp: mcpState(cfg),
@@ -1960,7 +1993,7 @@ wa.post('/api/admin/whatsapp/config', async (c) => {
     await run(c, "UPDATE wa_templates SET status = 'draft', meta_id = NULL, meta_category = NULL, rejected_reason = NULL, submitted_at = NULL, updated_at = datetime('now')")
     saved.push('templates_reset')
   }
-  if (was.phoneId && now.phoneId !== was.phoneId) await saveSetting(c, 'whatsapp_checked', '')
+  if (was.phoneId && now.phoneId !== was.phoneId) { await saveSetting(c, 'whatsapp_checked', ''); await saveSetting(c, NAME_APPLIED, '') }
   await note(c, 'whatsapp.config', null, { saved })
   return c.json({ success: true, saved, ...(await overview(c)) })
 })
@@ -1977,6 +2010,13 @@ wa.post('/api/admin/whatsapp/check', async (c) => {
   const limit = tierNumber(tier)
   const out: any = { at: new Date().toISOString(), number: String(a.json.display_phone_number || ''), name: String(a.json.verified_name || ''), quality: String(a.json.quality_rating || ''),
     number_status: String(extra.json?.status || ''), name_status: String(extra.json?.name_status || ''), tier, daily_limit: limit || null, webhook: '' }
+  // Our name in people's chats: a new name waiting at Meta, and whether the business is
+  // verified. Asked apart, so an answer Meta does not give costs nothing else.
+  const [next, biz] = await Promise.all([
+    graph(cfg, 'GET', `${cfg.phoneId}?fields=new_display_name,new_name_status`),
+    cfg.wabaId ? graph(cfg, 'GET', `${cfg.wabaId}?fields=business_verification_status`) : null])
+  if (next.ok && next.json?.new_display_name) { out.new_name = oneLine(next.json.new_display_name, 120); out.new_name_status = String(next.json.new_name_status || '') }
+  out.business = biz?.ok ? String(biz.json?.business_verification_status || '') : ''
   if (limit) await saveSetting(c, 'whatsapp_daily_limit', String(limit))
   if (cfg.wabaId) {
     // Meta only calls our webhook for this account once the app is "subscribed" to it.
@@ -1996,7 +2036,9 @@ wa.post('/api/admin/whatsapp/check', async (c) => {
 // send with 133010 and the number's status is PENDING. The PIN is the number's two-step
 // PIN: the organiser chooses it the first time (it becomes the PIN) or types the one already
 // set. It goes to Meta and is kept nowhere, not even in the audit log. Meta allows 10 tries
-// in 3 days, so a number that is already CONNECTED is not registered again.
+// in 3 days, so a number that is already CONNECTED is not registered again, except on
+// purpose (`again`): that is how an approved name reaches people's phones (27 Dec 2026).
+// `new_pin`: nobody knows the PIN, so the one typed becomes the number's PIN first.
 wa.post('/api/admin/whatsapp/register', async (c) => {
   const cfg = await loadCfg(c)
   if (!connected(cfg)) return c.json({ error: 'Paste the access key and the Phone number ID first.' }, 409)
@@ -2011,7 +2053,9 @@ wa.post('/api/admin/whatsapp/register', async (c) => {
     await saveSetting(c, 'whatsapp_checked', JSON.stringify(ck))
   }
   const before = await graph(cfg, 'GET', `${cfg.phoneId}?fields=status`)
-  if (before.ok && String(before.json?.status || '').toUpperCase() === 'CONNECTED') {
+  const isOn = before.ok && String(before.json?.status || '').toUpperCase() === 'CONNECTED'
+  if (b.again === true && isOn) return applyName(c, cfg, pin, b.new_pin === true)
+  if (isOn) {
     await remember('CONNECTED')
     return c.json({ success: true, already: true, number_status: 'CONNECTED', ...(await overview(c)) })
   }
@@ -2032,6 +2076,35 @@ wa.post('/api/admin/whatsapp/register', async (c) => {
   await remember(status)
   return c.json({ success: true, number_status: status, ...(await overview(c)) })
 })
+
+// Registers a number that already works once more, so that phones get its approved name.
+// The number goes on sending whatever Meta answers here.
+async function applyName(c: any, cfg: Cfg, pin: string, newPin: boolean) {
+  const [who, next, app] = await Promise.all([
+    graph(cfg, 'GET', `${cfg.phoneId}?fields=verified_name,name_status`),
+    graph(cfg, 'GET', `${cfg.phoneId}?fields=new_display_name,new_name_status`),
+    graph(cfg, 'GET', `${cfg.phoneId}?fields=is_on_biz_app`)])
+  if (!who.ok) return c.json({ error: errorWords(who.code, who.message) }, 502)
+  const yes = (v: any) => String(v || '').toUpperCase() === 'APPROVED'
+  if (!yes(who.json?.name_status) && !(next.ok && yes(next.json?.new_name_status))) return c.json({ error: 'Meta has not approved our name yet, so registering again would change nothing.' }, 409)
+  if (app.ok && app.json?.is_on_biz_app === true) return c.json({ error: 'This number is also used in the WhatsApp Business app on a phone, so it is not registered again from here. Tell the developer.' }, 409)
+  if (newPin) {
+    const p = await graph(cfg, 'POST', cfg.phoneId, { pin })
+    if (!p.ok) { await note(c, 'whatsapp.register', null, { again: true, ok: false, new_pin: true, code: p.code || null }); return c.json({ error: 'The new PIN was not taken. ' + errorWords(p.code, p.message) }, 502) }
+  }
+  const r = await graph(cfg, 'POST', `${cfg.phoneId}/register`, { messaging_product: 'whatsapp', pin }, { timeoutMs: 30000 })
+  await note(c, 'whatsapp.register', null, { again: true, ok: r.ok, code: r.code || null, ...(newPin ? { new_pin: true } : {}) })
+  if (!r.ok) return c.json({ error: r.code === -1 ? 'Meta did not answer in time, so we do not know if the name was taken. Sending still works. Wait 5 minutes, then press it once more.' : errorWords(r.code, r.message) }, 502)
+  const after = await graph(cfg, 'GET', `${cfg.phoneId}?fields=verified_name,name_status`)
+  const name = String((after.ok && after.json?.verified_name) || next.json?.new_display_name || who.json?.verified_name || '')
+  let ck: any = {}
+  try { ck = JSON.parse(cfg.set.whatsapp_checked || '{}') || {} } catch { ck = {} }
+  Object.assign(ck, { name, name_status: String((after.ok && after.json?.name_status) || 'APPROVED'), number_status: 'CONNECTED' })
+  delete ck.new_name; delete ck.new_name_status
+  await saveSetting(c, 'whatsapp_checked', JSON.stringify(ck))
+  await saveSetting(c, NAME_APPLIED, JSON.stringify({ at: new Date().toISOString(), name }))
+  return c.json({ success: true, again: true, number_status: 'CONNECTED', ...(await overview(c)) })
+}
 
 wa.post('/api/admin/whatsapp/settings', async (c) => {
   const b = await c.req.json().catch(() => ({})) as any

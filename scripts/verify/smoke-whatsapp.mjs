@@ -30,6 +30,11 @@ let wam = 0;
 let subsData = [];            // the apps Meta says are subscribed to the account
 let numberStatus = 'PENDING'; // the number's status until it is registered
 let loseRegister = false;     // Meta registers the number but its answer never arrives
+let nameNow = 'APPROVED';     // what Meta says about our name
+let nameNext = null;          // a new name sent to Meta: { new_display_name, new_name_status }
+let tierNow = 'TIER_2K';
+let onPhoneApp = false;       // the number is also used in the WhatsApp Business app
+let realPin = '482913';       // the PIN Meta holds for our number
 const worldFetch = globalThis.fetch;
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url && url.url ? url.url : url);
@@ -43,12 +48,19 @@ globalThis.fetch = async (url, init = {}) => {
     return json({ messaging_product: 'whatsapp', contacts: [{ input: call.body.to, wa_id: call.body.to }], messages: [{ id: 'wamid.T' + (++wam) }] });
   }
   if (call.path.startsWith(`${PHONE}?fields=display_phone_number`)) return json({ display_phone_number: '+91 22 5555 0100', verified_name: 'Bharat AI Innovation', quality_rating: 'GREEN', code_verification_status: 'VERIFIED', id: PHONE });
-  if (call.path.startsWith(`${PHONE}?fields=whatsapp_business_manager`)) return json({ whatsapp_business_manager_messaging_limit: 'TIER_2K', status: 'CONNECTED', id: PHONE });
+  if (call.path.startsWith(`${PHONE}?fields=whatsapp_business_manager`)) return json({ whatsapp_business_manager_messaging_limit: tierNow, status: 'CONNECTED', name_status: nameNow, id: PHONE });
   if (call.path === `${WABA}/subscribed_apps`) return json(call.method === 'GET' ? { data: subsData } : { success: true });
+  if (call.path.startsWith(`${PHONE}?fields=verified_name,name_status`)) return json({ verified_name: nameNext?.applied ? nameNext.new_display_name : 'Bharat AI Innovation', name_status: nameNow, id: PHONE });
+  if (call.path.startsWith(`${PHONE}?fields=new_display_name`)) return json(nameNext && !nameNext.applied ? { new_display_name: nameNext.new_display_name, new_name_status: nameNext.new_name_status, id: PHONE } : { id: PHONE });
+  if (call.path.startsWith(`${PHONE}?fields=is_on_biz_app`)) return json({ is_on_biz_app: onPhoneApp, id: PHONE });
+  if (call.path.startsWith(`${WABA}?fields=business_verification_status`)) return json({ business_verification_status: 'verified', id: WABA });
+  if (call.path === PHONE && call.method === 'POST') { realPin = call.body.pin; return json({ success: true }); }
   if (call.path.startsWith(`${PHONE}?fields=status`)) return json({ status: numberStatus, id: PHONE });
   if (call.path === `${PHONE}/register`) {
     if (call.body?.pin === '999999') return json({ error: { message: '(#133016) Too many registration attempts', code: 133016 } }, 400);
-    numberStatus = 'CONNECTED';
+    if (numberStatus === 'CONNECTED' && call.body?.pin !== realPin) return json({ error: { message: '(#133005) Two step verification PIN Mismatch', code: 133005 } }, 400);
+    numberStatus = 'CONNECTED'; realPin = call.body?.pin;
+    if (nameNext) nameNext.applied = true;
     if (loseRegister) throw new Error('socket hang up');
     return json({ success: true });
   }
@@ -1275,6 +1287,57 @@ numberStatus = 'PENDING'; loseRegister = true;
 r = await as('POST', '/api/admin/whatsapp/register', { pin: '135790' });
 loseRegister = false;
 check('register: no answer from Meta, but the number is ready: the screen says ready, not an error', r.status === 200 && r.json?.number_status === 'CONNECTED' && r.json?.checked?.number_status === 'CONNECTED', r.text.slice(0, 200));
+
+// ---------- our name in people's chats (27 Dec 2026): registering again is what shows it ----------
+{
+  const P = 'our name', regs = () => registers().length;
+  const name = async () => (await as('GET', '/api/admin/whatsapp')).json.our_name;
+  const press = (body) => as('POST', '/api/admin/whatsapp/register', body);
+  r = await as('POST', '/api/admin/whatsapp/check', {});
+  check(P + ': approved at Meta but never registered again: the screen says so', r.json?.our_name?.state === 'apply' && /registered again/.test(r.json.our_name.words) && r.json.check.business === 'verified', JSON.stringify(r.json?.our_name));
+  let n0 = regs();
+  r = await press({ pin: '135790' });
+  check(P + ': the old button still never registers a connected number', r.json?.already === true && regs() === n0 && (await name()).state === 'apply', '');
+  r = await press({ pin: '1357', again: true });
+  check(P + ': a PIN that is not 6 digits is caught before Meta is asked', r.status === 400 && regs() === n0, r.json?.error);
+  nameNow = 'PENDING_REVIEW';
+  r = await press({ pin: '135790', again: true });
+  check(P + ': nothing is registered while Meta has not approved the name', r.status === 409 && regs() === n0, r.json?.error);
+  nameNow = 'APPROVED'; onPhoneApp = true;
+  r = await press({ pin: '135790', again: true });
+  check(P + ': a number also used in the phone app is left alone', r.status === 409 && regs() === n0, r.json?.error);
+  onPhoneApp = false;
+  r = await press({ pin: '777777', again: true });
+  check(P + ': a wrong PIN comes back in plain words, and the number still counts as ready', r.status === 502 && /not the PIN/.test(r.json?.error || '') && (await as('GET', '/api/admin/whatsapp')).json.checked.number_status === 'CONNECTED' && (await name()).state === 'apply', r.json?.error);
+  loseRegister = true;
+  r = await press({ pin: '135790', again: true });
+  loseRegister = false;
+  check(P + ': no answer from Meta is not taken for a yes', r.status === 502 && /did not answer/.test(r.json?.error || '') && (await name()).state === 'apply', r.json?.error);
+  n0 = regs();
+  r = await press({ pin: '135 790', again: true });
+  check(P + ': the right PIN: registered once more, the name counts as sent', r.status === 200 && r.json?.again === true && regs() === n0 + 1 && r.json.our_name.state === 'applied' && r.json.our_name.name === 'Bharat AI Innovation' && r.json.our_name.at, JSON.stringify(r.json?.our_name));
+  r = await as('POST', '/api/admin/whatsapp/check', {});
+  check(P + ': a later check does not forget it', r.json?.our_name?.state === 'applied', JSON.stringify(r.json?.our_name));
+  nameNext = { new_display_name: 'Bharat AI Innovation Delhi', new_name_status: 'PENDING_REVIEW' };
+  r = await as('POST', '/api/admin/whatsapp/check', {});
+  check(P + ': a new name under review is shown as waiting', r.json?.our_name?.state === 'waiting' && r.json.our_name.name === 'Bharat AI Innovation Delhi', JSON.stringify(r.json?.our_name));
+  nameNext.new_name_status = 'APPROVED';
+  r = await as('POST', '/api/admin/whatsapp/check', {});
+  check(P + ': once approved it asks to be sent, with the 14 days', r.json?.our_name?.state === 'apply' && /14 days/.test(r.json.our_name.words), JSON.stringify(r.json?.our_name));
+  r = await press({ pin: '246802', again: true, new_pin: true });
+  check(P + ': nobody knows the PIN: the typed one becomes the PIN, then the new name goes out', r.status === 200 && realPin === '246802' && r.json.our_name.state === 'applied' && r.json.our_name.name === 'Bharat AI Innovation Delhi', JSON.stringify(r.json?.our_name));
+  check(P + ': the PIN is kept nowhere', !answers.some(t => t.includes('246802') || t.includes('135790')) && !rows("SELECT value FROM app_settings WHERE key LIKE 'whatsapp%'").some(x => /246802|135790/.test(String(x.value)))
+    && !rows("SELECT detail FROM admin_audit WHERE action = 'whatsapp.register'").some(x => /246802|135790|777777/.test(String(x.detail))), '');
+  nameNext = null;
+  const states = [];
+  for (const [status, tier] of [['DECLINED', 'TIER_2K'], ['EXPIRED', 'TIER_2K'], ['', 'TIER_2K'], ['AVAILABLE_WITHOUT_REVIEW', 'TIER_250'], ['AVAILABLE_WITHOUT_REVIEW', 'TIER_2K'], ['APPROVED', 'TIER_2K']]) {
+    nameNow = status; tierNow = tier;
+    states.push((await as('POST', '/api/admin/whatsapp/check', {})).json?.our_name?.state);
+  }
+  nameNow = 'APPROVED'; tierNow = 'TIER_2K';
+  // The last: approved, but it is another name than the one sent to phones.
+  check(P + ': every other answer Meta can give has its own words', states.join() === 'refused,refused,unknown,limit,waiting,apply', states.join());
+}
 
 // ---------- moving from Meta's test number to our own ----------
 const approvedBefore = rows("SELECT COUNT(*) AS n FROM wa_templates WHERE status = 'APPROVED'")[0].n;
