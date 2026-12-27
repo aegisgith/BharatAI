@@ -137,7 +137,7 @@
       var empty = all.filter(blank)[0];
       return empty ? failRow(empty, 'name', text) : fail(addBtn, $('gb-err-people'), text);
     }
-    if (n > MAX) return fail(addBtn, $('gb-err-people'), 'One booking takes up to ' + MAX + ' people. For more, make a second booking, or write to info@bharataiinnovation.com.');
+    if (n > MAX) return fail(addBtn, $('gb-err-people'), 'One booking takes up to ' + MAX + ' people. For more, make a second booking, or write to register@bharataiinnovation.com.');
     return b.billing;
   }
 

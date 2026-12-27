@@ -1035,7 +1035,7 @@ async function payFromToken(c: any, t: unknown): Promise<{ r: any; m: any; o: an
   return { r, m, o, booth }
 }
 const linkGone = (c: any) => c.html(h.payPage('Link not valid', h.payH1('That payment link is not valid any more.') +
-  h.payP('Nothing has been charged. A link works for ' + HOLD_DAYS + ' days. Write to info@bharataiinnovation.com or call +91 89765 80367 and we will send a new one.')), 404)
+  h.payP('Nothing has been charged. A link works for ' + HOLD_DAYS + ' days. Write to register@bharataiinnovation.com or call +91 89765 80367 and we will send a new one.')), 404)
 
 // The payment page opened (the organiser, 15 Dec 2026: "show if email opned / clicked or not paymenet
 // made or not"): first time, last time, how many times. The email's button, the copied link and a
@@ -1090,7 +1090,7 @@ function payForm(t: string, x: { r: any; m: any; o: any; booth: any }, fill: any
     `<label for="ad" style="${label}">Billing address <span style="font-weight:normal;color:#777;">(needed with a GSTIN)</span></label><textarea id="ad" name="address" rows="3" maxlength="400" autocomplete="street-address" style="${field}">${esc(fill.address ?? '')}</textarea>` +
     `<button type="submit" style="width:100%;min-height:48px;padding:14px 24px;background:#FF6B00;color:#fff;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer;">Pay &#8377;${h.rupees(a.total)} securely</button>` +
     `</form>` +
-    `<p style="font-size:12px;line-height:1.6;color:#777;margin:14px 0 0;">Payments are handled by CCAvenue: card, UPI and net banking details are entered on their page and never reach this site. For a bank transfer or a proforma invoice, write to info@bharataiinnovation.com and quote ${refOf(x.r.id)}.</p>`
+    `<p style="font-size:12px;line-height:1.6;color:#777;margin:14px 0 0;">Payments are handled by CCAvenue: card, UPI and net banking details are entered on their page and never reach this site. For a bank transfer or a proforma invoice, write to register@bharataiinnovation.com and quote ${refOf(x.r.id)}.</p>`
 }
 
 const paidAlready = async (c: any, x: { r: any; m: any; booth: any }) => {
@@ -1144,23 +1144,23 @@ app.post(PAY_PATH, async (c) => {
   if (x.m.booth_paid_at) return paidAlready(c, x)
   const { r, o, booth } = x
   const again = (msg: string, status = 400) => c.html(h.payPage('Pay for your booth', payForm(t, x, f, msg)), status)
-  if (!(await h.onlinePaymentsOn(c))) return again('Online payment is not available just now. Please try again in a little while, or write to info@bharataiinnovation.com for a bank transfer.', 503)
+  if (!(await h.onlinePaymentsOn(c))) return again('Online payment is not available just now. Please try again in a little while, or write to register@bharataiinnovation.com for a bank transfer.', 503)
   const billed = h.cleanBilling({ legal_name: f.legal_name, gstin: f.gstin, address: f.address })
   if ('error' in billed) return again(billed.error)
   if (!billed.billing) return again('Add the registered company name for the GST invoice.')
   // The booth must still be this company's: held for it, or free again after the hold ran out.
   const held = await holdFor(c, r, booth, Number(o.inr))
-  if ('error' in held) return again(held.error.replace('Choose another booth.', 'Write to info@bharataiinnovation.com and we will offer you another.'), 409)
+  if ('error' in held) return again(held.error.replace('Choose another booth.', 'Write to register@bharataiinnovation.com and we will offer you another.'), 409)
   if (Number(held.id) !== Number(o.alloc_id)) await setMeta(c, r.id, { booth_offer: { ...o, alloc_id: held.id } })
 
   // The contact as a Delhi attendee: the order, receipt and invoice hang off one.
   const a = await contactAttendee(c, r)
-  if (a === 'failed') return again('We could not start the payment. Nothing was charged. Please try again, or write to info@bharataiinnovation.com.', 500)
+  if (a === 'failed') return again('We could not start the payment. Nothing was charged. Please try again, or write to register@bharataiinnovation.com.', 500)
   if (!a) return again('We could not start the payment. Nothing was charged. Please try again.', 500)
   const recent = await c.env.DB.prepare(
     "SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND event_id = ? AND created_at > datetime('now', '-1 hour')"
   ).bind(a.id, DELHI_BOOTH_EVENT).first() as any
-  if (Number(recent?.n || 0) >= h.consts().PAY_ORDERS_PER_HOUR) return again('That is a lot of payment attempts in one hour. Please wait a little, or write to info@bharataiinnovation.com.', 429)
+  if (Number(recent?.n || 0) >= h.consts().PAY_ORDERS_PER_HOUR) return again('That is a lot of payment attempts in one hour. Please wait a little, or write to register@bharataiinnovation.com.', 429)
   await h.saveBilling(c, a.id, billed.billing)
   const amounts = amountsOf(Number(o.inr))
   const rand = Array.from(crypto.getRandomValues(new Uint8Array(4))).map((b) => (b % 36).toString(36)).join('')
@@ -1326,7 +1326,7 @@ export async function delhiBoothPayResult(c: any, order: any) {
       h.payP('The confirmation and your receipt are on their way to your email. Your booth page has its size and where to send your logo and artwork. ' + PLACE_WORDS) +
       (page ? h.payButton(page, 'Open your booth page') : '')))
   }
-  const retry = r ? h.payButton(await delhiBoothPayLink(c, Number(r.id)), 'Try again') : h.payP('Write to info@bharataiinnovation.com and we will send a new payment link.')
+  const retry = r ? h.payButton(await delhiBoothPayLink(c, Number(r.id)), 'Try again') : h.payP('Write to register@bharataiinnovation.com and we will send a new payment link.')
   const waiting = order.status === 'awaited' || order.status === 'created'
   return c.html(h.payPage(waiting ? 'Payment pending' : 'Payment not completed', h.payH1(waiting ? 'Your bank has not confirmed the payment yet.' : 'The payment did not go through.') +
     h.payP(waiting ? 'If money left your account, it is not lost: we confirm it as soon as the bank answers, and email you.' : 'Nothing has been charged. Your booth is still held for you while your payment link works.') +
@@ -1507,7 +1507,7 @@ app.get(PAGE_PATH, async (c) => {
   c.header('X-Robots-Tag', 'noindex')
   const t = String(c.req.query('t') || '')
   const x = await pageFromToken(c, t)
-  if (!x) return c.html(h.payPage('Link not valid', h.payH1('That booth link is not valid.') + h.payP('Write to info@bharataiinnovation.com or call +91 89765 80367 and we will send it again.')), 404)
+  if (!x) return c.html(h.payPage('Link not valid', h.payH1('That booth link is not valid.') + h.payP('Write to register@bharataiinnovation.com or call +91 89765 80367 and we will send it again.')), 404)
   const { alloc, booth, exhibitor } = x
   const s = boothShape(booth.code)
   const k = kindOf(booth.type_key)
@@ -1592,12 +1592,12 @@ ${h.emailHeader('', WHEN)}
       <li>Make each file the exact print size above. Keep text and logos 100 mm in from every edge.</li>
       <li>The bottom 300 mm of a wall can be hidden by furniture: keep it plain.</li>
       <li>Big and simple reads from the aisle: your name, what you do in one line, and one picture.</li>
-      <li>Up to 40 MB a file. A bigger file: write to info@bharataiinnovation.com and we send you a link.</li>
+      <li>Up to 40 MB a file. A bigger file: write to register@bharataiinnovation.com and we send you a link.</li>
     </ul>
   </section>
-  <p class="foot">Questions about your booth? Write to info@bharataiinnovation.com or call +91 89765 80367.<br>Keep this page's link to yourself: anyone with it can send files for your booth.</p>
+  <p class="foot">Questions about your booth? Write to register@bharataiinnovation.com or call +91 89765 80367.<br>Keep this page's link to yourself: anyone with it can send files for your booth.</p>
 </main>
-<script src="/js/delhi-booth.js?v=20261209" defer></script>
+<script src="/js/delhi-booth.js?v=20261227r" defer></script>
 </body></html>`
   return c.html(page)
 })
@@ -1621,15 +1621,15 @@ const sniff = (b: Uint8Array): { ext: string; type: string } | null => {
 app.post('/api/delhi-booth/upload', async (c) => {
   c.header('Cache-Control', 'no-store')
   const x = await pageFromToken(c, c.req.query('t'))
-  if (!x) return c.json({ error: 'This booth link is not valid any more. Write to info@bharataiinnovation.com and we will send it again.' }, 401)
-  if (!c.env.UPLOADS) return c.json({ error: 'Uploads are not available just now. Please email the file to info@bharataiinnovation.com.' }, 503)
+  if (!x) return c.json({ error: 'This booth link is not valid any more. Write to register@bharataiinnovation.com and we will send it again.' }, 401)
+  if (!c.env.UPLOADS) return c.json({ error: 'Uploads are not available just now. Please email the file to register@bharataiinnovation.com.' }, 503)
   const panel = String(c.req.query('panel') || '')
   const isLogo = panel === 'logo'
   const panels = boothPanels(x.booth.code, x.booth.type_key)
   if (!isLogo && !panels.some((p) => p.id === panel)) return c.json({ error: 'Choose which wall the file is for.' }, 400)
   const max = isLogo ? LOGO_MAX : ART_MAX
   const len = Number(c.req.header('Content-Length') || 0)
-  if (len > max) return c.json({ error: 'That file is too big: ' + (isLogo ? 'a logo can be up to 5 MB.' : 'up to 40 MB a file. Write to info@bharataiinnovation.com for a bigger one.') }, 413)
+  if (len > max) return c.json({ error: 'That file is too big: ' + (isLogo ? 'a logo can be up to 5 MB.' : 'up to 40 MB a file. Write to register@bharataiinnovation.com for a bigger one.') }, 413)
   const buf = new Uint8Array(await c.req.arrayBuffer())
   if (!buf.length) return c.json({ error: 'The file was empty. Please choose it again.' }, 400)
   if (buf.length > max) return c.json({ error: 'That file is too big.' }, 413)

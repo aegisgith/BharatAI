@@ -207,7 +207,7 @@ async function sendPapersEmail(c: any, person: { email: string; name: string }, 
         <a href="${base}/delhi-register?source=white-papers-email" style="display:inline-block;padding:12px 22px;background:#1E2140;color:#fff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:bold;">Get your Delhi 2027 pass</a>
       </td></tr>
       <tr><td style="background:#fafafa;padding:14px 28px;font-size:11px;color:#999;line-height:1.6;">
-        Bharat AI Innovation &middot; Organised by Aegis Knowledge Trust &middot; info@bharataiinnovation.com
+        Bharat AI Innovation &middot; Organised by Aegis Knowledge Trust &middot; register@bharataiinnovation.com
       </td></tr>
     </table>
   </td></tr></table></body></html>`
@@ -277,7 +277,7 @@ export async function speakerEmailHtml(c: any, person: { name: string; email: st
         <p style="margin:0;font-size:14px;line-height:1.65;color:#444;">Warm regards,<br>Team Bharat AI Innovation</p>
       </td></tr>
       <tr><td style="background:#fafafa;padding:14px 28px;font-size:11px;color:#999;line-height:1.6;">
-        Bharat AI Innovation &middot; Organised by Aegis Knowledge Trust &middot; info@bharataiinnovation.com
+        Bharat AI Innovation &middot; Organised by Aegis Knowledge Trust &middot; register@bharataiinnovation.com
       </td></tr>
     </table>
   </td></tr></table>
@@ -355,7 +355,7 @@ wp.post('/api/white-papers/request', async (c) => {
       ref || null, asked || null, consent, ip || null).run()
     row = await c.env.DB.prepare('SELECT id, email_sent_at FROM paper_requests WHERE email = ?').bind(email).first()
   } catch (e) {
-    if (missingTable(e)) return c.json({ error: 'The white papers open soon. Please try again tomorrow, or write to info@bharataiinnovation.com.' }, 503)
+    if (missingTable(e)) return c.json({ error: 'The white papers open soon. Please try again tomorrow, or write to register@bharataiinnovation.com.' }, 503)
     throw e
   }
   const subject = 'p' + row.id

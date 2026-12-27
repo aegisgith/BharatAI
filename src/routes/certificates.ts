@@ -699,7 +699,7 @@ p{font-size:16px;line-height:1.55}
 (function () {
   var d = ${json};
   var wait = document.getElementById('wait'), img = document.getElementById('img'), dl = document.getElementById('dl');
-  var fail = function () { if (wait) wait.textContent = 'Your certificate could not be drawn on this device. Please try on a computer, or write to info@bharataiinnovation.com and we will send it to you.'; }
+  var fail = function () { if (wait) wait.textContent = 'Your certificate could not be drawn on this device. Please try on a computer, or write to register@bharataiinnovation.com and we will send it to you.'; }
   if (!window.BhaiCert) { fail(); return; }
   window.BhaiCert.draw(d.draw).then(function (cv) {
     cv.toBlob(function (b) {

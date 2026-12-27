@@ -519,7 +519,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   // The updates list: before 0068 the form says so; after it, one row per email.
   const U = { email: 'Asha@Bank.example.com', role: 'buyer', consent: 'yes', page: 'home' };
   q = await post('/api/agent-summit/updates', U, '10.5.5.5');
-  check('before migration 0068 the updates form answers 503 with words, not an error page', q.status === 503 && q.json?.code === 'not_ready' && /info@bharataiinnovation\.com/.test(q.json?.error || ''), q.text);
+  check('before migration 0068 the updates form answers 503 with words, not an error page', q.status === 503 && q.json?.code === 'not_ready' && /register@bharataiinnovation\.com/.test(q.json?.error || ''), q.text);
   q = await getJ('/api/admin/agent-summit/updates', AUTHJ);
   check('before 0068 Admin -> Updates list names the migration to run', q.status === 200 && q.json?.ready === false && /0068_summit_updates/.test(q.json?.migration || ''), q.text.slice(0, 200));
   db.exec(readFileSync(new URL('../../migrations/0068_summit_updates.sql', import.meta.url), 'utf8'));
@@ -948,7 +948,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   // 27 Nov 2026: the directory, the buyers page, the code of conduct, the manager letter and the updates list.
   const fresh = ['companies.html', 'buyers.html', 'conduct.html', 'manager.html'].map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]);
   check('the four new pages have the shared footer, the code of conduct link and the current assets',
-    fresh.every(([, s]) => /class="foot-status"/.test(s) && /href="\/ai-agent-summit\/conduct"/.test(s) && /site\.css\?v=20261130e/.test(s) && /site\.js\?v=20261201l/.test(s)), fresh.filter(([, s]) => !/class="foot-status"/.test(s)).map(([f]) => f).join(', '));
+    fresh.every(([, s]) => /class="foot-status"/.test(s) && /href="\/ai-agent-summit\/conduct"/.test(s) && /site\.css\?v=20261130e/.test(s) && /site\.js\?v=20261227r/.test(s)), fresh.filter(([, s]) => !/class="foot-status"/.test(s)).map(([f]) => f).join(', '));
   check('no em dash on the new pages', fresh.every(([, s]) => !s.includes('—')), fresh.filter(([, s]) => s.includes('—')).map(([f]) => f).join(', '));
   const buyers = fresh.find(([f]) => f === 'buyers.html')[1];
   check('the buyers page invites and says plainly what is not promised', /We cannot promise that a particular company, buyer or investor will be there, or that a meeting will happen/.test(buyers) && /pass=buyer#register/.test(buyers) && /pass=investor#register/.test(buyers), '');
@@ -976,7 +976,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('the group page reads the tiers and today\'s prices: 10% from 5, 15% from 10',
     q.json?.min === 5 && q.json?.tiers?.[0]?.min === 10 && q.json?.tiers?.[0]?.pct === 15 && q.json?.tiers?.[1]?.pct === 10 && q.json?.prices?.delegate?.list === (earlyG ? 2499 : 3999) && q.json?.prices?.vip?.list === 12999, q.text);
   q = await post('/api/agent-summit/group', { pass: 'delegate', buyer: BUY, members: ppl(6, 'd'), consent: 'yes' });
-  check('before group_orders exists a group booking says it opens shortly and charges nothing', q.status === 503 && /info@bharataiinnovation\.com/.test(q.json?.error || '') && rows("SELECT COUNT(*) AS n FROM payment_orders WHERE pass_type LIKE 'Group booking:%'")[0].n === 0, q.text);
+  check('before group_orders exists a group booking says it opens shortly and charges nothing', q.status === 503 && /register@bharataiinnovation\.com/.test(q.json?.error || '') && rows("SELECT COUNT(*) AS n FROM payment_orders WHERE pass_type LIKE 'Group booking:%'")[0].n === 0, q.text);
   db.exec(readFileSync(new URL('../../migrations/0059_group_orders.sql', import.meta.url), 'utf8'));
   q = await post('/api/agent-summit/group', { pass: 'delegate', buyer: BUY, members: ppl(4, 'd'), consent: 'yes' });
   check('four people is not a group', q.status === 400 && q.json?.field === 'members' && /5 passes or more/.test(q.json?.error || ''), q.text);
@@ -1077,7 +1077,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   const gp = readFileSync(new URL('group.html', sdir), 'utf8'), tp = readFileSync(new URL('tours.html', sdir), 'utf8');
   const pt = readFileSync(new URL('partners.html', sdir), 'utf8'), atp = readFileSync(new URL('attend.html', sdir), 'utf8');
   check('the group and tours pages have the shared footer, the current assets and no em dash',
-    [gp, tp].every((s) => /class="foot-status"/.test(s) && /site\.css\?v=20261130e/.test(s) && /site\.js\?v=20261201l/.test(s) && !s.includes('—')) && /data-group-form/.test(gp) && /data-routes/.test(tp) && /data-tours-sign/.test(tp), '');
+    [gp, tp].every((s) => /class="foot-status"/.test(s) && /site\.css\?v=20261130e/.test(s) && /site\.js\?v=20261227r/.test(s) && !s.includes('—')) && /data-group-form/.test(gp) && /data-routes/.test(tp) && /data-tours-sign/.test(tp), '');
   check('the tours page shows no walk times before sign-in', !/\b\d{1,2}:\d{2}\b/.test(tp.slice(tp.indexOf('<main'), tp.indexOf('</main>'))), '');
   check('the partners page sells the named items at Rs 1,50,000 each', ['Wi-Fi partner', 'Coffee bar', 'Summit app partner', 'Charging lounge', 'Agent tours partner', 'A partner problem with a prize', 'Lanyards and badges']
     .every((n) => new RegExp('<b>' + n + '</b><span class="p">₹1,50,000</span>').test(pt)), '');
@@ -1180,7 +1180,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   const mp = readFileSync(new URL('../../public/ai-agent-summit/masterclasses.html', import.meta.url), 'utf8');
   const main = mp.slice(mp.indexOf('<main'), mp.indexOf('</main>'));
   check('the masterclasses page has the booking form, the current assets, no times and no em dash',
-    /data-mc-form/.test(mp) && /site\.js\?v=20261201l/.test(mp) && !/\b\d{1,2}:\d{2}\b/.test(main) && !mp.includes('—') && !/Seats open soon/.test(mp), '');
+    /data-mc-form/.test(mp) && /site\.js\?v=20261227r/.test(mp) && !/\b\d{1,2}:\d{2}\b/.test(main) && !mp.includes('—') && !/Seats open soon/.test(mp), '');
 }
 
 // ---- Submissions on the summit tab (1 Dec 2026): a showcase company's emailed team and logo ----
@@ -1294,7 +1294,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('and only once, unless sent again on purpose', r.status === 409 && r.json?.already === true, r.text);
   const js = (await hit('/admin.js')).text;
   const page = readFileSync(new URL('../../public/ai-agent-summit/feedback.html', import.meta.url), 'utf8');
-  check('After the Event on the summit tab is the summit\'s screen, and its survey page is the summit\'s', /if \(EID === 3\) return loadSummitAfter\(\);/.test(js) && /name="again"/.test(page) && /site\.js\?v=20261201l/.test(page) && !page.includes('—') && !/Delhi/.test(page.slice(page.indexOf('<main'), page.indexOf('</main>'))), '');
+  check('After the Event on the summit tab is the summit\'s screen, and its survey page is the summit\'s', /if \(EID === 3\) return loadSummitAfter\(\);/.test(js) && /name="again"/.test(page) && /site\.js\?v=20261227r/.test(page) && !page.includes('—') && !/Delhi/.test(page.slice(page.indexOf('<main'), page.indexOf('</main>'))), '');
 }
 
 // ---- Admin -> Attendees on the summit tab (2 Dec 2026): the pass Admin downloads is the summit's ----

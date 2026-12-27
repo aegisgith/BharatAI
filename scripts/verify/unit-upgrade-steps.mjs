@@ -126,8 +126,8 @@ for (const iso of [STANDARD, LATE]) {
       }
     }
     // The sentence itself, once per holder (the last answer is for VIP).
-    if (h.label === 'a paid VIP') check(day(iso) + ': a paid VIP is told it is confirmed and where to write', /VIP Pass is already confirmed/.test(r.json?.error || '') && /info@bharataiinnovation\.com/.test(r.json?.error || '') && !/move up/.test(r.json?.error || ''), r.text);
-    if (h.label === 'a complimentary Delegate') check(day(iso) + ': a complimentary Delegate is not promised a step up it cannot buy', /already confirmed/.test(r.json?.error || '') && !/move up/i.test(r.json?.error || '') && /info@bharataiinnovation\.com/.test(r.json?.error || ''), r.text);
+    if (h.label === 'a paid VIP') check(day(iso) + ': a paid VIP is told it is confirmed and where to write', /VIP Pass is already confirmed/.test(r.json?.error || '') && /register@bharataiinnovation\.com/.test(r.json?.error || '') && !/move up/.test(r.json?.error || ''), r.text);
+    if (h.label === 'a complimentary Delegate') check(day(iso) + ': a complimentary Delegate is not promised a step up it cannot buy', /already confirmed/.test(r.json?.error || '') && !/move up/i.test(r.json?.error || '') && /register@bharataiinnovation\.com/.test(r.json?.error || ''), r.text);
     if (h.label === 'a Speaker') check(day(iso) + ': a pass the organisers arrange is told so', /arranged by the organisers/.test(r.json?.error || ''), r.text);
   }
   const paidDelegate = person(nextId++, { badge_type: 'Delegate Pass', payment_status: 'paid' });

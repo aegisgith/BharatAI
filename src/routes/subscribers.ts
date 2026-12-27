@@ -53,12 +53,12 @@ subs.post('/api/subscribe', async (c) => {
         "SELECT COUNT(*) AS n FROM subscribers WHERE ip = ? AND created_at > datetime('now', '-1 hour')"
       ).bind(ip).first() as any
       if (Number(recent?.n || 0) >= SUBSCRIBE_PER_IP_HOUR) {
-        return c.json({ error: 'Too many from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.' }, 429)
+        return c.json({ error: 'Too many from this connection. Please try again in an hour, or write to register@bharataiinnovation.com.' }, 429)
       }
     }
     await c.env.DB.prepare('INSERT INTO subscribers (email, source, ip) VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING').bind(email, source, ip || null).run()
   } catch (e) {
-    if (missing(e)) return c.json({ error: 'Subscribing opens soon. Please try again tomorrow, or write to info@bharataiinnovation.com.' }, 503)
+    if (missing(e)) return c.json({ error: 'Subscribing opens soon. Please try again tomorrow, or write to register@bharataiinnovation.com.' }, 503)
     throw e
   }
   return c.json({ success: true }, 201)

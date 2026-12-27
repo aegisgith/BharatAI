@@ -166,9 +166,9 @@ function summitPayRefusal(a: any, passType: string): string | null {
   if (PAID_TIERS.includes(badge)) {
     if (status === 'pending' || status === 'refunded') return null
     if (status === 'paid' && summitPrice(passType) > summitPrice(badge)) return null
-    return 'Your ' + badge + ' for the AI Agent Summit is already confirmed, so there is nothing to pay. To change it, write to info@bharataiinnovation.com.'
+    return 'Your ' + badge + ' for the AI Agent Summit is already confirmed, so there is nothing to pay. To change it, write to register@bharataiinnovation.com.'
   }
-  return 'Your AI Agent Summit pass (' + badge + ') is arranged by the organisers and cannot be changed here. Write to info@bharataiinnovation.com and we will sort it out.'
+  return 'Your AI Agent Summit pass (' + badge + ') is arranged by the organisers and cannot be changed here. Write to register@bharataiinnovation.com and we will sort it out.'
 }
 
 // Checkout must open on the address registered with CCAvenue, never the summit's domain.
@@ -185,7 +185,7 @@ async function startSummitOrder(c: any, a: any, passType: string): Promise<{ ord
     "SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND event_id = ? AND created_at > datetime('now', '-1 hour')"
   ).bind(a.id, SUMMIT_EVENT_ID).first() as any
   if (Number(recent?.n || 0) >= h.consts().PAY_ORDERS_PER_HOUR) {
-    return { error: 'That is a lot of payment attempts in one hour. Please wait a little, or write to info@bharataiinnovation.com.', status: 429 }
+    return { error: 'That is a lot of payment attempts in one hour. Please wait a little, or write to register@bharataiinnovation.com.', status: 429 }
   }
   const rand = Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b => (b % 36).toString(36)).join('')
   const orderId = ('BAI' + a.id + '-' + Date.now().toString(36) + rand).toUpperCase()
@@ -223,7 +223,7 @@ export function summitMail(title: string, inner: string): string {
   <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:10px;overflow:hidden;">
     ${summitHeader(title)}
     <div style="padding:28px 30px;">${inner}
-      <p style="margin:22px 0 0;font-size:12.5px;line-height:1.6;color:#777;">AI Agent Summit 2027 is organised by Aegis Knowledge Trust, the team behind Bharat AI Innovation. Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a> or call +91 89765 80367.</p>
+      <p style="margin:22px 0 0;font-size:12.5px;line-height:1.6;color:#777;">AI Agent Summit 2027 is organised by Aegis Knowledge Trust, the team behind Bharat AI Innovation. Questions? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#555;">register@bharataiinnovation.com</a> or call +91 89765 80367.</p>
     </div>
   </div></body></html>`
 }
@@ -251,8 +251,8 @@ export async function sendSummitPaymentEmails(c: any, a: any, order: any, tracki
       ['Paid on', esc(h.istStamp(new Date().toISOString()))],
     ])
     const gstText = receipt
-      ? `<strong>Payment receipt:</strong> receipt <strong>${esc(receipt.invoice_no)}</strong> is in a separate email, and here: <a href="${esc(receipt.url)}" style="color:#3b6d00;font-weight:bold;">view and download the receipt</a>. Your GST invoice follows separately from our accounts team. If it should be made out to your organisation, send its registered name, GSTIN and billing address to info@bharataiinnovation.com, quoting order ${esc(order.order_id)}.`
-      : `<strong>GST invoice:</strong> we will email your tax invoice separately. If it should be made out to your organisation, send its registered name, GSTIN and billing address to info@bharataiinnovation.com, quoting order ${esc(order.order_id)}.`
+      ? `<strong>Payment receipt:</strong> receipt <strong>${esc(receipt.invoice_no)}</strong> is in a separate email, and here: <a href="${esc(receipt.url)}" style="color:#3b6d00;font-weight:bold;">view and download the receipt</a>. Your GST invoice follows separately from our accounts team. If it should be made out to your organisation, send its registered name, GSTIN and billing address to register@bharataiinnovation.com, quoting order ${esc(order.order_id)}.`
+      : `<strong>GST invoice:</strong> we will email your tax invoice separately. If it should be made out to your organisation, send its registered name, GSTIN and billing address to register@bharataiinnovation.com, quoting order ${esc(order.order_id)}.`
     const html = summitMail('Payment received',
       `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(a.name)}</strong>,</p>` +
       P(upgradeFrom
@@ -340,7 +340,7 @@ export async function summitPayResult(c: any, order: any) {
   if (order.status === 'awaited') {
     return page('Waiting for your bank', h.payH1('Your bank has not confirmed yet.') +
       h.payP('Please do not pay a second time. If the money has left your account, your pass is confirmed as soon as the bank reports it.') +
-      h.payP(`If nothing has changed in a day, write to info@bharataiinnovation.com quoting order <strong>${no}</strong>.`) + back)
+      h.payP(`If nothing has changed in a day, write to register@bharataiinnovation.com quoting order <strong>${no}</strong>.`) + back)
   }
   if (order.status === 'mismatch') {
     return page('We are checking this payment', h.payH1('We need to check this payment.') +
@@ -354,7 +354,7 @@ export async function summitPayResult(c: any, order: any) {
   }
   const why = String(order.status_message || '').trim()
   return page('Payment not completed', h.payH1('The payment did not go through.') +
-    h.payP('No pass has been issued for it. If money left your account, your bank returns it on its own; if it has not come back within a week, write to info@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') +
+    h.payP('No pass has been issued for it. If money left your account, your bank returns it on its own; if it has not come back within a week, write to register@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') +
     (why && why.toLowerCase() !== 'null' ? h.payP('The payment gateway said: ' + esc(why)) : '') + retry)
 }
 
@@ -409,7 +409,7 @@ app.post('/api/agent-summit/pass', async (c) => {
   const paidType = PAID_PASSES[key]
   if (!free && !paidType) return c.json({ ok: false, error: 'Choose a pass.', errors: [{ field: 'pass', message: 'Choose a pass.' }] }, 400)
   if (paidType && !(await h.onlinePaymentsOn(c))) {
-    return c.json({ ok: false, error: 'Online payment is not available just now. Nothing was charged. Please try again in a little while, or write to info@bharataiinnovation.com.', code: 'not_configured' }, 503)
+    return c.json({ ok: false, error: 'Online payment is not available just now. Nothing was charged. Please try again in a little while, or write to register@bharataiinnovation.com.', code: 'not_configured' }, 503)
   }
   const name = splitName(b)
   const email = text(b.email, 160).toLowerCase()
@@ -432,7 +432,7 @@ app.post('/api/agent-summit/pass', async (c) => {
   const typo = h.emailTypo(email)
   if (typo) return c.json({ ok: false, error: typo.reason, code: 'email_typo', suggestion: typo.fixed || '', errors: [{ field: 'email', message: typo.reason }] }, 400)
   if (await ipOver(c, paidType ? 'summit.pay' : 'summit.register', SUMMIT_PER_IP_HOUR)) {
-    return c.json({ ok: false, error: 'Too many attempts from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.' }, 429)
+    return c.json({ ok: false, error: 'Too many attempts from this connection. Please try again in an hour, or write to register@bharataiinnovation.com.' }, 429)
   }
   const billing = paidType && b.billing !== undefined ? h.cleanBilling(b.billing) : undefined
   if (billing && 'error' in billing) return c.json({ ok: false, error: billing.error }, 400)
@@ -443,7 +443,7 @@ app.post('/api/agent-summit/pass', async (c) => {
   if (a) {
     // No sign-in on this form: the mobile they registered with is what lets them go on.
     if (h.mobileKey(a.mobile) !== h.mobileKey(mobile)) {
-      return c.json({ ok: false, error: email + ' is already registered for the AI Agent Summit with another mobile number. Please use that number, or write to info@bharataiinnovation.com.', code: 'email_registered' }, 409)
+      return c.json({ ok: false, error: email + ' is already registered for the AI Agent Summit with another mobile number. Please use that number, or write to register@bharataiinnovation.com.', code: 'email_registered' }, 409)
     }
     if (free) {
       return c.json({ ok: true, already: true, reference: 'AAS27-' + a.id, pass: a.badge_type, message: 'You are already registered for the AI Agent Summit with this email (' + a.badge_type + '). Your reference is AAS27-' + a.id + '.' })
@@ -536,8 +536,8 @@ app.post('/api/agent-summit/apply', async (c) => {
   const sqft = Math.floor(Number(String(b.booth_sqft ?? '').replace(/[^\d.]/g, '')) || 0)
   if (!SHOWCASE_PACKAGES[pkg]) errors.push({ field: 'package', message: 'Choose a showcase package.' })
   if (pkg === 'custom') {
-    if (Date.now() > CUSTOM_BOOK_BY) errors.push({ field: 'package', message: 'Custom booths closed on 15 February 2027. Choose another package, or write to info@bharataiinnovation.com.' })
-    else if (sqft < CUSTOM_MIN_SQFT || sqft > CUSTOM_MAX_SQFT) errors.push({ field: 'booth_sqft', message: 'Enter the booth size you want, from 200 to 2,000 sq ft. For a larger one, write to info@bharataiinnovation.com.' })
+    if (Date.now() > CUSTOM_BOOK_BY) errors.push({ field: 'package', message: 'Custom booths closed on 15 February 2027. Choose another package, or write to register@bharataiinnovation.com.' })
+    else if (sqft < CUSTOM_MIN_SQFT || sqft > CUSTOM_MAX_SQFT) errors.push({ field: 'booth_sqft', message: 'Enter the booth size you want, from 200 to 2,000 sq ft. For a larger one, write to register@bharataiinnovation.com.' })
   }
   if (company.length < 2) errors.push({ field: 'company', message: 'Company name is required.' })
   if (agent.length < 2) errors.push({ field: 'agent_name', message: 'Agent or product name is required.' })
@@ -550,7 +550,7 @@ app.post('/api/agent-summit/apply', async (c) => {
   if (!['yes', 'on', 'true', '1'].includes(String(b.consent || '').toLowerCase())) errors.push({ field: 'consent', message: 'Please agree to the terms and privacy policy to continue.' })
   if (errors.length) return c.json({ ok: false, error: errors.length === 1 ? errors[0].message : 'Please check the highlighted fields.', errors }, 400)
   if (text(b.website_confirm, 200)) return c.json({ ok: true, reference: 'AAS27-RECEIVED', message: 'Thank you.' })
-  if (await ipOver(c, 'summit.apply', 20)) return c.json({ ok: false, error: 'Too many applications from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.' }, 429)
+  if (await ipOver(c, 'summit.apply', 20)) return c.json({ ok: false, error: 'Too many applications from this connection. Please try again in an hour, or write to register@bharataiinnovation.com.' }, 429)
 
   const dupe = await c.env.DB.prepare(
     "SELECT id FROM inquiries WHERE inquiry_type = 'agent_showcase' AND lower(email) = ? AND lower(COALESCE(json_extract(metadata, '$.agent_name'), '')) = lower(?) LIMIT 1"
@@ -638,7 +638,7 @@ export const PROBLEM_SECTORS: Record<string, string> = {
 app.post('/api/agent-summit/challenge', async (c) => {
   const b = await c.req.json().catch(() => ({})) as any
   if (Date.now() > CHALLENGE_REGISTER_BY) {
-    return c.json({ ok: false, error: 'Team registration for the AI Agent Challenge closed on 31 January 2027. For anything else, write to info@bharataiinnovation.com.' }, 400)
+    return c.json({ ok: false, error: 'Team registration for the AI Agent Challenge closed on 31 January 2027. For anything else, write to register@bharataiinnovation.com.' }, 400)
   }
   const team = text(b.team_name, 80)
   const name = text(b.name, 100)
@@ -657,7 +657,7 @@ app.post('/api/agent-summit/challenge', async (c) => {
   if (!agreed(b.consent)) errors.push({ field: 'consent', message: 'Please agree to the terms and privacy policy to continue.' })
   if (errors.length) return c.json({ ok: false, error: errors.length === 1 ? errors[0].message : 'Please check the highlighted fields.', errors }, 400)
   if (text(b.website_confirm, 200)) return c.json({ ok: true, reference: 'AAS27-RECEIVED', message: 'Thank you.' })
-  if (await ipOver(c, 'summit.challenge', 20)) return c.json({ ok: false, error: 'Too many registrations from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.' }, 429)
+  if (await ipOver(c, 'summit.challenge', 20)) return c.json({ ok: false, error: 'Too many registrations from this connection. Please try again in an hour, or write to register@bharataiinnovation.com.' }, 429)
   const dupe = await c.env.DB.prepare(
     "SELECT id FROM inquiries WHERE inquiry_type = 'agent_challenge' AND lower(email) = ? AND lower(COALESCE(json_extract(metadata, '$.team_name'), '')) = lower(?) LIMIT 1"
   ).bind(email, team).first().catch(() => null) as any
@@ -698,7 +698,7 @@ app.post('/api/agent-summit/problem', async (c) => {
   if (!agreed(b.consent)) errors.push({ field: 'consent', message: 'Please agree to the terms and privacy policy to continue.' })
   if (errors.length) return c.json({ ok: false, error: errors.length === 1 ? errors[0].message : 'Please check the highlighted fields.', errors }, 400)
   if (text(b.website_confirm, 200)) return c.json({ ok: true, reference: 'AAS27-RECEIVED', message: 'Thank you.' })
-  if (await ipOver(c, 'summit.problem', 20)) return c.json({ ok: false, error: 'Too many problems from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.' }, 429)
+  if (await ipOver(c, 'summit.problem', 20)) return c.json({ ok: false, error: 'Too many problems from this connection. Please try again in an hour, or write to register@bharataiinnovation.com.' }, 429)
   const dupe = await c.env.DB.prepare(
     "SELECT id FROM inquiries WHERE inquiry_type = 'agent_problem' AND lower(email) = ? AND COALESCE(json_extract(metadata, '$.problem'), '') = ? LIMIT 1"
   ).bind(email, problem).first().catch(() => null) as any
@@ -1228,7 +1228,7 @@ function packageForm(token: string, r: any, m: any, key: string, price: number, 
     `<label for="ad" style="${label}">Billing address <span style="font-weight:normal;color:#777;">(needed with a GSTIN)</span></label><textarea id="ad" name="address" rows="3" maxlength="400" autocomplete="street-address" style="${field}">${esc(fill.address ?? '')}</textarea>` +
     `<button type="submit" style="width:100%;padding:14px 24px;background:#c6ff3d;color:#07080a;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer;">Pay &#8377;${h.rupees(a.total)} securely</button>` +
     `</form>` +
-    `<p style="font-size:12px;line-height:1.6;color:#777;margin:14px 0 0;">Payments are handled by CCAvenue: card, UPI and net banking details are entered on their page and never reach this site. For a proforma invoice or a bank transfer, write to info@bharataiinnovation.com.</p>`
+    `<p style="font-size:12px;line-height:1.6;color:#777;margin:14px 0 0;">Payments are handled by CCAvenue: card, UPI and net banking details are entered on their page and never reach this site. For a proforma invoice or a bank transfer, write to register@bharataiinnovation.com.</p>`
 }
 async function packageFromToken(c: any, token: unknown): Promise<{ r: any; m: any; key: string; price: number } | null> {
   const r = await applicationRow(c, await packageTokenId(c, token))
@@ -1239,7 +1239,7 @@ async function packageFromToken(c: any, token: unknown): Promise<{ r: any; m: an
   return { r, m, key, price: owedPrice(m, key) }
 }
 const linkGone = (c: any) => packagePage(c, 'Link not valid', h.payH1('That payment link is not valid any more.') +
-  h.payP('Nothing has been charged. Links work for ' + PACKAGE_LINK_DAYS + ' days: write to info@bharataiinnovation.com or call +91 89765 80367 and we will send a new one.'), 404)
+  h.payP('Nothing has been charged. Links work for ' + PACKAGE_LINK_DAYS + ' days: write to register@bharataiinnovation.com or call +91 89765 80367 and we will send a new one.'), 404)
 const paidAlready = (c: any, m: any) => packagePage(c, 'Paid', h.payH1('This package is paid. Thank you.') +
   h.payP('The payment for ' + h.payEsc(m.agent_name || 'this application') + ' arrived' + (m.paid_at ? ' on ' + h.istStamp(m.paid_at) : '') + '. The confirmation and receipt went to your email.') +
   h.payButton(SUMMIT_PAGE, 'Back to the AI Agent Summit'))
@@ -1260,15 +1260,15 @@ app.post(PACKAGE_PAY_PATH, async (c) => {
   const { r, m, key, price } = x
   if (m.paid_at) return paidAlready(c, m)
   const again = (msg: string, status = 400) => packagePage(c, 'Pay for your showcase', packageForm(t, r, m, key, price, f, msg), status)
-  if (!(await h.onlinePaymentsOn(c))) return again('Online payment is not available just now. Please try again in a little while, or write to info@bharataiinnovation.com for a bank transfer.', 503)
+  if (!(await h.onlinePaymentsOn(c))) return again('Online payment is not available just now. Please try again in a little while, or write to register@bharataiinnovation.com for a bank transfer.', 503)
   const billed = h.cleanBilling({ legal_name: f.legal_name, gstin: f.gstin, address: f.address })
   if ('error' in billed) return again(billed.error)
   if (!billed.billing) return again('Add the registered company name for the GST invoice.')
   if (SUMMIT_PACKAGES[key].stage && (await stagePaid(c)) >= (await stageCap(c))) {
-    return again('All the stage slots have been paid for. Write to info@bharataiinnovation.com: we will tell you if one comes free.', 409)
+    return again('All the stage slots have been paid for. Write to register@bharataiinnovation.com: we will tell you if one comes free.', 409)
   }
   if (await tierFull(c, key)) {
-    return again('All the ' + SUMMIT_PACKAGES[SUMMIT_PACKAGES[key].shares || key].label + ' slots have been paid for. Write to info@bharataiinnovation.com: we will tell you if one comes free, or offer another package.', 409)
+    return again('All the ' + SUMMIT_PACKAGES[SUMMIT_PACKAGES[key].shares || key].label + ' slots have been paid for. Write to register@bharataiinnovation.com: we will tell you if one comes free, or offer another package.', 409)
   }
   // The contact as an event-3 attendee: the order, receipt and invoice hang off one.
   const email = String(r.email || '').trim().toLowerCase()
@@ -1285,7 +1285,7 @@ app.post(PACKAGE_PAY_PATH, async (c) => {
     } catch (e: any) {
       if (!String(e?.message || '').includes('UNIQUE')) {
         console.error('summit package attendee failed', email, e?.message)
-        return again('We could not start the payment. Nothing was charged. Please try again, or write to info@bharataiinnovation.com.', 500)
+        return again('We could not start the payment. Nothing was charged. Please try again, or write to register@bharataiinnovation.com.', 500)
       }
       a = await pick()
     }
@@ -1294,7 +1294,7 @@ app.post(PACKAGE_PAY_PATH, async (c) => {
   const recent = await c.env.DB.prepare(
     "SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND event_id = ? AND created_at > datetime('now', '-1 hour')"
   ).bind(a.id, SUMMIT_EVENT_ID).first() as any
-  if (Number(recent?.n || 0) >= h.consts().PAY_ORDERS_PER_HOUR) return again('That is a lot of payment attempts in one hour. Please wait a little, or write to info@bharataiinnovation.com.', 429)
+  if (Number(recent?.n || 0) >= h.consts().PAY_ORDERS_PER_HOUR) return again('That is a lot of payment attempts in one hour. Please wait a little, or write to register@bharataiinnovation.com.', 429)
   await h.saveBilling(c, a.id, billed.billing)
   const amounts = packageAmounts(price)
   const rand = Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b => (b % 36).toString(36)).join('')
@@ -1388,7 +1388,7 @@ async function packagePayResult(c: any, order: any) {
   const app_ = await c.env.DB.prepare(
     "SELECT id FROM inquiries WHERE inquiry_type = 'agent_showcase' AND json_extract(metadata, '$.last_order') = ? LIMIT 1"
   ).bind(order.order_id).first().catch(() => null) as any
-  const retry = app_ ? h.payButton(await packageLink(c, Number(app_.id)), 'Try again') : h.payP('Write to info@bharataiinnovation.com and we will send a new payment link.')
+  const retry = app_ ? h.payButton(await packageLink(c, Number(app_.id)), 'Try again') : h.payP('Write to register@bharataiinnovation.com and we will send a new payment link.')
   if (order.status === 'paid') {
     return page('Payment received', h.payH1('Payment received. Thank you.') +
       h.payP(`Your <strong>${esc(order.pass_type)}</strong> at ${SUMMIT_EVENT_NAME} is confirmed.`) +
@@ -1403,14 +1403,14 @@ async function packagePayResult(c: any, order: any) {
   if (order.status === 'awaited') {
     return page('Waiting for your bank', h.payH1('Your bank has not confirmed yet.') +
       h.payP('Please do not pay a second time. If the money has left your account, the package is confirmed as soon as the bank reports it.') +
-      h.payP(`If nothing has changed in a day, write to info@bharataiinnovation.com quoting order <strong>${no}</strong>.`))
+      h.payP(`If nothing has changed in a day, write to register@bharataiinnovation.com quoting order <strong>${no}</strong>.`))
   }
   if (order.status === 'mismatch') {
     return page('We are checking this payment', h.payH1('We need to check this payment.') +
       h.payP(`The amount the payment gateway reported is not the package price. Our team has been told and will write to you. Your order number is <strong>${no}</strong>.`))
   }
   return page('Payment not completed', h.payH1(order.status === 'aborted' ? 'You cancelled the payment.' : order.status === 'created' ? 'We have not heard back about this payment.' : 'The payment did not go through.') +
-    h.payP('Nothing has been confirmed for this order. If money left your account, your bank returns it on its own; if it has not come back within a week, write to info@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') + retry)
+    h.payP('Nothing has been confirmed for this order. If money left your account, your bank returns it on its own; if it has not come back within a week, write to register@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') + retry)
 }
 
 // ---- Admin, On the day (26 Nov 2026): stage slots, voting links, breaks, the board, the report ----
@@ -1668,7 +1668,7 @@ app.post('/api/agent-summit/updates', async (c) => {
     const row = await c.env.DB.prepare('SELECT id FROM summit_updates WHERE email = ?').bind(email).first() as any
     id = Number(row?.id || 0)
   } catch (e) {
-    if (noTable(e)) return c.json({ ok: false, error: 'The updates list opens in a day or two. Until then, write to info@bharataiinnovation.com and we will add you by hand.', code: 'not_ready' }, 503)
+    if (noTable(e)) return c.json({ ok: false, error: 'The updates list opens in a day or two. Until then, write to register@bharataiinnovation.com and we will add you by hand.', code: 'not_ready' }, 503)
     throw e
   }
   await h.audit(c, 'summit.updates', 'summit_updates', id, { role, whatsapp: !!wa, again: already }, { actor: 'public registration', kind: 'public' })
@@ -1810,13 +1810,13 @@ function passPageHTML(p: any | null, qrToken: string): string {
     <li>At the entry desk, show this pass and a government photo ID with this name.</li>
     <li>The pass is for you only and works on 16 April 2027.</li>
   </ol>
-  <p class="gp-foot">Questions? Write to info@bharataiinnovation.com or call +91 89765 80367.</p>
+  <p class="gp-foot">Questions? Write to register@bharataiinnovation.com or call +91 89765 80367.</p>
   <script type="application/json" id="gp-data">${data}</script>
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
   <script src="/js/pass-render.js?v=20261202d"></script>
   <script src="/static/guest-pass.js?v=20261116"></script>` : `
   <h1 class="gp-title">This pass link does not open</h1>
-  <p class="gp-when">Check that the whole link was copied. If your pass is not confirmed yet, it opens once it is. Write to info@bharataiinnovation.com for help.</p>`}
+  <p class="gp-when">Check that the whole link was copied. If your pass is not confirmed yet, it opens once it is. Write to register@bharataiinnovation.com for help.</p>`}
 </main>
 </body></html>`
 }
@@ -1900,7 +1900,7 @@ app.get('/pay/summit-again', async (c) => {
   if (settledPay(a)) {
     return page('Already paid', h.payH1(String(a.payment_status || '').trim().toLowerCase() === 'waived' ? 'Your pass is already confirmed. There is nothing to pay.' : 'Your pass is already paid. Thank you.') + h.payP(`Your <strong>${h.payEsc(a.badge_type)}</strong> for ${SUMMIT_EVENT_NAME} is confirmed. We email your entry pass in the week before the summit.`) + h.payButton(SUMMIT_PAGE, 'Back to the AI Agent Summit'))
   }
-  if (!(await h.onlinePaymentsOn(c))) return page('Try again later', h.payH1('Online payment is not available just now.') + h.payP('Nothing was charged. Please try the link again in a little while, or write to info@bharataiinnovation.com.'), 503)
+  if (!(await h.onlinePaymentsOn(c))) return page('Try again later', h.payH1('Online payment is not available just now.') + h.payP('Nothing was charged. Please try the link again in a little while, or write to register@bharataiinnovation.com.'), 503)
   const r = await startSummitOrder(c, a, String(order.pass_type))
   if ('error' in r) return page('Not started', h.payH1('We could not start the payment.') + h.payP(h.payEsc(r.error)), r.status)
   return c.redirect(r.pay_url, 303)
@@ -2054,8 +2054,8 @@ app.post('/api/agent-summit/group', async (c) => {
   const pass = SGROUP_PASSES[String(b.pass || '').toLowerCase()]
   const bad = (error: string, field = '', row?: number, status = 400) => c.json({ ok: false, error, field, row }, status)
   if (!pass) return bad('Choose the pass for your group: Delegate or VIP.', 'pass')
-  if (!(await sgroupReady(c))) return bad('Group booking opens shortly. Write to info@bharataiinnovation.com and we will hold your places.', '', undefined, 503)
-  if (!(await h.onlinePaymentsOn(c))) return bad('Online payment is not available just now. Nothing was charged. Please try again in a little while, or write to info@bharataiinnovation.com.', '', undefined, 503)
+  if (!(await sgroupReady(c))) return bad('Group booking opens shortly. Write to register@bharataiinnovation.com and we will hold your places.', '', undefined, 503)
+  if (!(await h.onlinePaymentsOn(c))) return bad('Online payment is not available just now. Nothing was charged. Please try again in a little while, or write to register@bharataiinnovation.com.', '', undefined, 503)
   const by = b.buyer || {}
   const buyer = {
     name: text(by.name, 120), email: text(by.email, 160).toLowerCase(), mobile: text(by.mobile, 20),
@@ -2073,7 +2073,7 @@ app.post('/api/agent-summit/group', async (c) => {
   const people = raw.map((p) => ({ name: text(p?.name, 120), email: text(p?.email, 160).toLowerCase(), mobile: text(p?.mobile, 20), designation: text(p?.job_title || p?.designation, 120) }))
     .filter((p) => p.name || p.email || p.mobile)
   if (people.length < SGROUP_MIN) return bad(`A group booking is ${SGROUP_MIN} passes or more. Add everyone who is coming, with their own email and mobile.`, 'members')
-  if (people.length > SGROUP_MAX) return bad(`One booking takes up to ${SGROUP_MAX} people. For more, make a second booking, or write to info@bharataiinnovation.com.`, 'members')
+  if (people.length > SGROUP_MAX) return bad(`One booking takes up to ${SGROUP_MAX} people. For more, make a second booking, or write to register@bharataiinnovation.com.`, 'members')
   const seenE = new Set<string>(), seenM = new Set<string>()
   for (let i = 0; i < people.length; i++) {
     const p = people[i], n = i + 1
@@ -2089,7 +2089,7 @@ app.post('/api/agent-summit/group', async (c) => {
   }
   const billing = b.billing !== undefined ? h.cleanBilling(b.billing) : undefined
   if (billing && 'error' in billing) return bad(billing.error, 'billing')
-  if (await ipOver(c, 'summit.group', 20)) return bad('Too many attempts from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.', '', undefined, 429)
+  if (await ipOver(c, 'summit.group', 20)) return bad('Too many attempts from this connection. Please try again in an hour, or write to register@bharataiinnovation.com.', '', undefined, 429)
 
   // Someone on the list who already has a pass, or whose mobile belongs to another registration.
   const members: any[] = []
@@ -2137,7 +2137,7 @@ app.post('/api/agent-summit/group', async (c) => {
   const recent = await c.env.DB.prepare(
     "SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND event_id = ? AND created_at > datetime('now', '-1 hour')"
   ).bind(payer.id, SUMMIT_EVENT_ID).first() as any
-  if (Number(recent?.n || 0) >= h.consts().PAY_ORDERS_PER_HOUR) return bad('That is a lot of payment attempts in one hour. Please wait a little, or write to info@bharataiinnovation.com.', '', undefined, 429)
+  if (Number(recent?.n || 0) >= h.consts().PAY_ORDERS_PER_HOUR) return bad('That is a lot of payment attempts in one hour. Please wait a little, or write to register@bharataiinnovation.com.', '', undefined, 429)
   if (billing && billing.billing) await h.saveBilling(c, payer.id, billing.billing)
 
   const rand = Array.from(crypto.getRandomValues(new Uint8Array(4))).map((x) => (x % 36).toString(36)).join('')
@@ -2257,14 +2257,14 @@ export async function summitGroupPayResult(c: any, order: any) {
   if (order.status === 'awaited') {
     return page('Waiting for your bank', h.payH1('Your bank has not confirmed yet.') +
       h.payP('Please do not pay a second time. If the money has left your account, the passes are confirmed as soon as the bank reports it.') +
-      h.payP(`If nothing has changed in a day, write to info@bharataiinnovation.com quoting order <strong>${no}</strong>.`))
+      h.payP(`If nothing has changed in a day, write to register@bharataiinnovation.com quoting order <strong>${no}</strong>.`))
   }
   if (order.status === 'mismatch') {
     return page('We are checking this payment', h.payH1('We need to check this payment.') +
       h.payP(`The amount the payment gateway reported is not the price of the booking, so no passes have been issued yet. Our team has been told and will write to you. Your order number is <strong>${no}</strong>.`))
   }
   return page('Payment not completed', h.payH1(order.status === 'aborted' ? 'You cancelled the payment.' : order.status === 'created' ? 'We have not heard back about this payment.' : 'The payment did not go through.') +
-    h.payP('No passes have been issued for this booking. If money left your account, your bank returns it on its own; if it has not come back within a week, write to info@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') + again)
+    h.payP('No passes have been issued for this booking. If money left your account, your bank returns it on its own; if it has not come back within a week, write to register@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') + again)
 }
 
 app.get('/api/admin/agent-summit/groups', async (c) => {
@@ -2509,11 +2509,11 @@ app.post('/api/agent-summit/masterclass', async (c) => {
   if (!SG_EMAIL_RE.test(email)) return bad('Please check your email. It should look like name@example.com.', 'email')
   if (mobile.replace(/\D/g, '').length < 10) return bad('Please check your mobile number. It needs at least 10 digits.', 'mobile')
   if (!agreed(b.consent)) return bad('Please agree to the terms, the refund policy and the privacy policy to continue.', 'consent')
-  if (!(await mcReady(c))) return bad('Masterclass seats open shortly. Nothing was charged. Write to info@bharataiinnovation.com and we will tell you when they open.', '', 503)
-  if (!(await h.onlinePaymentsOn(c))) return bad('Online payment is not available just now. Nothing was charged. Please try again in a little while, or write to info@bharataiinnovation.com.', '', 503)
+  if (!(await mcReady(c))) return bad('Masterclass seats open shortly. Nothing was charged. Write to register@bharataiinnovation.com and we will tell you when they open.', '', 503)
+  if (!(await h.onlinePaymentsOn(c))) return bad('Online payment is not available just now. Nothing was charged. Please try again in a little while, or write to register@bharataiinnovation.com.', '', 503)
   const billing = b.billing !== undefined ? h.cleanBilling(b.billing) : undefined
   if (billing && 'error' in billing) return bad(billing.error, 'billing')
-  if (await ipOver(c, 'summit.masterclass', 20)) return bad('Too many attempts from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.', '', 429)
+  if (await ipOver(c, 'summit.masterclass', 20)) return bad('Too many attempts from this connection. Please try again in an hour, or write to register@bharataiinnovation.com.', '', 429)
 
   // The pass: the email and the mobile on it must both match, so nobody learns who holds a pass.
   const a = await c.env.DB.prepare('SELECT * FROM attendees WHERE event_id = ? AND lower(email) = ? ORDER BY id LIMIT 1').bind(SUMMIT_EVENT_ID, email).first() as any
@@ -2530,11 +2530,11 @@ app.post('/api/agent-summit/masterclass', async (c) => {
   await c.env.DB.prepare("UPDATE summit_masterclass_seats SET status = 'replaced' WHERE event_id = ? AND attendee_id = ? AND masterclass = ? AND status = 'held'")
     .bind(SUMMIT_EVENT_ID, a.id, mc.key).run()
   const taken = (await mcTaken(c))[mc.key] || 0
-  if (taken >= MASTERCLASS_SEATS) return bad(mc.title + ' is full. Choose another masterclass, or write to info@bharataiinnovation.com to hear if a seat comes free.', 'masterclass', 409, { code: 'full' })
+  if (taken >= MASTERCLASS_SEATS) return bad(mc.title + ' is full. Choose another masterclass, or write to register@bharataiinnovation.com to hear if a seat comes free.', 'masterclass', 409, { code: 'full' })
   const recent = await c.env.DB.prepare(
     "SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND event_id = ? AND created_at > datetime('now', '-1 hour')"
   ).bind(a.id, SUMMIT_EVENT_ID).first() as any
-  if (Number(recent?.n || 0) >= h.consts().PAY_ORDERS_PER_HOUR) return bad('That is a lot of payment attempts in one hour. Please wait a little, or write to info@bharataiinnovation.com.', '', 429)
+  if (Number(recent?.n || 0) >= h.consts().PAY_ORDERS_PER_HOUR) return bad('That is a lot of payment attempts in one hour. Please wait a little, or write to register@bharataiinnovation.com.', '', 429)
   if (billing && billing.billing) await h.saveBilling(c, a.id, billing.billing)
 
   const amounts = mcAmounts()
@@ -2614,14 +2614,14 @@ export async function summitMasterclassPayResult(c: any, order: any) {
   if (order.status === 'awaited') {
     return page('Waiting for your bank', h.payH1('Your bank has not confirmed yet.') +
       h.payP('Please do not pay a second time. If the money has left your account, the seat is confirmed as soon as the bank reports it.') +
-      h.payP(`If nothing has changed in a day, write to info@bharataiinnovation.com quoting order <strong>${no}</strong>.`))
+      h.payP(`If nothing has changed in a day, write to register@bharataiinnovation.com quoting order <strong>${no}</strong>.`))
   }
   if (order.status === 'mismatch') {
     return page('We are checking this payment', h.payH1('We need to check this payment.') +
       h.payP(`The amount the payment gateway reported is not the price of the seat, so the seat is not confirmed yet. Our team has been told and will write to you. Your order number is <strong>${no}</strong>.`))
   }
   return page('Payment not completed', h.payH1(order.status === 'aborted' ? 'You cancelled the payment.' : order.status === 'created' ? 'We have not heard back about this payment.' : 'The payment did not go through.') +
-    h.payP('The seat is not booked. If money left your account, your bank returns it on its own; if it has not come back within a week, write to info@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') + again)
+    h.payP('The seat is not booked. If money left your account, your bank returns it on its own; if it has not come back within a week, write to register@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') + again)
 }
 
 app.get('/api/admin/agent-summit/masterclasses', async (c) => {
@@ -2787,9 +2787,9 @@ async function addTeamMember(c: any, team: any, x: any, actor: { actor: string; 
   if (have) {
     const src = String(have.registration_source || ''), b = String(have.badge_type || ''), paid = settledPay(have)
     if (src === teamSrc(appId) || team.members.some((m: any) => m.id === Number(have.id))) return bad(name + ' is already on your team.', 409)
-    if (src.startsWith('agent-summit-team:')) return bad(name + ' is already on another company’s team. Write to info@bharataiinnovation.com if that is a mistake.', 409)
+    if (src.startsWith('agent-summit-team:')) return bad(name + ' is already on another company’s team. Write to register@bharataiinnovation.com if that is a mistake.', 409)
     if (['Delegate Pass', 'VIP Pass', 'Academic Pass'].includes(b) && paid) return bad(name + ' already holds a paid ' + b + ' for the summit, so they are in already and need no team pass.', 409)
-    if (b === 'Exhibitor' || b === 'Speaker' || ['Buyer Pass', 'Investor Pass', 'Media Pass', 'Influencer Pass'].includes(b)) return bad(name + ' already holds ' + (b === 'Exhibitor' ? 'an Exhibitor pass' : 'a ' + b) + ' for the summit. Write to info@bharataiinnovation.com to change it.', 409)
+    if (b === 'Exhibitor' || b === 'Speaker' || ['Buyer Pass', 'Investor Pass', 'Media Pass', 'Influencer Pass'].includes(b)) return bad(name + ' already holds ' + (b === 'Exhibitor' ? 'an Exhibitor pass' : 'a ' + b) + ' for the summit. Write to register@bharataiinnovation.com to change it.', 409)
     // A free Visitor Pass, or a pass never paid for: raised to the team pass.
     await c.env.DB.prepare(
       `UPDATE attendees SET badge_type = ?, payment_status = 'paid', lunch_inclusion = 'Yes', role = 'Exhibitor', registration_source = ?,
@@ -2861,14 +2861,14 @@ function teamPageBody(team: any, token: string, note = '', error = ''): string {
         (vipLeft > 0 ? `<label style="display:flex;gap:8px;font-size:14px;color:#333;margin:2px 0 14px;"><input type="checkbox" name="vip" value="yes"> Give them ${vipLeft === 1 ? 'the' : 'a'} VIP pass (${vipLeft} left)</label>` : '') +
         `<button type="submit" style="width:100%;padding:14px 24px;background:#c6ff3d;color:#07080a;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer;">Add to the team</button></form>`
       : h.payP('All your team passes are given. To change someone, remove them first.')) +
-    `<p style="margin:16px 0 0;font-size:12.5px;color:#777;">Keep this page's link to yourself: anyone with it can change your team. Questions? Write to info@bharataiinnovation.com.</p>`
+    `<p style="margin:16px 0 0;font-size:12.5px;color:#777;">Keep this page's link to yourself: anyone with it can change your team. Questions? Write to register@bharataiinnovation.com.</p>`
 }
 
 app.get('/summit-team', async (c) => {
   const t = String(c.req.query('t') || '')
   const id = await teamTokenId(c, t)
   const team = id ? await teamOf(c, id) : null
-  if (!team) return teamPage(c, 'Link not valid', h.payH1('That team link is not valid.') + h.payP('Ask us for a new one at info@bharataiinnovation.com.'), 404)
+  if (!team) return teamPage(c, 'Link not valid', h.payH1('That team link is not valid.') + h.payP('Ask us for a new one at register@bharataiinnovation.com.'), 404)
   const done = String(c.req.query('done') || '')
   return teamPage(c, 'Your team', teamPageBody(team, t, done === 'added' ? 'Added. They have been emailed.' : done === 'removed' ? 'Removed. Their pass is now a Visitor Pass.' : ''))
 })
@@ -3042,7 +3042,7 @@ export function summitLeadsGuideMail(company: string, first: string): { subject:
     step(3, 'Mark the lead hot, warm or cold and add a note while you talk. Scans made with no signal are kept on the phone and saved when it is back.') +
     step(4, '<strong>Lead console</strong> shows everyone your team scanned, and downloads them as a spreadsheet.') +
     `</table>` +
-    P('Try it before the day: scan a colleague\'s pass. The app says they are on your own team (so they are not saved as a lead), which shows the scanner works. Questions? Write to info@bharataiinnovation.com.'))
+    P('Try it before the day: scan a colleague\'s pass. The app says they are on your own team (so they are not saved as a lead), which shows the scanner works. Questions? Write to register@bharataiinnovation.com.'))
   return { subject: `Capture leads at your booth: ${SUMMIT_EVENT_NAME}`, html }
 }
 
@@ -3250,7 +3250,7 @@ app.post('/summit-join', async (c) => {
     } catch (e: any) {
       if (!String(e?.message || '').includes('UNIQUE')) {
         console.error('summit join failed', email, e?.message)
-        return joinPage(c, 'Not joined', h.payH1('We could not join you just now.') + h.payP('Nothing was charged. Please try the link again, or write to info@bharataiinnovation.com.'), 500)
+        return joinPage(c, 'Not joined', h.payH1('We could not join you just now.') + h.payP('Nothing was charged. Please try the link again, or write to register@bharataiinnovation.com.'), 500)
       }
       a = await summitRow(c, email)
     }
@@ -3262,7 +3262,7 @@ app.post('/summit-join', async (c) => {
   }
   if (!a) return joinPage(c, 'Not joined', h.payH1('We could not join you just now.') + h.payP('Nothing was charged. Please try again.'), 500)
   if (paid && String(a.payment_status || '').toLowerCase() !== 'paid') {
-    if (!(await h.onlinePaymentsOn(c))) return joinPage(c, 'Pay later', h.payH1('You are registered; payment is not available just now.') + h.payP('Online payment is off for a little while. We will email you a link to pay, or write to info@bharataiinnovation.com.'))
+    if (!(await h.onlinePaymentsOn(c))) return joinPage(c, 'Pay later', h.payH1('You are registered; payment is not available just now.') + h.payP('Online payment is off for a little while. We will email you a link to pay, or write to register@bharataiinnovation.com.'))
     const r = await startSummitOrder(c, a, String(a.badge_type || label))
     if ('error' in r) return joinPage(c, 'Not started', h.payH1('We could not start the payment.') + h.payP(h.payEsc(r.error)), r.status)
     return c.redirect(r.pay_url, 303)

@@ -73,7 +73,7 @@ for (const s of SECTORS) {
 // ---- Shared pieces ------------------------------------------------------------------------
 const ORG = {
   '@type': 'Organization', '@id': SITE + '/#organization', name: 'Bharat AI Innovation', url: SITE,
-  logo: SITE + '/images/Bharat%20AI%20Innovation%20Logo.png', email: 'info@bharataiinnovation.com', telephone: '+91-89765-80367',
+  logo: SITE + '/images/Bharat%20AI%20Innovation%20Logo.png', email: 'register@bharataiinnovation.com', telephone: '+91-89765-80367',
   parentOrganization: { '@type': 'Organization', name: 'Aegis Knowledge Trust' },
   sameAs: ['https://www.linkedin.com/showcase/bharat-ai-innovation', 'https://www.facebook.com/BharatAIInnovation/', 'https://www.instagram.com/BharatAIInnovation.ai/', 'https://www.youtube.com/@Bharat_AI_Innovation'],
 }
@@ -207,7 +207,7 @@ const FOOTER = `
                 <div class="footer-section">
                     <h4>Contact Us</h4>
                     <div class="contact-info">
-                        <p><i class="fas fa-envelope"></i> info@bharataiinnovation.com</p>
+                        <p><i class="fas fa-envelope"></i> register@bharataiinnovation.com</p>
                         <p><i class="fas fa-phone"></i> +91 89765 80367</p>
                         <p><i class="fas fa-map-marker-alt"></i> Delhi edition: Bharat Mandapam, Pragati Maidan, New Delhi</p>
                     </div>

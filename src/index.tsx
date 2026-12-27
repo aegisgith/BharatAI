@@ -1074,7 +1074,7 @@ async function bhartiEmailDelhiPass(c: any, email: string): Promise<{ state: str
     ? `Your ${payEsc(p.badge)} is not paid for yet, so there is no entry pass to send. The pass comes by email the moment the payment goes through.`
     : p.state === 'waitlisted'
       ? `You are on the waiting list for a free ${payEsc(p.badge)}. The team emails you when your place is confirmed. To be sure of a place now, you can take a paid pass.`
-      : `This pass was refunded, so there is no entry pass to send. Write to info@bharataiinnovation.com if that is not right.`
+      : `This pass was refunded, so there is no entry pass to send. Write to register@bharataiinnovation.com if that is not right.`
   const btn = p.state === 'refunded' ? '' : `<div style="text-align:center;margin:0 0 20px;"><a href="${DELHI_PASS_ORIGIN}/delhi-register${p.key ? '#' + p.key : ''}" style="display:inline-block;padding:13px 28px;background:#C84F00;color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:14px;">${p.state === 'unpaid' ? 'Finish buying my pass' : 'See the passes'}</a></div>`
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
     <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
@@ -1083,7 +1083,7 @@ async function bhartiEmailDelhiPass(c: any, email: string): Promise<{ state: str
         <p style="margin:0 0 10px;font-size:15px;color:#333;">Hi <strong>${payEsc(titledName(a.name) || 'there')}</strong>,</p>
         <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;">You asked Bharti for your pass. ${line}</p>
         ${btn}
-        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>.</p>
+        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#555;">register@bharataiinnovation.com</a>.</p>
       </div>
     </div></body></html>`
   const r = await sendAdminEmail(c, email, `Your Delhi 2027 pass: ${p.state === 'unpaid' ? 'payment not finished' : p.state === 'waitlisted' ? 'on the waiting list' : 'refunded'}`, html, { unsubscribe: false }).catch(() => null) as any
@@ -2505,7 +2505,7 @@ app.get('/unsubscribe', async (c) => {
 <h1 style="font-size:20px;margin:0 0 12px;color:#1E2140;">${genuine ? 'You are unsubscribed from event updates.' : 'That link is not valid.'}</h1>
 <p style="font-size:14px;line-height:1.65;color:#555;margin:0 0 18px;">${genuine
     ? 'We will not send campaign email to ' + esc(email) + ' any more. Sign-in links, and replies to things you do in the app, still arrive because you asked for them.'
-    : 'Please use the unsubscribe link from a recent email, or write to info@bharataiinnovation.com and we will do it by hand.'}</p>
+    : 'Please use the unsubscribe link from a recent email, or write to register@bharataiinnovation.com and we will do it by hand.'}</p>
 <a href="https://bharataiinnovation.com/" style="font-size:13px;color:#FF6B00;">bharataiinnovation.com</a></div></body></html>`)
 })
 
@@ -2645,7 +2645,7 @@ async function sendPanelConfirmationEmail(c: any, attendee: any, panel: CampusPa
         ${btn(noLink, 'Not this time', false)}
       </td></tr>
       <tr><td style="background:#fafafa;padding:14px 28px;font-size:11px;color:#999;line-height:1.6;">
-        Bharat AI Innovation &middot; Organised by Aegis Knowledge Trust &middot; info@bharataiinnovation.com
+        Bharat AI Innovation &middot; Organised by Aegis Knowledge Trust &middot; register@bharataiinnovation.com
       </td></tr>
     </table>
   </td></tr></table></body></html>`
@@ -2859,7 +2859,7 @@ function summitNetMail(title: string, body: string): string {
     <div style="padding:28px 30px;">
       <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:#0d1013;">${title}</h1>
       ${body}
-      <p style="margin:22px 0 0;font-size:12.5px;line-height:1.6;color:#777;">You are getting this because you are registered for AI Agent Summit 2027. Replies to this address reach the summit team, not the other attendee, so answer them in the app. Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>.</p>
+      <p style="margin:22px 0 0;font-size:12.5px;line-height:1.6;color:#777;">You are getting this because you are registered for AI Agent Summit 2027. Replies to this address reach the summit team, not the other attendee, so answer them in the app. Questions? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#555;">register@bharataiinnovation.com</a>.</p>
     </div>
   </div></body></html>`))
 }
@@ -3914,7 +3914,7 @@ function payRefusal(a: any, passType = ''): string | null {
     const up = status === 'paid' ? PAID_TIERS.filter(p => upgradeStep(badge, p) > 0) : []
     return 'Your ' + badge + ' is already confirmed, so there is nothing to pay' + (up.length
       ? '. You can move up to ' + up.join(' or ') + ' for the difference from your pass card in the app.'
-      : '. To change it, write to info@bharataiinnovation.com.')
+      : '. To change it, write to register@bharataiinnovation.com.')
   }
   // Last-week offers: an Exhibitor or Exhibition Speaker pass may buy the VIP Pass
   // at the offer price (exhibitorVipOfferInr), and nothing else.
@@ -3922,7 +3922,7 @@ function payRefusal(a: any, passType = ''): string | null {
     return passType === 'VIP Pass' ? null
       : 'Your ' + badge + ' pass can move up to a VIP Pass at this week’s offer price, from your pass card in the app.'
   }
-  return 'Your pass (' + badge + ') is arranged by the organisers and cannot be changed here. Write to info@bharataiinnovation.com and we will sort it out.'
+  return 'Your pass (' + badge + ') is arranged by the organisers and cannot be changed here. Write to register@bharataiinnovation.com and we will sort it out.'
 }
 
 // ==================== LAST-WEEK OFFERS (12 Nov 2026) ====================
@@ -4227,7 +4227,7 @@ app.post('/api/showcase/link', async (c) => {
 app.post('/api/showcase/start', async (c) => {
   c.header('Cache-Control', 'no-store')
   if (!offersActive() || !(await showcaseReady(c))) return c.json({ error: 'Showcase slots are not open just now.' }, 503)
-  if (!(await onlinePaymentsOn(c))) return c.json({ error: 'Online payment is not available just now. Please try again in a little while, or write to info@bharataiinnovation.com.' }, 503)
+  if (!(await onlinePaymentsOn(c))) return c.json({ error: 'Online payment is not available just now. Please try again in a little while, or write to register@bharataiinnovation.com.' }, 503)
   const body = await c.req.json().catch(() => ({})) as any
   const who = await showcaseWho(c, String(body.t || ''))
   if (!who) return c.json({ error: 'Please open the booking link from your email, or sign in to the event app first.' }, 401)
@@ -4250,7 +4250,7 @@ app.post('/api/showcase/start', async (c) => {
     a = await c.env.DB.prepare('SELECT * FROM attendees WHERE id = ?').bind(made).first() as any
   }
   const recent = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND created_at > datetime('now', '-1 hour')").bind(a.id).first() as any
-  if (Number(recent?.n || 0) >= PAY_ORDERS_PER_HOUR) return c.json({ error: 'That is a lot of payment attempts in one hour. Please wait a little, or write to info@bharataiinnovation.com.' }, 429)
+  if (Number(recent?.n || 0) >= PAY_ORDERS_PER_HOUR) return c.json({ error: 'That is a lot of payment attempts in one hour. Please wait a little, or write to register@bharataiinnovation.com.' }, 429)
 
   const passType = withVip ? SHOWCASE_SLOT_VIP : SHOWCASE_SLOT
   const amounts = stepAmounts(SHOWCASE_PRICES_INR[passType])
@@ -4264,7 +4264,7 @@ app.post('/api/showcase/start', async (c) => {
      SELECT 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
       WHERE (SELECT COUNT(*) FROM showcase_slots WHERE event_id = 1 AND ${SHOWCASE_COUNTED_SQL}) < ?`
   ).bind(orderId, a.id, withVip ? 1 : 0, x.name, x.company, x.designation, who.email, x.mobile, x.title, x.summary, showcaseHoldWindow(), await showcaseCap(c)).run() as any
-  if (!Number(held?.meta?.changes || 0)) return c.json({ error: 'All the showcase slots are taken. Write to info@bharataiinnovation.com to be told if one comes free.', sold_out: true }, 409)
+  if (!Number(held?.meta?.changes || 0)) return c.json({ error: 'All the showcase slots are taken. Write to register@bharataiinnovation.com to be told if one comes free.', sold_out: true }, 409)
   await c.env.DB.prepare(
     'INSERT INTO payment_orders (order_id, attendee_id, event_id, pass_type, previous_badge, base_paise, gst_paise, amount_paise) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
   ).bind(orderId, a.id, 1, passType, a.badge_type || '', amounts.base, amounts.gst, amounts.total).run()
@@ -4391,7 +4391,7 @@ function showcasePayResult(c: any, order: any) {
   if (order.status === 'awaited') {
     return c.html(payPage('Waiting for your bank', payH1('Your bank has not confirmed yet.') +
       payP('Please do not pay a second time. If the money has left your account, your slot is confirmed as soon as the bank reports it.') +
-      payP(`If nothing has changed in a day, write to info@bharataiinnovation.com quoting order <strong>${no}</strong>.`)))
+      payP(`If nothing has changed in a day, write to register@bharataiinnovation.com quoting order <strong>${no}</strong>.`)))
   }
   if (order.status === 'mismatch') {
     return c.html(payPage('We are checking this payment', payH1('We need to check this payment.') +
@@ -4784,11 +4784,11 @@ function showcasePageHTML(o: { open: boolean; left: number; email: string; booke
     `<label class="sc-field" for="sc-${id}"><span>${label}</span><input id="sc-${id}" name="${id}" value="${e(value)}" ${extra}></label>`
   let body: string
   if (!o.open) {
-    body = `<div class="sc-card"><h2>Showcase slots are not open just now</h2><p>Write to <a href="mailto:info@bharataiinnovation.com">info@bharataiinnovation.com</a> and we will tell you if a slot comes free.</p></div>`
+    body = `<div class="sc-card"><h2>Showcase slots are not open just now</h2><p>Write to <a href="mailto:register@bharataiinnovation.com">register@bharataiinnovation.com</a> and we will tell you if a slot comes free.</p></div>`
   } else if (o.booked) {
     body = `<div class="sc-card sc-card--ok"><h2>Your slot is booked</h2><p><strong>${e(o.booked.title)}</strong>. The team emails you your time on the Innovation Stage before the event.</p><p><a class="sc-btn" href="/app">Open the app</a></p></div>`
   } else if (o.left <= 0) {
-    body = `<div class="sc-card"><h2>Every slot is taken</h2><p>Write to <a href="mailto:info@bharataiinnovation.com">info@bharataiinnovation.com</a> and we will tell you if one comes free.</p></div>`
+    body = `<div class="sc-card"><h2>Every slot is taken</h2><p>Write to <a href="mailto:register@bharataiinnovation.com">register@bharataiinnovation.com</a> and we will tell you if one comes free.</p></div>`
   } else if (!o.email) {
     body = `<form class="sc-card" id="sc-link" novalidate>
         <h2>Book your slot</h2>
@@ -4914,7 +4914,7 @@ app.get('/api/payments/config', async (c) => {
 // Step one: record the order, at our price, for whoever is signed in. 503 means
 // checkout is off, and the sentence that goes with it is shown to the buyer.
 app.post('/api/payments/ccavenue/start', async (c) => {
-  if (!(await onlinePaymentsOn(c))) return c.json({ error: 'not_configured', message: 'Online payment is not available just now. Your details are saved. Please try again in a little while, or write to info@bharataiinnovation.com.' }, 503)
+  if (!(await onlinePaymentsOn(c))) return c.json({ error: 'not_configured', message: 'Online payment is not available just now. Your details are saved. Please try again in a little while, or write to register@bharataiinnovation.com.' }, 503)
   const me = await verifyAttendeeSession(c)
   if (!me) return c.json({ error: 'Please sign in again to continue.' }, 401)
   const body = await c.req.json().catch(() => ({})) as any
@@ -4954,7 +4954,7 @@ app.post('/api/payments/ccavenue/start', async (c) => {
     "SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND created_at > datetime('now', '-1 hour')"
   ).bind(a.id).first() as any
   if (Number(recent?.n || 0) >= PAY_ORDERS_PER_HOUR) {
-    return c.json({ error: 'That is a lot of payment attempts in one hour. Please wait a little, or write to info@bharataiinnovation.com.' }, 429)
+    return c.json({ error: 'That is a lot of payment attempts in one hour. Please wait a little, or write to register@bharataiinnovation.com.' }, 429)
   }
   if (billing) await saveBilling(c, a.id, billing.billing)
 
@@ -5279,8 +5279,8 @@ async function sendPaymentEmails(c: any, a: any, order: any, trackingId: string,
       ['Paid on', payEsc(istStamp(new Date().toISOString()))],
     ])
     const gstText = receipt
-      ? `<strong>Payment receipt:</strong> receipt <strong>${payEsc(receipt.invoice_no)}</strong> is in a separate email, and here: <a href="${payEsc(receipt.url)}" style="color:#FF6B00;font-weight:bold;">view and download the receipt</a>. Your GST invoice follows separately from our accounts team. If it should be made out to your organisation and you did not give its details when paying, send its registered name, GSTIN and billing address to info@bharataiinnovation.com, quoting order ${payEsc(order.order_id)}.`
-      : `<strong>GST invoice:</strong> we will email your tax invoice separately. If it should be made out to your organisation, send its registered name, GSTIN and billing address to info@bharataiinnovation.com, quoting order ${payEsc(order.order_id)}.`
+      ? `<strong>Payment receipt:</strong> receipt <strong>${payEsc(receipt.invoice_no)}</strong> is in a separate email, and here: <a href="${payEsc(receipt.url)}" style="color:#FF6B00;font-weight:bold;">view and download the receipt</a>. Your GST invoice follows separately from our accounts team. If it should be made out to your organisation and you did not give its details when paying, send its registered name, GSTIN and billing address to register@bharataiinnovation.com, quoting order ${payEsc(order.order_id)}.`
+      : `<strong>GST invoice:</strong> we will email your tax invoice separately. If it should be made out to your organisation, send its registered name, GSTIN and billing address to register@bharataiinnovation.com, quoting order ${payEsc(order.order_id)}.`
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
     <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
       ${emailBrandHeader('Payment received', '20&ndash;21 Nov 2026 &bull; WTC Mumbai')}
@@ -5334,7 +5334,7 @@ app.get('/pay/result', async (c) => {
   const order = await orderFromLinkToken(c, String(c.req.query('o') || ''))
   if (!order) {
     return c.html(payPage('Payment not confirmed', payH1('We could not confirm a payment here.') +
-      payP('If you paid and money left your account, nothing is lost: write to info@bharataiinnovation.com with your name and the time of the payment, and we will match it by hand.') +
+      payP('If you paid and money left your account, nothing is lost: write to register@bharataiinnovation.com with your name and the time of the payment, and we will match it by hand.') +
       payButton('/app', 'Open the app')))
   }
   if (isWaPayOrder(order)) return waPayResult(c, order)
@@ -5388,7 +5388,7 @@ app.get('/pay/result', async (c) => {
   if (order.status === 'awaited') {
     return c.html(payPage('Waiting for your bank', payH1('Your bank has not confirmed yet.') +
       payP('Please do not pay a second time. If the money has left your account, your pass is confirmed as soon as the bank reports it.') +
-      payP(`If nothing has changed in a day, write to info@bharataiinnovation.com quoting order <strong>${no}</strong>.`) +
+      payP(`If nothing has changed in a day, write to register@bharataiinnovation.com quoting order <strong>${no}</strong>.`) +
       payButton('/app', 'Open the app')))
   }
   if (order.status === 'mismatch') {
@@ -5403,7 +5403,7 @@ app.get('/pay/result', async (c) => {
   }
   const why = String(order.status_message || '').trim()
   return c.html(payPage('Payment not completed', payH1('The payment did not go through.') +
-    payP('No pass has been issued for it. If money left your account, your bank returns it on its own; if it has not come back within a week, write to info@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') +
+    payP('No pass has been issued for it. If money left your account, your bank returns it on its own; if it has not come back within a week, write to register@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') +
     (why && why.toLowerCase() !== 'null' ? payP('The payment gateway said: ' + payEsc(why)) : '') + retry))
 })
 
@@ -5867,7 +5867,7 @@ async function payReminderMail(c: any, r: any, preview: boolean): Promise<{ subj
         <p style="margin:0 0 18px;font-size:12.5px;color:#888;text-align:center;">${pass}: &#8377;${amount} including ${PASS_GST_RATE}% GST &middot; paid securely through CCAvenue</p>
         ${r.before_online ? `<div style="margin:0 0 16px;padding:13px 15px;background:#FFF6EF;border:1px solid rgba(255,107,0,0.25);border-radius:10px;"><p style="margin:0;font-size:13px;line-height:1.6;color:#1E2140;"><strong>Already paid?</strong> If you paid for this pass before 4 October (on mUni Campus), do not pay again: reply to this email and we will confirm it.</p></div>` : ''}
         <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#1E2140;"><strong>Please note:</strong> there is no on-spot registration at the venue. The pass has to be paid for before you come.</p>
-        <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Changed your mind? No need to do anything. Questions: reply to this email or write to info@bharataiinnovation.com.</p>
+        <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Changed your mind? No need to do anything. Questions: reply to this email or write to register@bharataiinnovation.com.</p>
       </div>
     </div></body></html>`
   const subject = lead ? 'Finish registering for your ' + r.pass_type
@@ -6095,7 +6095,7 @@ async function helpMail(c: any, r: any, preview: boolean): Promise<{ subject: st
         <p style="margin:0 0 22px;font-size:12px;color:#888;text-align:center;">The button signs you in. It works for seven days.</p>
         <p style="margin:0 0 10px;font-size:14px;font-weight:bold;color:#1E2140;">${T.lead}</p>
         <ul style="margin:0 0 20px;padding-left:20px;font-size:13.5px;line-height:1.65;color:#444;">${T.steps.join('')}</ul>
-        <p style="margin:0;font-size:13px;line-height:1.6;color:#666;">Need a hand? Reply to this email, or write to info@bharataiinnovation.com, and we will help you.</p>
+        <p style="margin:0;font-size:13px;line-height:1.6;color:#666;">Need a hand? Reply to this email, or write to register@bharataiinnovation.com, and we will help you.</p>
       </div>
     </div></body></html>`
   return { subject: T.subject, html }
@@ -10634,7 +10634,7 @@ app.post('/api/workshops/choose', async (c) => {
     return c.json({ error: 'The student seats in this workshop are taken. Another workshop may still have room.', ...(await workshopState(c, me, ev)) }, 409)
   }
   if (mine !== null && Date.now() >= istWallClock(await workshopSwitchCloses(c, ev))) {
-    return c.json({ error: 'Workshop choices are fixed now. Write to info@bharataiinnovation.com if you need to change yours.', ...(await workshopState(c, me, ev)) }, 409)
+    return c.json({ error: 'Workshop choices are fixed now. Write to register@bharataiinnovation.com if you need to change yours.', ...(await workshopState(c, me, ev)) }, 409)
   }
   if (!(await takeWorkshopSeat(c, id, wid, 'attendee', ev))) {
     return c.json({ error: 'That workshop has just filled up. Another one may still have seats.', ...(await workshopState(c, me, ev)) }, 409)
@@ -16566,7 +16566,7 @@ async function sendPanelReminderEmail(c: any, attendee: any, panel: CampusPanel,
         <p style="margin:0;font-size:13px;line-height:1.65;color:#555;">At the end of the panel, a code on the closing slide unlocks your certificate of participation in the app.</p>
       </td></tr>
       <tr><td style="background:#fafafa;padding:14px 28px;font-size:11px;color:#999;line-height:1.6;">
-        Bharat AI Innovation &middot; Organised by Aegis Knowledge Trust &middot; info@bharataiinnovation.com
+        Bharat AI Innovation &middot; Organised by Aegis Knowledge Trust &middot; register@bharataiinnovation.com
       </td></tr>
     </table>
   </td></tr></table></body></html>`
@@ -18727,7 +18727,7 @@ async function sendReportsEmail(c: any, person: any, opts: { tokenSubject: strin
       </div></td></tr>
       <tr><td style="padding:14px 28px 24px;">${november}</td></tr>
       <tr><td style="background:#fafafa;padding:14px 28px;font-size:11px;color:#999;line-height:1.6;">
-        Bharat AI Innovation &middot; Organised by Aegis Knowledge Trust &middot; info@bharataiinnovation.com
+        Bharat AI Innovation &middot; Organised by Aegis Knowledge Trust &middot; register@bharataiinnovation.com
       </td></tr>
     </table>
   </td></tr></table></body></html>`
@@ -22618,7 +22618,7 @@ async function upgradeOfferMail(c: any, a: any, offer: { pass: string; key: stri
         ${workshopBox}
         ${academic
           ? `<p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#1E2140;padding:12px 14px;background:#FFF6EF;border:1px solid rgba(255,107,0,0.25);border-radius:10px;"><strong>Bring your student ID.</strong> The badge desk checks it for the Student Pass.</p>`
-          : `<p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#1E2140;padding:12px 14px;background:#F7F8FF;border:1px solid #E3E6F5;border-radius:10px;">Only the exhibition floor? The <strong>Expo Pass</strong>, ${rsPrice('Expo Pass')} + GST, has guaranteed entry on both days: <a href="${expoHref}" style="color:#C2410C;font-weight:bold;">get the Expo Pass</a>.</p><p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#555;">Need a GST invoice in your company's name? The form asks for it. Coming with colleagues? ${GROUP_RATE_TEXT.replace(', on request.', ': write to info@bharataiinnovation.com.')}</p>`}
+          : `<p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#1E2140;padding:12px 14px;background:#F7F8FF;border:1px solid #E3E6F5;border-radius:10px;">Only the exhibition floor? The <strong>Expo Pass</strong>, ${rsPrice('Expo Pass')} + GST, has guaranteed entry on both days: <a href="${expoHref}" style="color:#C2410C;font-weight:bold;">get the Expo Pass</a>.</p><p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#555;">Need a GST invoice in your company's name? The form asks for it. Coming with colleagues? ${GROUP_RATE_TEXT.replace(', on request.', ': write to register@bharataiinnovation.com.')}</p>`}
         <p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#555;font-style:italic;">${ps}</p>
       </div>
     </div>${pixel}</body></html>`
@@ -25737,7 +25737,7 @@ app.post('/api/booth-application', async (c) => {
     const recent = await c.env.DB.prepare(
       "SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'booth.apply' AND ip = ? AND created_at > datetime('now', '-1 hour')"
     ).bind(ip).first().catch(() => null) as any
-    if (Number(recent?.n || 0) >= BOOTH_APP_PER_IP_HOUR) return c.json({ error: 'Too many applications from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.' }, 429)
+    if (Number(recent?.n || 0) >= BOOTH_APP_PER_IP_HOUR) return c.json({ error: 'Too many applications from this connection. Please try again in an hour, or write to register@bharataiinnovation.com.' }, 429)
   }
 
   const price = boothName ? boothAppPricesNow(eventKey)[boothName] : null
@@ -25858,9 +25858,9 @@ function delhiPayRefusal(a: any, passType: string): string | null {
     if (status === 'pending' || status === 'refunded') return null
     const from = DELHI_PASS_PRICES_INR[badge] || 0
     if (status === 'paid' && (DELHI_PASS_PRICES_INR[passType] || 0) > from) return null
-    return 'Your ' + badge + ' for Delhi is already confirmed, so there is nothing to pay. To change it, write to info@bharataiinnovation.com.'
+    return 'Your ' + badge + ' for Delhi is already confirmed, so there is nothing to pay. To change it, write to register@bharataiinnovation.com.'
   }
-  return 'Your Delhi pass (' + badge + ') is arranged by the organisers and cannot be changed here. Write to info@bharataiinnovation.com and we will sort it out.'
+  return 'Your Delhi pass (' + badge + ') is arranged by the organisers and cannot be changed here. Write to register@bharataiinnovation.com and we will sort it out.'
 }
 
 // ---- Delhi 2027: partner and discount codes (12 Nov 2026) ----
@@ -26028,7 +26028,7 @@ async function startDelhiOrder(c: any, a: any, passType: string, codeRow: any = 
     "SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND created_at > datetime('now', '-1 hour')"
   ).bind(a.id).first() as any
   if (Number(recent?.n || 0) >= PAY_ORDERS_PER_HOUR) {
-    return { error: 'That is a lot of payment attempts in one hour. Please wait a little, or write to info@bharataiinnovation.com.', status: 429 }
+    return { error: 'That is a lot of payment attempts in one hour. Please wait a little, or write to register@bharataiinnovation.com.', status: 429 }
   }
   const rand = Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b => (b % 36).toString(36)).join('')
   const orderId = ('BAI' + a.id + '-' + Date.now().toString(36) + rand).toUpperCase()
@@ -26045,7 +26045,7 @@ async function startDelhiOrder(c: any, a: any, passType: string, codeRow: any = 
 
 // Step one for Delhi: the details and the order together, then checkout in this same tab.
 app.post('/api/delhi/pay', async (c) => {
-  if (!(await onlinePaymentsOn(c))) return c.json({ error: 'Online payment is not available just now. Nothing was charged. Please try again in a little while, or write to info@bharataiinnovation.com.', code: 'not_configured' }, 503)
+  if (!(await onlinePaymentsOn(c))) return c.json({ error: 'Online payment is not available just now. Nothing was charged. Please try again in a little while, or write to register@bharataiinnovation.com.', code: 'not_configured' }, 503)
   const b = await c.req.json().catch(() => ({})) as any
   const text = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
   const passType = String(b.pass_type || '')
@@ -26086,7 +26086,7 @@ app.post('/api/delhi/pay', async (c) => {
       "SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'delhi.pay' AND ip = ? AND created_at > datetime('now', '-1 hour')"
     ).bind(ip).first().catch(() => null) as any
     if (Number(recent?.n || 0) >= DELHI_PAY_PER_IP_HOUR) {
-      return c.json({ error: 'Too many attempts from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.' }, 429)
+      return c.json({ error: 'Too many attempts from this connection. Please try again in an hour, or write to register@bharataiinnovation.com.' }, 429)
     }
   }
 
@@ -26096,7 +26096,7 @@ app.post('/api/delhi/pay', async (c) => {
     // There is no sign-in on this form, so the mobile they registered with is what lets
     // them go on. It never says which mobile, or whose.
     if (mobileKey(a.mobile) !== mobileKey(mobile)) {
-      return c.json({ error: email + ' is already registered for Delhi with another mobile number. Please use that number, or write to info@bharataiinnovation.com.', code: 'email_registered' }, 409)
+      return c.json({ error: email + ' is already registered for Delhi with another mobile number. Please use that number, or write to register@bharataiinnovation.com.', code: 'email_registered' }, 409)
     }
     const refused = delhiPayRefusal(a, passType)
     if (refused) return c.json({ error: refused, code: 'already_confirmed' }, 409)
@@ -26175,8 +26175,8 @@ async function sendDelhiPaymentEmails(c: any, a: any, order: any, trackingId: st
       ['Paid on', payEsc(istStamp(new Date().toISOString()))],
     ])
     const gstText = receipt
-      ? `<strong>Payment receipt:</strong> receipt <strong>${payEsc(receipt.invoice_no)}</strong> is in a separate email, and here: <a href="${payEsc(receipt.url)}" style="color:#FF6B00;font-weight:bold;">view and download the receipt</a>. Your GST invoice follows separately from our accounts team. If it should be made out to your organisation and you did not give its details when paying, send its registered name, GSTIN and billing address to info@bharataiinnovation.com, quoting order ${payEsc(order.order_id)}.`
-      : `<strong>GST invoice:</strong> we will email your tax invoice separately. If it should be made out to your organisation, send its registered name, GSTIN and billing address to info@bharataiinnovation.com, quoting order ${payEsc(order.order_id)}.`
+      ? `<strong>Payment receipt:</strong> receipt <strong>${payEsc(receipt.invoice_no)}</strong> is in a separate email, and here: <a href="${payEsc(receipt.url)}" style="color:#FF6B00;font-weight:bold;">view and download the receipt</a>. Your GST invoice follows separately from our accounts team. If it should be made out to your organisation and you did not give its details when paying, send its registered name, GSTIN and billing address to register@bharataiinnovation.com, quoting order ${payEsc(order.order_id)}.`
+      : `<strong>GST invoice:</strong> we will email your tax invoice separately. If it should be made out to your organisation, send its registered name, GSTIN and billing address to register@bharataiinnovation.com, quoting order ${payEsc(order.order_id)}.`
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;">
     <div style="max-width:600px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;">
       ${emailBrandHeader('Payment received', DELHI_WHEN)}
@@ -26194,7 +26194,7 @@ async function sendDelhiPaymentEmails(c: any, a: any, order: any, trackingId: st
         <div style="margin-top:20px;padding:14px;background:#F7F8FF;border:1px solid #E3E6F5;border-radius:10px;">
           <p style="margin:0;font-size:12.5px;line-height:1.6;color:#1E2140;">${gstText}</p>
         </div>
-        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">This pass is for Delhi only. Bharat AI Innovation 2026 in Mumbai (20&ndash;21 November 2026) is a separate event. Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>.</p>
+        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">This pass is for Delhi only. Bharat AI Innovation 2026 in Mumbai (20&ndash;21 November 2026) is a separate event. Questions? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#555;">register@bharataiinnovation.com</a>.</p>
       </div>
     </div></body></html>`
     await sendAdminEmail(c, a.email, 'Payment received: your ' + order.pass_type + ' for Bharat AI Innovation Delhi 2027', noAppOnPhone(html), { unsubscribe: false })
@@ -26240,7 +26240,7 @@ async function delhiPayResult(c: any, order: any) {
   if (order.status === 'awaited') {
     return page('Waiting for your bank', payH1('Your bank has not confirmed yet.') +
       payP('Please do not pay a second time. If the money has left your account, your pass is confirmed as soon as the bank reports it.') +
-      payP(`If nothing has changed in a day, write to info@bharataiinnovation.com quoting order <strong>${no}</strong>.`) + home)
+      payP(`If nothing has changed in a day, write to register@bharataiinnovation.com quoting order <strong>${no}</strong>.`) + home)
   }
   if (order.status === 'mismatch') {
     return page('We are checking this payment', payH1('We need to check this payment.') +
@@ -26254,7 +26254,7 @@ async function delhiPayResult(c: any, order: any) {
   }
   const why = String(order.status_message || '').trim()
   return page('Payment not completed', payH1('The payment did not go through.') +
-    payP('No pass has been issued for it. If money left your account, your bank returns it on its own; if it has not come back within a week, write to info@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') +
+    payP('No pass has been issued for it. If money left your account, your bank returns it on its own; if it has not come back within a week, write to register@bharataiinnovation.com quoting order <strong>' + no + '</strong>.') +
     (why && why.toLowerCase() !== 'null' ? payP('The payment gateway said: ' + payEsc(why)) : '') + retry)
 }
 
@@ -26359,7 +26359,7 @@ async function delhiPayReminderMail(c: any, r: any): Promise<{ subject: string; 
         </div>
         ${amount ? `<p style="margin:0 0 18px;font-size:12.5px;color:#888;text-align:center;">${pass}: &#8377;${amount} including ${PASS_GST_RATE}% GST &middot; paid securely through CCAvenue</p>` : ''}
         <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#1E2140;"><strong>When and where:</strong> Wednesday 28 and Thursday 29 July 2027, Bharat Mandapam, New Delhi.</p>
-        <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Already paid, or changed your mind? No need to do anything. Questions: reply to this email or write to info@bharataiinnovation.com.</p>
+        <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Already paid, or changed your mind? No need to do anything. Questions: reply to this email or write to register@bharataiinnovation.com.</p>
       </div>
     </div></body></html>`
   return { subject: 'Your ' + r.pass_type + ' for Delhi 2027 is waiting: finish in one tap', html: noAppOnPhone(html) }
@@ -26493,7 +26493,7 @@ function visaLetterApplicantHtml(p: { ref: string; name: string; nationality: st
         </table>
         <p style="margin:0 0 4px;font-size:14px;font-weight:bold;color:#1E2140;">Meanwhile</p>
         <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#444;">Check which visa you need on the official site, <a href="https://indianvisaonline.gov.in/" style="color:#C84F00;">indianvisaonline.gov.in</a>. The visa is the Government of India&rsquo;s decision, so please wait for it before booking travel you cannot cancel.</p>
-        <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Reply to this email or write to info@bharataiinnovation.com, quoting ${e(p.ref)}.</p>
+        <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Reply to this email or write to register@bharataiinnovation.com, quoting ${e(p.ref)}.</p>
       </div>
     </div></body></html>`
 }
@@ -26530,7 +26530,7 @@ app.post('/api/delhi/visa-letter', async (c) => {
   const ip = String(c.req.header('CF-Connecting-IP') || '').slice(0, 64)
   if (ip) {
     const recent = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'delhi.visa' AND ip = ? AND created_at > datetime('now', '-1 hour')").bind(ip).first().catch(() => null) as any
-    if (Number(recent?.n || 0) >= VISA_LETTER_PER_IP_HOUR) return c.json({ error: 'Too many requests from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.' }, 429)
+    if (Number(recent?.n || 0) >= VISA_LETTER_PER_IP_HOUR) return c.json({ error: 'Too many requests from this connection. Please try again in an hour, or write to register@bharataiinnovation.com.' }, 429)
   }
   // The same address again within a day: the same request, no second email.
   const known = await c.env.DB.prepare("SELECT id FROM inquiries WHERE inquiry_type = ? AND email = ? AND created_at > datetime('now', '-1 day') ORDER BY id DESC LIMIT 1").bind(VISA_LETTER_TYPE, email).first() as any
@@ -27300,7 +27300,7 @@ async function sendDelhiPassEmail(c: any, p: { name: string; email: string; comp
           <a href="https://bharataiinnovation.com/delhi-2027.ics" style="display:inline-block;padding:12px 26px;background:#FF6B00;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold;font-size:14px;">Save the date</a>
         </div>
         <p style="margin:0 0 6px;font-size:12.5px;line-height:1.6;color:#777;">This waitlist is for Delhi only. Bharat AI Innovation 2026 in Mumbai (20&ndash;21 November 2026) is a separate event.</p>
-        <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>. <a href="https://bharataiinnovation.com/delhi" style="color:#555;">See what is on in Delhi</a>.</p>
+        <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#555;">register@bharataiinnovation.com</a>. <a href="https://bharataiinnovation.com/delhi" style="color:#555;">See what is on in Delhi</a>.</p>
       </div>
     </div></body></html>`
   try {
@@ -27357,7 +27357,7 @@ app.post('/api/delhi/register', async (c) => {
       "SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'delhi.register' AND ip = ? AND created_at > datetime('now', '-1 hour')"
     ).bind(ip).first().catch(() => null) as any
     if (Number(recent?.n || 0) >= DELHI_PASS_PER_IP_HOUR) {
-      return c.json({ error: 'Too many registrations from this connection. Please try again in an hour, or write to info@bharataiinnovation.com.' }, 429)
+      return c.json({ error: 'Too many registrations from this connection. Please try again in an hour, or write to register@bharataiinnovation.com.' }, 429)
     }
   }
 
@@ -27546,7 +27546,7 @@ app.post('/delhi-join', async (c) => {
     if (mobile) {
       const { results: held } = await c.env.DB.prepare("SELECT email, phone FROM inquiries WHERE inquiry_type = ? AND phone != ''").bind(DELHI_PASS_TYPE).all() as any
       const holder = (held || []).find((r: any) => mobileKey(r.phone) === mobileKey(mobile) && String(r.email || '').toLowerCase() !== email)
-      if (holder) return again('Your mobile number is already on the Delhi waitlist with ' + maskEmail(holder.email) + '. Please write to info@bharataiinnovation.com and we will sort it out.', 409)
+      if (holder) return again('Your mobile number is already on the Delhi waitlist with ' + maskEmail(holder.email) + '. Please write to register@bharataiinnovation.com and we will sort it out.', 409)
     }
     const meta = { edition: 'delhi-2027', pass: 'Free Visitor Pass', designation: clip(prior.job_title, 120), city: clip(prior.city, 80), page: '/delhi-join', source: 'join', from_event: String(prior.event_id || '') }
     const result = await c.env.DB.prepare(
@@ -27574,7 +27574,7 @@ app.post('/delhi-join', async (c) => {
   } else {
     if (mobile) {
       const holder = await mobileHolder(c, DELHI_EVENT_ID, mobile)
-      if (holder && String(holder.email || '').toLowerCase() !== email) return again('Your mobile number is already registered for Delhi with ' + maskEmail(holder.email) + '. Please write to info@bharataiinnovation.com and we will sort it out.', 409)
+      if (holder && String(holder.email || '').toLowerCase() !== email) return again('Your mobile number is already registered for Delhi with ' + maskEmail(holder.email) + '. Please write to register@bharataiinnovation.com and we will sort it out.', 409)
     }
     await c.env.DB.prepare(
       "INSERT OR IGNORE INTO events (id, title, event_type, venue, start_date, end_date) VALUES (?, ?, 'conference', 'Bharat Mandapam, New Delhi', '2027-07-28', '2027-07-29')"
@@ -27589,14 +27589,14 @@ app.post('/delhi-join', async (c) => {
     } catch (e: any) {
       if (!String(e?.message || '').includes('UNIQUE')) {
         console.error('delhi join failed', email, e?.message)
-        return delhiJoinPage(c, 'Not joined', payH1('We could not join you just now.') + payP('Nothing was charged. Please try the link again, or write to info@bharataiinnovation.com.'), 500)
+        return delhiJoinPage(c, 'Not joined', payH1('We could not join you just now.') + payP('Nothing was charged. Please try the link again, or write to register@bharataiinnovation.com.'), 500)
       }
       a = await delhiRowOf(c, email)
     }
     await audit(c, 'delhi.join', 'attendee', a?.id, { pass: passType, from_attendee: prior.id, from_event: prior.event_id }, { actor: 'public registration', kind: 'public' })
   }
   if (!a) return delhiJoinPage(c, 'Not joined', payH1('We could not join you just now.') + payP('Nothing was charged. Please try again.'), 500)
-  if (!(await onlinePaymentsOn(c))) return delhiJoinPage(c, 'Pay later', payH1('You are registered; payment is not available just now.') + payP('Online payment is off for a little while. Nothing was charged. Please try the link again later, or write to info@bharataiinnovation.com.'))
+  if (!(await onlinePaymentsOn(c))) return delhiJoinPage(c, 'Pay later', payH1('You are registered; payment is not available just now.') + payP('Online payment is off for a little while. Nothing was charged. Please try the link again later, or write to register@bharataiinnovation.com.'))
   const r = await startDelhiOrder(c, a, passType)
   if ('error' in r) return delhiJoinPage(c, 'Not started', payH1('We could not start the payment.') + payP(payEsc(r.error)), r.status)
   return c.redirect(r.pay_url, 303)
@@ -27634,7 +27634,7 @@ function delhiAnnounceHTML(subject: string, message: string, name: string): stri
       <div style="padding:26px 24px;">
         <p style="margin:0 0 10px;font-size:15px;color:#333;">Hi${name ? ' <strong>' + payEsc(name) + '</strong>' : ''},</p>
         ${paras}
-        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>. <a href="https://bharataiinnovation.com/delhi" style="color:#555;">See what is on in Delhi</a>.</p>
+        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#555;">register@bharataiinnovation.com</a>. <a href="https://bharataiinnovation.com/delhi" style="color:#555;">See what is on in Delhi</a>.</p>
       </div>
     </div></body></html>`
 }
@@ -27775,7 +27775,7 @@ ${p ? '<link rel="stylesheet" href="/css/delhi-pass-post.css?v=20261216a">' : ''
       <a class="pp-btn" href="https://www.linkedin.com/feed/?shareActive=true" target="_blank" rel="noopener">Open LinkedIn</a>
     </div>
   </section>
-  <p class="gp-foot">Questions? Write to info@bharataiinnovation.com.</p>
+  <p class="gp-foot">Questions? Write to register@bharataiinnovation.com.</p>
   <script type="application/json" id="gp-data">${data}</script>
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
   <script src="/js/pass-render.js?v=20261202d"></script>
@@ -27783,7 +27783,7 @@ ${p ? '<link rel="stylesheet" href="/css/delhi-pass-post.css?v=20261216a">' : ''
   <script src="/js/social-card.js?v=20261202d"></script>
   <script src="/js/delhi-pass-post.js?v=20261216a"></script>` : `
   <h1 class="gp-title">This pass link does not open</h1>
-  <p class="gp-when">Check that the whole link was copied. If your pass is not paid for yet, it opens once it is. Write to info@bharataiinnovation.com for help.</p>`}
+  <p class="gp-when">Check that the whole link was copied. If your pass is not paid for yet, it opens once it is. Write to register@bharataiinnovation.com for help.</p>`}
 </main>
 </body></html>`
 }
@@ -27809,7 +27809,7 @@ function delhiPassMailHTML(a: any, link: string): string {
         ${payRows([['Pass', payEsc(a.badge_type || 'Visitor Pass')], ['Dates', '28 and 29 July 2027'], ['Venue', 'Bharat Mandapam, New Delhi']])}
         <div style="text-align:center;margin:0 0 20px;"><a href="${payEsc(link)}" style="display:inline-block;padding:13px 28px;background:linear-gradient(135deg,#FF6B00,#FF8C38);color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:14px;">Open my entry pass</a></div>
         <p style="margin:0 0 16px;font-size:13px;line-height:1.7;color:#555;">The pass is for you only. If the button does not open, copy this link: ${payEsc(link)}</p>
-        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>.</p>
+        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#555;">register@bharataiinnovation.com</a>.</p>
       </div>
     </div></body></html>`
 }
@@ -27873,7 +27873,7 @@ function delhiAppMailHTML(a: any, link: string, canAsk: boolean): string {
         <div style="text-align:center;margin:0 0 18px;"><a href="${payEsc(link)}" style="display:inline-block;padding:13px 30px;background:#C84F00;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold;font-size:15px;">Open the Delhi app</a></div>
         ${p('The button signs you in, with no password, for the next 7 days. After that, open bharataiinnovation.com/app/delhi and sign in with this email address.', 'font-size:13px;color:#555;')}
         ${p('Keep it on your phone: in Chrome, tap the menu and then Add to Home screen. On an iPhone, in Safari, tap Share and then Add to Home Screen.', 'font-size:13px;color:#555;')}
-        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>.</p>
+        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#555;">register@bharataiinnovation.com</a>.</p>
       </div>
     </div></body></html>`)
 }
@@ -28021,11 +28021,11 @@ function hostedBuyerMailHTML(a: any, link: string): string {
         <p style="margin:0 0 6px;font-size:14px;font-weight:bold;color:#1E2140;">What we ask in return</p>
         <ul style="margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.6;color:#444;">
           ${li('Meet at least six exhibitors', 'over the two days.')}
-          ${li('Tell us what you want to buy.', 'When it changes, write to info@bharataiinnovation.com, so we can match you with the right companies.')}
+          ${li('Tell us what you want to buy.', 'When it changes, write to register@bharataiinnovation.com, so we can match you with the right companies.')}
         </ul>
         <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;">Closer to the event, you get the event app. Travel and hotel are not covered. Hotels near Bharat Mandapam: <a href="https://bharataiinnovation.com/delhi-accommodation" style="color:#C84F00;">bharataiinnovation.com/delhi-accommodation</a></p>
         <p style="margin:0 0 16px;font-size:13px;line-height:1.7;color:#555;">The pass is for you only. Show it with a government photo ID at the entry desk. If the button does not open, copy this link: ${payEsc(link)}</p>
-        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#555;">info@bharataiinnovation.com</a>.</p>
+        <p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#555;">register@bharataiinnovation.com</a>.</p>
       </div>
     </div></body></html>`
 }
@@ -29012,7 +29012,7 @@ function groupCheck(body: any, min = GROUP_MIN): GroupAsk | { error: string; fie
   if (!validEmailSyntax(buyer.email)) return { error: 'Please type your full email address. The receipt goes there.', field: 'buyer-email' }
   if (!groupMobileOk(buyer.mobile)) return { error: 'Please add your mobile number, so the team can reach you about the booking.', field: 'buyer-mobile' }
   const raw: any[] = Array.isArray(body?.members) ? body.members : []
-  if (raw.length > GROUP_MAX * 3) return { error: 'One booking takes up to ' + GROUP_MAX + ' people. For more, make a second booking, or write to info@bharataiinnovation.com.', field: 'members' }
+  if (raw.length > GROUP_MAX * 3) return { error: 'One booking takes up to ' + GROUP_MAX + ' people. For more, make a second booking, or write to register@bharataiinnovation.com.', field: 'members' }
   const people: GroupPerson[] = []
   const seen = new Map<string, number>()
   for (let i = 0; i < raw.length; i++) {
@@ -29031,7 +29031,7 @@ function groupCheck(body: any, min = GROUP_MIN): GroupAsk | { error: string; fie
     if (min <= 1) return { error: 'Add the person who is coming: their name and email.', field: 'members' }
     return { error: 'A group booking is ' + min + ' passes or more. ' + (people.length ? 'You have ' + people.length + ' on the list: add ' + (min - people.length) + ' more.' : 'Add the people who are coming.'), field: 'members' }
   }
-  if (people.length > GROUP_MAX) return { error: 'One booking takes up to ' + GROUP_MAX + ' people. For more, make a second booking, or write to info@bharataiinnovation.com.', field: 'members' }
+  if (people.length > GROUP_MAX) return { error: 'One booking takes up to ' + GROUP_MAX + ' people. For more, make a second booking, or write to register@bharataiinnovation.com.', field: 'members' }
   return { pass, buyer, people }
 }
 
@@ -29084,12 +29084,12 @@ app.post('/api/group/start', async (c) => {
   c.header('Cache-Control', 'no-store')
   // Mumbai is over: no order for its passes is started, from a page left open either.
   if (mumbaiIsOver()) return c.json({ error: MUMBAI_OVER_TEXT, event_over: true }, 410)
-  if (!(await groupReady(c))) return c.json({ error: 'Group booking opens shortly. Please try again in a little while, or write to info@bharataiinnovation.com.' }, 503)
-  if (!(await onlinePaymentsOn(c))) return c.json({ error: 'Online payment is not available just now. Please try again in a little while, or write to info@bharataiinnovation.com.' }, 503)
+  if (!(await groupReady(c))) return c.json({ error: 'Group booking opens shortly. Please try again in a little while, or write to register@bharataiinnovation.com.' }, 503)
+  if (!(await onlinePaymentsOn(c))) return c.json({ error: 'Online payment is not available just now. Please try again in a little while, or write to register@bharataiinnovation.com.' }, 503)
   // Every try counts, refusals too: the answer says whether an address holds a pass.
   const ip = String(c.req.header('CF-Connecting-IP') || 'local'), now = Date.now()
   const starts = (_groupStarts.get(ip) || []).filter(t => now - t < 3600000)
-  if (starts.length >= GROUP_STARTS_PER_HOUR) return c.json({ error: 'That is a lot of bookings started in one hour. Please wait a little, or write to info@bharataiinnovation.com.' }, 429)
+  if (starts.length >= GROUP_STARTS_PER_HOUR) return c.json({ error: 'That is a lot of bookings started in one hour. Please wait a little, or write to register@bharataiinnovation.com.' }, 429)
   starts.push(now); _groupStarts.set(ip, starts)
   if (_groupStarts.size > 5000) _groupStarts.clear()
 
@@ -29149,7 +29149,7 @@ app.post('/api/group/start', async (c) => {
     made = true
   }
   const recent = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM payment_orders WHERE attendee_id = ? AND created_at > datetime('now', '-1 hour')").bind(buyer.id).first() as any
-  if (Number(recent?.n || 0) >= PAY_ORDERS_PER_HOUR) return c.json({ error: 'That is a lot of payment attempts in one hour. Please wait a little, or write to info@bharataiinnovation.com.' }, 429)
+  if (Number(recent?.n || 0) >= PAY_ORDERS_PER_HOUR) return c.json({ error: 'That is a lot of payment attempts in one hour. Please wait a little, or write to register@bharataiinnovation.com.' }, 429)
 
   const members = ask.people.map(p => ({
     attendee_id: known.get(p.email) ? Number(known.get(p.email).id) : p.email === ask.buyer.email ? Number(buyer.id) : null,
@@ -29324,7 +29324,7 @@ async function groupEmails(c: any, x: { order: any; kind: { qty: number; pass: s
           </ul>` +
           `<div style="text-align:center;margin:20px 0 6px;">${payButton(href, 'Open the app')}</div>` +
           (workshop ? payP(`Your pass includes one hands-on workshop. Seats go first come, first served: <a href="${payEsc(href + (href.includes('?') ? '&' : '?') + 'action=workshop')}" style="color:#FF6B00;font-weight:bold;">choose your seat in the app</a>.`) : '') +
-          payP('Questions? Write to info@bharataiinnovation.com.'))
+          payP('Questions? Write to register@bharataiinnovation.com.'))
         await sendAdminEmail(c, e.email, `Your ${pass} for Bharat AI Innovation 2026 is confirmed`, html, { unsubscribe: false })
       } catch (err: any) { console.error('group pass email failed', order.order_id, e.email, err?.message) }
       await new Promise(r => setTimeout(r, 120))
@@ -29403,7 +29403,7 @@ async function groupPayResult(c: any, order: any) {
   if (order.status === 'awaited') {
     return c.html(payPage('Waiting for your bank', payH1('Your bank has not confirmed yet.') +
       payP('Please do not pay a second time. If the money has left your account, your group is booked as soon as the bank reports it.') +
-      payP(`If nothing has changed in a day, write to info@bharataiinnovation.com quoting order <strong>${no}</strong>.`)))
+      payP(`If nothing has changed in a day, write to register@bharataiinnovation.com quoting order <strong>${no}</strong>.`)))
   }
   if (order.status === 'mismatch') {
     return c.html(payPage('We are checking this payment', payH1('We need to check this payment.') +
@@ -29500,7 +29500,7 @@ function groupPageHTML(o: { open: boolean; payOn: boolean; fill: any; pick: stri
   const passes = (n: number) => n + ' ' + (n === 1 ? 'pass' : 'passes')
   let body: string
   if (!o.open) {
-    body = `<div class="gb-card"><h2>Group booking opens shortly</h2><p>Please come back in a little while. Until then, single passes are on <a href="/register">the registration page</a>, or write to <a href="mailto:info@bharataiinnovation.com">info@bharataiinnovation.com</a>.</p></div>`
+    body = `<div class="gb-card"><h2>Group booking opens shortly</h2><p>Please come back in a little while. Until then, single passes are on <a href="/register">the registration page</a>, or write to <a href="mailto:register@bharataiinnovation.com">register@bharataiinnovation.com</a>.</p></div>`
   } else {
     const gone = o.inviteGone || (o.invite && !inv)
       ? `<p class="gb-note" role="status">${o.invite && !inv ? `This invitation has been used for all its ${COLLEAGUE_LINK_PASSES} passes.` : 'This colleague invitation is not open now.'} A booking of ${GROUP_MIN} or more passes still gets the group price below.</p>` : ''
@@ -29640,7 +29640,7 @@ ${siteHeaderHTML('/passes')}
   </section>`}
   ${body}
 </main>
-<script src="/js/group-booking.js?v=20261113a" defer></script>
+<script src="/js/group-booking.js?v=20261227r" defer></script>
 </body></html>`
 }
 
@@ -30022,8 +30022,8 @@ ${siteHeaderHTML('/passes')}
     <div class="mp-hp" aria-hidden="true"><label for="mp-website">Leave this empty</label><input id="mp-website" name="website" tabindex="-1" autocomplete="off"></div>
     <button class="mp-btn" type="submit" id="mp-go">Send my request</button>
     <p class="mp-msg" id="mp-msg" role="status" aria-live="polite"></p>
-    <p class="mp-small">Questions? Write to <a href="mailto:info@bharataiinnovation.com">info@bharataiinnovation.com</a>. Looking for a regular pass? <a href="/passes">See the passes</a>.</p>
-    <noscript><p class="mp-msg">This form needs JavaScript. Please turn it on, or write to info@bharataiinnovation.com.</p></noscript>
+    <p class="mp-small">Questions? Write to <a href="mailto:register@bharataiinnovation.com">register@bharataiinnovation.com</a>. Looking for a regular pass? <a href="/passes">See the passes</a>.</p>
+    <noscript><p class="mp-msg">This form needs JavaScript. Please turn it on, or write to register@bharataiinnovation.com.</p></noscript>
   </form>
   <div class="mp-card mp-done" id="mp-done" tabindex="-1" hidden>
     <h2>Thank you. We have your request.</h2>
@@ -30075,7 +30075,7 @@ app.post('/api/media-pass-application', async (c) => {
 // The summit's press page (/ai-agent-summit/press), open until the summit.
 app.post('/api/agent-summit/press', async (c) => {
   c.header('Cache-Control', 'no-store')
-  if (Date.now() > Date.parse('2027-04-16T18:00:00+05:30')) return c.json({ error: 'Media and influencer passes for AI Agent Summit 2027 have closed. Write to info@bharataiinnovation.com.', code: 'closed' }, 410)
+  if (Date.now() > Date.parse('2027-04-16T18:00:00+05:30')) return c.json({ error: 'Media and influencer passes for AI Agent Summit 2027 have closed. Write to register@bharataiinnovation.com.', code: 'closed' }, 410)
   return mediaPassApply(c, MEDIA_EDITIONS[3])
 })
 async function mediaPassApply(c: any, ed: MediaEdition) {
@@ -30089,7 +30089,7 @@ async function mediaPassApply(c: any, ed: MediaEdition) {
   const a = v.ok
   const ip = String(c.req.header('CF-Connecting-IP') || 'local'), now = Date.now()
   const asks = (_mediaPassAsks.get(ip) || []).filter(t => now - t < 3600000)
-  if (asks.length >= MEDIA_PASS_PER_HOUR) return c.json({ error: 'We have had several requests from this connection in the last hour. Please try again in an hour, or write to info@bharataiinnovation.com.' }, 429)
+  if (asks.length >= MEDIA_PASS_PER_HOUR) return c.json({ error: 'We have had several requests from this connection in the last hour. Please try again in an hour, or write to register@bharataiinnovation.com.' }, 429)
 
   // The same address again: an open request from this form in the last week takes the
   // newest answers; an approved one is not asked twice.
@@ -30098,7 +30098,7 @@ async function mediaPassApply(c: any, ed: MediaEdition) {
   ).bind(a.email).all()).results || []) as any[]).filter(r => mediaEventOf(r) === ed.ev)
   const fromForm = (r: any) => { try { return JSON.parse(r.metadata || '{}').source === 'media_pass_form' } catch { return false } }
   const approved = earlier.find(r => r.status === 'won' && fromForm(r))
-  if (approved) return c.json({ ok: true, already: 'approved', message: 'Your request is already approved. The email with the link to your pass went to ' + a.email + '. If you cannot find it, write to info@bharataiinnovation.com.' })
+  if (approved) return c.json({ ok: true, already: 'approved', message: 'Your request is already approved. The email with the link to your pass went to ' + a.email + '. If you cannot find it, write to register@bharataiinnovation.com.' })
   const open = earlier.find(r => INQUIRY_OPEN.includes(String(r.status)) && fromForm(r))
 
   const meta = {
@@ -30330,7 +30330,7 @@ async function summitMediaApprovedMail(c: any, x: { name: string; email: string;
         ${x.note ? payP('<strong>A note from our team:</strong> ' + e(x.note).replace(/\n/g, '<br>')) : ''}
         ${link ? '<div style="text-align:center;margin:20px 0;"><a href="' + e(link) + '" style="display:inline-block;padding:13px 28px;background:#c6ff3d;color:#07080a;text-decoration:none;border-radius:4px;font-weight:bold;font-size:15px;">Open my entry pass</a></div>' : ''}
         ${payP('Keep the pass on your phone, or print it, and bring a photo ID. You can also sign in to the summit app at <a href="' + ed.app + '" style="color:#3a5a00;font-weight:bold;">aiagentssummit.org/app</a> with ' + e(String(x.email || '').trim().toLowerCase()) + '.')}
-        ${payP('Need help on the day, an interview with a speaker or a good place to film? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#3a5a00;">info@bharataiinnovation.com</a> or call +91 89765 80367.')}
+        ${payP('Need help on the day, an interview with a speaker or a good place to film? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#3a5a00;">register@bharataiinnovation.com</a> or call +91 89765 80367.')}
         ${payP('When you post about the summit, ' + ed.tag + '.')}`)
   return { subject: x.kept ? 'Your request is approved - ' + ed.name : 'Your ' + x.pass + ' is approved - ' + ed.name, html }
 }
@@ -30924,7 +30924,7 @@ ${sharedNavHTML('contact')}
   <!-- Quick Info Bar -->
   <div class="max-w-2xl mx-auto mt-6">
     <div class="glass rounded-xl p-4 flex flex-wrap items-center justify-center gap-4 text-xs text-gray-400">
-      <span><i class="fas fa-envelope text-primary-400 mr-1.5"></i><a href="mailto:info@bharataiinnovation.com" class="hover:text-white transition">info@bharataiinnovation.com</a></span>
+      <span><i class="fas fa-envelope text-primary-400 mr-1.5"></i><a href="mailto:register@bharataiinnovation.com" class="hover:text-white transition">register@bharataiinnovation.com</a></span>
       <span><i class="fas fa-phone text-primary-400 mr-1.5"></i><a href="tel:+918976580367" class="hover:text-white transition">+91 89765 80367</a></span>
       <span><i class="fas fa-globe text-primary-400 mr-1.5"></i><a href="https://bharataiinnovation.com" target="_blank" class="hover:text-white transition">bharataiinnovation.com</a></span>
       <span><i class="fas fa-calendar text-primary-400 mr-1.5"></i>${mumbaiIsOver() ? "Next: 28-29 July 2027" : "20-21 Nov 2026"}</span>
@@ -33397,7 +33397,7 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
         + li('On office Wi-Fi or a VPN? Switch to mobile data for a minute, or pause your ad blocker for this site.')
         + '</ul>'
         + '<button type="button" id="boot-retry" style="display:block;width:100%;min-height:48px;border:0;border-radius:12px;background:linear-gradient(135deg,#FF6B00,#FF8C38);color:#fff;font-size:15px;font-weight:800;cursor:pointer;">Try again</button>'
-        + '<p style="margin:14px 0 0;font-size:12.5px;color:#5B6178;text-align:center;">Need a hand? Write to <a href="mailto:info@bharataiinnovation.com" style="color:#C2410C;">info@bharataiinnovation.com</a></p>'
+        + '<p style="margin:14px 0 0;font-size:12.5px;color:#5B6178;text-align:center;">Need a hand? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#C2410C;">register@bharataiinnovation.com</a></p>'
         + '</div>';
     }
     function showSteps() {
@@ -39014,7 +39014,7 @@ function mainPageScript(): string {
         // /delhi-register. The app has no move-up for Delhi, and none of Mumbai's prices.
         head = 'Hands-on workshops';
         sub = 'A seat in one workshop comes with the Premium Delegate and VIP passes.' + (currentUser
-          ? ' To move up from your pass, write to <a href="mailto:info@bharataiinnovation.com" class="underline" style="color:' + teal + ';">info@bharataiinnovation.com</a>.'
+          ? ' To move up from your pass, write to <a href="mailto:register@bharataiinnovation.com" class="underline" style="color:' + teal + ';">register@bharataiinnovation.com</a>.'
           : '');
         if (!currentUser) cta = '<a href="/delhi-register?source=delhi-app-workshops" class="inline-flex items-center px-5 rounded-xl text-xs font-semibold no-underline" style="min-height:44px;color:#fff;background:' + teal + ';">See the Delhi passes</a>';
       } else if (MUMBAI_OVER) {

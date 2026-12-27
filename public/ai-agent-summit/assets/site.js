@@ -407,7 +407,7 @@
         .catch(function () {
           if (statusEl) {
             statusEl.className = 'form-status error';
-            statusEl.textContent = 'We could not reach the server. Check your connection and try again, or email info@bharataiinnovation.com.';
+            statusEl.textContent = 'We could not reach the server. Check your connection and try again, or email register@bharataiinnovation.com.';
           }
         })
         .then(function () {
@@ -795,7 +795,7 @@
       });
       if (!j.ready || !j.pay) {
         payBtn.disabled = true;
-        sayError(gStatus, 'Group booking online opens shortly. Write to info@bharataiinnovation.com and we will hold your places.');
+        sayError(gStatus, 'Group booking online opens shortly. Write to register@bharataiinnovation.com and we will hold your places.');
       }
       sum();
     }).catch(function () { sumEl.innerHTML = '<p>We could not load the prices. Please refresh the page.</p>'; });
@@ -945,7 +945,7 @@
       }
       if (!j.ready || !j.pay) {
         mcPay.disabled = true;
-        sayError(mcStatus, 'Masterclass seats open shortly. Write to info@bharataiinnovation.com and we will tell you when they open.');
+        sayError(mcStatus, 'Masterclass seats open shortly. Write to register@bharataiinnovation.com and we will tell you when they open.');
       }
     }).catch(function () { /* the form still works; the server checks the seats */ });
     var pick = location.hash.match(/^#mc-(\w+)$/);

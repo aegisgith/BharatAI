@@ -22,7 +22,7 @@
     if (!file) return;
     var max = LIMIT[panel] || ART;
     if (file.size > max) {
-      msg(panel, panel === 'logo' ? 'That file is too big: a logo can be up to 5 MB.' : 'That file is too big: up to 40 MB a file. Write to info@bharataiinnovation.com for a bigger one.', 'err');
+      msg(panel, panel === 'logo' ? 'That file is too big: a logo can be up to 5 MB.' : 'That file is too big: up to 40 MB a file. Write to register@bharataiinnovation.com for a bigger one.', 'err');
       input.value = '';
       return;
     }

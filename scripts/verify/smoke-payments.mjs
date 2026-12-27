@@ -213,7 +213,7 @@ r = await back(kitEncrypt(answer(order(UP.order_id))));
 check('paying the difference makes the pass a VIP Pass and adds up what was paid in all', order(UP.order_id).status === 'paid' && state.attendees[1].badge_type === 'VIP Pass' && state.attendees[1].payment_status === 'paid' && state.attendees[1].payment_amount === '23598.82', JSON.stringify(state.attendees[1]));
 check('and the audit names the pass it moved up from', state.audits.length === upAudits + 1 && /"upgrade_from":"Delegate Pass"/.test(state.audits[state.audits.length - 1].detail || ''), JSON.stringify(state.audits.slice(-1)));
 r = await start(1, 'Premium Delegate Pass');
-check('a VIP has nowhere further up to go', r.status === 409 && /write to info@/.test(r.json?.error || ''), r.status + ' ' + r.text);
+check('a VIP has nowhere further up to go', r.status === 409 && /write to register@/.test(r.json?.error || ''), r.status + ' ' + r.text);
 
 r = await start(5, 'Delegate Pass');
 const S = r.json;
