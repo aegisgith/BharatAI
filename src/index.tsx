@@ -4885,7 +4885,14 @@ app.get('/api/payments/config', async (c) => {
   const passes: Record<string, { base: number; total: number }> = {}
   const late_passes: Record<string, { base: number; total: number }> = {}
   const standard_passes: Record<string, { base: number }> = {}
-  for (const p of PAID_TIERS) {
+  // Mumbai is over (27 Dec 2026): what is on sale is Delhi, so the list is what the Delhi
+  // checkout charges, with no dated price beside it.
+  const over = mumbaiIsOver()
+  if (over) for (const p of Object.keys(DELHI_PASS_PRICES_INR)) {
+    const d = delhiPassAmounts(p)
+    if (d) passes[p] = { base: d.base / 100, total: d.total / 100 }
+  }
+  for (const p of over ? [] : PAID_TIERS) {
     const a = passAmounts(p)
     if (a) passes[p] = { base: a.base / 100, total: a.total / 100 }
     const l = passAmounts(p, true)
@@ -4899,7 +4906,8 @@ app.get('/api/payments/config', async (c) => {
   // app can say "full for now" without a deploy.
   // offers: the last-week offers while they run (null otherwise), LAST-WEEK OFFERS.
   return c.json({ gateway: (await onlinePaymentsOn(c)) ? 'ccavenue' : 'off', free_pass_waitlist: await freePassWaitlistOn(c), gst_rate: PASS_GST_RATE, passes,
-    late: latePricing(), deadline: PRICE_DEADLINE_IST, deadline_text: PRICE_DEADLINE_TEXT, late_from_text: PRICE_LATE_FROM_TEXT, late_passes, standard_passes,
+    edition: over ? 'delhi-2027' : 'mumbai-2026',
+    late: !over && latePricing(), deadline: over ? '' : PRICE_DEADLINE_IST, deadline_text: over ? '' : PRICE_DEADLINE_TEXT, late_from_text: over ? '' : PRICE_LATE_FROM_TEXT, late_passes, standard_passes,
     offers: await offersJson(c).catch(() => null) })
 })
 
@@ -33301,8 +33309,13 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
   // the front screen thanks Mumbai and sells Delhi, Register points to Delhi. Off while
   // MUMBAI_SALES_OPEN=1 (the pre-event suites), see mumbaiIsOver().
   const after = mumbaiIsOver()
+  // Every pass price on this page: Delhi's once Mumbai is over, never Mumbai's struck through
+  // beside a higher one (27 Dec 2026).
+  const passNow = (p: string): string => after ? contactPassPrice(p) : priceNow(p)
+  // Mumbai's own app after Mumbai: the script sells Delhi's passes (MUMBAI_OVER below).
+  const over = after && ev === 1
   const html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="en"${over ? ' data-over="1"' : ''}>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -33642,7 +33655,8 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
         </form>
 
         <!-- Register Form. After Mumbai only its Delhi note shows: new sign-ups are for Delhi. -->
-        ${after ? `<style>#register-form.reg-over > :not(.reg-over-note) { display: none !important; }</style>` : ''}
+        ${after ? `<style>#register-form.reg-over > :not(.reg-over-note) { display: none !important; }
+          html[data-over="1"] #pcc-expo-btn, html[data-over="1"] #pcc-guarantee-btn, html[data-over="1"] #pcc-pay-btn { display: none !important; }</style>` : ''}
         <form id="register-form" class="space-y-4 hidden${after ? ' reg-over' : ''}">
 ${after ? `          <div class="reg-over-note rounded-xl p-4 text-sm leading-relaxed" style="background:#FFF6EF;border:1px solid rgba(255,107,0,0.25);color:#1E2140;">
             <p style="margin:0 0 6px;font-weight:800;font-size:15px;">Mumbai 2026 is over. Thank you!</p>
@@ -33731,26 +33745,28 @@ ${after ? `          <div class="reg-over-note rounded-xl p-4 text-sm leading-re
           <div class="glass-light rounded-xl p-4 border border-primary-500/20">
             <div class="text-2xl mb-1">🎫</div>
             <div class="font-bold text-primary-300 text-sm">Delegate Pass</div>
-            <div class="text-xs text-gray-400 mt-0.5">${priceNow('Delegate Pass')} + GST / person</div>
+            <div class="text-xs text-gray-400 mt-0.5">${passNow('Delegate Pass')} + GST / person</div>
             <ul class="text-[11px] text-gray-400 mt-2 space-y-0.5 text-left">
-              <li><i class="fas fa-check text-green-400 mr-1"></i>Full networking access</li>
+${after ? `              <li><i class="fas fa-check text-green-400 mr-1"></i>Conference, both days</li>
+              <li><i class="fas fa-check text-green-400 mr-1"></i>Exhibition, both days</li>
+              <li><i class="fas fa-check text-green-400 mr-1"></i>Lunch and kit</li>` : `              <li><i class="fas fa-check text-green-400 mr-1"></i>Full networking access</li>
               <li><i class="fas fa-check text-green-400 mr-1"></i>Connect & message all</li>
-              <li><i class="fas fa-check text-green-400 mr-1"></i>Schedule meetings</li>
+              <li><i class="fas fa-check text-green-400 mr-1"></i>Schedule meetings</li>`}
             </ul>
           </div>
           <div class="glass-light rounded-xl p-4 border border-amber-500/30 relative">
             <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-black">BEST</div>
             <div class="text-2xl mb-1">👑</div>
             <div class="font-bold text-amber-300 text-sm">VIP Pass</div>
-            <div class="text-xs text-gray-400 mt-0.5">${priceNow('VIP Pass')} + GST / person</div>
+            <div class="text-xs text-gray-400 mt-0.5">${passNow('VIP Pass')} + GST / person</div>
             <ul class="text-[11px] text-gray-400 mt-2 space-y-0.5 text-left">
               <li><i class="fas fa-check text-amber-400 mr-1"></i>Everything in Premium</li>
-              <li><i class="fas fa-check text-amber-400 mr-1"></i>Bharat AI Leaders’ Evening, Day 1</li>
-              <li><i class="fas fa-check text-amber-400 mr-1"></i>Lounge + speaker meet & greet</li>
+              <li><i class="fas fa-check text-amber-400 mr-1"></i>${after ? 'Leaders’ Evening' : 'Bharat AI Leaders’ Evening, Day 1'}</li>
+              <li><i class="fas fa-check text-amber-400 mr-1"></i>${after ? 'VIP lounge' : 'Lounge + speaker meet & greet'}</li>
             </ul>
           </div>
         </div>
-        <p class="text-[11px] text-gray-400 -mt-4 mb-5" id="upgrade-modal-premium">Want a workshop seat? <span class="font-semibold" style="color:#0B7A75;">Premium Delegate</span> is Delegate plus one hands-on workshop, ${priceNow('Premium Delegate Pass')} + GST.</p>
+        <p class="text-[11px] text-gray-400 -mt-4 mb-5" id="upgrade-modal-premium">Want a workshop seat? <span class="font-semibold" style="color:#0B7A75;">Premium Delegate</span> is Delegate plus one hands-on workshop, ${passNow('Premium Delegate Pass')} + GST.</p>
         <!-- A confirmed paid pass: every pass above it, priced as the difference (renderUpgradeSteps) -->
         <div class="hidden text-left mb-5" id="upgrade-modal-steps"></div>
         <button type="button" id="upgrade-modal-go" onclick="upgradeModalGo()"
@@ -34116,7 +34132,7 @@ ${after ? `              <div class="ap-hero-img" role="img" aria-label="Bharat 
               </div>
               <div class="ap-card-body flex-1 min-w-0">
                 <h3 class="font-bold text-sm mb-0.5">Tell your network you're coming</h3>
-                <p class="text-xs text-gray-400 mb-3">A card with your photo, sized for LinkedIn, WhatsApp and Instagram — with a caption you can copy. Bringing a colleague? Five passes go for the price of four.</p>
+                <p class="text-xs text-gray-400 mb-3">A card with your photo, sized for LinkedIn, WhatsApp and Instagram — with a caption you can copy.${over ? '' : ' Bringing a colleague? Five passes go for the price of four.'}</p>
                 <button type="button" id="pcc-card-btn" onclick="openSocialCard()" class="px-4 mr-2 mb-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition" style="min-height:44px;"><i class="fas fa-share-alt mr-1.5"></i>Download my LinkedIn / WhatsApp creative</button>
                 <button type="button" onclick="inviteColleague()" class="px-4 mb-2 rounded-xl text-xs font-semibold glass hover:bg-white/10 transition" style="min-height:44px;"><i class="fas fa-user-plus mr-1.5"></i>Invite a colleague</button>
               </div>
@@ -35593,9 +35609,9 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
           <!-- CTA -->
           <div class="text-center">
             <h3 class="text-xl font-bold mb-2">Ready to Master AI Technologies?</h3>
-            <p class="text-gray-400 text-sm mb-4">A seat in one workshop comes with the Student (${priceNow('Student Pass')} + GST, students), Premium Delegate (${priceNow('Premium Delegate Pass')} + GST) and VIP (${priceNow('VIP Pass')} + GST) passes, first come, first served.</p>
+            <p class="text-gray-400 text-sm mb-4">${after ? `At Delhi 2027, a seat in one workshop comes with the Premium Delegate (${passNow('Premium Delegate Pass')} + GST) and VIP (${passNow('VIP Pass')} + GST) passes.` : `A seat in one workshop comes with the Student (${priceNow('Student Pass')} + GST, students), Premium Delegate (${priceNow('Premium Delegate Pass')} + GST) and VIP (${priceNow('VIP Pass')} + GST) passes, first come, first served.`}</p>
             <div class="flex flex-col sm:flex-row justify-center gap-3">
-              <a href="/register#premium" class="px-6 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-500 hover:to-cyan-500 transition-all text-sm shadow-lg shadow-teal-500/20">
+              <a href="${after ? '/delhi-register?source=app-workshops' : '/register#premium'}" class="px-6 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-500 hover:to-cyan-500 transition-all text-sm shadow-lg shadow-teal-500/20">
                 <i class="fas fa-ticket-alt mr-2"></i>Get a workshop seat
               </a>
               <a href="/training-workshop" class="px-6 py-3 rounded-xl font-semibold text-white glass hover:bg-white/10 transition-all text-sm border border-white/10">
@@ -36046,7 +36062,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             <div class="p-3 rounded-xl text-center" style="background:rgba(139,92,246,0.1);border:1px solid rgba(255,107,0,0.2);">
               <i class="fas fa-id-badge text-violet-400 text-lg mb-1 block"></i>
               <div class="text-white font-semibold text-xs">Delegate</div>
-              <div class="text-violet-300 font-bold text-sm">${priceNow('Delegate Pass')} + GST</div>
+              <div class="text-violet-300 font-bold text-sm">${passNow('Delegate Pass')} + GST</div>
               <div class="text-gray-500 text-[10px]">2 days + networking lunch</div>
             </div>
           </label>
@@ -36055,7 +36071,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             <div class="p-3 rounded-xl text-center" style="background:rgba(11,122,117,0.08);border:1px solid rgba(11,122,117,0.25);">
               <i class="fas fa-star text-lg mb-1 block" style="color:#0B7A75;"></i>
               <div class="text-white font-semibold text-xs">Premium Delegate</div>
-              <div class="font-bold text-sm" style="color:#0B7A75;">${priceNow('Premium Delegate Pass')} + GST</div>
+              <div class="font-bold text-sm" style="color:#0B7A75;">${passNow('Premium Delegate Pass')} + GST</div>
               <div class="text-gray-500 text-[10px]">Delegate + 1 workshop</div>
             </div>
           </label>
@@ -36064,7 +36080,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             <div class="p-3 rounded-xl text-center" style="background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.2);">
               <i class="fas fa-crown text-yellow-400 text-lg mb-1 block"></i>
               <div class="text-white font-semibold text-xs">VIP</div>
-              <div class="text-yellow-300 font-bold text-sm">${priceNow('VIP Pass')} + GST</div>
+              <div class="text-yellow-300 font-bold text-sm">${passNow('VIP Pass')} + GST</div>
               <div class="text-gray-500 text-[10px]">Workshop + Leaders’ Evening + lounge</div>
             </div>
           </label>
@@ -36073,11 +36089,11 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             <div class="p-3 rounded-xl text-center" style="background:rgba(192,132,252,0.08);border:1px solid rgba(192,132,252,0.2);">
               <i class="fas fa-graduation-cap text-purple-400 text-lg mb-1 block"></i>
               <div class="text-white font-semibold text-xs">Academic</div>
-              <div class="text-purple-300 font-bold text-sm">${priceNow('Academic Pass')} + GST</div>
+              <div class="text-purple-300 font-bold text-sm">${passNow('Academic Pass')} + GST</div>
               <div class="text-gray-500 text-[10px]">Faculty &amp; researchers</div>
             </div>
           </label>
-          <label class="pass-option cursor-pointer">
+${after ? '' : `          <label class="pass-option cursor-pointer">
             <input type="radio" name="pp-pass" value="Student Pass" class="hidden" onchange="document.getElementById('pp-pass-type').value=this.value;document.querySelectorAll('.pass-option').forEach(el=>el.classList.remove('ring-2','ring-orange-500'));this.closest('.pass-option').classList.add('ring-2','ring-orange-500')">
             <div class="p-3 rounded-xl text-center" style="background:rgba(173,20,87,0.08);border:1px solid rgba(173,20,87,0.25);">
               <i class="fas fa-user-graduate text-pink-400 text-lg mb-1 block"></i>
@@ -36094,7 +36110,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
               <div class="text-orange-300 font-bold text-sm">${priceNow('Expo Pass')} + GST</div>
               <div class="text-gray-500 text-[10px]">Exhibition floor only</div>
             </div>
-          </label>
+          </label>`}
         </div>
         <input type="hidden" id="pp-pass-type" value="">
 
@@ -36482,6 +36498,9 @@ function mainPageScript(): string {
     // Who networks: the summit's pass rule (SUMMIT_APP_SQL); Delhi keeps Mumbai's free and paid
     // line, and lists only people who are coming (DELHI_APP_SQL on the server).
     const GATED_APP = IS_SUMMIT || IS_DELHI;
+    // Mumbai is over and sells no pass (27 Dec 2026): the server refuses its checkout, so every
+    // prompt to buy or move up in this app shows Delhi's passes and leads to /delhi-register.
+    const MUMBAI_OVER = EVENT_ID === 1 && document.documentElement.getAttribute('data-over') === '1';
     // Delhi's programme is a tab once a session of it is published in Admin, Conference (the page
     // says so with data-programme, 7 Dec 2026); the drafts copied from Mumbai never show.
     const DELHI_PROGRAMME = IS_DELHI && document.documentElement.getAttribute('data-programme') === '1';
@@ -37637,7 +37656,7 @@ function mainPageScript(): string {
       } else if (type === 'speaking') {
         extra = '<input type="text" id="inq-topic" autocomplete="off" placeholder="Proposed Talk / Workshop Topic" class="w-full px-4 py-3 rounded-xl text-sm">';
       } else if (type === 'group_registration') {
-        extra = '<div class="grid grid-cols-2 gap-3"><input type="number" id="inq-group-size" autocomplete="off" placeholder="Group Size" min="2" class="w-full px-4 py-3 rounded-xl text-sm"><select id="inq-pass-type" class="w-full px-4 py-3 rounded-xl text-sm"><option value="">Preferred Pass</option><option value="Delegate">Delegate (${rsPrice('Delegate Pass')} + GST)</option><option value="Premium Delegate">Premium Delegate (${rsPrice('Premium Delegate Pass')} + GST)</option><option value="VIP">VIP (${rsPrice('VIP Pass')} + GST)</option><option value="Academic">Academic (${rsPrice('Academic Pass')} + GST)</option><option value="Visitor">Visitor (Free)</option><option value="Mixed">Mixed</option></select></div>';
+        extra = '<div class="grid grid-cols-2 gap-3"><input type="number" id="inq-group-size" autocomplete="off" placeholder="Group Size" min="2" class="w-full px-4 py-3 rounded-xl text-sm"><select id="inq-pass-type" class="w-full px-4 py-3 rounded-xl text-sm"><option value="">Preferred Pass</option><option value="Delegate">Delegate (${contactPassPrice('Delegate Pass')} + GST)</option><option value="Premium Delegate">Premium Delegate (${contactPassPrice('Premium Delegate Pass')} + GST)</option><option value="VIP">VIP (${contactPassPrice('VIP Pass')} + GST)</option><option value="Academic">Academic (${contactPassPrice('Academic Pass')} + GST)</option><option value="Visitor">Visitor (Free)</option><option value="Mixed">Mixed</option></select></div>';
       } else if (type === 'sponsorship') {
         extra = '<select id="inq-budget" class="w-full px-4 py-3 rounded-xl text-sm"><option value="">Budget Range</option><option value="Under ₹1 Lakh">Under ₹1 Lakh</option><option value="₹1-3 Lakhs">₹1-3 Lakhs</option><option value="₹3-5 Lakhs">₹3-5 Lakhs</option><option value="₹5-10 Lakhs">₹5-10 Lakhs</option><option value="₹10+ Lakhs">₹10+ Lakhs</option></select>';
       }
@@ -38995,6 +39014,10 @@ function mainPageScript(): string {
           ? ' To move up from your pass, write to <a href="mailto:info@bharataiinnovation.com" class="underline" style="color:' + teal + ';">info@bharataiinnovation.com</a>.'
           : '');
         if (!currentUser) cta = '<a href="/delhi-register?source=delhi-app-workshops" class="inline-flex items-center px-5 rounded-xl text-xs font-semibold no-underline" style="min-height:44px;color:#fff;background:' + teal + ';">See the Delhi passes</a>';
+      } else if (MUMBAI_OVER) {
+        head = 'Workshops at Delhi 2027';
+        sub = 'Mumbai 2026 is over. In Delhi, a seat in one workshop comes with the Premium Delegate' + (passPriceText('Premium Delegate Pass') ? ' (' + passPriceText('Premium Delegate Pass') + ')' : '') + ' and VIP' + (passPriceText('VIP Pass') ? ' (' + passPriceText('VIP Pass') + ')' : '') + ' passes.';
+        cta = '<a href="/delhi-register?source=app-workshops" class="inline-flex items-center px-5 rounded-xl text-xs font-semibold no-underline" style="min-height:44px;color:#fff;background:' + teal + ';">See the Delhi passes</a>';
       } else if (currentUser) {
         // Signed in on a pass without a workshop: the workshops first, and the passes
         // that include one on the sheet that opens from Book this seat.
@@ -39135,7 +39158,7 @@ function mainPageScript(): string {
     // orderAmountsFor). The modal then sells the step, not the whole pass. '' for
     // everyone else, including an unpaid paid pass, which has to finish paying first.
     function paidUpgradeFrom() {
-      if (!currentUser || passAwaitingPayment()) return '';
+      if (MUMBAI_OVER || !currentUser || passAwaitingPayment()) return '';
       var b = String(currentUser.badge_type || '');
       // This week's offers: an Exhibitor pass moves up to VIP at the server's price.
       if (TEAM_PASSES_APP.indexOf(b) >= 0) return offerSteps(b) ? b : '';
@@ -39307,6 +39330,7 @@ function mainPageScript(): string {
       const m = document.getElementById('visitor-upgrade-modal');
       if (!m) return;
       if (GATED_APP) { showSummitUpgrade(m, personName); return; }
+      if (MUMBAI_OVER) { showDelhiPasses(m, reason, personName); return; }
       const title = document.getElementById('upgrade-modal-title');
       const copy = document.getElementById('upgrade-modal-copy');
       const go = document.getElementById('upgrade-modal-go');
@@ -39413,6 +39437,21 @@ function mainPageScript(): string {
       trackUpgradePrompt(reason, who);
     }
 
+    // After Mumbai, whatever was tapped: the passes for Delhi at the prices the Delhi checkout
+    // charges (the two cards and the Premium line are printed by the page).
+    function showDelhiPasses(m, reason, personName) {
+      var show = function (id, on) { var el = document.getElementById(id); if (el) el.classList.toggle('hidden', !on); };
+      show('upgrade-modal-cards', true); show('upgrade-modal-premium', true); show('upgrade-modal-steps', false); show('upgrade-modal-icon', false);
+      var title = document.getElementById('upgrade-modal-title'), copy = document.getElementById('upgrade-modal-copy'), go = document.getElementById('upgrade-modal-go');
+      if (title) title.textContent = 'Passes for Delhi 2027';
+      if (copy) copy.innerHTML = 'Mumbai 2026 is over, so its passes are no longer on sale. Next, we meet at Bharat Mandapam, New Delhi, on 28 and 29 July 2027. A Mumbai pass is not valid in Delhi.';
+      if (go) { go.disabled = false; go.innerHTML = '<i class="fas fa-ticket-alt mr-2"></i>See the Delhi passes'; }
+      _upgradeTarget = '';
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      trackUpgradePrompt(reason, String(personName || '').trim());
+    }
+
     // The modal's one button, and the directory banner's: pay for the pass already
     // chosen, pay the step up, or choose a pass (on the tier the prompt was about).
     // The summit's version: which passes include networking, and its own passes page. No
@@ -39467,6 +39506,7 @@ function mainPageScript(): string {
 
     function upgradeModalGo() {
       var m = document.getElementById('visitor-upgrade-modal');
+      if (MUMBAI_OVER) { if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } window.location.href = '/delhi-register?source=app-upgrade'; return; }
       if (IS_SUMMIT) { if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } window.location.href = '/ai-agent-summit/attend'; return; }
       // Delhi: an unpaid pass pays at Delhi's price (the server's Delhi order); anyone else sees the passes.
       if (IS_DELHI) { if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } if (passAwaitingPayment()) payPendingPass(); else window.location.href = '/delhi-register?source=delhi-app'; return; }
@@ -45651,6 +45691,7 @@ function mainPageScript(): string {
 
     // ==================== PAID PASS MODAL ====================
     function openPaidPassForm() {
+      if (MUMBAI_OVER) { showUpgradeModal('form'); return; }
       // A confirmed paid pass has nothing to fill in again, and this form prints
       // the full price of a pass: it is shown its steps up, priced as the difference.
       if (upgradeStepsFor(paidUpgradeFrom()).length) { showUpgradeModal('form'); return; }
@@ -45842,6 +45883,7 @@ function mainPageScript(): string {
     // open on the tier they started, filled in from their profile.
     function resumePayment(passKey) {
       if (!currentUser) return;
+      if (MUMBAI_OVER) { showUpgradeModal('link'); return; }
       var badge = String(currentUser.badge_type || '');
       var paidTier = /delegate|academic|student|vip|expo/i.test(badge);
       if (paidTier && String(currentUser.payment_status || '').toLowerCase() === 'pending') { payPendingPass(); return; }
@@ -45877,6 +45919,7 @@ function mainPageScript(): string {
     // declined) finishes from the pass card on Home.
     async function payPendingPass() {
       if (!currentUser) return;
+      if (MUMBAI_OVER) { showUpgradeModal('link'); return; }
       var btn = document.getElementById('pcc-pay-btn');
       if (btn) btn.disabled = true;
       var started = await startOnlinePayment(currentUser.badge_type);
