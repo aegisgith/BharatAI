@@ -836,9 +836,30 @@ r = await amp('GET', '/api/external/whatsapp/updates?after=' + updNext);
 check('AImailPilot updates: a test message is never listed', r.status === 200 && !r.json.replies.some(x => x.number === '919820099777'), JSON.stringify(r.json?.replies));
 check('AImailPilot updates: a wrong key is refused', (await amp('GET', '/api/external/whatsapp/updates', undefined, 'amp-shared-secret-0123456789abcdeX')).status === 401, '');
 
+// ---------- the people behind the yes ticks (27 Dec 2026) ----------
+await hit('POST', '/api/inquiries', { inquiry_type: 'speaking', name: 'Stage Yes', email: 'Stage.Yes@example.com', phone: '+91 98200-81011', organization: 'Stage Labs', subject: 'Delhi', message: 'x', metadata: { designation: 'CEO', city: 'Pune' }, whatsapp_yes: true });
+await hit('POST', '/api/inquiries', { inquiry_type: 'speaking', name: 'Someone Else', email: 'someone.else@example.com', phone: '98200 81011', organization: 'Other Co', subject: 'Delhi', message: 'x' });
+db.run("INSERT INTO attendees (event_id, name, email, mobile, company, job_title, city, unsubscribed_at) VALUES (1, 'Quiet Yes', 'quiet.yes@example.com', '9820081012', 'Quiet Co', 'CTO', 'Delhi', datetime('now'))");
+for (const [n, nm, src] of [['919820081012', 'Quiet Yes', 'delhi-pay:VIP Pass'], ['919820081013', 'Nobody Known', 'delhi-pay:VIP Pass'], ['447700900123', 'London Lead', 'enquiry:speaking']])
+  db.run("INSERT INTO admin_audit (actor, actor_kind, action, entity, entity_id, detail) VALUES ('visitor', 'public', 'whatsapp.yes', 'whatsapp', ?, ?)", [n, JSON.stringify({ source: src, name: nm })]);
+const ypAudit = rows('SELECT COUNT(*) AS n FROM admin_audit')[0].n, ypSends = sends().length;
+r = await amp('GET', '/api/external/whatsapp/yes-people');
+const yp = r.json?.people || [], ypOf = n => yp.find(x => x.number === n) || {};
+check('AImailPilot yes people: the person as they wrote themselves on our form, by number and name together', r.status === 200 && ypOf('919820081011').email === 'stage.yes@example.com' && ypOf('919820081011').company === 'Stage Labs'
+  && ypOf('919820081011').job_title === 'CEO' && ypOf('919820081011').city === 'Pune' && ypOf('919820081011').source === 'enquiry:speaking' && ypOf('919820081011').opted_out === false && !r.text.includes('someone.else'), JSON.stringify(ypOf('919820081011')));
+check('AImailPilot yes people: a Delhi registration comes with its company and designation', ypOf('919820081003').email === 'delhi.yes@example.com' && ypOf('919820081003').company === 'Acme' && ypOf('919820081003').job_title === 'CTO' && ypOf('919820081003').city === 'Pune', JSON.stringify(ypOf('919820081003')));
+check('AImailPilot yes people: an email opt-out and a WhatsApp STOP are marked', ypOf('919820081012').email === 'quiet.yes@example.com' && ypOf('919820081012').opted_out === true && ypOf('447700900123').stopped === true && ypOf('919820081012').stopped === false, JSON.stringify([ypOf('919820081012'), ypOf('447700900123')]));
+check('AImailPilot yes people: a number we cannot tie to a person has no email, nothing is guessed', ypOf('919820081013').name === 'Nobody Known' && ypOf('919820081013').email === '', JSON.stringify(ypOf('919820081013')));
+check('AImailPilot yes people: reading changes nothing and sends nothing', rows('SELECT COUNT(*) AS n FROM admin_audit')[0].n === ypAudit && sends().length === ypSends && !r.text.includes(TOKEN) && !r.text.includes(AMPS), '');
+r = await amp('GET', '/api/external/whatsapp/yes-people?limit=1');
+check('AImailPilot yes people: a page at a time, and it says when there is more', r.json?.people?.length === 1 && r.json.more === true && r.json.next_after === yp[0].id, r.text.slice(0, 200));
+r = await amp('GET', '/api/external/whatsapp/yes-people?after=' + yp[yp.length - 1].id);
+check('AImailPilot yes people: asked again with the last id, nothing comes twice', r.status === 200 && r.json.people.length === 0 && r.json.more === false && r.json.next_after === yp[yp.length - 1].id, r.text.slice(0, 200));
+check('AImailPilot yes people: a wrong key is refused', (await amp('GET', '/api/external/whatsapp/yes-people', undefined, 'amp-shared-secret-0123456789abcdeX')).status === 401, '');
+
 await as('POST', '/api/admin/whatsapp/aimailpilot', { on: false });
 check('AImailPilot: switched off, it can do nothing', (await amp('GET', '/api/external/whatsapp/status')).status === 403 && (await amp('POST', '/api/external/whatsapp/send', { template: MK?.name, people: ppl, dry: true })).status === 403
-  && (await amp('GET', '/api/external/whatsapp/updates')).status === 403, '');
+  && (await amp('GET', '/api/external/whatsapp/updates')).status === 403 && (await amp('GET', '/api/external/whatsapp/yes-people')).status === 403, '');
 
 // ---------- did they look at their photos, and save any, after the WhatsApp? (24 Nov 2026) ----------
 db.run("INSERT INTO admin_audit (actor, actor_kind, action, entity, entity_id, detail) VALUES ('visitor', 'public', 'photos.visited', 'photo_album', ?, ?)", [keys[0], JSON.stringify({ n: 2, last: '2099-01-01 10:00:00' })]);

@@ -1624,6 +1624,10 @@ The team can send WhatsApp from AImailPilot (one person, or a campaign to a list
 - It lists every person who wrote to our number, also people AImailPilot never messaged (an attendee answering their photos message, a chat with Bharti). AImailPilot keeps only the ones that match a contact there. If that is ever too wide, narrow it here to numbers that have an `amp:` row.
 - Checked in `smoke-whatsapp.mjs` (9 checks: the order, the full number, the contact ref, STOP, the yes ticks, nothing changed by reading, no repeat with the last ids, paging, tests left out, the key and the switch).
 
+### The people behind the yes ticks, for AImailPilot (27 Dec 2026)
+
+`GET /api/external/whatsapp/yes-people?after=<yes id>&limit=<1 to 100, 50 if left out>` in routes/whatsapp.ts, same key and same switch as above, and it only reads. Why: on 27 Dec, 75 people had said yes to WhatsApp and nearly 50 of them were not in AImailPilot at all (Delhi enquiries and registrations; the attendee sync there brings Mumbai only), so the team could not find them there. Each row: `id`, `number`, `at`, `source`, `name`, and `email`, `company`, `job_title`, `city`, `country` from the enquiry or registration that has the same number AND the same name (the nearest in time to the yes); no such row, or a guest with no email address, gives an empty `email`. `opted_out` = that email said no to marketing emails here; `stopped` = STOP on WhatsApp. `next_after`, `more`. AImailPilot (`server/services/bharatai-yes-people.ts`) makes a contact only from a row with an email, neither opted out nor stopped, in its list "Bharat AI: said yes to WhatsApp", and sends nothing. Checked in `smoke-whatsapp.mjs` (8 checks).
+
 ### The inbox for a team, send later, answers by themselves (24 Dec 2026)
 
 Migration **0079** (`wa_chats`, `wa_notes`, `wa_media`, `wa_schedules`, `wa_retries`; new tables only, the commands are in the file's header). Until it has run, the old screen works as before and says which file to run. Code: `src/routes/whatsapp-desk.ts`, wired from routes/whatsapp.ts.

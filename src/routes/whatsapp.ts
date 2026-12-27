@@ -1564,6 +1564,53 @@ wa.get('/api/external/whatsapp/updates', async (c) => {
   return c.json({ replies, next_after: rows.length ? Number(rows[rows.length - 1].id) : after, more: got.length > limit,
     yes, next_yes_after: yesRows.length ? Number(yesRows[yesRows.length - 1].id) : yesAfter, yes_more: yesGot.length > limit })
 })
+// The people behind those yes ticks (27 Dec 2026). Read only, like the route above.
+// Most people who tick yes on a Delhi form are not in AImailPilot at all, and it only had their
+// number. This gives it the person as they wrote themselves on our own form: the enquiry or the
+// registration with that number AND that name, the one nearest in time to the yes. No match, or
+// a guest with no email address: email is empty and nothing is guessed.
+//   ?after=<id of the last yes it has seen>&limit=<1 to 100, 50 if left out>
+// opted_out = they told us to stop marketing emails; stopped = they said STOP on WhatsApp.
+wa.get('/api/external/whatsapp/yes-people', async (c) => {
+  const no = await ampGate(c); if (no) return no
+  const whole = (v: unknown) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0 }
+  const after = whole(c.req.query('after')), limit = Math.min(100, whole(c.req.query('limit')) || 50)
+  const got = await all(c, 'SELECT id, entity_id, detail, created_at FROM admin_audit WHERE action = ? AND id > ? ORDER BY id LIMIT ?', WA_YES, after, limit + 1)
+  const rows = got.slice(0, limit)
+  const plain = (v: unknown) => oneLine(v, 120).toLowerCase()
+  const last10 = (col: string) => `substr(replace(replace(replace(replace(replace(replace(${col}, ' ', ''), '-', ''), '+', ''), '(', ''), ')', ''), '.', ''), -10)`
+  const have = hooks.columns ? await hooks.columns(c) : new Set<string>()
+  const outParts = [have.has('marketing_consent') ? 'marketing_consent = 0' : '', have.has('unsubscribed_at') ? 'unsubscribed_at IS NOT NULL' : ''].filter(Boolean)
+  const found = new Map<string, any[]>()
+  const keep = (r: any) => { const n = ampNumber(r.phone); if (n) found.set(n, [...(found.get(n) || []), r]) }
+  const keys = [...new Set(rows.map(r => String(r.entity_id).slice(-10)))]
+  for (let i = 0; i < keys.length; i += 50) {
+    const part = keys.slice(i, i + 50), marks = part.map(() => '?').join(',')
+    for (const r of await all(c, `SELECT name, email, phone, organization AS company, metadata, created_at FROM inquiries WHERE ${last10('phone')} IN (${marks})`, ...part)) {
+      let m: any = {}
+      try { m = JSON.parse(r.metadata || '{}') || {} } catch { m = {} }
+      keep({ ...r, job_title: m.designation || m.job_title || '', city: m.city || '', country: '' })
+    }
+    for (const r of await all(c, `SELECT name, email, mobile AS phone, company, job_title, city, country, created_at FROM attendees WHERE ${last10('mobile')} IN (${marks})`, ...part)) keep(r)
+  }
+  const ms = (v: unknown) => Date.parse(isoZ(v)) || 0
+  const people = rows.map(r => {
+    let d: any = {}
+    try { d = JSON.parse(r.detail || '{}') } catch { d = {} }
+    const best = (found.get(String(r.entity_id)) || []).filter(x => plain(x.name) === plain(d.name) && !isNoEmail(x.email))
+      .sort((a, b) => Math.abs(ms(a.created_at) - ms(r.created_at)) - Math.abs(ms(b.created_at) - ms(r.created_at)))[0]
+    return { id: Number(r.id), number: String(r.entity_id || ''), at: isoZ(r.created_at), source: String(d.source || ''), name: String(d.name || ''),
+      email: String(best?.email || '').trim().toLowerCase(), company: oneLine(best?.company, 160), job_title: oneLine(best?.job_title, 120), city: oneLine(best?.city, 80), country: oneLine(best?.country, 60) }
+  })
+  const emails = [...new Set(people.map(p => p.email).filter(Boolean))], out = new Set<string>()
+  if (outParts.length) for (let i = 0; i < emails.length; i += 50) {
+    const part = emails.slice(i, i + 50)
+    for (const r of await all(c, `SELECT DISTINCT lower(email) AS email FROM attendees WHERE lower(email) IN (${part.map(() => '?').join(',')}) AND (${outParts.join(' OR ')})`, ...part)) out.add(String(r.email))
+  }
+  const stopped = rows.length ? await stoppedNumbers(c) : new Set<string>()
+  return c.json({ people: people.map(p => ({ ...p, opted_out: out.has(p.email), stopped: stopped.has(p.number) })),
+    next_after: rows.length ? Number(rows[rows.length - 1].id) : after, more: got.length > limit })
+})
 // The organiser's switch (Admin -> WhatsApp -> Setup).
 wa.post('/api/admin/whatsapp/aimailpilot', async (c) => {
   if (!(await ready(c))) return notReady(c)
