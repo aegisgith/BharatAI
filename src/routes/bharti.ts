@@ -1404,7 +1404,9 @@ bh.get('/api/admin/bharti', async (c) => {
   const qq = line(c.req.query('q'), 80)
   const where = ["surface NOT IN ('try', 'team')", "intent NOT IN ('wait', 'team', 'live', 'handback')", VIEWS[view]]
   const binds: any[] = []
-  if (qq) { where.push('(question LIKE ? OR answer LIKE ? OR chat = ?)'); binds.push('%' + qq + '%', '%' + qq + '%', qq.toUpperCase()) }
+  // instr, not LIKE (27 Dec 2026): D1 refuses a LIKE pattern over 50 bytes, so a pasted question
+  // of 49 letters or more brought an error instead of the list.
+  if (qq) { where.push('(instr(lower(question), lower(?)) > 0 OR instr(lower(answer), lower(?)) > 0 OR chat = ?)'); binds.push(qq, qq, qq.toUpperCase()) }
   const st = await c.env.DB.prepare(`SELECT
       COALESCE(SUM(CASE WHEN created_at > datetime('now', '-1 day') AND ${NOT_Q_SQL} THEN 1 ELSE 0 END), 0) AS today,
       COALESCE(SUM(CASE WHEN ${NOT_Q_SQL} THEN 1 ELSE 0 END), 0) AS week,

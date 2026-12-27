@@ -414,6 +414,22 @@ r = await admin('GET', '/api/admin/bharti?view=sales');
 check('...the sales questions', r.json.messages.length > 0 && r.json.messages.every(m => ['booth', 'sponsor', 'buyer', 'pass', 'speak', 'gov'].includes(m.intent)), '');
 r = await admin('GET', '/api/admin/bharti?q=' + encodeURIComponent(boothChat));
 check('...a chat found by its code', r.json.messages.length >= 2 && r.json.messages.every(m => m.chat === boothChat), r.json.messages.length);
+// D1 refuses a LIKE pattern over 50 bytes ("LIKE or GLOB pattern too complex"); the SQLite here does not, so
+// the search is watched for one as well as asked for a long question, whole and in capitals (27 Dec 2026).
+{
+  const LONG = 'Is there parking for a tempo at Bharat Mandapam on the day before the show opens?', HINDI = 'क्या दिल्ली में विद्यार्थियों के लिए अलग पास मिलता है';
+  db.run("INSERT INTO bharti_messages (chat, surface, question, answer, answered, intent) VALUES ('BH-LONGQ1', 'site', ?, 'Our team will tell you 100% before the build-up day.', 1, 'visit')", [LONG]);
+  db.run("INSERT INTO bharti_messages (chat, surface, question, answer, answered, intent) VALUES ('BH-LONGQ2', 'site', ?, NULL, 0, 'pass')", [HINDI]);
+  const asked = [], real = D1.prepare;
+  D1.prepare = (sql) => { const s = real.call(D1, sql), bind = s.bind; s.bind = (...a) => { if (/\bLIKE \?/i.test(sql) && a.some(v => typeof v === 'string' && v.startsWith('%') && Buffer.byteLength(v) > 50)) { asked.push(sql); throw new Error('D1_ERROR: LIKE or GLOB pattern too complex: SQLITE_ERROR'); } return bind(...a); }; return s; };
+  const find = async (q) => { const x = await admin('GET', '/api/admin/bharti?q=' + encodeURIComponent(q)); return x.status === 200 && x.json ? x.json.messages.map(m => m.chat) : ['status ' + x.status]; };
+  const got = { long: await find(LONG), caps: await find(LONG.toUpperCase()), hindi: await find(HINDI), answer: await find('BEFORE THE BUILD-UP DAY'), short: await find('tempo'), none: await find('nobody ever asked this very long question about a flying elephant in the hall') , percent: await find('100%'), wild: await find('t%mpo') };
+  D1.prepare = real;
+  const one = (a, c) => a.length === 1 && a[0] === c;
+  check('...a long question pasted whole finds its chat, in capitals and in Hindi too, with no pattern D1 would refuse', !asked.length && one(got.long, 'BH-LONGQ1') && one(got.caps, 'BH-LONGQ1') && one(got.hindi, 'BH-LONGQ2'), JSON.stringify(got));
+  check('...words in an answer, a short word, nothing for words nobody used, and % is only a percent sign', one(got.answer, 'BH-LONGQ1') && got.short.includes('BH-LONGQ1') && got.none.length === 0 && got.percent.includes('BH-LONGQ1') && got.wild.length === 0, JSON.stringify(got));
+  db.run("DELETE FROM bharti_messages WHERE chat IN ('BH-LONGQ1', 'BH-LONGQ2')");
+}
 r = await admin('GET', '/api/admin/bharti/chat/' + boothChat.toLowerCase());
 check('...the whole chat, in order', r.status === 200 && r.json.messages.length >= 2 && r.json.messages[0].question.startsWith('Show me') && r.json.messages.at(-1).intent === 'lead', r.text.slice(0, 300));
 
