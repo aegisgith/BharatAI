@@ -24329,7 +24329,8 @@ app.post('/api/external/inbox-submissions', async (c) => {
   for (const d of decoded) {
     if (seen.has(d.hash)) continue
     try {
-      const others = ((await c.env.DB.prepare('SELECT from_email, attachments FROM inbox_submissions WHERE attachments LIKE ? LIMIT 50').bind('%"hash":"' + d.hash + '"%').all()).results || []) as any[]
+      // instr, not LIKE (27 Dec 2026): D1 refuses a LIKE pattern over 50 bytes, and a hash alone is 64.
+      const others = ((await c.env.DB.prepare('SELECT from_email, attachments FROM inbox_submissions WHERE instr(attachments, ?) > 0 LIMIT 50').bind('"hash":"' + d.hash + '"').all()).results || []) as any[]
       // A file a team member uploaded to an email was not sent by that email's sender.
       if (others.some(o => subSenderKey(o.from_email) !== me && subParse(o).attachments.some((x: any) => x && x.hash === d.hash && !x.uploaded))) seen.add(d.hash)
     } catch { /* nothing to compare with */ }
@@ -24846,7 +24847,7 @@ app.post('/api/admin/inbox-submissions/ignore-picture', async (c) => {
   const now = new Date().toISOString()
   const list = await subIgnored(c)
   if (!list.includes(pic.hash)) { list.push(pic.hash); await subSetIgnored(c, list) }
-  const rows = (((await c.env.DB.prepare("SELECT * FROM inbox_submissions WHERE status IN ('new', 'applied') AND attachments LIKE ?").bind('%"hash":"' + pic.hash + '"%').all()).results || []) as any[]).map(subParse)
+  const rows = (((await c.env.DB.prepare("SELECT * FROM inbox_submissions WHERE status IN ('new', 'applied') AND instr(attachments, ?) > 0").bind('"hash":"' + pic.hash + '"').all()).results || []) as any[]).map(subParse)
   let changed = 0, setAside = 0
   for (const r of rows) {
     let touched = false

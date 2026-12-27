@@ -41,6 +41,20 @@ export function makeWorld({ table = true, teams = true, talkContacts = true } = 
     async delete(key) { bucket.delete(key); },
   };
   W.env.ATTENDEE_EXPORT_SECRET = SECRET;
+  // D1 refuses a LIKE pattern over 50 bytes; the SQLite here takes any length, so two queries that
+  // looked for a picture by its 64-letter hash passed here and failed on the site from 13 Nov to
+  // 27 Dec 2026. This database refuses it too.
+  const DB = W.env.DB, prepare = DB.prepare.bind(DB);
+  DB.prepare = (sql) => {
+    const s = prepare(sql), bind = s.bind;
+    s.bind = (...a) => {
+      const t = bind(...a);
+      if (!/\b(LIKE|GLOB)\s+\?/i.test(sql) || !a.some(v => typeof v === 'string' && /[%*]/.test(v) && Buffer.byteLength(v) > 50)) return t;
+      const no = async () => { throw new Error('D1_ERROR: LIKE or GLOB pattern too complex: SQLITE_ERROR'); };
+      return Object.assign(Object.create(t), { first: no, all: no, run: no, raw: no });
+    };
+    return s;
+  };
   const sql = (name) => readFileSync(new URL('../../migrations/' + name, import.meta.url), 'utf8');
   const applyTable = () => W.db.exec(sql('0055_inbox_submissions.sql'));
   if (teams) W.db.exec(sql('0050_exhibitor_team.sql'));
