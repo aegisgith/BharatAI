@@ -190,7 +190,7 @@
           "publisher": {
             "@id": "https://bharataiinnovation.com/#organization"
           },
-          "dateModified": "2026-12-12"
+          "dateModified": "2026-12-28"
         },
         {
           "@type": "BreadcrumbList",
@@ -214,6 +214,10 @@
           "@type": "Event",
           "@id": "https://bharataiinnovation.com/#event",
           "name": "Bharat AI Innovation Delhi 2027",
+          "alternateName": [
+            "Bharat AI Innovation 2027",
+            "भारत एआई इनोवेशन दिल्ली 2027"
+          ],
           "description": "The Delhi edition of Bharat AI Innovation, an international AI conference and exhibition: keynotes, panel discussions, Innovation Talks and Showcase, AI workshops, hackathons, closed-door roundtables, an exhibition organised by sector, and B2B networking at Bharat Mandapam, New Delhi.",
           "startDate": "2027-07-28",
           "endDate": "2027-07-29",
@@ -248,6 +252,10 @@
           "@type": "Organization",
           "@id": "https://bharataiinnovation.com/#organization",
           "name": "Bharat AI Innovation",
+          "alternateName": [
+            "भारत एआई इनोवेशन",
+            "Bharat AI Innovation Conference & Exhibition"
+          ],
           "url": "https://bharataiinnovation.com",
           "logo": "https://bharataiinnovation.com/images/Bharat%20AI%20Innovation%20Logo.png",
           "email": "register@bharataiinnovation.com",
@@ -292,6 +300,14 @@
             },
             {
               "@type": "Question",
+              "name": "Can my company host a session in one of the tracks?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. AI and technology companies can host a leadership panel on stage or a leaders round table behind closed doors: you set the theme and one of your senior leaders moderates. It is a paid partner package. Send a proposal at bharataiinnovation.com/host-a-panel."
+              }
+            },
+            {
+              "@type": "Question",
               "name": "When and where is Bharat AI Innovation Delhi 2027?",
               "acceptedAnswer": {
                 "@type": "Answer",
@@ -324,8 +340,8 @@
     <link rel="preload" href="/fonts/bricolage-grotesque-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=2">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="/css/style.css?v=20261224a">
-    <link rel="stylesheet" href="/css/sector-pages.css?v=20261217">
+    <link rel="stylesheet" href="/css/style.css?v=20261228b">
+    <link rel="stylesheet" href="/css/sector-pages.css?v=20261228">
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
 </head>
 <body>
@@ -339,13 +355,40 @@
             </a>
             <div class="nav-menu" id="nav-menu">
                 <div class="nav-group" data-group="attend">
-                    <button type="button" class="nav-top active" aria-expanded="false" aria-controls="nav-drop-attend">Attend</button>
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-attend">Attend</button>
                     <div class="nav-drop" id="nav-drop-attend">
                         <a href="/delhi-register?source=nav" class="nav-sub"><b>Passes</b><span>Delegate, VIP, Academic and the free Visitor Pass</span></a>
                         <a href="/conference" class="nav-sub"><b>Conference</b><span>Tracks and the call for speakers</span></a>
-                        <a href="/sectors" class="nav-sub" aria-current="page"><b>AI in your sector</b><span>From health to defence</span></a>
                         <a href="/training-workshop" class="nav-sub"><b>Workshops</b><span>Hands-on AI training</span></a>
                         <a href="/networking" class="nav-sub"><b>Networking</b><span>Meetings on the Bharat AI Connect app</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="sectors">
+                    <button type="button" class="nav-top active" aria-expanded="false" aria-controls="nav-drop-sectors">Sectors</button>
+                    <div class="nav-drop nav-drop-wide" id="nav-drop-sectors">
+                        <a href="/ai-in-healthcare" class="nav-sub"><b>Healthcare</b></a>
+                        <a href="/ai-in-banking" class="nav-sub"><b>Banking &amp; Finance</b></a>
+                        <a href="/ai-in-insurance" class="nav-sub"><b>Insurance</b></a>
+                        <a href="/ai-in-agriculture" class="nav-sub"><b>Agriculture</b></a>
+                        <a href="/ai-in-manufacturing" class="nav-sub"><b>Manufacturing</b></a>
+                        <a href="/ai-in-robotics" class="nav-sub"><b>Robotics</b></a>
+                        <a href="/ai-in-energy" class="nav-sub"><b>Energy &amp; Climate</b></a>
+                        <a href="/ai-in-transport-and-logistics" class="nav-sub"><b>Transport &amp; Logistics</b></a>
+                        <a href="/ai-in-defence" class="nav-sub"><b>Defence &amp; Security</b></a>
+                        <a href="/ai-in-education" class="nav-sub"><b>Education</b></a>
+                        <a href="/ai-in-telecom" class="nav-sub"><b>Telecom</b></a>
+                        <a href="/ai-in-cybersecurity" class="nav-sub"><b>Cybersecurity</b></a>
+                        <a href="/ai-in-retail" class="nav-sub"><b>Retail</b></a>
+                        <a href="/ai-in-media" class="nav-sub"><b>Media &amp; Tourism</b></a>
+                        <a href="/ai-in-smart-cities" class="nav-sub"><b>Smart Cities</b></a>
+                        <a href="/ai-in-science-and-space" class="nav-sub"><b>Science &amp; Space</b></a>
+                        <a href="/ai-for-social-good" class="nav-sub"><b>Social Good</b></a>
+                        <a href="/ai-in-governance" class="nav-sub"><b>Governance</b></a>
+                        <a href="/ai-infrastructure-and-cloud" class="nav-sub"><b>Infrastructure &amp; Cloud</b></a>
+                        <a href="/ai-in-gccs" class="nav-sub"><b>GCCs</b></a>
+                        <a href="/sovereign-ai" class="nav-sub"><b>Sovereign AI</b></a>
+                        <a href="/generative-ai" class="nav-sub"><b>Generative AI</b></a>
+                        <a href="/sectors" class="nav-sub" aria-current="page"><b>All sectors</b></a>
                     </div>
                 </div>
                 <div class="nav-group" data-group="exhibit">
@@ -362,6 +405,7 @@
                     <div class="nav-drop" id="nav-drop-take-part">
                         <a href="/#how-to-participate" class="nav-sub"><b>How to participate</b><span>Every way, step by step</span></a>
                         <a href="/conference#speak" class="nav-sub"><b>Speak</b><span>Send a talk proposal. Speaking is free.</span></a>
+                        <a href="/host-a-panel" class="nav-sub"><b>Host a panel</b><span>For AI companies: on stage or a round table</span></a>
                         <a href="/partner" class="nav-sub"><b>Partner or sponsor</b><span>Partnerships and sponsorship</span></a>
                         <a href="/delhi-exhibit?booth=Startup%20Pod" class="nav-sub"><b>Startups</b><span>Startup Pod and Pitch</span></a>
                         <a href="/campus-series" class="nav-sub"><b>Campus Series</b><span>AI panels at colleges and universities</span></a>
@@ -398,105 +442,120 @@
 
     <!-- ===== HERO ===== -->
     <header class="sx-hero" id="main-content">
-        <div class="sx-hero-grid">
-            <figure class="sx-figure">
-                <img src="/img/mumbai-2026/full-hall-720.webp" srcset="/img/mumbai-2026/full-hall-720.webp 720w, /img/mumbai-2026/full-hall.webp 1600w" sizes="(min-width: 900px) 54vw, 100vw" width="1600" height="1066" fetchpriority="high" decoding="async" alt="A full conference hall, seen from the back, listening to a session on the stage">
-                <figcaption>Bharat AI Innovation Mumbai, 20 November 2026.</figcaption>
-            </figure>
-            <div class="sx-hero-copy">
-                <p class="sx-date"><span>28–29 July 2027</span><span>Bharat Mandapam, New Delhi</span></p>
-                <p class="sx-kicker">Delhi 2027 · AI by sector</p>
-                <h1 class="sx-title">AI in every sector of <span class="num">India’s economy</span></h1>
-                <p class="sx-desc">Bharat AI Innovation Delhi 2027 is organised by sector. Each of its 22 tracks follows one part of the economy: the companies building AI for it, the teams using it in business and in government, its own panels and roundtables, and its own zone on the exhibition floor.</p>
+        <div class="sx-top">
+            <div class="sx-copy">
+                <nav class="sx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="/conference">Conference</a></nav>
+                <h1 class="sx-title" style="--t:64;--tp:48">AI in every sector of India’s economy</h1>
+                <p class="sx-desc">Bharat AI Innovation Delhi 2027 is built around sectors. Each of its 22 tracks follows one part of the economy: the companies building AI for it, the teams using it in business and in government, its own panels and roundtables, and its own zone on the exhibition floor.</p>
                 <div class="sx-actions">
                     <a href="#sectors" class="btn btn-primary btn-lg">Find your sector <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                     <a href="/delhi-register?from=sectors" class="btn btn-ghost btn-lg">Get your pass</a>
                 </div>
             </div>
-        </div>
-    </header>
-
-    <main>
-    <!-- ===== IN SHORT ===== -->
-    <section class="sx-short sx-sec" aria-labelledby="sx-short-h">
-        <div class="container sx-short-grid">
-            <div>
-                <h2 class="sx-label" id="sx-short-h">In short</h2>
-                <p class="sx-answer">Bharat AI Innovation Delhi 2027 is an international AI conference and exhibition at Bharat Mandapam, New Delhi, on 28–29 July 2027, organised by Aegis Knowledge Trust. It has 22 sector tracks, from healthcare, banking and agriculture to education, manufacturing, governance, cloud infrastructure and GCCs, and pavilions for compute, startups and companies from abroad. 4,461 people registered for Mumbai 2026 and its two campus panels.</p>
+            <div class="sx-shot">
+                <img src="/img/mumbai-2026/full-hall-720.webp" srcset="/img/mumbai-2026/full-hall-720.webp 720w, /img/mumbai-2026/full-hall.webp 1600w" sizes="(min-width: 900px) 62vw, 100vw" width="1600" height="1066" fetchpriority="high" decoding="async" alt="A full conference hall, seen from the back, listening to a session on the stage">
             </div>
+        </div>
+        <svg class="sx-line" viewBox="0 0 1440 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path class="sx-line-a" pathLength="1" d="M0 150H484L494 160L510 62L528 184L540 150H1440"/><path class="sx-line-b" pathLength="1" d="M592 150V66M592 70c2.2 -12.1 13.2 -18.7 22 -17.6c-0.4 11 -9.9 18.7 -22 17.6M592 70c-2.2 -12.1 -13.2 -18.7 -22 -17.6c0.4 11 9.9 18.7 22 17.6M592 96c1.8 -9.9 10.8 -15.3 18 -14.4c-0.4 9 -8.1 15.3 -18 14.4M592 96c-1.8 -9.9 -10.8 -15.3 -18 -14.4c0.4 9 8.1 15.3 18 14.4M592 122c1.5 -8.2 9 -12.7 15 -12c-0.3 7.5 -6.7 12.8 -15 12M592 122c-1.5 -8.2 -9 -12.7 -15 -12c0.3 7.5 6.8 12.8 15 12M626 150V90M626 94c2.2 -12.1 13.2 -18.7 22 -17.6c-0.4 11 -9.9 18.7 -22 17.6M626 94c-2.2 -12.1 -13.2 -18.7 -22 -17.6c0.4 11 9.9 18.7 22 17.6M626 120c1.8 -9.9 10.8 -15.3 18 -14.4c-0.4 9 -8.1 15.3 -18 14.4M626 120c-1.8 -9.9 -10.8 -15.3 -18 -14.4c0.4 9 8.1 15.3 18 14.4M668 150V116H684V150M692 150V94H708V150M716 150V70H732V150M768 150V88M792 150V88M816 150V88M840 150V88M758 88H850M762 76L804 50L846 76ZM908 150V66M908 66L911.3 51.2L908 24ZM908 66L919.1 76.2L944.4 87ZM908 66L893.6 70.5L871.6 87ZM904 66a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/></svg>
+        <div class="sx-foot">
             <dl class="sx-facts">
                 <div><dt>When</dt><dd>Wednesday 28 and Thursday 29 July 2027</dd></div>
                 <div><dt>Where</dt><dd>Bharat Mandapam, Pragati Maidan, New Delhi</dd></div>
                 <div><dt>Tracks</dt><dd>22 sectors and 3 pavilions</dd></div>
-                <div><dt>Organised by</dt><dd>Aegis Knowledge Trust</dd></div>
             </dl>
+            <p class="sx-credit">Photo: Bharat AI Innovation Mumbai, 20 November 2026.</p>
+        </div>
+    </header>
+
+    <main>
+    <!-- ===== THE SECTORS ===== -->
+    <section class="sx-index sx-sec" id="sectors" aria-labelledby="sx-sectors-h">
+        <div class="container">
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-sectors-h">Find your sector</h2>
+                <p>One page for each: what is happening in India, what the track will take up, how to take part, and what happened on the Mumbai 2026 stage.</p>
+            </div>
+            <ul class="sx-tiles">
+                <li><a href="/ai-in-healthcare"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H468C476 124 492 124 500 150H528L540 162L564 34L592 192L610 150H640C652 112 680 112 692 150H764C772 124 788 124 796 150H824L836 162L860 34L888 192L906 150H936C948 112 976 112 988 150H1440"/></svg><b>AI in Healthcare</b><span>Hospitals, diagnostics, pharma, medical devices</span></a></li>
+                <li><a href="/ai-in-banking"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M492 150V132H514V150M532 150V122H554V150M572 150V128H594V150M612 150V112H634V150M652 150V118H674V150M692 150V100H714V150M732 150V108H754V150M772 150V90H794V150M812 150V98H834V150M852 150V78H874V150M892 150V88H914V150M932 150V68H954V150M480 112L532 92L572 102L632 62L684 78L748 36L800 54L872 18L960 26"/></svg><b>AI in Banking &amp; Finance</b><span>Banks, NBFCs, payments, capital markets</span></a></li>
+                <li><a href="/ai-in-insurance"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M590 100C590 50 648 20 720 20S850 50 850 100M590 100C602 86 621 86 633 100C645 86 665 86 677 100C689 86 708 86 720 100C732 86 751 86 763 100C775 86 795 86 807 100C819 86 838 86 850 100M677 100C680 62 700 34 720 20C740 34 760 62 763 100M720 20V8M720 100V150M627 118a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M623 150C623 129 645 129 645 150M671 126a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M667 150C667 135 685 135 685 150M757 118a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M753 150C753 129 775 129 775 150M801 126a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M797 150C797 135 815 135 815 150"/></svg><b>AI in Insurance</b><span>Life, health, motor and crop insurance, brokers and insurtechs</span></a></li>
+                <li><a href="/ai-in-agriculture"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M500 150V130M500 134c2.2 -12.1 13.2 -18.7 22 -17.6c-0.4 11 -9.9 18.7 -22 17.6M500 134c-2.2 -12.1 -13.2 -18.7 -22 -17.6c0.4 11 9.9 18.7 22 17.6M555 150V120M555 124c2.2 -12.1 13.2 -18.7 22 -17.6c-0.4 11 -9.9 18.7 -22 17.6M555 124c-2.2 -12.1 -13.2 -18.7 -22 -17.6c0.4 11 9.9 18.7 22 17.6M610 150V108M610 112c2.2 -12.1 13.2 -18.7 22 -17.6c-0.4 11 -9.9 18.7 -22 17.6M610 112c-2.2 -12.1 -13.2 -18.7 -22 -17.6c0.4 11 9.9 18.7 22 17.6M665 150V96M665 100c2.2 -12.1 13.2 -18.7 22 -17.6c-0.4 11 -9.9 18.7 -22 17.6M665 100c-2.2 -12.1 -13.2 -18.7 -22 -17.6c0.4 11 9.9 18.7 22 17.6M665 126c1.8 -9.9 10.8 -15.3 18 -14.4c-0.4 9 -8.1 15.3 -18 14.4M665 126c-1.8 -9.9 -10.8 -15.3 -18 -14.4c0.4 9 8.1 15.3 18 14.4M720 150V84M720 88c2.2 -12.1 13.2 -18.7 22 -17.6c-0.4 11 -9.9 18.7 -22 17.6M720 88c-2.2 -12.1 -13.2 -18.7 -22 -17.6c0.4 11 9.9 18.7 22 17.6M720 114c1.8 -9.9 10.8 -15.3 18 -14.4c-0.4 9 -8.1 15.3 -18 14.4M720 114c-1.8 -9.9 -10.8 -15.3 -18 -14.4c0.4 9 8.1 15.3 18 14.4M775 150V72M775 76c2.2 -12.1 13.2 -18.7 22 -17.6c-0.4 11 -9.9 18.7 -22 17.6M775 76c-2.2 -12.1 -13.2 -18.7 -22 -17.6c0.4 11 9.9 18.7 22 17.6M775 102c1.8 -9.9 10.8 -15.3 18 -14.4c-0.4 9 -8.1 15.3 -18 14.4M775 102c-1.8 -9.9 -10.8 -15.3 -18 -14.4c0.4 9 8.1 15.3 18 14.4M830 150V60M830 64c2.2 -12.1 13.2 -18.7 22 -17.6c-0.4 11 -9.9 18.7 -22 17.6M830 64c-2.2 -12.1 -13.2 -18.7 -22 -17.6c0.4 11 9.9 18.7 22 17.6M830 90c1.8 -9.9 10.8 -15.3 18 -14.4c-0.4 9 -8.1 15.3 -18 14.4M830 90c-1.8 -9.9 -10.8 -15.3 -18 -14.4c0.4 9 8.1 15.3 18 14.4M830 116c1.5 -8.2 9 -12.7 15 -12c-0.3 7.5 -6.7 12.8 -15 12M830 116c-1.5 -8.2 -9 -12.7 -15 -12c0.3 7.5 6.8 12.8 15 12M885 150V48M885 52c2.2 -12.1 13.2 -18.7 22 -17.6c-0.4 11 -9.9 18.7 -22 17.6M885 52c-2.2 -12.1 -13.2 -18.7 -22 -17.6c0.4 11 9.9 18.7 22 17.6M885 78c1.8 -9.9 10.8 -15.3 18 -14.4c-0.4 9 -8.1 15.3 -18 14.4M885 78c-1.8 -9.9 -10.8 -15.3 -18 -14.4c0.4 9 8.1 15.3 18 14.4M885 104c1.5 -8.2 9 -12.7 15 -12c-0.3 7.5 -6.7 12.8 -15 12M885 104c-1.5 -8.2 -9 -12.7 -15 -12c0.3 7.5 6.8 12.8 15 12M940 150V38M940 42c2.2 -12.1 13.2 -18.7 22 -17.6c-0.4 11 -9.9 18.7 -22 17.6M940 42c-2.2 -12.1 -13.2 -18.7 -22 -17.6c0.4 11 9.9 18.7 22 17.6M940 68c1.8 -9.9 10.8 -15.3 18 -14.4c-0.4 9 -8.1 15.3 -18 14.4M940 68c-1.8 -9.9 -10.8 -15.3 -18 -14.4c0.4 9 8.1 15.3 18 14.4M940 94c1.5 -8.2 9 -12.7 15 -12c-0.3 7.5 -6.7 12.8 -15 12M940 94c-1.5 -8.2 -9 -12.7 -15 -12c0.3 7.5 6.8 12.8 15 12"/></svg><b>AI in Agriculture</b><span>Agritech, dairy, fisheries, food processing</span></a></li>
+                <li><a href="/ai-in-manufacturing"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H490V88L552 50V88L614 50V88L676 50V88H712V22H740V88H772V150H1440"/><path d="M520 150V116H552V150M584 116H616V138H584ZM648 116H680V138H648ZM922 100L930.6 106.5L928.7 114.5L918.2 116.6L914.7 122.3L917.9 132.6L911.6 138L901.9 133.5L895.7 136.1L892.2 146.3L884 147L878.8 137.6L872.3 136.1L863.5 142.3L856.4 138L857.6 127.4L853.3 122.3L842.5 122.1L839.3 114.5L846.6 106.7L846 100L837.4 93.5L839.3 85.5L849.8 83.4L853.3 77.7L850.1 67.4L856.4 62L866.1 66.5L872.3 63.9L875.8 53.7L884 53L889.2 62.4L895.7 63.9L904.5 57.7L911.6 62L910.4 72.6L914.7 77.7L925.5 77.9L928.7 85.5L921.4 93.3ZM868 100a15.959999999999999 15.959999999999999 0 1 0 31.919999999999998 0a15.959999999999999 15.959999999999999 0 1 0 -31.919999999999998 0M712 34H740"/></svg><b>AI in Manufacturing</b><span>Factories, robotics, textiles, metals and chemicals</span></a></li>
+                <li><a href="/ai-in-robotics"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M596 150V134H684V150M626 134V118H654V134M626 104a14 14 0 1 0 28 0a14 14 0 1 0 -28 0M630 93L682 36M651 114L704 56M682 42a14 14 0 1 0 28 0a14 14 0 1 0 -28 0M706 32L812 62M700 56L804 86M800 74a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M812 86V98M796 98H828M796 98V114M828 98V114M790 150V122H834V150M866 150V122H910V150"/></svg><b>Robotics &amp; Physical AI</b><span>Factory and warehouse robots, autonomous machines, humanoids</span></a></li>
+                <li><a href="/ai-in-energy"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M560 150V76M560 76L567.4 61.2L571.1 31.4ZM560 76L569.1 89.8L593.1 108ZM560 76L543.5 77L515.8 88.7ZM556 76a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M700 150V58M700 58L717.3 49.1L741.4 23.3ZM700 58L699.1 77.4L709.4 111.2ZM700 58L683.6 47.5L649.3 39.5ZM696 58a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M790 150A56 56 0 0 1 902 150M776 150L758 150M785.4 115L769.8 106M811 89.4L802 73.8M846 80L846 62M881 89.4L890 73.8M906.6 115L922.2 106M916 150L934 150"/></svg><b>AI in Energy &amp; Climate</b><span>Power, renewables, oil and gas, mining</span></a></li>
+                <li><a href="/ai-in-transport-and-logistics"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M506 134V54H668V134M668 78H716L744 108V134H736M506 134H524M556 134H686M684 90H710L728 110H684ZM524 134a16 16 0 1 0 32 0a16 16 0 1 0 -32 0M686 134a16 16 0 1 0 32 0a16 16 0 1 0 -32 0M535 134a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M697 134a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M530 72H640M890 150C864 112 850 94 850 70A40 40 0 0 1 930 70C930 94 916 112 890 150ZM876 70a14 14 0 1 0 28 0a14 14 0 1 0 -28 0"/></svg><b>AI in Transport &amp; Logistics</b><span>Automotive, electric vehicles, logistics, airlines, ports</span></a></li>
+                <li><a href="/ai-in-defence"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M676 150A44 44 0 0 1 764 150M632 150A88 88 0 0 1 808 150M588 150A132 132 0 0 1 852 150M720 150L806 50M720 150V18M764 74a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M646 92a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M686 116a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M588 150V138M852 150V138"/></svg><b>AI in Defence &amp; Security</b><span>Defence manufacturing, drones, aerospace</span></a></li>
+                <li><a href="/ai-in-education"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H570V44C632 30 690 36 720 60C750 36 808 30 870 44V150H1440"/><path d="M570 150C632 138 690 142 720 164C750 142 808 138 870 150M720 60V164M594 66C634 58 670 62 698 74M594 90C634 82 670 86 698 98M594 114C634 106 670 110 698 122M846 66C806 58 770 62 742 74M846 90C806 82 770 86 742 98M846 114C806 106 770 110 742 122"/></svg><b>AI in Education</b><span>Schools, universities, edtech, training</span></a></li>
+                <li><a href="/ai-in-telecom"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H480C500 150 500 128 516 128S532 150 552 150S572 116 588 116S604 150 626 150H686L720 44L754 150H814C836 150 836 116 852 116S868 150 888 150S908 128 924 128S940 150 960 150H1440"/><path d="M697 116H743M707 84H733M686 150L743 116L707 84M754 150L697 116L733 84M715 40a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M733 27.4A18 18 0 0 1 733 52.6M707 27.4A18 18 0 0 0 707 52.6M743 17.6A32 32 0 0 1 743 62.4M697 17.6A32 32 0 0 0 697 62.4M753.1 7.8A46 46 0 0 1 753.1 72.2M686.9 7.8A46 46 0 0 0 686.9 72.2"/></svg><b>AI in Telecom &amp; Digital India</b><span>Telecom, IT services, digital public infrastructure</span></a></li>
+                <li><a href="/ai-in-cybersecurity"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M720 12C748 32 776 40 808 40V84C808 120 770 142 720 156C670 142 632 120 632 84V40C664 40 692 32 720 12ZM707 74a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M713 86L706 116H734L727 86M632 70H586L562 94H520M632 96H604L588 116H556M808 70H854L878 94H920M808 96H836L852 116H884M506 94a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M542 116a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M920 94a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M884 116a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/></svg><b>AI in Cybersecurity</b><span>CISOs, security companies, fraud and identity, AI safety and trust</span></a></li>
+                <li><a href="/ai-in-retail"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M506 150V88H598V150M536 88V114H568V88M650 150V62H790V150M684 76V50A36 36 0 0 1 756 50V76M842 62V138M850 70V130M856 70V130M868 62V138M874 70V130M886 70V130M892 62V138M904 70V130M916 70V130M922 62V138M934 70V130M940 70V130"/></svg><b>AI in Retail &amp; <i class="sx-nb">E-commerce</i></b><span>Retail chains, FMCG, e-commerce, quick commerce</span></a></li>
+                <li><a href="/ai-in-media"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M486 74V90M501.1 45.7V118.3M516.2 33.8V130.2M531.3 43.2V120.8M546.4 63.6V100.4M561.5 69.7V94.3M576.6 71.4V92.6M591.7 62V102M606.8 49.4V114.6M621.9 52.9V111.1M637 73.1V90.9M652.1 44.5V119.5M667.2 27.3V136.7M772.9 63.4V100.6M788 73.8V90.2M803.1 50.8V113.2M818.2 31.7V132.3M833.3 31.6V132.4M848.4 52.7V111.3M863.5 65.2V98.8M878.6 44.1V119.9M893.7 43V121M908.8 58V106M923.9 73.8V90.2M939 71V93M954.1 63.9V100.1M678 82a42 42 0 1 0 84 0a42 42 0 1 0 -84 0M707 62L742 82L707 102Z"/></svg><b>AI in Media &amp; Entertainment</b><span>Media, film, gaming, travel and hospitality</span></a></li>
+                <li><a href="/ai-in-smart-cities"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H486V104H526V70H562V104H584V40H602V22H612V40H632V104H660V82H704V54H724V150H1440"/><path d="M540 84H548M540 98H548M596 58H604M612 58H620M596 74H604M612 74H620M596 90H604M612 90H620M674 98H690M674 112H690M674 126H690M842 150V30M830 150V52M854 150V52M842 40L748 128M842 58L772 128M842 76L796 128M842 40L936 128M842 58L912 128M842 76L888 128M736 128H950"/></svg><b>AI in Smart Cities &amp; Infrastructure</b><span>Real estate, construction, smart buildings, utilities</span></a></li>
+                <li><a href="/ai-in-science-and-space"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M678 82a42 42 0 1 0 84 0a42 42 0 1 0 -84 0M601 114A123 30 -15 1 0 839 50A123 30 -15 1 0 601 114M530 48V64M522 56H538M902 104V118M895 111H909M592 28V38M587 33H597M868 22V34M862 28H874M832 50a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M826 40L816 30M852 60L862 70"/></svg><b>AI in Science, Space &amp; Deep Tech</b><span>Space tech, research labs, deep-tech startups</span></a></li>
+                <li><a href="/ai-for-social-good"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H470C486 150 490 98 512 98H512C534 98 538 120 554 120S574 98 596 98H596C618 98 622 120 638 120S658 98 680 98H680C702 98 706 120 722 120S742 98 764 98H764C786 98 790 120 806 120S826 98 848 98H848C870 98 874 120 890 120S910 98 932 98C954 98 958 150 974 150H1440"/><path d="M499 66a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M498 150L503 104M526 150L521 104M583 72a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M582 150L587 104M610 150L605 104M667 66a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M666 150L671 104M694 150L689 104M751 72a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M750 150L755 104M778 150L773 104M835 66a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M834 150L839 104M862 150L857 104M919 72a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M918 150L923 104M946 150L941 104"/></svg><b>AI for Social Good</b><span>NGOs, legal and professional services, accessibility</span></a></li>
+                <li><a href="/ai-in-governance"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H520V138H540V126H560V62L720 14L880 62V126H900V138H920V150H1440"/><path d="M560 62H880M560 76H880M560 126H880M540 138H900M586 126V76M602 126V76M636 126V76M652 126V76M686 126V76M702 126V76M736 126V76M752 126V76M786 126V76M802 126V76M836 126V76M852 126V76"/></svg><b>AI in Governance &amp; Public Services</b><span>GovTech, public sector companies, consultancies</span></a></li>
+                <li><a href="/ai-infrastructure-and-cloud"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M656 104C614 104 606 60 646 54C650 14 712 6 734 38C768 22 804 42 800 72C834 76 832 104 806 104ZM506 150V72H614V150M506 98H614M506 124H614M520 85H528M520 111H528M520 137H528M566 85H600M566 111H600M566 137H600M826 150V72H934V150M826 98H934M826 124H934M840 85H848M840 111H848M840 137H848M886 85H920M886 111H920M886 137H920M690 104V128H614M770 104V128H826M730 104V150"/></svg><b>AI Infrastructure &amp; Cloud</b><span>Cloud providers, data centres, GPUs and chips, AI platforms</span></a></li>
+                <li><a href="/ai-in-gccs"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M654 82a66 66 0 1 0 132 0a66 66 0 1 0 -132 0M720 16C684 40 684 124 720 148C756 124 756 40 720 16M720 16V148M654 82H786M665 46C700 56 740 56 775 46M665 118C700 108 740 108 775 118M520 138C540 78 596 52 652 66M920 138C900 78 844 52 788 66M514 144a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M914 144a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M653 68a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M777 68a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/></svg><b>AI in Global Capability Centres</b><span>Global companies’ India centres for technology, engineering and operations</span></a></li>
+                <li><a href="/sovereign-ai"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H440C486 150 474 40 520 40H920C966 40 954 150 1000 150H1440"/><path d="M598 40V146M598 92C586 70 552 70 552 96C552 122 586 122 598 96C610 70 648 72 646 98C645 110 638 118 628 124M694 40C710 52 712 84 692 92C682 96 674 92 670 84M686 94C696 120 720 146 764 144M764 40V146M764 84C752 68 724 72 724 90C724 108 752 112 764 96M816 40V104C816 122 794 122 794 106M864 40V146"/></svg><b>Sovereign AI &amp; Indian Language Models</b><span>Indian foundation models, AI in Indian languages, sovereign cloud and data</span></a></li>
+                <li><a href="/generative-ai"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H480C560 150 560 86 640 86H800C880 86 880 150 960 150H1440"/><path d="M480 150C560 150 560 22 640 22H800C880 22 880 150 960 150M480 150H960M708 22a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M708 86a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M708 150a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M635 22a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M795 22a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M635 86a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M795 86a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M635 150a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M795 150a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/></svg><b>Generative AI &amp; AI Agents</b><span>LLMs, AI agents, image and code generation</span></a></li>
+                <li class="sx-tile-host"><a href="/host-a-panel"><svg class="sx-sign" viewBox="470 0 500 196" aria-hidden="true" focusable="false"><path d="M0 150H1440"/><path d="M516 150V122H924V150M547 78a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M534 122C534 96 586 96 586 122M627 78a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M614 122C614 96 666 96 666 122M707 78a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M694 122C694 96 746 96 746 122M787 78a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M774 122C774 96 826 96 826 122M867 78a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M854 122C854 96 906 96 906 122M664 6H776C784 6 788 10 788 18V34C788 42 784 46 776 46H730L720 58L710 46H664C656 46 652 42 652 34V18C652 10 656 6 664 6ZM676 20H764M676 32H740"/></svg><b>Host a session in any sector</b><span>A leadership panel on stage or a round table behind closed doors, on a theme your company chooses.</span></a></li>
+            </ul>
         </div>
     </section>
 
-    <!-- ===== THE SECTORS ===== -->
-    <section class="sx-work sx-sec" id="sectors" aria-labelledby="sx-sectors-h">
+    <!-- ===== THE ANSWER ===== -->
+    <section class="sx-say sx-sec" aria-label="The sector tracks of Bharat AI Innovation Delhi 2027">
         <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-sectors-h">Find your <span class="accent">sector</span></h2>
-                <p class="section-subtitle">One page for each: what is happening in India, what the track will take up, what happened on the Mumbai 2026 stage, and how to take part.</p>
-            </div>
-            <div class="sx-sectors">
-                <a class="sx-sector reveal" href="/ai-in-healthcare"><span class="sx-sector-k">Health &amp; Life Sciences</span><b>AI in Healthcare</b><span class="sx-sector-l">Hospitals, diagnostics, pharma, medical devices</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-banking"><span class="sx-sector-k">Banking &amp; Finance</span><b>AI in Banking &amp; Finance</b><span class="sx-sector-l">Banks, NBFCs, payments, capital markets</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-insurance"><span class="sx-sector-k">Insurance</span><b>AI in Insurance</b><span class="sx-sector-l">Life, health, motor and crop insurance, brokers and insurtechs</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-agriculture"><span class="sx-sector-k">Agriculture, Food &amp; Rural India</span><b>AI in Agriculture</b><span class="sx-sector-l">Agritech, dairy, fisheries, food processing</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-manufacturing"><span class="sx-sector-k">Manufacturing &amp; Industry 4.0</span><b>AI in Manufacturing</b><span class="sx-sector-l">Factories, robotics, textiles, metals and chemicals</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-robotics"><span class="sx-sector-k">Robotics &amp; Physical AI</span><b>Robotics &amp; Physical AI</b><span class="sx-sector-l">Factory and warehouse robots, autonomous machines, humanoids</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-energy"><span class="sx-sector-k">Energy, Mines &amp; Climate</span><b>AI in Energy &amp; Climate</b><span class="sx-sector-l">Power, renewables, oil and gas, mining</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-transport-and-logistics"><span class="sx-sector-k">Transport, Mobility &amp; Logistics</span><b>AI in Transport &amp; Logistics</b><span class="sx-sector-l">Automotive, electric vehicles, logistics, airlines, ports</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-defence"><span class="sx-sector-k">Defence, Aerospace &amp; Security</span><b>AI in Defence &amp; Security</b><span class="sx-sector-l">Defence manufacturing, drones, aerospace</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-education"><span class="sx-sector-k">Education, Skills &amp; Jobs</span><b>AI in Education</b><span class="sx-sector-l">Schools, universities, edtech, training</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-telecom"><span class="sx-sector-k">Digital India &amp; Telecom</span><b>AI in Telecom &amp; Digital India</b><span class="sx-sector-l">Telecom, IT services, digital public infrastructure</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-cybersecurity"><span class="sx-sector-k">Cybersecurity</span><b>AI in Cybersecurity</b><span class="sx-sector-l">CISOs, security companies, fraud and identity, AI safety and trust</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-retail"><span class="sx-sector-k">Retail, Consumer &amp; E-commerce</span><b>AI in Retail &amp; E-commerce</b><span class="sx-sector-l">Retail chains, FMCG, e-commerce, quick commerce</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-media"><span class="sx-sector-k">Media, Tourism &amp; Culture</span><b>AI in Media &amp; Entertainment</b><span class="sx-sector-l">Media, film, gaming, travel and hospitality</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-smart-cities"><span class="sx-sector-k">Cities, Infrastructure &amp; Water</span><b>AI in Smart Cities &amp; Infrastructure</b><span class="sx-sector-l">Real estate, construction, smart buildings, utilities</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-science-and-space"><span class="sx-sector-k">Science, Space &amp; Deep Tech</span><b>AI in Science, Space &amp; Deep Tech</b><span class="sx-sector-l">Space tech, research labs, deep-tech startups</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-for-social-good"><span class="sx-sector-k">Inclusion, Justice &amp; Social Impact</span><b>AI for Social Good</b><span class="sx-sector-l">NGOs, legal and professional services, accessibility</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-governance"><span class="sx-sector-k">Governance, States &amp; Policy</span><b>AI in Governance &amp; Public Services</b><span class="sx-sector-l">GovTech, public sector companies, consultancies</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-infrastructure-and-cloud"><span class="sx-sector-k">Intelligence Infrastructure &amp; Cloud</span><b>AI Infrastructure &amp; Cloud</b><span class="sx-sector-l">Cloud providers, data centres, GPUs and chips, AI platforms</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/ai-in-gccs"><span class="sx-sector-k">Global Capability Centres (GCCs)</span><b>AI in Global Capability Centres</b><span class="sx-sector-l">Global companies’ India centres for technology, engineering and operations</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/sovereign-ai"><span class="sx-sector-k">Sovereign AI &amp; Indian Language Models</span><b>Sovereign AI &amp; Indian Language Models</b><span class="sx-sector-l">Indian foundation models, AI in Indian languages, sovereign cloud and data</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-                <a class="sx-sector reveal" href="/generative-ai"><span class="sx-sector-k">Generative AI &amp; Agents</span><b>Generative AI &amp; AI Agents</b><span class="sx-sector-l">LLMs, AI agents, image and code generation</span><span class="sx-sector-go">Read more <i class="fas fa-arrow-right" aria-hidden="true"></i></span></a>
-            </div>
-            <div class="sx-pav reveal">
-                <h3>Also on the floor: the pavilions</h3>
-                <ul><li><b>Cloud, Compute &amp; Chips</b><span>AI cloud platforms, GPUs, semiconductors, MLOps</span></li><li><b>Startup Pavilion</b><span>India's most promising AI startups</span></li><li><b>Global Pavilion</b><span>International AI companies &amp; delegations</span></li></ul>
-                <p><a class="sx-go" href="/exhibition#segments-pavilion">Sectors and pavilions on the exhibition page <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
-            </div>
+            <p class="sx-answer">Bharat AI Innovation Delhi 2027 is an international AI conference and exhibition at Bharat Mandapam, New Delhi, on 28–29 July 2027. It has 22 sector tracks, from healthcare, banking and agriculture to education, manufacturing, governance, cloud infrastructure and GCCs, and pavilions for compute, startups and companies from abroad. 4,461 people registered for Mumbai 2026 and its two campus panels.</p>
         </div>
     </section>
 
     <!-- ===== HOW A TRACK WORKS ===== -->
-    <section class="sx-who sx-sec" aria-labelledby="sx-how-h">
-        <div class="container sx-who-grid">
-            <div class="sx-left">
-                <h2 class="section-title" id="sx-how-h">How a track <span class="accent">works</span></h2>
-                <p class="sx-lead">Each sector brings its companies and the public bodies that govern it together.</p>
-                <p><a class="sx-go" href="/conference#delhi-tracks">The conference tracks <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
-                <p><a class="sx-go" href="/exhibition#zones">Booths by sector <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
-                <p><a class="sx-go" href="/partner#sectors">Sponsorship <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+    <section class="sx-who sx-how sx-sec" aria-labelledby="sx-how-h">
+        <div class="container">
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-how-h">What every track has</h2>
+                <p>Each sector brings its companies and the public bodies that govern it together. See the <a href="/conference#delhi-tracks">conference tracks</a>, the <a href="/exhibition#zones">booths by sector</a> and the <a href="/partner#sectors">sponsorship by sector</a>.</p>
             </div>
+            <div class="sx-hall"><img src="/img/gallery/mumbai-2026/hall-every-seat-720.webp" srcset="/img/gallery/mumbai-2026/hall-every-seat-720.webp 720w, /img/gallery/mumbai-2026/hall-every-seat.webp 1600w" sizes="(min-width: 1280px) 1216px, 100vw" width="1600" height="1067" loading="lazy" decoding="async" style="object-position:50% 55%" alt="Delegates fill the rows of the conference hall"></div>
             <ul class="sx-rows">
-                    <li><b>Panels</b><span>Leaders from business, government and research on the questions the sector is working on.</span></li>
-                    <li><b>Roundtables</b><span>Behind closed doors, by invitation: buyers, builders and officials planning what to do next.</span></li>
-                    <li><b>Innovation Talks</b><span>Companies show AI at work in the sector, on stage, with a live demonstration.</span></li>
-                    <li><b>A zone on the floor</b><span>Booths grouped by sector, so a buyer finds every company that serves them in one place.</span></li>
+                <li><b>Panels</b><span>Leaders from business, government and research on the questions the sector is working on.</span></li>
+                <li><b>Roundtables</b><span>Behind closed doors, by invitation: buyers, builders and officials planning what to do next.</span></li>
+                <li><b>Innovation Talks</b><span>Companies show AI at work in the sector, on stage, with a live demonstration.</span></li>
+                <li><b>A zone on the floor</b><span>Booths grouped by sector, so a buyer finds every company that serves them in one place.</span></li>
             </ul>
+            <h3 class="sx-pav-h">Also on the floor: the pavilions</h3>
+            <ul class="sx-pav">
+                <li><b>Cloud, Compute &amp; Chips</b><span>AI cloud platforms, GPUs, semiconductors, MLOps</span></li>
+                <li><b>Startup Pavilion</b><span>India's most promising AI startups</span></li>
+                <li><b>Global Pavilion</b><span>International AI companies &amp; delegations</span></li>
+            </ul>
+            <p><a class="sx-go" href="/exhibition#segments-pavilion">See them on the exhibition page <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+        </div>
+    </section>
+
+    <!-- ===== HOST A SESSION ===== -->
+    <section class="sx-host" aria-labelledby="sx-host-h">
+        <figure class="sx-host-photo">
+            <img src="/img/gallery/mumbai-2026/panel-exeni-five-720.webp" srcset="/img/gallery/mumbai-2026/panel-exeni-five-720.webp 720w, /img/gallery/mumbai-2026/panel-exeni-five.webp 1600w" sizes="(min-width: 900px) 78vw, 100vw" width="1600" height="1067" loading="lazy" decoding="async" alt="A panel of five on stage under the EXENI and Bharat AI Innovation screen">
+            <figcaption>EXENI hosted this panel at Mumbai 2026.</figcaption>
+        </figure>
+        <div class="sx-host-copy">
+            <h2 class="sx-host-h" id="sx-host-h">Host a session in your sector</h2>
+            <p class="sx-host-p">For AI and technology companies that want to lead the discussion in their market. You set the theme, one of your senior leaders moderates, and you bring the people you want to talk to.</p>
+            <dl class="sx-formats">
+                <div><dt>Leadership panel, on stage</dt><dd>A panel presented by your company, in front of the conference audience.</dd></div>
+                <div><dt>Round table, behind closed doors</dt><dd>A co-branded discussion by invitation, with leaders from business and government at one table.</dd></div>
+            </dl>
+            <p class="sx-host-btns"><a class="sx-btn-w" href="/host-a-panel#proposal">Send a hosting proposal <i class="fas fa-arrow-right" aria-hidden="true"></i></a> <a class="sx-host-more" href="/host-a-panel">What hosting includes</a></p>
+            <p class="sx-host-note">Hosting is a paid partner package. Speaking is free: <a href="/conference#speak">apply to speak</a>.</p>
         </div>
     </section>
 
     <!-- ===== QUESTIONS ===== -->
     <section class="sx-qs sx-sec" aria-labelledby="sx-qs-h">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-qs-h">Questions</h2>
-            </div>
+        <div class="container sx-qs-grid">
+            <h2 class="section-title" id="sx-qs-h">Questions</h2>
             <div class="sx-faq">
                 <details>
                     <summary>Which sectors does Bharat AI Innovation Delhi 2027 cover? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
@@ -509,6 +568,10 @@
                 <details>
                     <summary>Is there an AI conference in India for my industry in 2027? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
                     <p>Very likely: Bharat AI Innovation Delhi 2027 has a track for every major part of India’s economy, on 28–29 July 2027 at Bharat Mandapam, New Delhi. Each track has its own page, listed here.</p>
+                </details>
+                <details>
+                    <summary>Can my company host a session in one of the tracks? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>Yes. AI and technology companies can host a leadership panel on stage or a leaders round table behind closed doors: you set the theme and one of your senior leaders moderates. It is a paid partner package. Send a proposal at <a href="/host-a-panel">bharataiinnovation.com/host-a-panel</a>.</p>
                 </details>
                 <details>
                     <summary>When and where is Bharat AI Innovation Delhi 2027? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>

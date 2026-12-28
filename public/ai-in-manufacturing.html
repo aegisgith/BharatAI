@@ -57,7 +57,7 @@
           "publisher": {
             "@id": "https://bharataiinnovation.com/#organization"
           },
-          "dateModified": "2026-12-12"
+          "dateModified": "2026-12-28"
         },
         {
           "@type": "BreadcrumbList",
@@ -82,6 +82,20 @@
               "item": "https://bharataiinnovation.com/ai-in-manufacturing"
             }
           ]
+        },
+        {
+          "@type": "VideoObject",
+          "name": "Beyond Pilots: Turning Enterprise Investments into Measurable Business Value: panel recording, Bharat AI Innovation Mumbai 2026",
+          "description": "The recording of \"Beyond Pilots: Turning Enterprise Investments into Measurable Business Value\" at Bharat AI Innovation Mumbai, 20 November 2026, with Sushil Vishwakarma, Amod Deshpande, Ganesh Joshi, Rajat Nigam, Arun Menon.",
+          "thumbnailUrl": [
+            "https://bharataiinnovation.com/images/white-papers/beyond-pilots-video.webp",
+            "https://i.ytimg.com/vi/x6M25_48PDo/maxresdefault.jpg"
+          ],
+          "uploadDate": "2026-12-01T02:45:07+05:30",
+          "duration": "PT1H1M10S",
+          "embedUrl": "https://www.youtube.com/embed/x6M25_48PDo",
+          "contentUrl": "https://www.youtube.com/watch?v=x6M25_48PDo",
+          "inLanguage": "en-IN"
         },
         {
           "@type": "Event",
@@ -132,6 +146,10 @@
           "@type": "Event",
           "@id": "https://bharataiinnovation.com/#event",
           "name": "Bharat AI Innovation Delhi 2027",
+          "alternateName": [
+            "Bharat AI Innovation 2027",
+            "भारत एआई इनोवेशन दिल्ली 2027"
+          ],
           "description": "The Delhi edition of Bharat AI Innovation, an international AI conference and exhibition: keynotes, panel discussions, Innovation Talks and Showcase, AI workshops, hackathons, closed-door roundtables, an exhibition organised by sector, and B2B networking at Bharat Mandapam, New Delhi.",
           "startDate": "2027-07-28",
           "endDate": "2027-07-29",
@@ -166,6 +184,10 @@
           "@type": "Organization",
           "@id": "https://bharataiinnovation.com/#organization",
           "name": "Bharat AI Innovation",
+          "alternateName": [
+            "भारत एआई इनोवेशन",
+            "Bharat AI Innovation Conference & Exhibition"
+          ],
           "url": "https://bharataiinnovation.com",
           "logo": "https://bharataiinnovation.com/images/Bharat%20AI%20Innovation%20Logo.png",
           "email": "register@bharataiinnovation.com",
@@ -234,6 +256,14 @@
             },
             {
               "@type": "Question",
+              "name": "Can my company host a panel or a round table in this track?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. AI and technology companies can host a leadership panel on stage or a leaders round table behind closed doors: you set the theme and one of your senior leaders moderates. It is a paid partner package. Send a proposal at bharataiinnovation.com/host-a-panel."
+              }
+            },
+            {
+              "@type": "Question",
               "name": "Can my company sponsor this track?",
               "acceptedAnswer": {
                 "@type": "Answer",
@@ -258,8 +288,8 @@
     <link rel="preload" href="/fonts/bricolage-grotesque-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=2">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="/css/style.css?v=20261224a">
-    <link rel="stylesheet" href="/css/sector-pages.css?v=20261217">
+    <link rel="stylesheet" href="/css/style.css?v=20261228b">
+    <link rel="stylesheet" href="/css/sector-pages.css?v=20261228">
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
 </head>
 <body>
@@ -273,13 +303,40 @@
             </a>
             <div class="nav-menu" id="nav-menu">
                 <div class="nav-group" data-group="attend">
-                    <button type="button" class="nav-top active" aria-expanded="false" aria-controls="nav-drop-attend">Attend</button>
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-attend">Attend</button>
                     <div class="nav-drop" id="nav-drop-attend">
                         <a href="/delhi-register?source=nav" class="nav-sub"><b>Passes</b><span>Delegate, VIP, Academic and the free Visitor Pass</span></a>
                         <a href="/conference" class="nav-sub"><b>Conference</b><span>Tracks and the call for speakers</span></a>
-                        <a href="/sectors" class="nav-sub"><b>AI in your sector</b><span>From health to defence</span></a>
                         <a href="/training-workshop" class="nav-sub"><b>Workshops</b><span>Hands-on AI training</span></a>
                         <a href="/networking" class="nav-sub"><b>Networking</b><span>Meetings on the Bharat AI Connect app</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="sectors">
+                    <button type="button" class="nav-top active" aria-expanded="false" aria-controls="nav-drop-sectors">Sectors</button>
+                    <div class="nav-drop nav-drop-wide" id="nav-drop-sectors">
+                        <a href="/ai-in-healthcare" class="nav-sub"><b>Healthcare</b></a>
+                        <a href="/ai-in-banking" class="nav-sub"><b>Banking &amp; Finance</b></a>
+                        <a href="/ai-in-insurance" class="nav-sub"><b>Insurance</b></a>
+                        <a href="/ai-in-agriculture" class="nav-sub"><b>Agriculture</b></a>
+                        <a href="/ai-in-manufacturing" class="nav-sub" aria-current="page"><b>Manufacturing</b></a>
+                        <a href="/ai-in-robotics" class="nav-sub"><b>Robotics</b></a>
+                        <a href="/ai-in-energy" class="nav-sub"><b>Energy &amp; Climate</b></a>
+                        <a href="/ai-in-transport-and-logistics" class="nav-sub"><b>Transport &amp; Logistics</b></a>
+                        <a href="/ai-in-defence" class="nav-sub"><b>Defence &amp; Security</b></a>
+                        <a href="/ai-in-education" class="nav-sub"><b>Education</b></a>
+                        <a href="/ai-in-telecom" class="nav-sub"><b>Telecom</b></a>
+                        <a href="/ai-in-cybersecurity" class="nav-sub"><b>Cybersecurity</b></a>
+                        <a href="/ai-in-retail" class="nav-sub"><b>Retail</b></a>
+                        <a href="/ai-in-media" class="nav-sub"><b>Media &amp; Tourism</b></a>
+                        <a href="/ai-in-smart-cities" class="nav-sub"><b>Smart Cities</b></a>
+                        <a href="/ai-in-science-and-space" class="nav-sub"><b>Science &amp; Space</b></a>
+                        <a href="/ai-for-social-good" class="nav-sub"><b>Social Good</b></a>
+                        <a href="/ai-in-governance" class="nav-sub"><b>Governance</b></a>
+                        <a href="/ai-infrastructure-and-cloud" class="nav-sub"><b>Infrastructure &amp; Cloud</b></a>
+                        <a href="/ai-in-gccs" class="nav-sub"><b>GCCs</b></a>
+                        <a href="/sovereign-ai" class="nav-sub"><b>Sovereign AI</b></a>
+                        <a href="/generative-ai" class="nav-sub"><b>Generative AI</b></a>
+                        <a href="/sectors" class="nav-sub"><b>All sectors</b></a>
                     </div>
                 </div>
                 <div class="nav-group" data-group="exhibit">
@@ -296,6 +353,7 @@
                     <div class="nav-drop" id="nav-drop-take-part">
                         <a href="/#how-to-participate" class="nav-sub"><b>How to participate</b><span>Every way, step by step</span></a>
                         <a href="/conference#speak" class="nav-sub"><b>Speak</b><span>Send a talk proposal. Speaking is free.</span></a>
+                        <a href="/host-a-panel" class="nav-sub"><b>Host a panel</b><span>For AI companies: on stage or a round table</span></a>
                         <a href="/partner" class="nav-sub"><b>Partner or sponsor</b><span>Partnerships and sponsorship</span></a>
                         <a href="/delhi-exhibit?booth=Startup%20Pod" class="nav-sub"><b>Startups</b><span>Startup Pod and Pitch</span></a>
                         <a href="/campus-series" class="nav-sub"><b>Campus Series</b><span>AI panels at colleges and universities</span></a>
@@ -332,124 +390,108 @@
 
     <!-- ===== HERO ===== -->
     <header class="sx-hero" id="main-content">
-        <div class="sx-hero-grid">
-            <figure class="sx-figure">
-                <img src="/img/gallery/mumbai-2026/panel-beyond-pilots-720.webp" srcset="/img/gallery/mumbai-2026/panel-beyond-pilots-720.webp 720w, /img/gallery/mumbai-2026/panel-beyond-pilots.webp 1600w" sizes="(min-width: 900px) 54vw, 100vw" width="1600" height="1067" fetchpriority="high" decoding="async" alt="A panel on turning enterprise AI investments into measurable business value">
-                <figcaption>The Beyond Pilots panel at Bharat AI Innovation Mumbai, 20 November 2026.</figcaption>
-            </figure>
-            <div class="sx-hero-copy">
+        <div class="sx-top">
+            <div class="sx-copy">
                 <nav class="sx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="/sectors">AI by sector</a></nav>
-                <p class="sx-date"><span>28–29 July 2027</span><span>Bharat Mandapam, New Delhi</span></p>
-                <p class="sx-kicker">Delhi 2027 · Sector track</p>
-                <h1 class="sx-title">AI in Manufacturing</h1>
+                <h1 class="sx-title" style="--t:83;--tp:49">AI in Manufacturing</h1>
                 <p class="sx-desc">Factories large and small, from auto parts and textiles to metals and chemicals, with the companies building AI for them. Two days at Bharat Mandapam on getting AI off the pilot line and onto the shop floor.</p>
                 <div class="sx-actions">
                     <a href="/delhi-register?from=ai-in-manufacturing" class="btn btn-primary btn-lg">Get your pass <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                     <a href="/delhi-floor?from=ai-in-manufacturing" class="btn btn-ghost btn-lg">Exhibit in this sector</a>
                 </div>
             </div>
-        </div>
-    </header>
-
-    <main>
-    <!-- ===== IN SHORT ===== -->
-    <section class="sx-short sx-sec" aria-labelledby="sx-short-h">
-        <div class="container sx-short-grid">
-            <div>
-                <h2 class="sx-label" id="sx-short-h">In short</h2>
-                <p class="sx-answer">Bharat AI Innovation Delhi 2027 has a Manufacturing &amp; Industry 4.0 track: panel discussions and roundtables on AI in factories, robotics, textiles, metals, chemicals and MSMEs, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Beyond Pilots panel took up how manufacturers turn AI spending into measurable value.</p>
+            <div class="sx-shot">
+                <img src="/img/gallery/mumbai-2026/panel-beyond-pilots-720.webp" srcset="/img/gallery/mumbai-2026/panel-beyond-pilots-720.webp 720w, /img/gallery/mumbai-2026/panel-beyond-pilots.webp 1600w" sizes="(min-width: 900px) 62vw, 100vw" width="1600" height="1067" fetchpriority="high" decoding="async" alt="A panel on turning enterprise AI investments into measurable business value">
             </div>
+        </div>
+        <svg class="sx-line" viewBox="0 0 1440 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path class="sx-line-a" pathLength="1" d="M0 150H490V88L552 50V88L614 50V88L676 50V88H712V22H740V88H772V150H1440"/><path class="sx-line-b" pathLength="1" d="M520 150V116H552V150M584 116H616V138H584ZM648 116H680V138H648ZM922 100L930.6 106.5L928.7 114.5L918.2 116.6L914.7 122.3L917.9 132.6L911.6 138L901.9 133.5L895.7 136.1L892.2 146.3L884 147L878.8 137.6L872.3 136.1L863.5 142.3L856.4 138L857.6 127.4L853.3 122.3L842.5 122.1L839.3 114.5L846.6 106.7L846 100L837.4 93.5L839.3 85.5L849.8 83.4L853.3 77.7L850.1 67.4L856.4 62L866.1 66.5L872.3 63.9L875.8 53.7L884 53L889.2 62.4L895.7 63.9L904.5 57.7L911.6 62L910.4 72.6L914.7 77.7L925.5 77.9L928.7 85.5L921.4 93.3ZM868 100a15.959999999999999 15.959999999999999 0 1 0 31.919999999999998 0a15.959999999999999 15.959999999999999 0 1 0 -31.919999999999998 0M712 34H740"/></svg>
+        <div class="sx-foot">
             <dl class="sx-facts">
                 <div><dt>When</dt><dd>Wednesday 28 and Thursday 29 July 2027</dd></div>
                 <div><dt>Where</dt><dd>Bharat Mandapam, Pragati Maidan, New Delhi</dd></div>
                 <div><dt>Track</dt><dd>Manufacturing &amp; Industry 4.0</dd></div>
-                <div><dt>Organised by</dt><dd>Aegis Knowledge Trust</dd></div>
             </dl>
+            <p class="sx-credit">Photo: the Beyond Pilots panel at Bharat AI Innovation Mumbai, 20 November 2026.</p>
+        </div>
+    </header>
+
+    <main>
+    <!-- ===== THE ANSWER ===== -->
+    <section class="sx-say sx-sec" aria-label="AI in Manufacturing at Bharat AI Innovation Delhi 2027">
+        <div class="container">
+            <p class="sx-answer">Bharat AI Innovation Delhi 2027 has a Manufacturing &amp; Industry 4.0 track: panel discussions and roundtables on AI in factories, robotics, textiles, metals, chemicals and MSMEs, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Beyond Pilots panel took up how manufacturers turn AI spending into measurable value.</p>
         </div>
     </section>
 
     <!-- ===== WHERE AI IS AT WORK ===== -->
     <section class="sx-work sx-sec" aria-labelledby="sx-work-h">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-work-h">Where AI is at work in <span class="accent">Manufacturing</span></h2>
-                <p class="section-subtitle">What is already happening in India, and what the people in this track work on.</p>
+        <div class="container sx-work-grid">
+            <div class="sx-work-side">
+                <h2 class="section-title" id="sx-work-h">Where AI is at work in Manufacturing</h2>
+                <p class="sx-lead">What is already happening in India, and what the people in this track work on.</p>
+                <div class="sx-work-photo"><img src="/img/gallery/mumbai-2026/booth-jade-global-720.webp" srcset="/img/gallery/mumbai-2026/booth-jade-global-720.webp 720w, /img/gallery/mumbai-2026/booth-jade-global.webp 1600w" sizes="(min-width: 900px) 600px, 100vw" width="1600" height="1067" loading="lazy" decoding="async" style="object-position:50% 50%" alt="Visitors in conversation at the Jade Global booth"></div>
             </div>
-            <div class="sx-cards">
-                <article class="sx-card reveal"><h3>Quality inspection</h3><p>Cameras and AI check every part, weld and fabric roll for defects, at line speed, and catch what tired eyes miss on a night shift.</p></article>
-                <article class="sx-card reveal reveal-delay-1"><h3>Predictive maintenance</h3><p>Sensors on motors, pumps and presses warn of a failure days before it happens, so the line stops when the plant chooses, not when the machine does.</p></article>
-                <article class="sx-card reveal reveal-delay-2"><h3>Energy and yield</h3><p>AI tunes furnaces, boilers and chillers to use less power and waste less raw material, which matters most in steel, cement and chemicals.</p></article>
-                <article class="sx-card reveal"><h3>Planning and supply chains</h3><p>Demand forecasts, production plans and inventory set by AI, so plants carry less stock and run out less often.</p></article>
-                <article class="sx-card reveal reveal-delay-1"><h3>AI for MSMEs</h3><p>Most Indian manufacturing is small. SAMARTH Udyog Bharat 4.0 runs centres that show smaller firms Industry 4.0 at work; the question is what an MSME can afford and run itself.</p></article>
-                <article class="sx-card reveal reveal-delay-2"><h3>Making in India</h3><p>The production-linked incentive schemes and the India Semiconductor Mission are bringing new plants to India. New plants can be built AI-ready from day one.</p></article>
-            </div>
+            <ul class="sx-worklist">
+                <li><h3>Quality inspection</h3><p>Cameras and AI check every part, weld and fabric roll for defects, at line speed, and catch what tired eyes miss on a night shift.</p></li>
+                <li><h3>Predictive maintenance</h3><p>Sensors on motors, pumps and presses warn of a failure days before it happens, so the line stops when the plant chooses, not when the machine does.</p></li>
+                <li><h3>Energy and yield</h3><p>AI tunes furnaces, boilers and chillers to use less power and waste less raw material, which matters most in steel, cement and chemicals.</p></li>
+                <li><h3>Planning and supply chains</h3><p>Demand forecasts, production plans and inventory set by AI, so plants carry less stock and run out less often.</p></li>
+                <li><h3>AI for MSMEs</h3><p>Most Indian manufacturing is small. SAMARTH Udyog Bharat 4.0 runs centres that show smaller firms Industry 4.0 at work; the question is what an MSME can afford and run itself.</p></li>
+                <li><h3>Making in India</h3><p>The production-linked incentive schemes and the India Semiconductor Mission are bringing new plants to India. New plants can be built AI-ready from day one.</p></li>
+            </ul>
         </div>
     </section>
 
     <!-- ===== THE TRACK ===== -->
-    <section class="sx-themes sx-sec" aria-labelledby="sx-themes-h">
-        <div class="container sx-themes-grid">
-            <div class="sx-left">
-                <h2 class="section-title" id="sx-themes-h">What the track will <span class="accent">take up</span></h2>
-                <p class="sx-lead">The themes we are building the Manufacturing &amp; Industry 4.0 sessions around: panel discussions, roundtables behind closed doors, Innovation Talks and live demonstrations. Sessions are listed on the conference page as they are confirmed.</p>
-                <p class="sx-btns"><a class="btn btn-primary" href="/conference?track=Manufacturing%20%26%20Industry%204.0#speak-form">Propose a session <i class="fas fa-arrow-right" aria-hidden="true"></i></a> <a class="sx-go" href="/conference#delhi-tracks">The Delhi programme <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+    <section class="sx-themes sx-sec" id="themes" aria-labelledby="sx-themes-h">
+        <div class="container">
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-themes-h">What the track will take up</h2>
+                <p>Each of these can be a panel, a round table behind closed doors, an Innovation Talk or a live demonstration. Sessions are listed on the <a href="/conference#delhi-tracks">conference page</a> as they are confirmed.</p>
             </div>
             <ol class="sx-list">
-                    <li>From pilot to plant: why most factory AI stops at the pilot.</li>
-                    <li>Measuring the return on AI on the shop floor, honestly.</li>
-                    <li>AI that an MSME can afford and run itself.</li>
-                    <li>Edge AI: models that run on the machine, without the cloud.</li>
-                    <li>Skills for the AI-ready factory: operators, engineers and supervisors.</li>
-                    <li>Safety, energy and emissions on the shop floor.</li>
+                <li><p>From pilot to plant: why most factory AI stops at the pilot</p><a href="/host-a-panel?sector=ai-in-manufacturing&amp;theme=1#proposal">Host this session<span class="sr-only">: From pilot to plant: why most factory AI stops at the pilot</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><p>Measuring the return on AI on the shop floor, honestly</p><a href="/host-a-panel?sector=ai-in-manufacturing&amp;theme=2#proposal">Host this session<span class="sr-only">: Measuring the return on AI on the shop floor, honestly</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><p>AI that an MSME can afford and run itself</p><a href="/host-a-panel?sector=ai-in-manufacturing&amp;theme=3#proposal">Host this session<span class="sr-only">: AI that an MSME can afford and run itself</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><p>Edge AI: models that run on the machine, without the cloud</p><a href="/host-a-panel?sector=ai-in-manufacturing&amp;theme=4#proposal">Host this session<span class="sr-only">: Edge AI: models that run on the machine, without the cloud</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><p>Skills for the AI-ready factory: operators, engineers and supervisors</p><a href="/host-a-panel?sector=ai-in-manufacturing&amp;theme=5#proposal">Host this session<span class="sr-only">: Skills for the AI-ready factory: operators, engineers and supervisors</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><p>Safety, energy and emissions on the shop floor</p><a href="/host-a-panel?sector=ai-in-manufacturing&amp;theme=6#proposal">Host this session<span class="sr-only">: Safety, energy and emissions on the shop floor</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
             </ol>
+            <p class="sx-themes-end"><a class="btn btn-primary" href="/conference?track=Manufacturing%20%26%20Industry%204.0#speak-form">Propose a session <i class="fas fa-arrow-right" aria-hidden="true"></i></a><span>Speaking is free. Hosting a session is a paid partner package.</span></p>
         </div>
     </section>
 
-    <!-- ===== FROM MUMBAI 2026 ===== -->
-    <section class="sx-mumbai sx-sec" id="mumbai" aria-labelledby="sx-mumbai-h">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-mumbai-h">From the <span class="accent">Mumbai 2026</span> stage</h2>
-                <p class="section-subtitle">At Mumbai 2026, manufacturers spoke on the Beyond Pilots panel, and Innovation Talks showed AI in industry and industrial land. Bharat AI Innovation Mumbai was held on 20–21 November 2026 at World Trade Center Mumbai.</p>
-            </div>
-            <div class="sx-sessions">
-                <article class="sx-session reveal">
-                    <p class="sx-when">Panel · 20 November 2026</p>
-                    <h3>Beyond Pilots: Turning Enterprise Investments into Measurable Business Value</h3>
-                    <ul class="sx-people"><li><b>Sushil Vishwakarma</b><span>Director, Integrated Technology &amp; Innovation Leader, Whirlpool</span></li><li><b>Amod Deshpande</b><span>Head of India, Engineering &amp; Operations, Allvue Systems</span></li><li><b>Ganesh Joshi</b><span>AVP - IT &amp; Chief Information Officer, Nilon’s</span></li><li><b>Rajat Nigam</b><span>Head of Technology and Media Operations, JioStar</span></li><li><b>Arun Menon</b><span>COO and Chief Technology &amp; Strategy Officer, Jade Global (moderator)</span></li></ul>
-                    <p class="sx-found-h">What the panel found</p><ul class="sx-found"><li>Start from the business: decide where AI belongs.</li><li>Scaling through data: pilots die on real data.</li><li>Measuring the return: productivity, honestly.</li></ul>
-                    <p class="sx-links"><a class="sx-link" href="https://www.youtube.com/watch?v=x6M25_48PDo" target="_blank" rel="noopener noreferrer">Watch the panel <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a><a class="sx-link" href="/white-papers#paper-beyond-pilots">Read the free white paper <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
-                </article>
-                <article class="sx-session reveal">
-                    <p class="sx-when">Talk · 20 November 2026</p>
-                    <h3>AI-Driven Land Demand-Supply Intelligence for MIDC</h3>
-                    <ul class="sx-people"><li><b>Dr. Kunal Khemnar (IAS)</b><span>Joint Chief Executive Officer, Maharashtra Industrial Development Corporation</span></li></ul>
-                </article>
-            </div>
-            <div class="sx-talks reveal">
-                <h3>Innovation Talks</h3>
-                <ul>
-                    <li><b>Dr. Anand Deshpande</b>, AlgoAnalytics: AI-based business transformations in manufacturing and industrial domains</li>
-                    <li><b>Mayank Sen Sharma</b>, Dysosphere: Edge AI</li>
-                    <li><b>Manoj Agarwal</b>, Rightangle Technologies: Sustainable AI: intelligence without excess</li>
-                </ul>
-            </div>
-            <p class="sx-center"><a class="sx-go sx-go-light" href="/past-speakers">All our past speakers <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+    <!-- ===== HOST A SESSION ===== -->
+    <section class="sx-host" aria-labelledby="sx-host-h">
+        <figure class="sx-host-photo">
+            <img src="/img/gallery/mumbai-2026/panel-exeni-five-720.webp" srcset="/img/gallery/mumbai-2026/panel-exeni-five-720.webp 720w, /img/gallery/mumbai-2026/panel-exeni-five.webp 1600w" sizes="(min-width: 900px) 78vw, 100vw" width="1600" height="1067" loading="lazy" decoding="async" alt="A panel of five on stage under the EXENI and Bharat AI Innovation screen">
+            <figcaption>EXENI hosted this panel at Mumbai 2026.</figcaption>
+        </figure>
+        <div class="sx-host-copy">
+            <h2 class="sx-host-h" id="sx-host-h">Host a session on AI in Manufacturing</h2>
+            <p class="sx-host-p">For AI and technology companies that want to lead the discussion in their market. You set the theme, one of your senior leaders moderates, and you bring the people you want to talk to.</p>
+            <dl class="sx-formats">
+                <div><dt>Leadership panel, on stage</dt><dd>A panel presented by your company, in front of the conference audience.</dd></div>
+                <div><dt>Round table, behind closed doors</dt><dd>A co-branded discussion by invitation, with leaders from business and government at one table.</dd></div>
+            </dl>
+            <p class="sx-host-btns"><a class="sx-btn-w" href="/host-a-panel?sector=ai-in-manufacturing#proposal">Send a hosting proposal <i class="fas fa-arrow-right" aria-hidden="true"></i></a> <a class="sx-host-more" href="/host-a-panel?sector=ai-in-manufacturing">What hosting includes</a></p>
+            <p class="sx-host-note">Hosting is a paid partner package. Speaking is free: <a href="/conference#speak">apply to speak</a>.</p>
         </div>
     </section>
 
     <!-- ===== WHO IT IS FOR ===== -->
     <section class="sx-who sx-sec" aria-labelledby="sx-who-h">
-        <div class="container sx-who-grid">
-            <div class="sx-left">
-                <h2 class="section-title" id="sx-who-h">Who it is <span class="accent">for</span></h2>
-                <p class="sx-lead">The people who buy AI, the people who build it, and the public bodies that shape the sector.</p>
+        <div class="container">
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-who-h">Who it is for</h2>
+                <p>The people who buy AI, the people who build it, and the public bodies that shape the sector.</p>
             </div>
+            <div class="sx-hall"><img src="/img/gallery/mumbai-2026/hall-full-side-720.webp" srcset="/img/gallery/mumbai-2026/hall-full-side-720.webp 720w, /img/gallery/mumbai-2026/hall-full-side.webp 1600w" sizes="(min-width: 1280px) 1216px, 100vw" width="1600" height="1067" loading="lazy" decoding="async" style="object-position:50% 55%" alt="A full hall of delegates, seen from the side"></div>
             <ul class="sx-rows">
-                    <li><b>Buyers</b><span>Plant heads, COOs, CIOs and heads of quality, maintenance and supply chain in large companies and MSMEs.</span></li>
-                    <li><b>Builders</b><span>Industrial AI and robotics companies, machine vision and IoT firms, automation vendors and system integrators.</span></li>
-                    <li><b>Public work</b><span>Commerce and industry, MSMEs, heavy industries and textiles.</span></li>
-                    <li><b>Skills</b><span>Engineering colleges, ITIs and skill councils training the people who will run AI-ready plants.</span></li>
+                <li><b>Buyers</b><span>Plant heads, COOs, CIOs and heads of quality, maintenance and supply chain in large companies and MSMEs.</span></li>
+                <li><b>Builders</b><span>Industrial AI and robotics companies, machine vision and IoT firms, automation vendors and system integrators.</span></li>
+                <li><b>Public work</b><span>Commerce and industry, MSMEs, heavy industries and textiles.</span></li>
+                <li><b>Skills</b><span>Engineering colleges, ITIs and skill councils training the people who will run AI-ready plants.</span></li>
             </ul>
         </div>
     </section>
@@ -457,26 +499,25 @@
     <!-- ===== TAKE PART ===== -->
     <section class="sx-take sx-sec" id="take-part" aria-labelledby="sx-take-h">
         <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-take-h">How to <span class="accent">take part</span></h2>
-                <p class="section-subtitle">Wednesday 28 and Thursday 29 July 2027, Bharat Mandapam, New Delhi.</p>
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-take-h">Six ways to take part</h2>
+                <p>Wednesday 28 and Thursday 29 July 2027, Bharat Mandapam, New Delhi.</p>
             </div>
-            <div class="sx-take-grid">
-                <article class="sx-take-card reveal"><span class="sx-ic"><i class="fas fa-ticket" aria-hidden="true"></i></span><h3>Attend</h3><p>Passes for both days: the conference, the exhibition and the networking app.</p><a class="sx-go" href="/delhi-register?from=ai-in-manufacturing">See the passes <i class="fas fa-arrow-right" aria-hidden="true"></i></a></article>
-                <article class="sx-take-card reveal"><span class="sx-ic"><i class="fas fa-store" aria-hidden="true"></i></span><h3>Exhibit</h3><p>Show your product in the Manufacturing &amp; Industry 4.0 zone. Booths run from a Startup Pod to a Mega Pavilion.</p><a class="sx-go" href="/delhi-floor?from=ai-in-manufacturing">See the booth sizes on the 3D floor <i class="fas fa-arrow-right" aria-hidden="true"></i></a></article>
-                <article class="sx-take-card reveal"><span class="sx-ic"><i class="fas fa-microphone" aria-hidden="true"></i></span><h3>Speak</h3><p>Propose a talk, a panel or a case study for the Manufacturing &amp; Industry 4.0 track. The team reads every proposal.</p><a class="sx-go" href="/conference?track=Manufacturing%20%26%20Industry%204.0#speak-form">Propose a session <i class="fas fa-arrow-right" aria-hidden="true"></i></a></article>
-                <article class="sx-take-card reveal"><span class="sx-ic"><i class="fas fa-handshake" aria-hidden="true"></i></span><h3>Sponsor</h3><p>The Associate Partner package has one MfgTech slot, with category exclusivity, a keynote and a leadership panel.</p><a class="sx-go" href="/partner#delhi">Partnership packages <i class="fas fa-arrow-right" aria-hidden="true"></i></a></article>
-                <article class="sx-take-card reveal"><span class="sx-ic"><i class="fas fa-briefcase" aria-hidden="true"></i></span><h3>Buying AI?</h3><p>Senior buyers can apply to be a Hosted Buyer: a complimentary VIP Pass and meetings set up with exhibitors.</p><a class="sx-go" href="/hosted-buyers">Hosted Buyer Programme <i class="fas fa-arrow-right" aria-hidden="true"></i></a></article>
-            </div>
+            <ul class="sx-take-grid">
+                <li><h3>Attend</h3><p>Passes for both days: the conference, the exhibition and the networking app.</p><a href="/delhi-register?from=ai-in-manufacturing">See the passes <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><h3>Exhibit</h3><p>Show your product in the Manufacturing &amp; Industry 4.0 zone. Booths run from a Startup Pod to a Mega Pavilion.</p><a href="/delhi-floor?from=ai-in-manufacturing">See the booth sizes on the 3D floor <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><h3>Speak</h3><p>Propose a talk, a panel or a case study for the Manufacturing &amp; Industry 4.0 track. The team reads every proposal.</p><a href="/conference?track=Manufacturing%20%26%20Industry%204.0#speak-form">Propose a talk <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><h3>Host a session</h3><p>Lead a panel on stage or a round table behind closed doors, on a theme your company chooses. A paid partner package.</p><a href="/host-a-panel?sector=ai-in-manufacturing">How hosting works <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><h3>Sponsor</h3><p>The Associate Partner package has one MfgTech slot, with category exclusivity, a keynote and a leadership panel.</p><a href="/partner#delhi">Partnership packages <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><h3>Buying AI?</h3><p>Senior buyers can apply to be a Hosted Buyer: a complimentary VIP Pass and meetings set up with exhibitors.</p><a href="/hosted-buyers">Hosted Buyer Programme <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+            </ul>
         </div>
     </section>
 
     <!-- ===== QUESTIONS ===== -->
     <section class="sx-qs sx-sec" aria-labelledby="sx-qs-h">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-qs-h">Questions</h2>
-            </div>
+        <div class="container sx-qs-grid">
+            <h2 class="section-title" id="sx-qs-h">Questions</h2>
             <div class="sx-faq">
                 <details>
                     <summary>Is there an AI in manufacturing conference in India in 2027? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
@@ -503,6 +544,10 @@
                     <p>Choose a booth size on the 3D floor plan at <a href="/delhi-floor">bharataiinnovation.com/delhi-floor</a>, from a Startup Pod to a Mega Pavilion, and apply. The team reviews every application and replies within 2 working days.</p>
                 </details>
                 <details>
+                    <summary>Can my company host a panel or a round table in this track? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>Yes. AI and technology companies can host a leadership panel on stage or a leaders round table behind closed doors: you set the theme and one of your senior leaders moderates. It is a paid partner package. Send a proposal at <a href="/host-a-panel">bharataiinnovation.com/host-a-panel</a>.</p>
+                </details>
+                <details>
                     <summary>Can my company sponsor this track? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
                     <p>Yes. The Associate Partner package has one slot for MfgTech, with category exclusivity, a keynote, a leadership panel, an Innovation Talk and exhibition space. See <a href="/partner">bharataiinnovation.com/partner</a>.</p>
                 </details>
@@ -514,36 +559,77 @@
         </div>
     </section>
 
-    <!-- ===== EVERY SECTOR ===== -->
-    <section class="sx-more sx-sec" aria-labelledby="sx-more-h">
+    <!-- ===== FROM MUMBAI 2026 ===== -->
+    <section class="sx-mumbai sx-sec" id="mumbai" aria-labelledby="sx-mumbai-h">
         <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-more-h">Every sector at <span class="accent">Delhi 2027</span></h2>
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-mumbai-h">From the Mumbai 2026 stage</h2>
+                <p>At Mumbai 2026, manufacturers spoke on the Beyond Pilots panel, and Innovation Talks showed AI in industry and industrial land. Bharat AI Innovation Mumbai was held on 20–21 November 2026 at World Trade Center Mumbai.</p>
             </div>
-            <ul class="sx-chips">
-                    <li><a href="/ai-in-healthcare">AI in Healthcare</a></li>
-                    <li><a href="/ai-in-banking">AI in Banking &amp; Finance</a></li>
-                    <li><a href="/ai-in-insurance">AI in Insurance</a></li>
-                    <li><a href="/ai-in-agriculture">AI in Agriculture</a></li>
-                    <li><a href="/ai-in-robotics">Robotics &amp; Physical AI</a></li>
-                    <li><a href="/ai-in-energy">AI in Energy &amp; Climate</a></li>
-                    <li><a href="/ai-in-transport-and-logistics">AI in Transport &amp; Logistics</a></li>
-                    <li><a href="/ai-in-defence">AI in Defence &amp; Security</a></li>
-                    <li><a href="/ai-in-education">AI in Education</a></li>
-                    <li><a href="/ai-in-telecom">AI in Telecom &amp; Digital India</a></li>
-                    <li><a href="/ai-in-cybersecurity">AI in Cybersecurity</a></li>
-                    <li><a href="/ai-in-retail">AI in Retail &amp; E-commerce</a></li>
-                    <li><a href="/ai-in-media">AI in Media &amp; Entertainment</a></li>
-                    <li><a href="/ai-in-smart-cities">AI in Smart Cities &amp; Infrastructure</a></li>
-                    <li><a href="/ai-in-science-and-space">AI in Science, Space &amp; Deep Tech</a></li>
-                    <li><a href="/ai-for-social-good">AI for Social Good</a></li>
-                    <li><a href="/ai-in-governance">AI in Governance &amp; Public Services</a></li>
-                    <li><a href="/ai-infrastructure-and-cloud">AI Infrastructure &amp; Cloud</a></li>
-                    <li><a href="/ai-in-gccs">AI in Global Capability Centres</a></li>
-                    <li><a href="/sovereign-ai">Sovereign AI &amp; Indian Language Models</a></li>
-                    <li><a href="/generative-ai">Generative AI &amp; AI Agents</a></li>
-            </ul>
-            <p class="sx-center"><a class="sx-go" href="/sectors">All sectors on one page <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+            <div class="sx-sessions">
+                <article class="sx-session">
+                    <a class="sx-play" href="https://www.youtube.com/watch?v=x6M25_48PDo" target="_blank" rel="noopener noreferrer" aria-label="Watch the recording: Beyond Pilots: Turning Enterprise Investments into Measurable Business Value"><img src="/images/white-papers/beyond-pilots-video-480.webp" srcset="/images/white-papers/beyond-pilots-video-480.webp 480w, /images/white-papers/beyond-pilots-video.webp 960w" sizes="(min-width: 900px) 460px, 100vw" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="sx-play-dot" aria-hidden="true"><i class="fas fa-play"></i></span></a><div class="sx-session-body">
+                        <p class="sx-when">Panel · 20 November 2026</p>
+                        <h3>Beyond Pilots: Turning Enterprise Investments into Measurable Business Value</h3>
+                        <ul class="sx-people"><li><b>Sushil Vishwakarma</b><span>Director, Integrated Technology &amp; Innovation Leader, Whirlpool</span></li><li><b>Amod Deshpande</b><span>Head of India, Engineering &amp; Operations, Allvue Systems</span></li><li><b>Ganesh Joshi</b><span>AVP - IT &amp; Chief Information Officer, Nilon’s</span></li><li><b>Rajat Nigam</b><span>Head of Technology and Media Operations, JioStar</span></li><li><b>Arun Menon</b><span>COO and Chief Technology &amp; Strategy Officer, Jade Global (moderator)</span></li></ul>
+                        <h4>What the panel found</h4>
+                        <ul class="sx-found"><li>Start from the business: decide where AI belongs.</li><li>Scaling through data: pilots die on real data.</li><li>Measuring the return: productivity, honestly.</li></ul>
+                        <p class="sx-links"><a class="sx-link" href="https://www.youtube.com/watch?v=x6M25_48PDo" target="_blank" rel="noopener noreferrer">Watch the panel <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a><a class="sx-link" href="/white-papers#paper-beyond-pilots">Read the free white paper <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+                    </div>
+                </article>
+                <article class="sx-session sx-session-text">
+                    <div class="sx-session-body">
+                        <p class="sx-when">Talk · 20 November 2026</p>
+                        <h3>AI-Driven Land Demand-Supply Intelligence for MIDC</h3>
+                        <ul class="sx-people"><li><b>Dr. Kunal Khemnar (IAS)</b><span>Joint Chief Executive Officer, Maharashtra Industrial Development Corporation</span></li></ul>
+                    </div>
+                </article>
+            </div>
+            <div class="sx-talks">
+                <h3>Innovation Talks</h3>
+                <ul>
+                    <li><b>Dr. Anand Deshpande</b>, AlgoAnalytics: AI-based business transformations in manufacturing and industrial domains</li>
+                    <li><b>Mayank Sen Sharma</b>, Dysosphere: Edge AI</li>
+                    <li><b>Manoj Agarwal</b>, Rightangle Technologies: Sustainable AI: intelligence without excess</li>
+                </ul>
+            </div>
+            <p class="sx-links sx-links-end"><a class="sx-link" href="/past-speakers">All our past speakers <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+        </div>
+    </section>
+
+    <!-- ===== EVERY SECTOR ===== -->
+    <section class="sx-tabs sx-sec" id="all-sectors" aria-labelledby="sx-tabs-h">
+        <div class="container">
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-tabs-h">Every sector at Delhi 2027</h2>
+                <p><a class="sx-go" href="/sectors">All sectors on one page <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+            </div>
+            <nav aria-label="AI by sector">
+                <ul class="sx-tablist">
+                    <li><a href="/ai-in-healthcare"><span>AI in Healthcare</span></a></li>
+                    <li><a href="/ai-in-banking"><span>AI in Banking &amp; Finance</span></a></li>
+                    <li><a href="/ai-in-insurance"><span>AI in Insurance</span></a></li>
+                    <li><a href="/ai-in-agriculture"><span>AI in Agriculture</span></a></li>
+                    <li><a href="/ai-in-manufacturing" aria-current="page"><span>AI in Manufacturing</span></a></li>
+                    <li><a href="/ai-in-robotics"><span>Robotics &amp; Physical AI</span></a></li>
+                    <li><a href="/ai-in-energy"><span>AI in Energy &amp; Climate</span></a></li>
+                    <li><a href="/ai-in-transport-and-logistics"><span>AI in Transport &amp; Logistics</span></a></li>
+                    <li><a href="/ai-in-defence"><span>AI in Defence &amp; Security</span></a></li>
+                    <li><a href="/ai-in-education"><span>AI in Education</span></a></li>
+                    <li><a href="/ai-in-telecom"><span>AI in Telecom &amp; Digital India</span></a></li>
+                    <li><a href="/ai-in-cybersecurity"><span>AI in Cybersecurity</span></a></li>
+                    <li><a href="/ai-in-retail"><span>AI in Retail &amp; <i class="sx-nb">E-commerce</i></span></a></li>
+                    <li><a href="/ai-in-media"><span>AI in Media &amp; Entertainment</span></a></li>
+                    <li><a href="/ai-in-smart-cities"><span>AI in Smart Cities &amp; Infrastructure</span></a></li>
+                    <li><a href="/ai-in-science-and-space"><span>AI in Science, Space &amp; Deep Tech</span></a></li>
+                    <li><a href="/ai-for-social-good"><span>AI for Social Good</span></a></li>
+                    <li><a href="/ai-in-governance"><span>AI in Governance &amp; Public Services</span></a></li>
+                    <li><a href="/ai-infrastructure-and-cloud"><span>AI Infrastructure &amp; Cloud</span></a></li>
+                    <li><a href="/ai-in-gccs"><span>AI in Global Capability Centres</span></a></li>
+                    <li><a href="/sovereign-ai"><span>Sovereign AI &amp; Indian Language Models</span></a></li>
+                    <li><a href="/generative-ai"><span>Generative AI &amp; AI Agents</span></a></li>
+                </ul>
+            </nav>
         </div>
     </section>
     </main>

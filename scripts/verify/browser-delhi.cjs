@@ -45,7 +45,7 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
     await page.waitForTimeout(400);
     // 16 Dec 2026: the grouped menu. On the home page no group is marked; a group opens in place,
     // one at a time, and choosing a link inside it closes the phone menu.
-    check('the phone menu shows the six top items and no group marked on the home page', await page.locator('#nav-menu > .nav-group > .nav-top, #nav-menu > a.nav-top').count() === 6 && await page.locator('#nav-menu .nav-top.active').count() === 0 && await page.locator('#nav-menu a.nav-top[href="/government"]').isVisible());
+    check('the phone menu shows the seven top items and no group marked on the home page', await page.locator('#nav-menu > .nav-group > .nav-top, #nav-menu > a.nav-top').count() === 7 && await page.locator('#nav-menu .nav-top.active').count() === 0 && await page.locator('#nav-menu a.nav-top[href="/government"]').isVisible());
     await page.click('#nav-menu button[aria-controls="nav-drop-attend"]');
     await page.waitForTimeout(200);
     check('phone menu: Attend opens in place and shows Passes', await page.locator('#nav-drop-attend a', { hasText: 'Passes' }).isVisible() && (await page.getAttribute('#nav-menu button[aria-controls="nav-drop-attend"]', 'aria-expanded')) === 'true');
@@ -201,7 +201,8 @@ const settled = async (p) => { await p.evaluate(() => document.fonts.ready); awa
       await settled(p);
       const r = await p.evaluate(() => {
         // the speaker rows are a swipe row: what waits off to the side is meant to (How to participate stacks its two panels since 17 Dec 2026)
-        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,.sp-row')].filter((e) => !e.parentElement.closest('.sp-row')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
+        // and so is the row of sector names in the phone footer (28 Dec 2026)
+        const bad = [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,.sp-row')].filter((e) => !e.parentElement.closest('.sp-row, .footer-sectors ul')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30));
         const roof = document.querySelector('.dl-hero-alt').getBoundingClientRect().bottom;
         const img = document.querySelector('.dl-photo img').getBoundingClientRect();
         return { over: document.documentElement.scrollWidth - innerWidth, bad, src: document.querySelector('.dl-photo img').currentSrc, btn: document.querySelector('.dl-hero-actions .btn').getBoundingClientRect().bottom, words: roof, imgTop: img.top, imgH: img.height, vh: innerHeight };

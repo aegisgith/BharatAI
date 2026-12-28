@@ -44,15 +44,23 @@
     <!-- sectors:start (made by scripts/gen-sector-pages.mjs from scripts/data/sector-pages.mjs: edit those, not this) -->
     <url>
         <loc>https://bharataiinnovation.com/sectors</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/sectors.jpg</image:loc>
             <image:title>AI by sector: the 22 tracks of Bharat AI Innovation Delhi 2027</image:title>
         </image:image>
     </url>
     <url>
+        <loc>https://bharataiinnovation.com/host-a-panel</loc>
+        <lastmod>2026-12-28</lastmod>
+        <image:image>
+            <image:loc>https://bharataiinnovation.com/images/og/host-a-panel.jpg</image:loc>
+            <image:title>Host a leadership panel or a round table at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
+        </image:image>
+    </url>
+    <url>
         <loc>https://bharataiinnovation.com/ai-in-healthcare</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-healthcare.jpg</image:loc>
             <image:title>AI in Healthcare at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -60,7 +68,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-banking</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-banking.jpg</image:loc>
             <image:title>AI in Banking &amp; Finance at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -68,7 +76,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-insurance</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-insurance.jpg</image:loc>
             <image:title>AI in Insurance at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -76,7 +84,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-agriculture</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-agriculture.jpg</image:loc>
             <image:title>AI in Agriculture at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -84,7 +92,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-manufacturing</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-manufacturing.jpg</image:loc>
             <image:title>AI in Manufacturing at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -92,7 +100,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-robotics</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-robotics.jpg</image:loc>
             <image:title>Robotics &amp; Physical AI at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -100,7 +108,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-energy</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-energy.jpg</image:loc>
             <image:title>AI in Energy &amp; Climate at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -108,7 +116,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-transport-and-logistics</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-transport-and-logistics.jpg</image:loc>
             <image:title>AI in Transport &amp; Logistics at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -116,7 +124,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-defence</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-defence.jpg</image:loc>
             <image:title>AI in Defence &amp; Security at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -124,7 +132,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-education</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-education.jpg</image:loc>
             <image:title>AI in Education at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -132,7 +140,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-telecom</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-telecom.jpg</image:loc>
             <image:title>AI in Telecom &amp; Digital India at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -140,7 +148,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-cybersecurity</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-cybersecurity.jpg</image:loc>
             <image:title>AI in Cybersecurity at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -148,7 +156,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-retail</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-retail.jpg</image:loc>
             <image:title>AI in Retail &amp; E-commerce at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -156,7 +164,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-media</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-media.jpg</image:loc>
             <image:title>AI in Media &amp; Entertainment at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -164,7 +172,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-smart-cities</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-smart-cities.jpg</image:loc>
             <image:title>AI in Smart Cities &amp; Infrastructure at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -172,7 +180,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-science-and-space</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-science-and-space.jpg</image:loc>
             <image:title>AI in Science, Space &amp; Deep Tech at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -180,7 +188,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-for-social-good</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-for-social-good.jpg</image:loc>
             <image:title>AI for Social Good at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -188,7 +196,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-governance</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-governance.jpg</image:loc>
             <image:title>AI in Governance &amp; Public Services at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -196,7 +204,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-infrastructure-and-cloud</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-infrastructure-and-cloud.jpg</image:loc>
             <image:title>AI Infrastructure &amp; Cloud at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -204,7 +212,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/ai-in-gccs</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/ai-in-gccs.jpg</image:loc>
             <image:title>AI in Global Capability Centres at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -212,7 +220,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/sovereign-ai</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/sovereign-ai.jpg</image:loc>
             <image:title>Sovereign AI &amp; Indian Language Models at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -220,7 +228,7 @@
     </url>
     <url>
         <loc>https://bharataiinnovation.com/generative-ai</loc>
-        <lastmod>2026-12-12</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/generative-ai.jpg</image:loc>
             <image:title>Generative AI &amp; AI Agents at Bharat AI Innovation Delhi 2027, 28–29 July 2027, Bharat Mandapam, New Delhi</image:title>
@@ -252,7 +260,7 @@
     <!-- Partnership & sponsorship -->
     <url>
         <loc>https://bharataiinnovation.com/partner</loc>
-        <lastmod>2026-12-11</lastmod>
+        <lastmod>2026-12-28</lastmod>
         <image:image>
             <image:loc>https://bharataiinnovation.com/images/og/partner.jpg</image:loc>
             <image:title>Partnership and sponsorship at Bharat AI Innovation 2026</image:title>

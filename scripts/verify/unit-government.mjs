@@ -177,13 +177,14 @@ check('past photographs are named as past', (body.match(/Data Science Congress, 
 const pages = readdirSync(new URL('../../public/', import.meta.url)).filter((f) => f.endsWith('.html'));
 const withMenu = pages.filter((f) => read('public/' + f).includes('class="nav-menu"'));
 check('at least 22 pages carry the menu', withMenu.length >= 22, withMenu.length);
-// 16 Dec 2026: Government is a top tab of its own in the grouped menu, between Exhibit and Take part.
+// 16 Dec 2026: Government is a top tab of its own in the grouped menu, between Exhibit and Take part
+// (the fourth since Sectors joined on 28 Dec 2026).
 const badMenu = withMenu.filter((f) => {
   const s = read('public/' + f);
   const menu = s.slice(s.indexOf('class="nav-menu"'), s.indexOf('nav-toggle'));
   const tops = [...menu.matchAll(/class="nav-top[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]);
   const at = tops.findIndex((t) => t === 'Government' || t === 'सरकार');
-  return (menu.match(/href="\/government"/g) || []).length !== 1 || at !== 2 || !/<a href="\/government" class="nav-top[^"]*"[^>]*>(Government|सरकार)<\/a>/.test(menu);
+  return (menu.match(/href="\/government"/g) || []).length !== 1 || at !== 3 || !/<a href="\/government" class="nav-top[^"]*"[^>]*>(Government|सरकार)<\/a>/.test(menu);
 });
 check('every menu has Government once, as its own tab between Exhibit and Take part', badMenu.length === 0, badMenu.join(', '));
 check('Government is the current tab only on its own page', html.includes('<a href="/government" class="nav-top active" aria-current="page">Government</a>') && withMenu.filter((f) => f !== 'government.html' && read('public/' + f).includes('href="/government" class="nav-top active"')).length === 0);

@@ -470,7 +470,8 @@ for (const [a, b] of [
   ['<li><a href="/sovereign-ai">Sovereign AI</a></li>', '<li><a href="/sovereign-ai">संप्रभु एआई</a></li>'],
   ['<li><a href="/ai-in-gccs">GCCs</a></li>', '<li><a href="/ai-in-gccs">जीसीसी</a></li>'],
   ['<li><a href="/generative-ai">Generative AI</a></li>', '<li><a href="/generative-ai">जनरेटिव एआई</a></li>'],
-]) swap(a, b);
+]) swap(a, b, 2); // the strip on the page and the row in the footer (scripts/lib/site-menu.mjs)
+swap('<h4>AI by sector</h4>', '<h4>सेक्टर के अनुसार एआई</h4>');
 swap('<p class="dl-sectors-all"><a href="/sectors">All sector tracks and pavilions <i', '<p class="dl-sectors-all"><a href="/sectors">सभी सेक्टर ट्रैक और पवेलियन <i');
 
 // ---- footer and the bar at the bottom ----

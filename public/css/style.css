@@ -550,6 +550,8 @@ button.nav-top::after {
 .nav-sub span { display: block; margin-top: 2px; font-size: 0.82rem; line-height: 1.4; color: var(--dark-grey); }
 .nav-sub:hover, .nav-sub[aria-current="page"] { background: #FFF3EA; }
 .nav-sub[aria-current="page"] b { color: var(--ink-orange, #B54800); }
+.nav-drop-wide .nav-sub { display: flex; align-items: center; min-height: 44px; padding: 0.35rem 0.8rem; }
+.nav-drop-wide .nav-sub[href="/sectors"] b { color: var(--ink-orange, #B54800); }
 
 @media (min-width: 1280px) {
   .nav-drop {
@@ -571,6 +573,9 @@ button.nav-top::after {
   .nav-drop::before { content: ''; position: absolute; left: 0; right: 0; top: -24px; height: 24px; }
   .navbar.scrolled .nav-drop { top: calc(100% + 17px); } /* the bar is 66px once scrolled */
   .nav-drop-end { left: auto; right: 0; transform: none; }
+  /* Sectors (28 Dec 2026): 22 links and "All sectors" in three columns, read downwards. */
+  .nav-drop-wide { width: 700px; max-width: none; padding: 0.75rem; }
+  .nav-group.open > .nav-drop-wide { grid-auto-flow: column; grid-template-rows: repeat(8, auto); grid-template-columns: repeat(3, 1fr); column-gap: 0.25rem; }
   .nav-group.open > .nav-drop { animation: navDrop 0.16s ease-out; }
   @keyframes navDrop { from { opacity: 0; margin-top: -4px; } to { opacity: 1; margin-top: 0; } }
 }
@@ -4025,11 +4030,13 @@ button.nav-top::after {
   a.nav-top { justify-content: flex-start; }
   .nav-drop { margin: 0.1rem 0 0.5rem; padding: 0.35rem; background: rgba(26,35,126,0.04); border-radius: 14px; }
   .nav-sub { padding: 0.6rem 0.75rem; min-height: 44px; }
+  .nav-group.open > .nav-drop-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dark-nav .nav-drop { background: rgba(255,255,255,0.06); }
   .dark-nav .nav-sub b { color: #fff; }
   .dark-nav .nav-sub span { color: rgba(255,255,255,0.66); }
   .dark-nav .nav-sub:hover, .dark-nav .nav-sub[aria-current="page"] { background: rgba(255,255,255,0.08); }
   .dark-nav .nav-sub[aria-current="page"] b { color: #FFB27A; }
+  .dark-nav .nav-drop-wide .nav-sub[href="/sectors"] b { color: #FFB27A; }
 
   .nav-cta {
     width: 100%;
@@ -5234,3 +5241,14 @@ p { text-wrap: pretty; }
   .section-header:not(.sh-keep) > :is(h2, h3, .section-title):only-child { grid-column: 1 / -1; }
   .section-header:not(.sh-keep) > p:last-child { margin-bottom: 0; }
 }
+
+/* The sectors at the foot of every page (28 Dec 2026): scripts/lib/site-menu.mjs writes the row. */
+.footer-sectors { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0 2rem; padding: 2rem 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+.footer .footer-sectors h4 { margin: 0; padding-top: 0.55rem; font-size: 0.92rem; font-weight: 700; color: rgba(255,255,255,0.72); }
+.footer-sectors ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 1.25rem; }
+.footer-sectors a { display: flex; align-items: center; min-height: 40px; font-size: 0.9rem; line-height: 1.3; color: rgba(255,255,255,0.66); text-decoration: none; transition: color var(--t-fast); }
+.footer-sectors a:hover { color: var(--saffron-light); }
+.footer-sectors a:focus-visible { outline: 3px solid rgba(255,107,0,0.55); outline-offset: 2px; }
+@media (max-width: 1100px) { .footer-sectors { grid-template-columns: 1fr; } .footer-sectors ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .footer-sectors a { min-height: 44px; } }
+/* On a phone the 22 names are one row that swipes: in two columns they made every page half a screen longer. */
+@media (max-width: 640px) { .footer-sectors { padding: 1.1rem 0 0.9rem; } .footer .footer-sectors h4 { padding-top: 0; } .footer-sectors ul { display: flex; gap: 0 1.5rem; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin-right: calc(var(--footer-edge, 16px) * -1); } .footer-sectors ul::-webkit-scrollbar { display: none; } .footer-sectors li { flex: none; } .footer-sectors a { white-space: nowrap; } }

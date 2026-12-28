@@ -57,7 +57,7 @@
           "publisher": {
             "@id": "https://bharataiinnovation.com/#organization"
           },
-          "dateModified": "2026-12-12"
+          "dateModified": "2026-12-28"
         },
         {
           "@type": "BreadcrumbList",
@@ -132,6 +132,10 @@
           "@type": "Event",
           "@id": "https://bharataiinnovation.com/#event",
           "name": "Bharat AI Innovation Delhi 2027",
+          "alternateName": [
+            "Bharat AI Innovation 2027",
+            "भारत एआई इनोवेशन दिल्ली 2027"
+          ],
           "description": "The Delhi edition of Bharat AI Innovation, an international AI conference and exhibition: keynotes, panel discussions, Innovation Talks and Showcase, AI workshops, hackathons, closed-door roundtables, an exhibition organised by sector, and B2B networking at Bharat Mandapam, New Delhi.",
           "startDate": "2027-07-28",
           "endDate": "2027-07-29",
@@ -166,6 +170,10 @@
           "@type": "Organization",
           "@id": "https://bharataiinnovation.com/#organization",
           "name": "Bharat AI Innovation",
+          "alternateName": [
+            "भारत एआई इनोवेशन",
+            "Bharat AI Innovation Conference & Exhibition"
+          ],
           "url": "https://bharataiinnovation.com",
           "logo": "https://bharataiinnovation.com/images/Bharat%20AI%20Innovation%20Logo.png",
           "email": "register@bharataiinnovation.com",
@@ -234,6 +242,14 @@
             },
             {
               "@type": "Question",
+              "name": "Can my company host a panel or a round table in this track?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. AI and technology companies can host a leadership panel on stage or a leaders round table behind closed doors: you set the theme and one of your senior leaders moderates. It is a paid partner package. Send a proposal at bharataiinnovation.com/host-a-panel."
+              }
+            },
+            {
+              "@type": "Question",
               "name": "Is Bharat AI Innovation a government event?",
               "acceptedAnswer": {
                 "@type": "Answer",
@@ -250,8 +266,8 @@
     <link rel="preload" href="/fonts/bricolage-grotesque-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/fonts.css?v=2">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
-    <link rel="stylesheet" href="/css/style.css?v=20261224a">
-    <link rel="stylesheet" href="/css/sector-pages.css?v=20261217">
+    <link rel="stylesheet" href="/css/style.css?v=20261228b">
+    <link rel="stylesheet" href="/css/sector-pages.css?v=20261228">
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
 </head>
 <body>
@@ -265,13 +281,40 @@
             </a>
             <div class="nav-menu" id="nav-menu">
                 <div class="nav-group" data-group="attend">
-                    <button type="button" class="nav-top active" aria-expanded="false" aria-controls="nav-drop-attend">Attend</button>
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-attend">Attend</button>
                     <div class="nav-drop" id="nav-drop-attend">
                         <a href="/delhi-register?source=nav" class="nav-sub"><b>Passes</b><span>Delegate, VIP, Academic and the free Visitor Pass</span></a>
                         <a href="/conference" class="nav-sub"><b>Conference</b><span>Tracks and the call for speakers</span></a>
-                        <a href="/sectors" class="nav-sub"><b>AI in your sector</b><span>From health to defence</span></a>
                         <a href="/training-workshop" class="nav-sub"><b>Workshops</b><span>Hands-on AI training</span></a>
                         <a href="/networking" class="nav-sub"><b>Networking</b><span>Meetings on the Bharat AI Connect app</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="sectors">
+                    <button type="button" class="nav-top active" aria-expanded="false" aria-controls="nav-drop-sectors">Sectors</button>
+                    <div class="nav-drop nav-drop-wide" id="nav-drop-sectors">
+                        <a href="/ai-in-healthcare" class="nav-sub"><b>Healthcare</b></a>
+                        <a href="/ai-in-banking" class="nav-sub"><b>Banking &amp; Finance</b></a>
+                        <a href="/ai-in-insurance" class="nav-sub"><b>Insurance</b></a>
+                        <a href="/ai-in-agriculture" class="nav-sub"><b>Agriculture</b></a>
+                        <a href="/ai-in-manufacturing" class="nav-sub"><b>Manufacturing</b></a>
+                        <a href="/ai-in-robotics" class="nav-sub"><b>Robotics</b></a>
+                        <a href="/ai-in-energy" class="nav-sub"><b>Energy &amp; Climate</b></a>
+                        <a href="/ai-in-transport-and-logistics" class="nav-sub"><b>Transport &amp; Logistics</b></a>
+                        <a href="/ai-in-defence" class="nav-sub"><b>Defence &amp; Security</b></a>
+                        <a href="/ai-in-education" class="nav-sub"><b>Education</b></a>
+                        <a href="/ai-in-telecom" class="nav-sub"><b>Telecom</b></a>
+                        <a href="/ai-in-cybersecurity" class="nav-sub"><b>Cybersecurity</b></a>
+                        <a href="/ai-in-retail" class="nav-sub"><b>Retail</b></a>
+                        <a href="/ai-in-media" class="nav-sub"><b>Media &amp; Tourism</b></a>
+                        <a href="/ai-in-smart-cities" class="nav-sub"><b>Smart Cities</b></a>
+                        <a href="/ai-in-science-and-space" class="nav-sub" aria-current="page"><b>Science &amp; Space</b></a>
+                        <a href="/ai-for-social-good" class="nav-sub"><b>Social Good</b></a>
+                        <a href="/ai-in-governance" class="nav-sub"><b>Governance</b></a>
+                        <a href="/ai-infrastructure-and-cloud" class="nav-sub"><b>Infrastructure &amp; Cloud</b></a>
+                        <a href="/ai-in-gccs" class="nav-sub"><b>GCCs</b></a>
+                        <a href="/sovereign-ai" class="nav-sub"><b>Sovereign AI</b></a>
+                        <a href="/generative-ai" class="nav-sub"><b>Generative AI</b></a>
+                        <a href="/sectors" class="nav-sub"><b>All sectors</b></a>
                     </div>
                 </div>
                 <div class="nav-group" data-group="exhibit">
@@ -288,6 +331,7 @@
                     <div class="nav-drop" id="nav-drop-take-part">
                         <a href="/#how-to-participate" class="nav-sub"><b>How to participate</b><span>Every way, step by step</span></a>
                         <a href="/conference#speak" class="nav-sub"><b>Speak</b><span>Send a talk proposal. Speaking is free.</span></a>
+                        <a href="/host-a-panel" class="nav-sub"><b>Host a panel</b><span>For AI companies: on stage or a round table</span></a>
                         <a href="/partner" class="nav-sub"><b>Partner or sponsor</b><span>Partnerships and sponsorship</span></a>
                         <a href="/delhi-exhibit?booth=Startup%20Pod" class="nav-sub"><b>Startups</b><span>Startup Pod and Pitch</span></a>
                         <a href="/campus-series" class="nav-sub"><b>Campus Series</b><span>AI panels at colleges and universities</span></a>
@@ -324,117 +368,108 @@
 
     <!-- ===== HERO ===== -->
     <header class="sx-hero" id="main-content">
-        <div class="sx-hero-grid">
-            <figure class="sx-figure">
-                <img src="/img/mumbai-2026/talk-ai-avatar-720.webp" srcset="/img/mumbai-2026/talk-ai-avatar-720.webp 720w, /img/mumbai-2026/talk-ai-avatar.webp 1600w" sizes="(min-width: 900px) 54vw, 100vw" width="1600" height="1066" fetchpriority="high" decoding="async" alt="A speaker presenting next to an AI avatar on the big screen">
-                <figcaption>An Innovation Talk at Bharat AI Innovation Mumbai, 21 November 2026.</figcaption>
-            </figure>
-            <div class="sx-hero-copy">
+        <div class="sx-top">
+            <div class="sx-copy">
                 <nav class="sx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="/sectors">AI by sector</a></nav>
-                <p class="sx-date"><span>28–29 July 2027</span><span>Bharat Mandapam, New Delhi</span></p>
-                <p class="sx-kicker">Delhi 2027 · Sector track</p>
-                <h1 class="sx-title">AI in Science, Space &amp; Deep Tech</h1>
+                <h1 class="sx-title" style="--t:84;--tp:46">AI in Science, Space &amp; Deep Tech</h1>
                 <p class="sx-desc">Space companies, research labs, deep-tech startups and the teams that forecast the weather, with the companies building AI for them. Two days at Bharat Mandapam on AI for discovery, and on taking research from the lab to the market.</p>
                 <div class="sx-actions">
                     <a href="/delhi-register?from=ai-in-science-and-space" class="btn btn-primary btn-lg">Get your pass <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                     <a href="/delhi-floor?from=ai-in-science-and-space" class="btn btn-ghost btn-lg">Exhibit in this sector</a>
                 </div>
             </div>
-        </div>
-    </header>
-
-    <main>
-    <!-- ===== IN SHORT ===== -->
-    <section class="sx-short sx-sec" aria-labelledby="sx-short-h">
-        <div class="container sx-short-grid">
-            <div>
-                <h2 class="sx-label" id="sx-short-h">In short</h2>
-                <p class="sx-answer">Bharat AI Innovation Delhi 2027 has a Science, Space &amp; Deep Tech track: panel discussions and roundtables on AI in space technology, research labs, weather and climate science, quantum and deep-tech startups, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Office of the Principal Scientific Adviser gave a talk on the AI components of MANTHAN–UTTHAN.</p>
+            <div class="sx-shot">
+                <img src="/img/mumbai-2026/talk-ai-avatar-720.webp" srcset="/img/mumbai-2026/talk-ai-avatar-720.webp 720w, /img/mumbai-2026/talk-ai-avatar.webp 1600w" sizes="(min-width: 900px) 62vw, 100vw" width="1600" height="1066" fetchpriority="high" decoding="async" alt="A speaker presenting next to an AI avatar on the big screen">
             </div>
+        </div>
+        <svg class="sx-line" viewBox="0 0 1440 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path class="sx-line-a" pathLength="1" d="M0 150H1440"/><path class="sx-line-b" pathLength="1" d="M678 82a42 42 0 1 0 84 0a42 42 0 1 0 -84 0M601 114A123 30 -15 1 0 839 50A123 30 -15 1 0 601 114M530 48V64M522 56H538M902 104V118M895 111H909M592 28V38M587 33H597M868 22V34M862 28H874M832 50a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M826 40L816 30M852 60L862 70"/></svg>
+        <div class="sx-foot">
             <dl class="sx-facts">
                 <div><dt>When</dt><dd>Wednesday 28 and Thursday 29 July 2027</dd></div>
                 <div><dt>Where</dt><dd>Bharat Mandapam, Pragati Maidan, New Delhi</dd></div>
                 <div><dt>Track</dt><dd>Science, Space &amp; Deep Tech</dd></div>
-                <div><dt>Organised by</dt><dd>Aegis Knowledge Trust</dd></div>
             </dl>
+            <p class="sx-credit">Photo: an Innovation Talk at Bharat AI Innovation Mumbai, 21 November 2026.</p>
+        </div>
+    </header>
+
+    <main>
+    <!-- ===== THE ANSWER ===== -->
+    <section class="sx-say sx-sec" aria-label="AI in Science, Space &amp; Deep Tech at Bharat AI Innovation Delhi 2027">
+        <div class="container">
+            <p class="sx-answer">Bharat AI Innovation Delhi 2027 has a Science, Space &amp; Deep Tech track: panel discussions and roundtables on AI in space technology, research labs, weather and climate science, quantum and deep-tech startups, and its own zone on the exhibition floor. It takes place on 28–29 July 2027 at Bharat Mandapam, New Delhi. At Mumbai 2026, the Office of the Principal Scientific Adviser gave a talk on the AI components of MANTHAN–UTTHAN.</p>
         </div>
     </section>
 
     <!-- ===== WHERE AI IS AT WORK ===== -->
     <section class="sx-work sx-sec" aria-labelledby="sx-work-h">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-work-h">Where AI is at work in <span class="accent">Science &amp; Space</span></h2>
-                <p class="section-subtitle">What is already happening in India, and what the people in this track work on.</p>
+        <div class="container sx-work-grid">
+            <div class="sx-work-side">
+                <h2 class="section-title" id="sx-work-h">Where AI is at work in Science &amp; Space</h2>
+                <p class="sx-lead">What is already happening in India, and what the people in this track work on.</p>
+                <div class="sx-work-photo"><img src="/img/gallery/mumbai-2026/booth-robot-crowd-720.webp" srcset="/img/gallery/mumbai-2026/booth-robot-crowd-720.webp 720w, /img/gallery/mumbai-2026/booth-robot-crowd.webp 1600w" sizes="(min-width: 900px) 600px, 100vw" width="1600" height="1067" loading="lazy" decoding="async" style="object-position:42% 50%" alt="A white humanoid robot greets visitors at a booth"></div>
             </div>
-            <div class="sx-cards">
-                <article class="sx-card reveal"><h3>Eyes in orbit</h3><p>India launches more Earth observation satellites every year, and private companies, authorised through IN-SPACe, now build and fly their own. AI turns their images into maps of crops, cities, water and change.</p></article>
-                <article class="sx-card reveal reveal-delay-1"><h3>Weather and monsoon</h3><p>AI weather models now work alongside physics-based ones. Better monsoon forecasts matter to every farmer and city in India.</p></article>
-                <article class="sx-card reveal reveal-delay-2"><h3>AI for discovery</h3><p>In materials, genomics and drug design, AI narrows millions of options to the few worth testing in a lab.</p></article>
-                <article class="sx-card reveal"><h3>Compute and models for India</h3><p>The IndiaAI Mission funds shared GPUs and Indian foundation models. Researchers and startups need both to build here.</p></article>
-                <article class="sx-card reveal reveal-delay-1"><h3>Quantum and AI</h3><p>The National Quantum Mission funds quantum computing, sensing and communication. AI and quantum will meet in simulation and optimisation.</p></article>
-                <article class="sx-card reveal reveal-delay-2"><h3>From lab to market</h3><p>Platforms such as MANTHAN, run by the Office of the Principal Scientific Adviser, connect research with industry that can use it.</p></article>
-            </div>
+            <ul class="sx-worklist">
+                <li><h3>Eyes in orbit</h3><p>India launches more Earth observation satellites every year, and private companies, authorised through IN-SPACe, now build and fly their own. AI turns their images into maps of crops, cities, water and change.</p></li>
+                <li><h3>Weather and monsoon</h3><p>AI weather models now work alongside physics-based ones. Better monsoon forecasts matter to every farmer and city in India.</p></li>
+                <li><h3>AI for discovery</h3><p>In materials, genomics and drug design, AI narrows millions of options to the few worth testing in a lab.</p></li>
+                <li><h3>Compute and models for India</h3><p>The IndiaAI Mission funds shared GPUs and Indian foundation models. Researchers and startups need both to build here.</p></li>
+                <li><h3>Quantum and AI</h3><p>The National Quantum Mission funds quantum computing, sensing and communication. AI and quantum will meet in simulation and optimisation.</p></li>
+                <li><h3>From lab to market</h3><p>Platforms such as MANTHAN, run by the Office of the Principal Scientific Adviser, connect research with industry that can use it.</p></li>
+            </ul>
         </div>
     </section>
 
     <!-- ===== THE TRACK ===== -->
-    <section class="sx-themes sx-sec" aria-labelledby="sx-themes-h">
-        <div class="container sx-themes-grid">
-            <div class="sx-left">
-                <h2 class="section-title" id="sx-themes-h">What the track will <span class="accent">take up</span></h2>
-                <p class="sx-lead">The themes we are building the Science, Space &amp; Deep Tech sessions around: panel discussions, roundtables behind closed doors, Innovation Talks and live demonstrations. Sessions are listed on the conference page as they are confirmed.</p>
-                <p class="sx-btns"><a class="btn btn-primary" href="/conference?track=Science%2C%20Space%20%26%20Deep%20Tech#speak-form">Propose a session <i class="fas fa-arrow-right" aria-hidden="true"></i></a> <a class="sx-go" href="/conference#delhi-tracks">The Delhi programme <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+    <section class="sx-themes sx-sec" id="themes" aria-labelledby="sx-themes-h">
+        <div class="container">
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-themes-h">What the track will take up</h2>
+                <p>Each of these can be a panel, a round table behind closed doors, an Innovation Talk or a live demonstration. Sessions are listed on the <a href="/conference#delhi-tracks">conference page</a> as they are confirmed.</p>
             </div>
             <ol class="sx-list">
-                    <li>Satellite data and AI: what India can build on it.</li>
-                    <li>AI weather and monsoon forecasting.</li>
-                    <li>AI for science: materials, genomics and medicine.</li>
-                    <li>Compute, data and Indian foundation models.</li>
-                    <li>Taking deep tech from the lab to the market.</li>
-                    <li>Funding deep-tech startups.</li>
+                <li><p>Satellite data and AI: what India can build on it</p><a href="/host-a-panel?sector=ai-in-science-and-space&amp;theme=1#proposal">Host this session<span class="sr-only">: Satellite data and AI: what India can build on it</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><p>AI weather and monsoon forecasting</p><a href="/host-a-panel?sector=ai-in-science-and-space&amp;theme=2#proposal">Host this session<span class="sr-only">: AI weather and monsoon forecasting</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><p>AI for science: materials, genomics and medicine</p><a href="/host-a-panel?sector=ai-in-science-and-space&amp;theme=3#proposal">Host this session<span class="sr-only">: AI for science: materials, genomics and medicine</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><p>Compute, data and Indian foundation models</p><a href="/host-a-panel?sector=ai-in-science-and-space&amp;theme=4#proposal">Host this session<span class="sr-only">: Compute, data and Indian foundation models</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><p>Taking deep tech from the lab to the market</p><a href="/host-a-panel?sector=ai-in-science-and-space&amp;theme=5#proposal">Host this session<span class="sr-only">: Taking deep tech from the lab to the market</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><p>Funding deep-tech startups</p><a href="/host-a-panel?sector=ai-in-science-and-space&amp;theme=6#proposal">Host this session<span class="sr-only">: Funding deep-tech startups</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
             </ol>
+            <p class="sx-themes-end"><a class="btn btn-primary" href="/conference?track=Science%2C%20Space%20%26%20Deep%20Tech#speak-form">Propose a session <i class="fas fa-arrow-right" aria-hidden="true"></i></a><span>Speaking is free. Hosting a session is a paid partner package.</span></p>
         </div>
     </section>
 
-    <!-- ===== FROM MUMBAI 2026 ===== -->
-    <section class="sx-mumbai sx-sec" id="mumbai" aria-labelledby="sx-mumbai-h">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-mumbai-h">From the <span class="accent">Mumbai 2026</span> stage</h2>
-                <p class="section-subtitle">At Mumbai 2026, the Office of the Principal Scientific Adviser and deep-tech startups took the stage. Bharat AI Innovation Mumbai was held on 20–21 November 2026 at World Trade Center Mumbai.</p>
-            </div>
-            <div class="sx-sessions">
-                <article class="sx-session reveal">
-                    <p class="sx-when">Talk · 21 November 2026</p>
-                    <h3>The AI components of MANTHAN–UTTHAN</h3>
-                    <ul class="sx-people"><li><b>Srinivas Kancharla</b><span>Office of the Principal Scientific Adviser to the Government of India</span></li></ul>
-                </article>
-            </div>
-            <div class="sx-talks reveal">
-                <h3>Innovation Talks</h3>
-                <ul>
-                    <li><b>Vyom Patel</b>, TeenageWorks: Teen V1: an affordable voice model</li>
-                    <li><b>Dr. Raja N. Moorthy</b>, Kirusa: Corpusio: a resource-efficient RAG platform for private AI</li>
-                    <li><b>Mayank Sen Sharma</b>, Dysosphere: Edge AI</li>
-                </ul>
-            </div>
-            <p class="sx-center"><a class="sx-go sx-go-light" href="/past-speakers">All our past speakers <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+    <!-- ===== HOST A SESSION ===== -->
+    <section class="sx-host" aria-labelledby="sx-host-h">
+        <figure class="sx-host-photo">
+            <img src="/img/gallery/mumbai-2026/panel-beyond-pilots-720.webp" srcset="/img/gallery/mumbai-2026/panel-beyond-pilots-720.webp 720w, /img/gallery/mumbai-2026/panel-beyond-pilots.webp 1600w" sizes="(min-width: 900px) 78vw, 100vw" width="1600" height="1067" loading="lazy" decoding="async" alt="A panel on turning enterprise AI investments into measurable business value">
+            <figcaption>Jade Global hosted this panel at Mumbai 2026.</figcaption>
+        </figure>
+        <div class="sx-host-copy">
+            <h2 class="sx-host-h" id="sx-host-h">Host a session on AI in Science, Space &amp; Deep Tech</h2>
+            <p class="sx-host-p">For AI and technology companies that want to lead the discussion in their market. You set the theme, one of your senior leaders moderates, and you bring the people you want to talk to.</p>
+            <dl class="sx-formats">
+                <div><dt>Leadership panel, on stage</dt><dd>A panel presented by your company, in front of the conference audience.</dd></div>
+                <div><dt>Round table, behind closed doors</dt><dd>A co-branded discussion by invitation, with leaders from business and government at one table.</dd></div>
+            </dl>
+            <p class="sx-host-btns"><a class="sx-btn-w" href="/host-a-panel?sector=ai-in-science-and-space#proposal">Send a hosting proposal <i class="fas fa-arrow-right" aria-hidden="true"></i></a> <a class="sx-host-more" href="/host-a-panel?sector=ai-in-science-and-space">What hosting includes</a></p>
+            <p class="sx-host-note">Hosting is a paid partner package. Speaking is free: <a href="/conference#speak">apply to speak</a>.</p>
         </div>
     </section>
 
     <!-- ===== WHO IT IS FOR ===== -->
     <section class="sx-who sx-sec" aria-labelledby="sx-who-h">
-        <div class="container sx-who-grid">
-            <div class="sx-left">
-                <h2 class="section-title" id="sx-who-h">Who it is <span class="accent">for</span></h2>
-                <p class="sx-lead">The people who buy AI, the people who build it, and the public bodies that shape the sector.</p>
+        <div class="container">
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-who-h">Who it is for</h2>
+                <p>The people who buy AI, the people who build it, and the public bodies that shape the sector.</p>
             </div>
+            <div class="sx-hall"><img src="/img/gallery/mumbai-2026/hall-every-seat-720.webp" srcset="/img/gallery/mumbai-2026/hall-every-seat-720.webp 720w, /img/gallery/mumbai-2026/hall-every-seat.webp 1600w" sizes="(min-width: 1280px) 1216px, 100vw" width="1600" height="1067" loading="lazy" decoding="async" style="object-position:50% 55%" alt="Delegates fill the rows of the conference hall"></div>
             <ul class="sx-rows">
-                    <li><b>Buyers</b><span>Space and satellite companies, research institutions, pharma and materials labs, and weather and climate services.</span></li>
-                    <li><b>Builders</b><span>Deep-tech and space startups, AI model makers, compute and chip companies.</span></li>
-                    <li><b>Public work</b><span>Science and technology, space and atomic energy, weather and statistics.</span></li>
-                    <li><b>Research</b><span>Scientists, research students and the people who fund and transfer research.</span></li>
+                <li><b>Buyers</b><span>Space and satellite companies, research institutions, pharma and materials labs, and weather and climate services.</span></li>
+                <li><b>Builders</b><span>Deep-tech and space startups, AI model makers, compute and chip companies.</span></li>
+                <li><b>Public work</b><span>Science and technology, space and atomic energy, weather and statistics.</span></li>
+                <li><b>Research</b><span>Scientists, research students and the people who fund and transfer research.</span></li>
             </ul>
         </div>
     </section>
@@ -442,26 +477,25 @@
     <!-- ===== TAKE PART ===== -->
     <section class="sx-take sx-sec" id="take-part" aria-labelledby="sx-take-h">
         <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-take-h">How to <span class="accent">take part</span></h2>
-                <p class="section-subtitle">Wednesday 28 and Thursday 29 July 2027, Bharat Mandapam, New Delhi.</p>
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-take-h">Six ways to take part</h2>
+                <p>Wednesday 28 and Thursday 29 July 2027, Bharat Mandapam, New Delhi.</p>
             </div>
-            <div class="sx-take-grid">
-                <article class="sx-take-card reveal"><span class="sx-ic"><i class="fas fa-ticket" aria-hidden="true"></i></span><h3>Attend</h3><p>Passes for both days: the conference, the exhibition and the networking app.</p><a class="sx-go" href="/delhi-register?from=ai-in-science-and-space">See the passes <i class="fas fa-arrow-right" aria-hidden="true"></i></a></article>
-                <article class="sx-take-card reveal"><span class="sx-ic"><i class="fas fa-store" aria-hidden="true"></i></span><h3>Exhibit</h3><p>Show your product in the Science, Space &amp; Deep Tech zone. Booths run from a Startup Pod to a Mega Pavilion.</p><a class="sx-go" href="/delhi-floor?from=ai-in-science-and-space">See the booth sizes on the 3D floor <i class="fas fa-arrow-right" aria-hidden="true"></i></a></article>
-                <article class="sx-take-card reveal"><span class="sx-ic"><i class="fas fa-microphone" aria-hidden="true"></i></span><h3>Speak</h3><p>Propose a talk, a panel or a case study for the Science, Space &amp; Deep Tech track. The team reads every proposal.</p><a class="sx-go" href="/conference?track=Science%2C%20Space%20%26%20Deep%20Tech#speak-form">Propose a session <i class="fas fa-arrow-right" aria-hidden="true"></i></a></article>
-                <article class="sx-take-card reveal"><span class="sx-ic"><i class="fas fa-handshake" aria-hidden="true"></i></span><h3>Sponsor</h3><p>Lead a panel, host a roundtable or brand the track. Every package is on the Partner page.</p><a class="sx-go" href="/partner#delhi">Partnership packages <i class="fas fa-arrow-right" aria-hidden="true"></i></a></article>
-                <article class="sx-take-card reveal"><span class="sx-ic"><i class="fas fa-briefcase" aria-hidden="true"></i></span><h3>Buying AI?</h3><p>Senior buyers can apply to be a Hosted Buyer: a complimentary VIP Pass and meetings set up with exhibitors.</p><a class="sx-go" href="/hosted-buyers">Hosted Buyer Programme <i class="fas fa-arrow-right" aria-hidden="true"></i></a></article>
-            </div>
+            <ul class="sx-take-grid">
+                <li><h3>Attend</h3><p>Passes for both days: the conference, the exhibition and the networking app.</p><a href="/delhi-register?from=ai-in-science-and-space">See the passes <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><h3>Exhibit</h3><p>Show your product in the Science, Space &amp; Deep Tech zone. Booths run from a Startup Pod to a Mega Pavilion.</p><a href="/delhi-floor?from=ai-in-science-and-space">See the booth sizes on the 3D floor <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><h3>Speak</h3><p>Propose a talk, a panel or a case study for the Science, Space &amp; Deep Tech track. The team reads every proposal.</p><a href="/conference?track=Science%2C%20Space%20%26%20Deep%20Tech#speak-form">Propose a talk <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><h3>Host a session</h3><p>Lead a panel on stage or a round table behind closed doors, on a theme your company chooses. A paid partner package.</p><a href="/host-a-panel?sector=ai-in-science-and-space">How hosting works <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><h3>Sponsor</h3><p>Brand the track, the networking lounge or the evening. Every package is on the Partner page.</p><a href="/partner#delhi">Partnership packages <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                <li><h3>Buying AI?</h3><p>Senior buyers can apply to be a Hosted Buyer: a complimentary VIP Pass and meetings set up with exhibitors.</p><a href="/hosted-buyers">Hosted Buyer Programme <i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+            </ul>
         </div>
     </section>
 
     <!-- ===== QUESTIONS ===== -->
     <section class="sx-qs sx-sec" aria-labelledby="sx-qs-h">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-qs-h">Questions</h2>
-            </div>
+        <div class="container sx-qs-grid">
+            <h2 class="section-title" id="sx-qs-h">Questions</h2>
             <div class="sx-faq">
                 <details>
                     <summary>Is there an AI in space or deep tech conference in India in 2027? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
@@ -488,6 +522,10 @@
                     <p>Choose a booth size on the 3D floor plan at <a href="/delhi-floor">bharataiinnovation.com/delhi-floor</a>, from a Startup Pod to a Mega Pavilion, and apply. The team reviews every application and replies within 2 working days.</p>
                 </details>
                 <details>
+                    <summary>Can my company host a panel or a round table in this track? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>Yes. AI and technology companies can host a leadership panel on stage or a leaders round table behind closed doors: you set the theme and one of your senior leaders moderates. It is a paid partner package. Send a proposal at <a href="/host-a-panel">bharataiinnovation.com/host-a-panel</a>.</p>
+                </details>
+                <details>
                     <summary>Is Bharat AI Innovation a government event? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
                     <p>No. It is organised by Aegis Knowledge Trust. Government departments are invited to show their AI work, like any other organisation.</p>
                 </details>
@@ -495,36 +533,67 @@
         </div>
     </section>
 
-    <!-- ===== EVERY SECTOR ===== -->
-    <section class="sx-more sx-sec" aria-labelledby="sx-more-h">
+    <!-- ===== FROM MUMBAI 2026 ===== -->
+    <section class="sx-mumbai sx-sec" id="mumbai" aria-labelledby="sx-mumbai-h">
         <div class="container">
-            <div class="section-header">
-                <h2 class="section-title" id="sx-more-h">Every sector at <span class="accent">Delhi 2027</span></h2>
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-mumbai-h">From the Mumbai 2026 stage</h2>
+                <p>At Mumbai 2026, the Office of the Principal Scientific Adviser and deep-tech startups took the stage. Bharat AI Innovation Mumbai was held on 20–21 November 2026 at World Trade Center Mumbai.</p>
             </div>
-            <ul class="sx-chips">
-                    <li><a href="/ai-in-healthcare">AI in Healthcare</a></li>
-                    <li><a href="/ai-in-banking">AI in Banking &amp; Finance</a></li>
-                    <li><a href="/ai-in-insurance">AI in Insurance</a></li>
-                    <li><a href="/ai-in-agriculture">AI in Agriculture</a></li>
-                    <li><a href="/ai-in-manufacturing">AI in Manufacturing</a></li>
-                    <li><a href="/ai-in-robotics">Robotics &amp; Physical AI</a></li>
-                    <li><a href="/ai-in-energy">AI in Energy &amp; Climate</a></li>
-                    <li><a href="/ai-in-transport-and-logistics">AI in Transport &amp; Logistics</a></li>
-                    <li><a href="/ai-in-defence">AI in Defence &amp; Security</a></li>
-                    <li><a href="/ai-in-education">AI in Education</a></li>
-                    <li><a href="/ai-in-telecom">AI in Telecom &amp; Digital India</a></li>
-                    <li><a href="/ai-in-cybersecurity">AI in Cybersecurity</a></li>
-                    <li><a href="/ai-in-retail">AI in Retail &amp; E-commerce</a></li>
-                    <li><a href="/ai-in-media">AI in Media &amp; Entertainment</a></li>
-                    <li><a href="/ai-in-smart-cities">AI in Smart Cities &amp; Infrastructure</a></li>
-                    <li><a href="/ai-for-social-good">AI for Social Good</a></li>
-                    <li><a href="/ai-in-governance">AI in Governance &amp; Public Services</a></li>
-                    <li><a href="/ai-infrastructure-and-cloud">AI Infrastructure &amp; Cloud</a></li>
-                    <li><a href="/ai-in-gccs">AI in Global Capability Centres</a></li>
-                    <li><a href="/sovereign-ai">Sovereign AI &amp; Indian Language Models</a></li>
-                    <li><a href="/generative-ai">Generative AI &amp; AI Agents</a></li>
-            </ul>
-            <p class="sx-center"><a class="sx-go" href="/sectors">All sectors on one page <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+            <div class="sx-sessions">
+                <article class="sx-session sx-session-text">
+                    <div class="sx-session-body">
+                        <p class="sx-when">Talk · 21 November 2026</p>
+                        <h3>The AI components of MANTHAN–UTTHAN</h3>
+                        <ul class="sx-people"><li><b>Srinivas Kancharla</b><span>Office of the Principal Scientific Adviser to the Government of India</span></li></ul>
+                    </div>
+                </article>
+            </div>
+            <div class="sx-talks">
+                <h3>Innovation Talks</h3>
+                <ul>
+                    <li><b>Vyom Patel</b>, TeenageWorks: Teen V1: an affordable voice model</li>
+                    <li><b>Dr. Raja N. Moorthy</b>, Kirusa: Corpusio: a resource-efficient RAG platform for private AI</li>
+                    <li><b>Mayank Sen Sharma</b>, Dysosphere: Edge AI</li>
+                </ul>
+            </div>
+            <p class="sx-links sx-links-end"><a class="sx-link" href="/past-speakers">All our past speakers <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+        </div>
+    </section>
+
+    <!-- ===== EVERY SECTOR ===== -->
+    <section class="sx-tabs sx-sec" id="all-sectors" aria-labelledby="sx-tabs-h">
+        <div class="container">
+            <div class="sx-head">
+                <h2 class="section-title" id="sx-tabs-h">Every sector at Delhi 2027</h2>
+                <p><a class="sx-go" href="/sectors">All sectors on one page <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+            </div>
+            <nav aria-label="AI by sector">
+                <ul class="sx-tablist">
+                    <li><a href="/ai-in-healthcare"><span>AI in Healthcare</span></a></li>
+                    <li><a href="/ai-in-banking"><span>AI in Banking &amp; Finance</span></a></li>
+                    <li><a href="/ai-in-insurance"><span>AI in Insurance</span></a></li>
+                    <li><a href="/ai-in-agriculture"><span>AI in Agriculture</span></a></li>
+                    <li><a href="/ai-in-manufacturing"><span>AI in Manufacturing</span></a></li>
+                    <li><a href="/ai-in-robotics"><span>Robotics &amp; Physical AI</span></a></li>
+                    <li><a href="/ai-in-energy"><span>AI in Energy &amp; Climate</span></a></li>
+                    <li><a href="/ai-in-transport-and-logistics"><span>AI in Transport &amp; Logistics</span></a></li>
+                    <li><a href="/ai-in-defence"><span>AI in Defence &amp; Security</span></a></li>
+                    <li><a href="/ai-in-education"><span>AI in Education</span></a></li>
+                    <li><a href="/ai-in-telecom"><span>AI in Telecom &amp; Digital India</span></a></li>
+                    <li><a href="/ai-in-cybersecurity"><span>AI in Cybersecurity</span></a></li>
+                    <li><a href="/ai-in-retail"><span>AI in Retail &amp; <i class="sx-nb">E-commerce</i></span></a></li>
+                    <li><a href="/ai-in-media"><span>AI in Media &amp; Entertainment</span></a></li>
+                    <li><a href="/ai-in-smart-cities"><span>AI in Smart Cities &amp; Infrastructure</span></a></li>
+                    <li><a href="/ai-in-science-and-space" aria-current="page"><span>AI in Science, Space &amp; Deep Tech</span></a></li>
+                    <li><a href="/ai-for-social-good"><span>AI for Social Good</span></a></li>
+                    <li><a href="/ai-in-governance"><span>AI in Governance &amp; Public Services</span></a></li>
+                    <li><a href="/ai-infrastructure-and-cloud"><span>AI Infrastructure &amp; Cloud</span></a></li>
+                    <li><a href="/ai-in-gccs"><span>AI in Global Capability Centres</span></a></li>
+                    <li><a href="/sovereign-ai"><span>Sovereign AI &amp; Indian Language Models</span></a></li>
+                    <li><a href="/generative-ai"><span>Generative AI &amp; AI Agents</span></a></li>
+                </ul>
+            </nav>
         </div>
     </section>
     </main>

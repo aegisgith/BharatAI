@@ -70,6 +70,14 @@ export const CARDS = {
     sub: 'CIOs, CTOs, government decision-makers and funded founders: the people who approve enterprise AI spending, in one room for two days.',
     chips: ['Title · Powered · Associate', 'AI Leadership Panels'],
   },
+  'host-a-panel': {
+    path: '/host-a-panel',
+    label: 'For AI and technology companies',
+    headline: 'Host a panel or a round table',
+    accent: 'a round table',
+    sub: 'Choose the theme, bring the moderator, and lead the conversation on stage or behind closed doors.',
+    chips: ['On stage', 'Behind closed doors', '₹10 Lakhs + GST'],
+  },
   about: {
     path: '/about',
     label: 'About',
@@ -272,8 +280,8 @@ export const CARDS = {
     label: 'Delhi 2027 · AI by sector',
     headline: 'AI in every sector',
     accent: 'every sector',
-    sub: 'Seventeen tracks, from healthcare, banking and agriculture to cloud infrastructure, GCCs and governance.',
-    chips: ['17 sectors', '4 pavilions', 'Panels and roundtables'],
+    sub: 'Twenty-two tracks, from healthcare, banking and agriculture to cloud infrastructure, GCCs and governance.',
+    chips: ['22 sectors', '3 pavilions', 'Panels and roundtables'],
   },
   ...Object.fromEntries(SECTORS.map((s) => [s.slug, {
     path: '/' + s.slug,

@@ -11,14 +11,45 @@
 // Hindi words). The dropdowns are opened by public/js/site-menu.js and styled in style.css
 // ("Top menu, grouped"). Every link the old menu had is still in it.
 
+// The 22 sector pages, in the order of /sectors (28 Dec 2026, the organiser: "put sector tab at
+// bottom and top menu bar"): the Sectors group of the menu, and the "AI by sector" row at the foot
+// of every page. The short names are those of the home page's strip. [name, href, Hindi name].
+export const SECTOR_LINKS = [
+  ['Healthcare', '/ai-in-healthcare', 'स्वास्थ्य सेवा'],
+  ['Banking & Finance', '/ai-in-banking', 'बैंकिंग और वित्त'],
+  ['Insurance', '/ai-in-insurance', 'बीमा'],
+  ['Agriculture', '/ai-in-agriculture', 'कृषि'],
+  ['Manufacturing', '/ai-in-manufacturing', 'विनिर्माण'],
+  ['Robotics', '/ai-in-robotics', 'रोबोटिक्स'],
+  ['Energy & Climate', '/ai-in-energy', 'ऊर्जा और जलवायु'],
+  ['Transport & Logistics', '/ai-in-transport-and-logistics', 'परिवहन और लॉजिस्टिक्स'],
+  ['Defence & Security', '/ai-in-defence', 'रक्षा और सुरक्षा'],
+  ['Education', '/ai-in-education', 'शिक्षा'],
+  ['Telecom', '/ai-in-telecom', 'टेलीकॉम'],
+  ['Cybersecurity', '/ai-in-cybersecurity', 'साइबर सुरक्षा'],
+  ['Retail', '/ai-in-retail', 'रिटेल'],
+  ['Media & Tourism', '/ai-in-media', 'मीडिया और पर्यटन'],
+  ['Smart Cities', '/ai-in-smart-cities', 'स्मार्ट सिटी'],
+  ['Science & Space', '/ai-in-science-and-space', 'विज्ञान और अंतरिक्ष'],
+  ['Social Good', '/ai-for-social-good', 'सामाजिक भलाई'],
+  ['Governance', '/ai-in-governance', 'शासन'],
+  ['Infrastructure & Cloud', '/ai-infrastructure-and-cloud', 'इंफ्रास्ट्रक्चर और क्लाउड'],
+  ['GCCs', '/ai-in-gccs', 'जीसीसी'],
+  ['Sovereign AI', '/sovereign-ai', 'संप्रभु एआई'],
+  ['Generative AI', '/generative-ai', 'जनरेटिव एआई'],
+];
+
 // [key, label, Hindi label, items | href]. Each item: [title, description, href, Hindi title, Hindi description].
 export const SITE_MENU = [
   ['attend', 'Attend', 'शामिल हों', [
     ['Passes', 'Delegate, VIP, Academic and the free Visitor Pass', '/delhi-register?source=nav', 'पास', 'डेलीगेट, वीआईपी, एकेडमिक और मुफ़्त विज़िटर पास'],
     ['Conference', 'Tracks and the call for speakers', '/conference', 'कॉन्फ़्रेंस', 'ट्रैक और वक्ताओं के लिए आमंत्रण'],
-    ['AI in your sector', 'From health to defence', '/sectors', 'आपके सेक्टर में एआई', 'स्वास्थ्य से रक्षा तक'],
     ['Workshops', 'Hands-on AI training', '/training-workshop', 'वर्कशॉप', 'व्यावहारिक एआई प्रशिक्षण'],
     ['Networking', 'Meetings on the Bharat AI Connect app', '/networking', 'नेटवर्किंग', 'भारत एआई कनेक्ट ऐप पर मीटिंग'],
+  ]],
+  ['sectors', 'Sectors', 'सेक्टर', [
+    ...SECTOR_LINKS.map(([name, href, hi]) => [name, '', href, hi, '']),
+    ['All sectors', '', '/sectors', 'सभी सेक्टर', ''],
   ]],
   ['exhibit', 'Exhibit', 'प्रदर्शक बनें', [
     ['The exhibition', 'Booth types and sizes', '/exhibition', 'प्रदर्शनी', 'बूथ के प्रकार और आकार'],
@@ -29,6 +60,7 @@ export const SITE_MENU = [
   ['take-part', 'Take part', 'भाग लें', [
     ['How to participate', 'Every way, step by step', '/#how-to-participate', 'कैसे भाग लें', 'हर तरीका, कदम दर कदम'],
     ['Speak', 'Send a talk proposal. Speaking is free.', '/conference#speak', 'मंच पर बोलें', 'टॉक का प्रस्ताव भेजें। बोलना मुफ़्त है।'],
+    ['Host a panel', 'For AI companies: on stage or a round table', '/host-a-panel', 'पैनल होस्ट करें', 'एआई कंपनियों के लिए: मंच पर या राउंड टेबल'],
     ['Partner or sponsor', 'Partnerships and sponsorship', '/partner', 'पार्टनर या प्रायोजक', 'पार्टनरशिप और प्रायोजन'],
     ['Startups', 'Startup Pod and Pitch', '/delhi-exhibit?booth=Startup%20Pod', 'स्टार्टअप्स', 'स्टार्टअप पॉड और पिच'],
     ['Campus Series', 'AI panels at colleges and universities', '/campus-series', 'कैंपस सीरीज़', 'कॉलेजों और विश्वविद्यालयों में एआई पैनल'],
@@ -51,10 +83,11 @@ export const SITE_MENU = [
 
 // Which group a page belongs to: by its file name, else by the link the old flat menu marked active.
 const BY_PAGE = [
-  [/^(conference|sectors|generative-ai|sovereign-ai|training-workshop|networking|hosted-buyers|ai-in-.*|ai-for-.*|ai-infrastructure-and-cloud)\.html$/, 'attend'],
+  [/^(sectors|generative-ai|sovereign-ai|ai-in-.*|ai-for-.*|ai-infrastructure-and-cloud)\.html$/, 'sectors'],
+  [/^(conference|training-workshop|networking|hosted-buyers)\.html$/, 'attend'],
   [/^(exhibition|delhi-floor)\.html$/, 'exhibit'],
   [/^government\.html$/, 'government'],
-  [/^(partner|campus-series|campus-.*|insights)\.html$/, 'take-part'],
+  [/^(partner|host-a-panel|campus-series|campus-.*|insights)\.html$/, 'take-part'],
   [/^(accommodation|delhi-accommodation|delhi-visa)\.html$/, 'visit'],
   [/^(mumbai|gallery|ai-readiness|past-speakers|white-papers)\.html$/, 'more'],
 ];
@@ -80,9 +113,9 @@ export function siteMenuGroupsHTML({ active = '', path = '', pad = '            
     }
     out.push(`${p1}<div class="nav-group" data-group="${key}">`);
     out.push(`${p2}<button type="button" class="nav-top${on}" aria-expanded="false" aria-controls="nav-drop-${key}">${esc(label)}</button>`);
-    out.push(`${p2}<div class="nav-drop${key === 'visit' || key === 'more' ? ' nav-drop-end' : ''}" id="nav-drop-${key}">`);
+    out.push(`${p2}<div class="nav-drop${key === 'visit' || key === 'more' ? ' nav-drop-end' : ''}${key === 'sectors' ? ' nav-drop-wide' : ''}" id="nav-drop-${key}">`);
     for (const [title, desc, href] of items) {
-      out.push(`${p3}<a href="${href}" class="nav-sub"${ext(href)}${href === path ? ' aria-current="page"' : ''}><b>${esc(title)}</b><span>${esc(desc)}</span></a>`);
+      out.push(`${p3}<a href="${href}" class="nav-sub"${ext(href)}${href === path ? ' aria-current="page"' : ''}><b>${esc(title)}</b>${desc ? `<span>${esc(desc)}</span>` : ''}</a>`);
     }
     out.push(`${p2}</div>`);
     out.push(`${p1}</div>`);
@@ -96,13 +129,35 @@ export function siteMenuHindiPairs() {
   for (const [key, label, hi, items] of SITE_MENU) {
     if (typeof items === 'string') { pairs.push([`class="nav-top">${esc(label)}</a>`, `class="nav-top">${hi}</a>`]); continue; }
     pairs.push([`aria-controls="nav-drop-${key}">${esc(label)}</button>`, `aria-controls="nav-drop-${key}">${hi}</button>`]);
-    for (const [title, desc, , tHi, dHi] of items) pairs.push([`<b>${esc(title)}</b><span>${esc(desc)}</span>`, `<b>${tHi}</b><span>${dHi}</span>`]);
+    for (const [title, desc, href, tHi, dHi] of items) {
+      if (desc) pairs.push([`<b>${esc(title)}</b><span>${esc(desc)}</span>`, `<b>${tHi}</b><span>${dHi}</span>`]);
+      else pairs.push([`<a href="${href}" class="nav-sub"><b>${esc(title)}</b></a>`, `<a href="${href}" class="nav-sub"><b>${tHi}</b></a>`]);
+    }
   }
   return pairs;
 }
 
 export const SITE_MENU_SCRIPT = '<script src="/js/site-menu.js?v=20261216" defer></script>';
-export const STYLE_V = '20261224a';
+export const STYLE_V = '20261228b';
+
+// The row at the foot of every page that has the site's footer: all sectors. Not on the sector
+// pages, /sectors and /host-a-panel, which show every sector themselves just above the footer.
+const FOOT = '            <div class="footer-bottom">';
+const HAS_TABS = new Set([...SECTOR_LINKS.map(([, href]) => href.slice(1) + '.html'), 'sectors.html', 'host-a-panel.html']);
+export function footerSectorsHTML() {
+  return `            <nav class="footer-sectors" aria-label="AI by sector at Delhi 2027">
+                <h4>AI by sector</h4>
+                <ul>
+${SECTOR_LINKS.map(([name, href]) => `                    <li><a href="${href}">${esc(name)}</a></li>`).join('\n')}
+                </ul>
+            </nav>
+`;
+}
+function withFooterSectors(s, name) {
+  s = s.replace(/ *<nav class="footer-sectors"[\s\S]*?<\/nav>\n/, '');
+  const at = s.indexOf(FOOT);
+  return at < 0 || HAS_TABS.has(name) ? s : s.slice(0, at) + footerSectorsHTML() + s.slice(at);
+}
 
 // A whole page with the current menu: the groups between <div class="nav-menu" id="nav-menu"> and
 // the page's own button (nav-cta, kept as the page wrote it), site-menu.js once after the bar, and
@@ -132,5 +187,6 @@ export function withSiteMenu(src, file) {
     s = s.replace(/<script src="\/js\/site-menu\.js\?v=[^"]+" defer><\/script>/, SITE_MENU_SCRIPT);
   }
   s = s.replace(/css\/style\.css\?v=[0-9a-z]+/g, 'css/style.css?v=' + STYLE_V);
+  s = withFooterSectors(s, name);
   return crlf ? s.replace(/\n/g, '\r\n') : s;
 }

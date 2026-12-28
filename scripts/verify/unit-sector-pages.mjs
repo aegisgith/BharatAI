@@ -6,6 +6,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SECTORS, PARTNER_SLOTS } from '../data/sector-pages.mjs'
+import { SECTOR_LINKS } from '../lib/site-menu.mjs'
 import { READY_MADE, SECTOR_PAGES, renderSegments, publicSegments, segmentsFrom } from '../lib/segments.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -48,6 +49,15 @@ for (const slug of slugs) {
     check(`${slug}: "Propose a session" names a track the speaker form offers`, html.includes(`/conference?track=${encodeURIComponent(s.track)}#speak-form`) && read('public/conference.html').includes(`<option>${s.track.replace(/&/g, '&amp;')}</option>`))
     check(`${slug}: links to every other sector page`, SECTORS.filter((o) => o.slug !== slug).every((o) => html.includes(`href="/${o.slug}"`)))
     check(`${slug}: a white paper link names a paper on /white-papers`, [...html.matchAll(/\/white-papers#(paper-[a-z0-9-]+)/g)].every((m) => read('public/white-papers.html').includes(`id="${m[1]}"`)))
+    // 28 Dec 2026, the organiser: no "In short" title and no "Organised by" fact, the Mumbai stage near the
+    // end, the sector tabs last, and a way for a company to host a session of the track.
+    const at = (x) => html.indexOf(x)
+    check(`${slug}: no "In short" heading and no "Organised by" fact at the top`, !/>\s*In short\s*</i.test(html) && !/Organi[sz]ed by/i.test(text(html.slice(at('<main'), at('id="themes"')))))
+    check(`${slug}: every theme can be hosted, on the proposal form with sector and theme filled in`, s.themes.every((_, i) => html.includes(`href="/host-a-panel?sector=${slug}&amp;theme=${i + 1}#proposal"`)))
+    check(`${slug}: the sector tabs are the last thing before the footer, this page marked`, at('id="all-sectors"') > at('id="sx-qs-h"') && at('id="all-sectors"') > at('id="mumbai"') && !/<section/.test(html.slice(at('id="all-sectors"'), at('</main>'))) && html.slice(at('id="all-sectors"')).includes(`href="/${slug}" aria-current="page"`), [at('id="themes"'), at('id="mumbai"'), at('id="sx-qs-h"'), at('id="all-sectors"')].join(' '))
+    if (at('id="mumbai"') > 0) check(`${slug}: the Mumbai stage comes after the themes and how to take part`, at('id="mumbai"') > at('id="themes"') && at('id="mumbai"') > at('id="take-part"'))
+    const films = (s.mumbai ? s.mumbai.sessions : []).filter((x) => x.video)
+    check(`${slug}: each recording it links (${films.length}) is marked up as a video with its date and length`, films.every((x) => g.some((n) => n['@type'] === 'VideoObject' && n.contentUrl.endsWith('=' + x.video) && /^20\d\d-\d\d-\d\dT/.test(n.uploadDate) && /^PT/.test(n.duration))))
     if (s.partner) check(`${slug}: its Associate Partner slot is one /partner sells`, PARTNER_SLOTS.includes(s.partner) && read('public/llms.txt').includes(s.partner))
   }
 }
@@ -57,6 +67,7 @@ const home = read('public/index.html')
 check('home: the title says AI conference and exhibition in India', /<title>[^<]*AI Conference &amp; Exhibition in India[^<]*<\/title>/.test(home))
 check('home: the sector strip links every sector page', SECTORS.every((s) => home.includes(`<li><a href="/${s.slug}">`)) && home.includes('<a href="/sectors">All sector tracks and pavilions'))
 check('home: the footer links /sectors', /<h4>Quick Links<\/h4>[\s\S]*?href="\/sectors">AI by sector<\/a>/.test(home))
+check('the menu holds every sector page, once and in the order of /sectors', JSON.stringify(SECTOR_LINKS.map((x) => x[1])) === JSON.stringify([...(read('public/sectors.html').match(/<ul class="sx-tiles">([\s\S]*?)<\/ul>/) || ['', ''])[1].matchAll(/<li><a href="(\/[^"]+)"/g)].map((m) => m[1])))
 const footed = readdirSync(join(ROOT, 'public')).filter((f) => f.endsWith('.html') && read('public/' + f).includes('<li><a href="/exhibition">Exhibition</a></li>'))
 const unlinked = footed.filter((f) => !/<li><a href="\/exhibition">Exhibition<\/a><\/li>\r?\n[ \t]*<li><a href="\/sectors">AI by sector<\/a><\/li>/.test(read('public/' + f)))
 check(`every site footer (${footed.length} pages) links "AI by sector" after Exhibition`, footed.length >= 40 && unlinked.length === 0, unlinked.join(', '))
@@ -81,6 +92,7 @@ check('llms.txt: Mumbai is a past edition, its speakers labelled as its programm
 check('llms.txt: no MeitY or IndiaAI promise for Delhi', !/representatives from MeitY/i.test(llms) && !/\(MeitY, Maharashtra MITRA/.test(llms))
 check('llms.txt: says it is not a government event', llms.includes('It is not a government event'))
 const map = read('public/sitemap.xml')
+check('sitemap and llms.txt: the page for companies that want to host a session', map.includes(`<loc>${SITE}/host-a-panel</loc>`) && llms.includes(`(${SITE}/host-a-panel)`) && /Can my company host a panel or a round table\?/.test(llms))
 check('sitemap: every sector page, /sectors, /delhi-hi and /delhi-visa', slugs.every((s) => map.includes(`<loc>${SITE}/${s}</loc>`)) && map.includes(`<loc>${SITE}/delhi-hi</loc>`) && map.includes(`<loc>${SITE}/delhi-visa</loc>`))
 check('sitemap: no address twice', (() => { const l = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]); return l.length === new Set(l).size })())
 check('sitemap: every lastmod is a real date, none in the future', [...map.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].every((m) => /^\d{4}-\d{2}-\d{2}$/.test(m[1]) && m[1] <= '2027-01-01'))

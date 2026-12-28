@@ -413,10 +413,11 @@ check('the share card is under WhatsApp\'s 300 KB', statSync(new URL('../../publ
 const pages = readdirSync(new URL('../../public/', import.meta.url)).filter((f) => f.endsWith('.html'));
 const withMenu = pages.filter((f) => read('public/' + f).includes('class="nav-menu"'));
 check('at least 21 pages carry the menu', withMenu.length >= 21, withMenu.length);
-// 16 Dec 2026: the grouped menu (scripts/lib/site-menu.mjs, written by gen-site-menu.mjs). Six top items in
+// 16 Dec 2026: the grouped menu (scripts/lib/site-menu.mjs, written by gen-site-menu.mjs). Seven top items in
 // order, every page the flat menu linked still reachable, Mumbai once and inside More, and the page's own
-// group marked (none on the home page).
-const TOPS = ['Attend', 'Exhibit', 'Government', 'Take part', 'Plan your visit', 'More'];
+// group marked (none on the home page). 28 Dec 2026, the organiser: "put sector tab at bottom and top
+// menu": Sectors is the second of seven.
+const TOPS = ['Attend', 'Sectors', 'Exhibit', 'Government', 'Take part', 'Plan your visit', 'More'];
 const OLD_LINKS = ['/conference', '/exhibition', '/sectors', '/networking', '/partner', '/government', '/training-workshop', '/marketplace', '/campus-series', '/mumbai', '/gallery', '/ai-readiness', 'https://bellaward.com', '/contact'];
 const menuOf = (f) => { const s = read('public/' + f); return s.slice(s.indexOf('class="nav-menu"'), s.indexOf('nav-toggle')); };
 const badMenu = withMenu.filter((f) => {
@@ -426,8 +427,8 @@ const badMenu = withMenu.filter((f) => {
   const more = menu.slice(menu.indexOf('id="nav-drop-more"'));
   return f !== 'delhi-hi.html' && (tops.join('|') !== TOPS.join('|') || !OLD_LINKS.every((h) => hrefs.includes(h)) || hrefs.filter((h) => h === '/mumbai').length !== 1 || !more.includes('href="/mumbai"') || /class="nav-link/.test(menu));
 });
-check('every menu has the six top items in order, every page the old menu linked, Mumbai once in More', badMenu.length === 0, badMenu.join(', '));
-check('the Hindi menu has the same groups in Hindi', (() => { const m = menuOf('delhi-hi.html'); return (m.match(/class="nav-top/g) || []).length === 6 && m.includes('>सरकार</a>') && m.includes('>भाग लें</button>') && !m.includes('>Attend</button>'); })());
+check('every menu has the seven top items in order, every page the old menu linked, Mumbai once in More', badMenu.length === 0, badMenu.join(', '));
+check('the Hindi menu has the same groups in Hindi', (() => { const m = menuOf('delhi-hi.html'); return (m.match(/class="nav-top/g) || []).length === 7 && m.includes('>सेक्टर</button>') && m.includes('>सरकार</a>') && m.includes('>भाग लें</button>') && !m.includes('>Attend</button>'); })());
 check('the page\'s group is marked: none on the home page, More on /mumbai with Mumbai 2026 inside it', !/class="nav-top active"/.test(menuOf('index.html')) && menuOf('mumbai.html').includes('class="nav-top active" aria-expanded="false" aria-controls="nav-drop-more"') && menuOf('mumbai.html').includes('href="/mumbai" class="nav-sub" aria-current="page"') && withMenu.filter((f) => f !== 'mumbai.html' && menuOf(f).includes('href="/mumbai" class="nav-sub" aria-current')).length === 0);
 check('every page with the menu loads site-menu.js once', withMenu.every((f) => (read('public/' + f).match(/<script src="\/js\/site-menu\.js\?v=[^"]+" defer><\/script>/g) || []).length === 1));
 // the 3D floor carries only the menu's own rules (scripts/delhi-floor/site.py), not style.css
