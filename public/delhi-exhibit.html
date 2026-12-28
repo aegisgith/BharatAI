@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Apply for a Booth · Bharat AI Innovation Delhi 2027</title>
-    <meta name="description" content="Apply for a booth at Bharat AI Innovation Delhi 2027, Bharat Mandapam, New Delhi, 28–29 July 2027. Tell us what you will show; we reply within 2 working days.">
+    <meta name="description" content="Apply for a booth at Bharat AI Innovation Delhi 2027, Bharat Mandapam, New Delhi, 28–29 July 2027. Every booth comes with your own talk on stage and your product on the AI Marketplace.">
     <link rel="canonical" href="https://bharataiinnovation.com/delhi-exhibit">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Bharat AI Innovation">
     <meta property="og:locale" content="en_IN">
     <meta property="og:url" content="https://bharataiinnovation.com/delhi-exhibit">
     <meta property="og:title" content="Apply for a Booth · Bharat AI Innovation Delhi 2027">
-    <meta property="og:description" content="Exhibit at Bharat Mandapam, New Delhi, 28–29 July 2027. Tell us what you will show; we reply within 2 working days.">
+    <meta property="og:description" content="Your own talk on stage and your product on the AI Marketplace with every booth. Bharat Mandapam, New Delhi, 28–29 July 2027. We reply within 2 working days.">
     <meta property="og:image" content="https://bharataiinnovation.com/images/og/delhi.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -26,7 +26,7 @@
     <style>
     /* The booth application for Delhi. The server checks every answer again (POST /api/booth-application). */
     :root { --ink-orange: #B54800; }
-    .da { background: var(--off-white); padding: calc(var(--nav-h) + 1.25rem) 0 3rem; min-height: 80vh; }
+    .da { background: var(--off-white); padding: 1.25rem 0 3rem; min-height: 80vh; } /* no menu bar on this page */
     .da-wrap { max-width: 680px; margin: 0 auto; padding: 0 16px; }
     .da-back { display: inline-block; font-size: 0.9rem; font-weight: 700; color: var(--ink-orange); margin-bottom: 0.6rem; min-height: 24px; }
     .da h1 { font-family: var(--font-display); font-size: clamp(1.7rem, 6vw, 2.2rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--charcoal); margin: 0 0 0.3rem; text-wrap: balance; }
@@ -66,14 +66,111 @@
     .da-preview figcaption { font-size: 0.88rem; line-height: 1.5; color: var(--dark-grey); }
     .da-preview a { display: inline-block; margin-top: 0.3rem; color: #B54800; font-weight: 700; }
     @media (max-width: 560px) { .da-preview { flex-direction: column; align-items: stretch; } .da-preview img { width: 100%; } }
+    /* What every booth comes with (29 Dec 2026): the talk on stage and the AI Marketplace first, as on /exhibition.
+       A phone shows it small above the form; from 1080 px it stands beside the form and stays in view. */
+    .da-in { min-width: 0; }
+    .dv { margin: 0 0 1.1rem; }
+    .dv-h { margin: 0 0 0.7rem; font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; color: var(--charcoal); text-wrap: balance; }
+    .dv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .dv-c { display: flex; flex-direction: column; min-width: 0; border-radius: 14px; background: #0B0E24; color: #fff; overflow: hidden; }
+    .dv-top { position: relative; height: 70px; overflow: hidden; }
+    .dv-top > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 34%; }
+    .dv-c--stage .dv-top::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(to top, #0B0E24, rgba(11, 14, 36, 0)); }
+    .dv-c--mkt .dv-top { background: url(/img/partner-path/before.webp) center / cover; }
+    .dv-prod { position: absolute; left: 12px; right: 12px; top: 9px; bottom: 0; padding: 7px 11px; border-radius: 10px 10px 0 0; background: #fff; color: #1E2140; }
+    .dv-prod b { display: block; font-size: 0.875rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dv-prod span { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; margin-top: 5px; padding: 3px 7px; border-radius: 6px; background: #FFF1E6; color: #A34100; font-size: 0.75rem; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+    .dv-prod em { display: none; font-style: normal; }
+    .dv-new { display: none; }
+    .dv-w { flex: 1; display: flex; flex-direction: column; padding: 0.7rem 0.8rem 0.85rem; }
+    .dv-w h3 { margin: 0 0 0.3rem; font-family: var(--font-display); font-size: 1rem; font-weight: 700; line-height: 1.22; letter-spacing: -0.01em; color: #fff; }
+    .dv-w p { margin: 0; font-size: 0.82rem; font-weight: 600; line-height: 1.4; color: #FFB27A; }
+    .dv-w .dv-long { display: none; margin-bottom: 0.5rem; font-size: 0.92rem; font-weight: 400; line-height: 1.5; color: rgba(255, 255, 255, 0.86); }
+    .dv-more { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+    .dv-more li { display: flex; gap: 0.6rem; font-size: 0.92rem; line-height: 1.45; color: var(--charcoal); }
+    .dv-more i { flex: 0 0 1.1rem; margin-top: 0.22rem; text-align: center; color: #B54800; }
+    .dv-more b { font-weight: 700; }
+    .dv-more span span { display: none; }
+    .dv-go { display: none; align-items: center; gap: 0.45rem; min-height: 44px; font-size: 0.92rem; font-weight: 700; color: #B54800; }
+    .dv-go:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .dv-go i { font-size: 0.8em; }
+    .da-with { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; gap: 0.3rem; }
+    .da-with li { position: relative; padding-left: 1.4rem; font-size: 0.95rem; font-weight: 600; line-height: 1.4; color: var(--charcoal); }
+    .da-with li::before { content: "\f00c"; position: absolute; left: 0; top: 0.15rem; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 0.8rem; color: #0F6E07; }
+    .da-hint { margin: 0.35rem 0 0; font-size: 0.85rem; line-height: 1.45; color: var(--dark-grey); }
+    .da-hint[hidden] { display: none; }
+    @media (max-width: 359px) { .dv-prod { left: 8px; right: 8px; padding: 7px 9px; } .dv-prod b { font-size: 0.8125rem; } }
+    @media (min-width: 600px) {
+        .dv-two { gap: 14px; }
+        .dv-top { height: 128px; }
+        .dv-prod { left: 18px; right: 34%; top: 18px; padding: 12px 14px; }
+        .dv-new { position: absolute; right: 12px; bottom: 14px; display: flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: 10px; background: #FFF4EA; color: #1E2140; font-size: 0.8125rem; font-weight: 700; line-height: 1.3; box-shadow: 0 8px 20px rgba(5, 7, 20, 0.35); }
+        .dv-new i { color: #0F6E07; }
+        .dv-w { padding: 0.95rem 1.1rem 1.05rem; }
+        .dv-w .dv-long { display: block; }
+        .dv-w h3 { font-size: 1.15rem; }
+        .dv-w p { font-size: 0.88rem; }
+        .dv-more { grid-template-columns: 1fr 1fr; gap: 0.35rem 1.2rem; margin-top: 0.9rem; }
+        .dv-more span span { display: inline; color: var(--dark-grey); }
+        .dv-prod em { display: inline; }
+        .dv-go { display: inline-flex; }
+        .da { padding-top: 2.5rem; }
+    }
+    @media (min-width: 1080px) {
+        .da-wrap { max-width: 1112px; display: grid; grid-template-columns: minmax(0, 648px) minmax(0, 384px); column-gap: 48px; grid-template-rows: auto 1fr; }
+        .da-head, .da-in { grid-column: 1; }
+        /* taller than a small laptop: the top slides up first, so its last line is always on the screen */
+        .dv { grid-column: 2; grid-row: 1 / span 2; align-self: start; position: sticky; top: min(24px, calc(100vh - 745px)); margin: 0; padding-top: 2.1rem; }
+        .dv-h { font-size: 1.35rem; margin-bottom: 0.85rem; }
+        .dv-two { grid-template-columns: 1fr; gap: 12px; }
+        .dv-top { height: 112px; }
+        .dv-c--mkt .dv-top { height: 92px; }
+        .dv-prod { top: 14px; right: 40%; }
+        .dv-new { bottom: 18px; }
+        .dv-w { padding: 0.8rem 1.1rem 0.95rem; }
+        .dv-more { grid-template-columns: 1fr; gap: 0.4rem; }
+        .dv-go { margin-top: 0.2rem; }
+    }
     </style>
 </head>
 <body>
     <main class="da" id="main-content">
         <div class="da-wrap">
+            <div class="da-head">
             <a href="/#booths" class="da-back">← Delhi 2027</a>
             <h1>Apply for a booth in New Delhi</h1>
             <p class="da-when"><span lang="hi" style="letter-spacing:0">भारत एआई इनोवेशन</span> Bharat AI Innovation Delhi 2027. 28–29 July 2027, Bharat Mandapam, New Delhi.</p>
+            </div>
+            <aside class="dv" aria-label="What every booth comes with">
+                <h2 class="dv-h">Every booth comes with a stage and a marketplace</h2>
+                <div class="dv-two">
+                    <div class="dv-c dv-c--stage">
+                        <div class="dv-top"><img src="/img/mumbai-2026/talk-big-screen-720.webp" alt="A founder showing a product on the big screen of our stage" width="720" height="480" decoding="async"></div>
+                        <div class="dv-w">
+                            <h3>Innovation Talk &amp; Showcase</h3>
+                            <p class="dv-long">Show your product live on the big screen, in a hall on the same floor as your booth.</p>
+                            <p>10 to 40 minutes on stage, by booth size</p>
+                        </div>
+                    </div>
+                    <div class="dv-c dv-c--mkt">
+                        <div class="dv-top" aria-hidden="true">
+                            <div class="dv-prod"><b>Your AI product</b><span><i class="fas fa-location-dot"></i>Booth 12<em>&middot; Delhi 2027</em></span></div>
+                            <div class="dv-new"><i class="fas fa-envelope"></i>New inquiry</div>
+                        </div>
+                        <div class="dv-w">
+                            <h3>Listed on the AI Marketplace</h3>
+                            <p class="dv-long">Your own product page, free. Buyers send inquiries straight to you, before the event too.</p>
+                            <p>56 AI products already listed</p>
+                        </div>
+                    </div>
+                </div>
+                <ul class="dv-more">
+                    <li><i class="fas fa-calendar-check" aria-hidden="true"></i><span><b>Meetings from the networking app</b><span>, booked before you travel.</span></span></li>
+                    <li><i class="fas fa-qrcode" aria-hidden="true"></i><span><b>Scan a badge, keep the lead</b><span>, with a rating, a note and the email.</span></span></li>
+                </ul>
+                <a class="dv-go" href="/exhibition#business" target="_blank" rel="noopener">See how a booth brings you clients <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            </aside>
+            <div class="da-in">
             <p class="da-lead">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p>
             <div class="da-card">
                 <form id="da-form" novalidate>
@@ -93,7 +190,7 @@
                                 <option value="Undecided">Not sure yet</option>
                             </select>
                             <!-- booth-phase:form --><p class="dx-phase" data-phase-until="2027-01-31"><strong>Phase 1 prices until 31 January 2027.</strong> From 1 February, rates are 15% higher. Your price is fixed on the day you apply.</p><!-- /booth-phase:form -->
-                            <figure class="da-preview" id="da-preview" hidden><img id="da-preview-img" src="/images/booths/startup-pod-3d-600.webp?v=20261215b" alt="" width="600" height="450" decoding="async"><figcaption>A sample of this booth with the event branding. Your own artwork goes on it once you book. <a id="da-preview-plan" href="/images/booths/startup-pod-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
+                            <figure class="da-preview" id="da-preview" hidden><img id="da-preview-img" src="/images/booths/startup-pod-3d-600.webp?v=20261215b" alt="" width="600" height="450" decoding="async"><figcaption><ul class="da-with" id="da-with"><li>10-minute talk on stage</li><li>Your product on the AI Marketplace</li><li>1 exhibitor pass, lunch included</li></ul>A sample of this booth with the event branding. Your own artwork goes on it once you book. <a id="da-preview-plan" href="/images/booths/startup-pod-2d.svg" target="_blank" rel="noopener">See the plan with sizes</a></figcaption></figure>
                             <p class="da-floor">Not sure which one? <a href="/delhi-floor">Walk the floor in 3D</a> and pick your booth there.</p>
                         </div>
                     </div>
@@ -201,7 +298,8 @@
                         </div>
                         <div class="da-field wide">
                             <label for="da-talk">What would you talk about on the Innovation Stage? <small>(optional)</small></label>
-                            <textarea id="da-talk" rows="2" maxlength="600" placeholder="The idea or the demo you would show"></textarea>
+                            <textarea id="da-talk" rows="2" maxlength="600" placeholder="The idea or the demo you would show" aria-describedby="da-talk-hint"></textarea>
+                            <p class="da-hint" id="da-talk-hint">Your Startup Pod comes with a 10-minute talk.</p>
                         </div>
                     </div>
 
@@ -250,6 +348,7 @@
                     <a href="/" class="btn btn-outline btn-sm">Back to the Delhi page</a>
                 </div>
             </div>
+            </div>
         </div>
     </main>
 
@@ -281,6 +380,13 @@
       // and its plan with every size; it follows the choice. Nothing to show for "Not sure yet".
       var SHOT = { 'Startup Pod': 'startup-pod', 'Startup Booth': 'startup-booth', 'Explorer Booth': 'explorer-booth', 'Innovator Booth': 'innovator-booth',
         'Enterprise Booth': 'enterprise-booth', 'Accelerator Booth': 'accelerator-booth', 'Flagship Pavilion': 'flagship-pavilion', 'Mega Pavilion': 'mega-pavilion' };
+      // What comes with the chosen booth: minutes on stage and exhibitor passes, the same as KINDS in src/routes/delhi-booths.ts.
+      var WITH = { 'Startup Pod': [10, 1], 'Startup Booth': [10, 1], 'Explorer Booth': [10, 1], 'Innovator Booth': [12, 2], 'Enterprise Booth': [15, 3], 'Accelerator Booth': [20, 5], 'Flagship Pavilion': [30, 8], 'Mega Pavilion': [40, 15] };
+      function showWith() {
+        var box = byId('da-with'), hint = byId('da-talk-hint'), w = WITH[value('da-booth')];
+        if (box && w) box.innerHTML = '<li>' + w[0] + '-minute talk on stage</li><li>Your product on the AI Marketplace</li><li>' + w[1] + ' exhibitor pass' + (w[1] === 1 ? '' : 'es') + ', lunch included</li>';
+        if (hint) hint.textContent = w ? 'Your ' + value('da-booth') + ' comes with a ' + w[0] + '-minute talk.' : 'Every booth comes with a talk of 10 to 40 minutes.';
+      }
       function showShot() {
         var pv = byId('da-preview'), img = byId('da-preview-img'), plan = byId('da-preview-plan');
         if (!pv || !img || !plan) return;
@@ -292,7 +398,8 @@
         pv.hidden = false;
       }
       showShot();
-      byId('da-booth').addEventListener('change', showShot);
+      showWith();
+      byId('da-booth').addEventListener('change', function () { showShot(); showWith(); });
 
       function fail(msg, id) {
         err.textContent = msg;
