@@ -257,6 +257,17 @@ const shownCards = (p) => p.evaluate(() => [...document.querySelectorAll('.pv-ca
   check('laptop: the comparison table fits without sideways scroll', await p.evaluate(() => { const w = document.querySelector('.pv-cmp-wrap'); return w.scrollWidth <= w.clientWidth + 1; }));
   check('laptop: the Data Science Congress main stage spreads across', (await box(p, '.pv-dsc-main img')).w > 1000);
   check('laptop: no bar', !(await p.locator('#pr-bar').isVisible()));
+  // "Your path to business" as a moving story (28 Dec 2026, js/partner-path.js): the words are the page's own
+  const story = await p.evaluate(() => { const card = [...document.querySelectorAll('#business .bz-step:not(.bz-step--cta)')].map((x) => x.querySelector('h3').textContent + x.querySelector('p').textContent), told = [...document.querySelectorAll('.px-step')].map((x) => x.querySelector('.px-tit').textContent + x.querySelector('.px-body p').textContent); return { same: card.join('|') === told.join('|'), n: document.querySelectorAll('.px-step').length, end: !!document.querySelector('.px-end a[href="#enquire"]'), hidden: document.querySelector('.px-view').getAttribute('aria-hidden') === 'true' }; });
+  check('the path story: eight steps, in the page\'s own words, then the form; the drawing hidden from screen readers', story.same && story.n === 8 && story.end && story.hidden, JSON.stringify(story));
+  await p.evaluate(() => { const s = document.querySelector('.px-stage'); scrollTo(0, s.getBoundingClientRect().top + scrollY - 140); });
+  await p.locator('.px-step button').nth(4).click();
+  await p.waitForTimeout(900);
+  check('the path story: a step you choose is shown, and only that one', await p.evaluate(() => document.querySelectorAll('.px-step')[4].classList.contains('is-on') && [...document.querySelectorAll('.px-screen')].filter((x) => !x.hidden).map((x) => x.dataset.s).join() === '4'));
+  await p.locator('.px-play').click();
+  await p.waitForTimeout(1700); // the backdrop photo ends its fade
+  const moving = await p.evaluate(() => document.querySelector('.px').getAnimations({ subtree: true }).filter((a) => a.playState === 'running').map((a) => a.effect.target.className + ' ' + (a.transitionProperty || '')));
+  check('the path story: Pause stops every movement', moving.length === 0 && await p.locator('.px-play').getAttribute('aria-label') === 'Play the story', moving.join(', '));
   check('laptop: keeps its long lines; the phone\'s short ones and numbers stay hidden', await p.evaluate(() => getComputedStyle(document.querySelector('.pv-hero-lead.pv-d')).display !== 'none' && getComputedStyle(document.querySelector('.pv-hero-lead.pv-m')).display === 'none' && getComputedStyle(document.querySelector('.pv-hero-stats')).display === 'none'));
   check('laptop: no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= 1366));
   check('laptop: no script errors', p.errs.length === 0, p.errs.join(' | '));
@@ -269,6 +280,7 @@ const shownCards = (p) => p.evaluate(() => [...document.querySelectorAll('.pv-ca
   await enquire(p, 'Powered Partner');
   check('animations off: Enquire still carries the choice', (await p.inputValue('#pr-interest')) === 'Powered Partner');
   check('animations off: no sideways scroll', await fits(p));
+  check('animations off: the path story stands still and offers full motion', await p.evaluate(() => !document.querySelector('.px').classList.contains('is-moving') && document.querySelector('.px-full').textContent === 'Play full motion' && !document.querySelector('.px-full').hidden));
   await p.close();
   await calm.close();
 
