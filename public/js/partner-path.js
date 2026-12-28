@@ -155,6 +155,8 @@
     + '<button type="button" class="px-btn px-play" aria-label="Pause the story">' + ico('fa-pause') + '</button>'
     + '<button type="button" class="px-btn px-next" aria-label="Next step">' + ico('fa-chevron-right') + '</button>'
     + '<button type="button" class="px-btn px-full" hidden></button>');
+  // on the left: the site's own Ask Bharti button floats over the right corner
+  ctl.appendChild(view.querySelector('.px-cap')); ctl.lastChild.setAttribute('aria-hidden', 'true');
   stage.appendChild(view); stage.appendChild(ctl);
 
   var lis = [], fills = [];
@@ -188,7 +190,7 @@
   sec.classList.add('px-on');
 
   var q = function (s) { return view.querySelector(s); }, qa = function (s) { return [].slice.call(view.querySelectorAll(s)); };
-  var canvas = q('.px-canvas'), phone = q('.px-phone'), lead = q('.px-lead'), tapEl = q('.px-tap'), cap = q('.px-cap');
+  var canvas = q('.px-canvas'), phone = q('.px-phone'), lead = q('.px-lead'), tapEl = q('.px-tap'), cap = ctl.querySelector('.px-cap');
   var segs = qa('.px-segs i'), ambs = qa('.px-amb i'), layers = qa('.px-layer');
   var playBtn = ctl.querySelector('.px-play'), fullBtn = ctl.querySelector('.px-full');
   var narrow = false, cur = null, at = -1, onScreen = false, hold = false, userStopped = false, started = false, nowTag = 'connect';

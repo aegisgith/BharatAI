@@ -46,15 +46,15 @@
 .px-canvas { position: absolute; left: 50%; top: 0; width: 760px; height: 560px; transform-origin: 50% 0; line-height: 1.3; color: #1E2140; }
 .px-layer, .px-set { position: absolute; inset: 0; pointer-events: none; }
 .px-set[hidden], .px-screen[hidden] { display: none; }
-.px-cap { position: absolute; z-index: 1; left: 1.5rem; bottom: 1rem; display: flex; align-items: center; min-height: 44px; max-width: calc(100% - 9rem); margin: 0; font-size: 0.88rem; font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, 0.86); }
+.px-cap { order: 4; max-width: 15.5rem; margin: 0 0 0 0.6rem; font-size: 0.88rem; font-weight: 600; line-height: 1.3; text-wrap: balance; color: rgba(255, 255, 255, 0.86); }
 
-.px-ctl { position: absolute; right: 1rem; bottom: 1rem; z-index: 5; display: flex; gap: 0.5rem; }
+.px-ctl { position: absolute; left: 1rem; bottom: 1rem; z-index: 5; display: flex; align-items: center; gap: 0.5rem; }
 .px-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; background: rgba(11, 14, 36, 0.72); font: 700 0.92rem/1 var(--font-body, inherit); color: #fff; cursor: pointer; transition: background-color 0.18s ease, transform 0.16s ease; }
 .px-btn:active { transform: scale(0.96); }
 .px-btn:focus-visible { outline: 3px solid var(--pv-orange-hi); outline-offset: 2px; }
 .px-btn[hidden] { display: none; }
 @media (hover: hover) { .px-btn:hover { background: #2A3160; } }
-.px-full { padding: 0 1.1rem; border-color: var(--pv-orange); background: var(--pv-orange); order: -1; }
+.px-full { padding: 0 1.1rem; border-color: var(--pv-orange); background: var(--pv-orange); order: 3; white-space: nowrap; }
 @media (hover: hover) { .px-full:hover { background: #B04500; } }
 .is-moving .px-full { border-color: rgba(255, 255, 255, 0.28); background: rgba(11, 14, 36, 0.72); }
 .px-prev, .px-next { display: none; }
@@ -308,7 +308,7 @@
   .px-body, .px-step.is-on .px-body { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: none; }
   .px-cap { display: none; }
   .px-prev, .px-next { display: inline-flex; }
-  .px-play { order: 1; } .px-next { order: 2; } .px-full { order: -1; }
+  .px-play { order: 1; } .px-next { order: 2; }
   .px-segs { position: absolute; left: 14px; right: 14px; top: 12px; display: flex; gap: 12px; }
   .px-segs p { display: flex; gap: 4px; margin: 0; }
   .px-segs span { flex: 1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.3); overflow: hidden; }
