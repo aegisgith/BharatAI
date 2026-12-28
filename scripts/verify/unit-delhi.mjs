@@ -367,6 +367,11 @@ for (const b of packages) {
   check(`${b.name}: the table gives the same price (${b.price})`, d && d.price === b.price, JSON.stringify(d));
   check(`${b.name}: the table gives the same size (${b.size.split(' (')[0]})`, d && d.size === b.size.split(' (')[0], JSON.stringify(d));
 }
+// 28 Dec 2026, the organiser: "everybody is selling booths, our differentiator is the Innovation Talk and Showcase
+// on stage and the listing on the AI Marketplace". Every booth's list names both, and the section comes first.
+const boothLists = [...expoDelhi.matchAll(/<div class="package-name">(.*?)<\/div>[\s\S]*?<ul[^>]*>([\s\S]*?)<\/ul>/g)];
+check('every booth on /exhibition lists its Innovation Talk and the AI Marketplace', boothLists.length === 8 && boothLists.every((m) => /Innovation Talk/.test(m[2]) && /AI Marketplace listing/.test(m[2])), boothLists.map((m) => m[1]).join('|'));
+check('/exhibition says what every booth gets before it shows the booths, and keeps #value for /mumbai', expoBody.indexOf('id="value"') > 0 && expoBody.indexOf('id="value"') < expoBody.indexOf('id="delhi"') && (expoBody.match(/id="value"/g) || []).length === 1);
 const tiers = cardsIn('pv-g1');
 saleRows.push(...partnerCards); // since 9 Dec 2026 the cards are the partnership list
 check('/partner lists five partnership tiers', tiers.map((t) => t.name).join('|') === 'Title Partner|Powered Partner|Knowledge Partner|Associate Partner|Innovation Partner', tiers.map((t) => t.name + ' ' + t.price).join('|'));

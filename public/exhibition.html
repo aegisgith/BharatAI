@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Exhibition: Bharat AI Innovation Delhi 2027, 28 and 29 July, Bharat Mandapam</title>
-    <meta name="description" content="Book your booth at the Bharat AI Innovation Delhi 2027 exhibition, 28–29 July 2027, Bharat Mandapam, New Delhi. Organised by sector, across every key industry. Packages from ₹25,000 (Startup Pod) to ₹17.4L (Mega Pavilion), + GST.">
+    <meta name="description" content="Every booth comes with your own talk on stage and your product on the AI Marketplace. Bharat AI Innovation Delhi 2027, 28–29 July, Bharat Mandapam, New Delhi. Booths from ₹25,000 (Startup Pod) to ₹17.4L (Mega Pavilion), + GST.">
     <link rel="canonical" href="https://bharataiinnovation.com/exhibition">
     <!-- Link previews (WhatsApp, LinkedIn, X, Slack). Card: scripts/gen-og-cards.mjs -->
     <meta property="og:type" content="website">
@@ -12,7 +12,7 @@
     <meta property="og:locale" content="en_IN">
     <meta property="og:url" content="https://bharataiinnovation.com/exhibition">
     <meta property="og:title" content="Book a booth at Bharat AI Innovation Delhi 2027">
-    <meta property="og:description" content="Organised by sector, in front of enterprise buyers, government departments and investors. Booths from ₹25,000 + GST. Bharat Mandapam, New Delhi, 28–29 July 2027.">
+    <meta property="og:description" content="Your own talk on stage and your product on the AI Marketplace with every booth, in front of enterprise buyers, government departments and investors. From ₹25,000 + GST. Bharat Mandapam, New Delhi, 28–29 July 2027.">
     <meta property="og:image" content="https://bharataiinnovation.com/images/og/exhibition.jpg">
     <meta property="og:image:secure_url" content="https://bharataiinnovation.com/images/og/exhibition.jpg">
     <meta property="og:image:type" content="image/jpeg">
@@ -118,6 +118,7 @@
     <link rel="stylesheet" href="/css/fonts.css?v=2">
     <link rel="stylesheet" href="/css/fa-subset.css?v=2">
     <link rel="stylesheet" href="css/style.css?v=20261228b">
+    <link rel="stylesheet" href="/css/partner-path.css?v=20261228d">
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
@@ -203,6 +204,19 @@
     #exhibitors .section-header { text-align: left; max-width: 760px; margin-left: 0; }
     #exhibitors .section-title { font-family: var(--xh-disp); font-size: clamp(1.3rem, 2.2vw, 1.7rem); letter-spacing: -0.01em; }
     #exhibitors .section-subtitle { margin-left: 0; }
+
+    /* From booth to client. partner-path.css draws the story in this page's own colours; the bz- rules below are
+       what a browser without the script shows. */
+    #business { --pv-ink: #0B0E24; --pv-orange: var(--xh-acc); --pv-orange-text: var(--xh-acc-text); --pv-orange-hi: var(--xh-acc-hi); --pv-line: var(--xh-line); --pv-tint: var(--xh-soft); --pv-text: var(--xh-text); --pv-muted: var(--xh-muted); --pv-r: var(--xh-r); }
+    .bz-phase { padding: 1.5rem 0; border-top: 1px solid #D5D9E6; }
+    .bz-phase-n { display: none; }
+    .bz-phase-h b { display: block; font-family: var(--xh-disp); font-size: 1.3rem; font-weight: 800; color: var(--xh-text); }
+    .bz-phase-h small { font-size: 0.92rem; color: var(--xh-muted); }
+    .bz-steps { margin: 1rem 0 0; padding: 0 0 0 1.4rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.25rem 2.75rem; }
+    .bz-step h3 { margin: 0 0 0.3rem; font-family: var(--xh-disp); font-size: 1.15rem; font-weight: 800; color: var(--xh-text); }
+    .bz-step p { margin: 0; line-height: 1.55; color: var(--xh-muted); }
+    .bz-step--cta { list-style: none; }
+    .bz-step--cta .btn { margin-top: 1rem; }
 
     /* Booth picker */
     .xb-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 1.5rem; }
@@ -336,19 +350,56 @@
     @media (max-width: 1000px) { .xa-bento { grid-template-columns: 1fr 1fr; } .xa-hb { min-height: 300px; } }
     @media (max-width: 560px) { .xa-bento { grid-template-columns: 1fr; } .xa-hb, .xa-wide { grid-column: auto; grid-row: auto; } .xa-hb { min-height: 320px; padding: 1.5rem; } }
 
-    /* What a booth does */
-    .xv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .xv-item { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 1rem; padding: 1.6rem; background: #fff; border: 1px solid var(--xh-line); border-radius: var(--xh-r); }
-    .xv-item > i { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 14px; background: var(--xh-text); color: #fff; font-size: 1.15rem; }
-    .xv-item b { display: block; margin-bottom: 0.3rem; font-family: var(--xh-disp); font-size: 1.2rem; font-weight: 800; color: var(--xh-text); }
+    /* What sets a booth here apart: two big ones (the stage, the marketplace), two beside them (the app, the leads) */
+    .xv-big, .xv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .xv-grid { margin-top: 1rem; }
+    .xv-b { position: relative; display: flex; flex-direction: column; border-radius: var(--xh-r); background: #0B0E24; color: #fff; overflow: hidden; }
+    .xv-top { position: relative; height: 264px; overflow: hidden; }
+    .xv-top > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; }
+    .xv-b--stage .xv-top::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(to top, #0B0E24, rgba(11, 14, 36, 0)); }
+    .xv-words { position: relative; flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 0.9rem 1.9rem 1.5rem; }
+    .xv-words p { margin: 0; max-width: 54ch; font-size: 1rem; line-height: 1.55; color: rgba(255, 255, 255, 0.86); }
+    .xv-words .xv-tag { margin: 0 0 0.6rem; padding: 0.3rem 0.75rem; border-radius: 6px; background: var(--xh-acc); font-size: 0.86rem; font-weight: 700; line-height: 1.35; color: #fff; }
+    .xv-b h3 { margin: 0 0 0.55rem; font-family: var(--xh-disp); font-size: clamp(1.5rem, 2.2vw, 1.95rem); font-weight: 600; line-height: 1.14; letter-spacing: -0.02em; text-wrap: balance; color: #fff; }
+    .xv-link { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; margin-top: auto; padding-top: 0.35rem; font-weight: 700; color: var(--xh-acc-text); text-decoration: none; }
+    .xv-b .xv-link { color: #FFB27A; }
+    .xv-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .xv-link i { font-size: 0.85em; }
+    /* the marketplace, drawn like the real one */
+    .xv-b--mkt .xv-top { background: url(/img/partner-path/before.webp) center / cover; }
+    .xv-find { position: absolute; left: 50%; top: 18px; display: flex; align-items: center; gap: 0.7rem; width: min(86%, 400px); height: 40px; padding: 0 1rem; border-radius: 12px; background: #fff; font-size: 0.92rem; color: #5A6186; transform: translateX(-50%); }
+    .xv-shelf { position: absolute; left: 41%; top: 70px; display: flex; gap: 14px; transform: translateX(-50%); }
+    .xv-prod { flex: none; display: flex; flex-direction: column; align-items: flex-start; width: 238px; height: 200px; padding: 14px 16px; border-radius: 16px 16px 0 0; background: #fff; color: var(--xh-text); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.6); }
+    .xv-prod b { font-family: var(--xh-disp); font-size: 1.18rem; font-weight: 700; line-height: 1.2; }
+    .xv-prod small { font-size: 0.84rem; color: var(--xh-muted); }
+    .xv-prod--far { margin-top: 16px; opacity: 0.42; box-shadow: none; }
+    .xv-prod--far u { display: block; width: 100%; height: 9px; margin-top: 14px; border-radius: 9px; background: #DADEEB; }
+    .xv-prod--far u + u { width: 68%; margin-top: 9px; }
+    .xv-mark { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 8px; border-radius: 10px; background: var(--xh-text); color: #fff; font-size: 1rem; }
+    .xv-at { display: inline-flex; align-items: center; gap: 0.35rem; margin: 9px 0 10px; padding: 0.25rem 0.55rem; border-radius: 6px; background: #FFF1E6; font-size: 0.8rem; font-weight: 700; color: #A84300; }
+    .xv-send { display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; height: 36px; border-radius: 10px; background: var(--xh-acc); font-size: 0.9rem; font-weight: 700; color: #fff; }
+    .xv-new { position: absolute; right: 4%; bottom: 40px; display: flex; align-items: center; gap: 0.7rem; padding: 0.65rem 1rem 0.65rem 0.7rem; border-radius: 14px; background: #FFF4EA; color: var(--xh-text); box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.6); }
+    .xv-new span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #17643A; color: #fff; }
+    .xv-new p { margin: 0; font-size: 0.84rem; line-height: 1.35; }
+    .xv-new b { display: block; font-size: 0.92rem; }
+    /* the app and the leads */
+    .xv-item { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 1.5rem; align-items: center; padding: 1.35rem 1.35rem 1.1rem 1.9rem; background: #fff; border: 1px solid var(--xh-line); border-radius: var(--xh-r); }
+    .xv-item > div { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; }
+    .xv-item h3 { margin: 0 0 0.4rem; font-family: var(--xh-disp); font-size: 1.3rem; font-weight: 600; line-height: 1.2; color: var(--xh-text); }
     .xv-item p { margin: 0; font-size: 0.95rem; line-height: 1.55; color: var(--xh-muted); }
-    .xv-first { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0; padding: 0; overflow: hidden; }
-    .xv-first figure { margin: 0; min-height: 260px; background: #E9ECF4; }
-    .xv-first figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .xv-first > div { display: flex; flex-direction: column; justify-content: center; gap: 0.3rem; padding: 2rem 2.25rem; }
-    .xv-first > div > i { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 0.6rem; border-radius: 14px; background: var(--xh-acc); color: #fff; font-size: 1.15rem; }
-    .xv-first b { font-size: 1.55rem; }
-    @media (max-width: 860px) { .xv-grid { grid-template-columns: 1fr; } .xv-first { grid-template-columns: 1fr; } .xv-first figure { min-height: 0; aspect-ratio: 16 / 9; } .xv-first > div { padding: 1.5rem; } }
+    .xv-draw { list-style: none; margin: 0; padding: 0.55rem; border-radius: 14px; background: #ECEEF7; font-size: 0.84rem; color: var(--xh-text); }
+    .xv-draw li { display: flex; align-items: center; gap: 0.55rem; min-height: 36px; margin-top: 0.35rem; padding: 0 0.7rem; border-radius: 9px; background: #fff; white-space: nowrap; }
+    .xv-draw .xv-day { min-height: 0; margin: 0; padding: 0.1rem 0.3rem; background: none; font-weight: 700; color: var(--xh-muted); }
+    .xv-draw span { flex: 1; font-weight: 600; }
+    .xv-draw b { min-width: 2.35rem; font-variant-numeric: tabular-nums; }
+    .xv-draw .fa-circle-check { color: #17643A; }
+    .xv-draw em { padding: 0.1rem 0.6rem; border-radius: 999px; background: #FFE4B8; font-style: normal; font-weight: 700; color: #6B4300; }
+    .xv-draw em.hot { background: #C62828; color: #fff; }
+    .xv-also { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin: 1.35rem 0 0; font-size: 0.95rem; line-height: 1.45; color: var(--xh-text); }
+    .xv-also span { display: inline-flex; align-items: baseline; gap: 0.5rem; }
+    .xv-also i { color: var(--xh-green); font-size: 0.9em; }
+    @media (max-width: 1100px) { .xv-item { grid-template-columns: 1fr; gap: 1rem; padding: 1.35rem; } .xv-draw { order: -1; } .xv-shelf { left: 33%; } }
+    @media (max-width: 860px) { .xv-big, .xv-grid { grid-template-columns: 1fr; } }
 
     /* Sectors and pavilions (the block between the segments markers comes from Admin, Segments) */
     #zones .seg-group { margin-top: 2.25rem; }
@@ -519,16 +570,23 @@
         .xa-tile:not(.xa-hb) b { font-size: 0.98rem; }
         .xa-tile:not(.xa-hb) p { display: none; }
 
-        /* What a booth does */
-        .xv-grid > .xv-item { flex: 0 0 min(80vw, 300px); min-width: 0; scroll-snap-align: start; grid-template-columns: 1fr; gap: 0.6rem; padding: 1.1rem; }
-        .xv-item > i { width: 2.5rem; height: 2.5rem; border-radius: 12px; font-size: 1rem; }
-        .xv-item b { font-size: 1.05rem; }
-        .xv-item p { font-size: 0.88rem; line-height: 1.5; }
-        .xv-grid > .xv-first { gap: 0; padding: 0; }
-        .xv-first figure { aspect-ratio: 16 / 10; }
-        .xv-first > div { padding: 1.1rem; }
-        .xv-first > div > i { width: 2.5rem; height: 2.5rem; margin-bottom: 0.3rem; }
-        .xv-first b { font-size: 1.15rem; }
+        /* What sets a booth here apart: the two big ones in full, the app and the leads side by side in a row that swipes */
+        .xv-big { gap: 0.75rem; }
+        .xv-top { height: 196px; }
+        .xv-words { padding: 0.8rem 1.1rem 0.6rem; }
+        .xv-words p { font-size: 0.95rem; line-height: 1.5; }
+        .xv-words .xv-tag { margin-bottom: 0.5rem; font-size: 0.8125rem; }
+        .xv-b h3 { margin-bottom: 0.4rem; font-size: 1.35rem; }
+        .xv-find, .xv-send, .xv-mark { display: none; }
+        .xv-b--mkt .xv-top { height: 186px; }
+        .xv-shelf { left: 43%; top: 16px; }
+        .xv-new { right: 5%; bottom: 14px; }
+        .xv-grid { margin-top: 0.6rem; }
+        .xv-grid > .xv-item { flex: 0 0 min(84vw, 320px); min-width: 0; scroll-snap-align: start; align-self: stretch; align-content: start; gap: 0.8rem; padding: 0.9rem 0.9rem 0.35rem; }
+        .xv-item h3 { font-size: 1.12rem; }
+        .xv-item p { font-size: 0.9rem; line-height: 1.5; }
+        .xv-draw li:last-child { display: none; }
+        .xv-also { display: none; } /* every booth panel right below says it */
 
         /* Sectors and pavilions: one row each */
         #zones .seg-group { margin-top: 1.5rem; }
@@ -561,13 +619,10 @@
     .btn-primary, .btn-primary:hover, .btn-primary:focus-visible { background: var(--xh-acc); box-shadow: none; }
     .btn-primary:hover { background: #B04500; }
     .xh-hero h1, .xh-h2, .xc h2, .section-title, .xb-info .package-name, .xb-info .package-price, .xh-facts b, .xb-stats b,
-    .xa-tile b, .xv-item b, .xw-steps b, .xg-title, #zones .seg-group-title, .xc-call h3 { font-weight: 600; }
+    .xa-tile b, .xw-steps b, .xg-title, #zones .seg-group-title, .xc-call h3 { font-weight: 600; }
     .xb-info .package-price, .xb-stats b, .xh-facts b, .xb-tab span, .xb-compare td.n { font-variant-numeric: tabular-nums; }
     .xa-gov, .xa-world { background: #fff; border-color: var(--xh-line); }
     .xa-tile > i, .xa-gov > i, .xa-world > i { color: var(--xh-muted); }
-    .xv-first div > i { background: transparent; color: var(--xh-muted); width: auto; height: auto; }
-    .xv-item > i { background: transparent; color: var(--xh-muted); width: auto; height: auto; place-items: start; padding-top: 0.2rem; }
-    .xv-first > div > i { align-self: flex-start; }
     .xf-list li > i { background: transparent; color: var(--xh-muted); }
     #zones .zone-count { display: none; }
     #exhibitors .section-title .accent { color: inherit; }
@@ -694,7 +749,7 @@
             <div>
                 <p class="xh-name"><span lang="hi" style="letter-spacing:0">भारत एआई इनोवेशन</span> Bharat AI Innovation Delhi 2027</p>
                 <h1>Put your AI in front of <span>India's buyers</span></h1>
-                <p class="xh-hero-sub">Two days at Bharat Mandapam, New Delhi. Enterprise leaders, government departments and investors, across 22 sector tracks. Booths from ₹25,000, each with time on stage.</p>
+                <p class="xh-hero-sub">Every booth comes with your own talk on stage and your product on our AI Marketplace. Meet enterprise leaders, government departments and investors. Booths from ₹25,000.</p>
                 <!-- booth-phase:hero --><p class="xh-phase-line" data-phase-until="2027-01-31"><i class="fas fa-clock" aria-hidden="true"></i><span>Phase 1 prices end 31 January 2027. From 1 February, rates are 15% higher.</span></p><!-- /booth-phase:hero -->
                 <div class="xh-ctas">
                     <a href="#packages" class="btn btn-primary">Choose your booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
@@ -713,9 +768,87 @@
                     <li><b>28-29 July 2027</b><span>Wednesday and Thursday</span></li>
                     <li><b>Bharat Mandapam</b><span>Pragati Maidan, New Delhi</span></li>
                     <li><b>4,461 registered</b><span>for Mumbai 2026 and its campus panels</span></li>
-                    <li><b>Talk on stage</b><span>included with every booth</span></li>
+                    <li><b>Stage + Marketplace</b><span>a talk and a listing with every booth</span></li>
                 </ul>
             </div>
+        </div>
+    </section>
+
+    <!-- WHAT SETS A BOOTH HERE APART (28 Dec 2026, the organiser: every expo sells booths; what is different here is the
+         Innovation Talk & Showcase on stage and the AI Marketplace listing, then the networking app and the badge scan that
+         gives the list of leads). So it comes before the sizes and prices. The small screens are drawings with made-up job
+         titles, never real people. -->
+    <section class="xh-sec xh-soft" id="value">
+        <div class="container">
+            <div class="xh-head">
+                <h2 class="xh-h2">Every booth comes with a stage and a marketplace</h2>
+                <p class="xh-lead xh-d">Show your product live on stage. Let buyers find it on our AI Marketplace before they travel. Meet them through the networking app, and take home every lead you scan. All of it is in the booth price.</p>
+                <p class="xh-lead xh-m">A talk on stage, your product on our AI Marketplace, and every lead you scan. All in the booth price.</p>
+            </div>
+            <div class="xv-big">
+                <article class="xv-b xv-b--stage">
+                    <div class="xv-top"><img src="/img/mumbai-2026/talk-big-screen-720.webp" srcset="/img/mumbai-2026/talk-big-screen-720.webp 720w, /img/mumbai-2026/talk-big-screen.webp 1600w" sizes="(min-width: 860px) 600px, 100vw" width="1600" height="1066" alt="A founder showing a product on the big screen during an Innovation Talk in Mumbai" loading="lazy" decoding="async"></div>
+                    <div class="xv-words">
+                        <p class="xv-tag">10 to 40 minutes, by booth size</p>
+                        <h3>Innovation Talk &amp; Showcase, live on stage</h3>
+                        <p class="xh-d">Your own slot in a conference hall on the same floor as your booth. You choose the topic, the speaker and what to show on the big screen. People who like it can walk straight to your booth.</p>
+                        <p class="xh-m">Your own slot in a hall on the same floor. Show your product on the big screen.</p>
+                        <a class="xv-link" href="#innovation-talks">See the talks from Mumbai <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    </div>
+                </article>
+                <article class="xv-b xv-b--mkt">
+                    <div class="xv-top" aria-hidden="true">
+                        <div class="xv-find"><i class="fas fa-magnifying-glass"></i>Search AI products</div>
+                        <div class="xv-shelf">
+                            <div class="xv-prod xv-prod--far"><b>AI product</b><small>Another company</small><u></u><u></u></div>
+                            <div class="xv-prod">
+                                <span class="xv-mark"><i class="fas fa-cubes"></i></span>
+                                <b>Your AI product</b><small>Your company</small>
+                                <span class="xv-at"><i class="fas fa-location-dot"></i>Booth 12 &middot; Delhi 2027</span>
+                                <span class="xv-send"><i class="fas fa-envelope"></i>Send inquiry</span>
+                            </div>
+                            <div class="xv-prod xv-prod--far"><b>AI product</b><small>Another company</small><u></u><u></u></div>
+                        </div>
+                        <div class="xv-new"><span><i class="fas fa-envelope"></i></span><p><b>New inquiry</b>Head of Digital, Banking</p></div>
+                    </div>
+                    <div class="xv-words">
+                        <p class="xv-tag">Free for every exhibitor</p>
+                        <h3>Your product on the AI Marketplace</h3>
+                        <p class="xh-d">Each product gets its own page. Exhibitors are shown first, with the booth number on the card. Buyers send an inquiry from the page and it comes straight to you, so the talk can start before the doors open.</p>
+                        <p class="xh-m">Your own product page, shown before other companies. Buyers send inquiries straight to you.</p>
+                        <a class="xv-link" href="/marketplace">Open the AI Marketplace <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    </div>
+                </article>
+            </div>
+            <div class="xv-grid">
+                <article class="xv-item">
+                    <div>
+                        <h3>Meetings from the networking app</h3>
+                        <p>See who is coming, by sector, job title and city. Ask for a 15-minute meeting at your booth or in the Meeting Zone, before you travel.</p>
+                        <a class="xv-link" href="/networking">How the app works <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    </div>
+                    <ul class="xv-draw" aria-hidden="true">
+                        <li class="xv-day">Wed 28 July</li>
+                        <li><b>10:45</b><span>Head of Digital</span><i class="fas fa-circle-check"></i></li>
+                        <li><b>11:30</b><span>Chief Data Officer</span><i class="fas fa-circle-check"></i></li>
+                        <li><b>2:15</b><span>VP, Operations</span><i class="fas fa-circle-check"></i></li>
+                    </ul>
+                </article>
+                <article class="xv-item">
+                    <div>
+                        <h3>Scan a badge, keep the lead</h3>
+                        <p>Your team scans each visitor&rsquo;s badge with a phone, marks it Hot, Warm or Cold, and adds a note. Download the full list as a spreadsheet, with emails, the same evening.</p>
+                        <a class="xv-link" href="#business">See it step by step <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    </div>
+                    <ul class="xv-draw" aria-hidden="true">
+                        <li class="xv-day"><i class="fas fa-qrcode"></i>Your leads</li>
+                        <li><span>Chief Data Officer</span><em class="hot">Hot</em></li>
+                        <li><span>Head of Digital</span><em class="hot">Hot</em></li>
+                        <li><span>VP, Operations</span><em>Warm</em></li>
+                    </ul>
+                </article>
+            </div>
+            <p class="xv-also"><b>Also with every booth:</b> <span><i class="fas fa-circle-check" aria-hidden="true"></i>1 to 15 exhibitor passes, lunch included</span> <span><i class="fas fa-circle-check" aria-hidden="true"></i>Your logo and profile on the exhibitor list</span> <span><i class="fas fa-circle-check" aria-hidden="true"></i>A tool to email attendees and invite them</span></p>
         </div>
     </section>
 
@@ -724,8 +857,8 @@
         <div class="container" id="packages">
             <div class="xh-head">
                 <h2 class="xh-h2">Choose your booth</h2>
-                <p class="xh-lead xh-d">Eight sizes. Each one comes with passes for your team and an Innovation Talk on stage. Prices are in rupees, plus 18% GST.</p>
-                <p class="xh-lead xh-m">Eight sizes, each with team passes and a talk on stage. Prices plus 18% GST.</p>
+                <p class="xh-lead xh-d">Eight sizes. Each one comes with an Innovation Talk on stage, a listing on the AI Marketplace and passes for your team. Prices are in rupees, plus 18% GST.</p>
+                <p class="xh-lead xh-m">Eight sizes, each with a talk on stage and an AI Marketplace listing. Prices plus 18% GST.</p>
             </div>
             <!-- booth-phase:notice --><div class="xp-phase" id="phase-prices" data-phase-until="2027-01-31" role="note"><i class="fas fa-hourglass-half" aria-hidden="true"></i><div><p><strong>Phase 1 prices end 31 January 2027.</strong> <span class="xp-left" data-phase-left="2027-01-31"></span> From 1 February, rates are 15% higher, and from 1 April 2027 they are 25% higher than today. Apply by 31 January to lock in this price.</p><p>Using this year's budget? Pay by 31 March 2027 and your invoice falls in the 2026-27 financial year.</p></div></div><!-- /booth-phase:notice --><p class="xp-left-floor" data-booths-left></p>
             <div class="xb-picks" aria-label="Help me choose">
@@ -805,6 +938,7 @@
                         <li>Branded panel with your name</li>
                         <li>A screen to show your product</li>
                         <li>Innovation Talk (10 min: 5 to talk, 5 to show)</li>
+                        <li>AI Marketplace listing</li>
                         <li>1 exhibitor pass</li>
                         <li>1 desk + 2 stools</li>
                         <li>Power socket (5 amp)</li>
@@ -844,6 +978,7 @@
                         <li>Walls on three sides</li>
                         <li>Hanging name board</li>
                         <li>Innovation Talk (10 min: 5 to talk, 5 to show)</li>
+                        <li>AI Marketplace listing</li>
                         <li>1 exhibitor pass</li>
                         <li>1 counter + 1 chair</li>
                         <li>Power socket (5 amp)</li>
@@ -883,6 +1018,7 @@
                         <li>4 sqm shell scheme booth</li>
                         <li>Fascia name board</li>
                         <li>Innovation Talk (10 min)</li>
+                        <li>AI Marketplace listing</li>
                         <li>1 exhibitor pass</li>
                         <li>1 table + 2 chairs</li>
                         <li>Power socket (5 amp)</li>
@@ -922,6 +1058,7 @@
                         <li>6 sqm shell scheme booth</li>
                         <li>Branded fascia &amp; side panels</li>
                         <li>Innovation Talk (12 min)</li>
+                        <li>AI Marketplace listing</li>
                         <li>2 exhibitor passes</li>
                         <li>1 table + 2 chairs</li>
                         <li>Power socket (5 amp)</li>
@@ -966,6 +1103,7 @@
                         <li>Meeting table &amp; seating</li>
                         <li>Featured in event app &amp; website</li>
                         <li>Innovation Talk (15 min)</li>
+                        <li>AI Marketplace listing</li>
                     </ul>
                     <div class="xb-actions">
                         <a href="/delhi-exhibit?booth=Enterprise%20Booth" class="btn btn-primary">Apply for this booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
@@ -1000,6 +1138,7 @@
                         <li>9 sqm shell scheme booth</li>
                         <li>Premium branding &amp; graphics</li>
                         <li>Innovation Talk (20 min)</li>
+                        <li>AI Marketplace listing</li>
                         <li>5 exhibitor passes</li>
                         <li>Lounge seating &amp; meeting area</li>
                         <li>Demo zone for live AI showcase</li>
@@ -1044,6 +1183,7 @@
                         <li>Full AV &amp; lighting setup</li>
                         <li>Live demo stage</li>
                         <li>Innovation Talk (30 min)</li>
+                        <li>AI Marketplace listing</li>
                         <li>Featured on homepage &amp; app</li>
                         <li>Full media &amp; PR coverage</li>
                     </ul>
@@ -1081,6 +1221,7 @@
                         <li>Title sponsorship of one zone</li>
                         <li>15 exhibitor passes + VIP lounge</li>
                         <li>Innovation Talk (40 min)</li>
+                        <li>AI Marketplace listing</li>
                         <li>Front-page homepage listing</li>
                         <li>Brand on all event materials</li>
                         <li>Press conference facility</li>
@@ -1168,8 +1309,48 @@
         </div>
     </section>
 
+    <!-- FROM BOOTH TO CLIENT (28 Dec 2026): the eight steps as a moving story, drawn by js/partner-path.js from the words
+         below. Change the words here, not in the script. Without the script they are three plain lists. -->
+    <section class="xh-sec xh-soft bz-path" id="business" data-story="booth">
+        <div class="container">
+            <div class="xh-head">
+                <h2 class="xh-h2">From booth to client, step by step</h2>
+                <p class="xh-lead xh-d">Follow one buyer: they find you on the AI Marketplace, meet you, see you on stage, and leave as a lead on your list. Every booth size gets all eight steps.</p>
+                <p class="xh-lead xh-m">Follow one buyer through eight steps. Every booth size gets all of them.</p>
+            </div>
+            <div class="bz-phase">
+                <div class="bz-phase-h"><span class="bz-phase-n">Before</span><b>Before the event</b><small>On the AI Marketplace and in the networking app</small></div>
+                <ol class="bz-steps" start="1">
+                    <li class="bz-step"><h3>Get found on the AI Marketplace</h3><p>List your product, free with your booth. A buyer finds it, opens your page and sends an inquiry straight to you.</p></li>
+                    <li class="bz-step"><h3>Find your buyers</h3><p>Search the attendee list by sector, job title and city, and see why each person is coming. You can also email attendees and invite them to your booth.</p></li>
+                    <li class="bz-step"><h3>Book meetings ahead</h3><p>Pick a 15-minute slot on either day. Busy times are greyed out, so nobody is double-booked.</p></li>
+                </ol>
+            </div>
+            <div class="bz-phase">
+                <div class="bz-phase-h"><span class="bz-phase-n">During</span><b>28 and 29 July</b><small>At Bharat Mandapam, New Delhi</small></div>
+                <ol class="bz-steps" start="4">
+                    <li class="bz-step"><h3>Meet on time</h3><p>Meet at your booth, or choose the Meeting Zone and get a table. Both people get a reminder 15 minutes before.</p></li>
+                    <li class="bz-step"><h3>Show it live on stage</h3><p>Your Innovation Talk &amp; Showcase puts your product on the big screen. The hall is on the same floor, so people can walk straight to your booth.</p></li>
+                    <li class="bz-step"><h3>Scan every badge</h3><p>Your team scans each visitor&rsquo;s badge with a phone, marks the lead Hot, Warm or Cold, and adds a note. It works without internet.</p></li>
+                </ol>
+            </div>
+            <div class="bz-phase">
+                <div class="bz-phase-h"><span class="bz-phase-n">After</span><b>After the event</b><small>While they still remember you</small></div>
+                <ol class="bz-steps" start="7">
+                    <li class="bz-step"><h3>Take your leads home</h3><p>Every scan is in your exhibitor dashboard, with its rating and note. Download the list the same evening.</p></li>
+                    <li class="bz-step"><h3>Turn leads into clients</h3><p>Your connections and messages stay in the app after the event. Send the proposal and fix the next call while the talk is fresh.</p></li>
+                    <li class="bz-step bz-step--cta">
+                        <h3>Ready to meet your buyers?</h3>
+                        <p>Applying is free. We reply within 2 working days, and you pay only after we approve.</p>
+                        <a class="btn btn-primary" href="#packages">Choose your booth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
     <!-- PROOF: Mumbai 2026 -->
-    <section class="xh-sec xh-soft" id="mumbai">
+    <section class="xh-sec xh-white" id="mumbai">
         <div class="container">
             <div class="xh-head">
                 <h2 class="xh-h2">Inside Mumbai 2026</h2>
@@ -1187,31 +1368,6 @@
                 <a class="xh-link" href="/gallery">See the Mumbai photos <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 <a class="xh-link" href="/past-speakers">Who spoke in Mumbai <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
-        </div>
-    </section>
-
-    <!-- WHAT A BOOTH DOES -->
-    <section class="xh-sec xh-white" id="value">
-        <div class="container">
-            <div class="xh-head">
-                <h2 class="xh-h2">What every booth gets you</h2>
-                <p class="xh-lead">Floor space, a talk on stage, meetings booked before you arrive, every lead kept, and passes for your team.</p>
-            </div>
-            <div class="xv-grid">
-                <div class="xv-item xv-first">
-                    <figure><img src="/img/mumbai-2026/talk-big-screen-720.webp" width="720" height="480" alt="A speaker showing a product on the big screen during an Innovation Talk in Mumbai" loading="lazy" decoding="async"></figure>
-                    <div>
-                        <i class="fas fa-microphone-lines" aria-hidden="true"></i>
-                        <b>Your own time on stage</b>
-                        <p>Every booth comes with an Innovation Talk in a conference hall on the same floor: 10 minutes with a Startup Pod, up to 40 minutes with the Mega Pavilion.</p>
-                    </div>
-                </div>
-                <div class="xv-item"><i class="fas fa-calendar-check" aria-hidden="true"></i><div><b>Meetings booked ahead</b><p>Visitors ask for meetings in the event app. You choose who to meet, at your booth or in the Meeting Zone.</p></div></div>
-                <div class="xv-item"><i class="fas fa-qrcode" aria-hidden="true"></i><div><b>Every lead kept</b><p>Your team scans visitors' badges with a phone. The list waits for you in your exhibitor dashboard.</p></div></div>
-                <div class="xv-item"><i class="fas fa-bullhorn" aria-hidden="true"></i><div><b>Seen before the doors open</b><p>Your logo on the exhibitor list on this website and in the event app, with a profile visitors can read.</p></div></div>
-                <div class="xv-item"><i class="fas fa-id-badge" aria-hidden="true"></i><div><b>Passes for your team</b><p>From 1 to 15 exhibitor passes by booth size. Your booth contact adds the team in the dashboard.</p></div></div>
-            </div>
-            <p class="xh-hint xh-m" aria-hidden="true">Swipe for all five <i class="fas fa-arrow-right"></i></p>
         </div>
     </section>
 
@@ -2209,6 +2365,7 @@
     </footer>
 
     <script src="js/main.js?v=20261217a"></script>
+    <script src="/js/partner-path.js?v=20261228d" defer></script>
     <script src="/js/site-use.js?v=20261224" defer></script>
     <script>
     // The booth price phases (scripts/lib/booth-phases.mjs, the organiser 17 Dec 2026). The server writes the phase in

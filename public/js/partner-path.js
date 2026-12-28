@@ -1,4 +1,4 @@
-// /partner, "Your path to business" as a moving story (28 Dec 2026). One buyer, the same card, travels
+// /partner, "Your path to business", and /exhibition, "From booth to client", as a moving story (28 Dec 2026). One buyer, the same card, travels
 // through all eight steps: found in the list, met at a table, scanned at the booth, answered in the app.
 //  - The words come from the eight steps already in the page. Without this file, or in an old browser,
 //    those eight cards stay as they are.
@@ -7,6 +7,9 @@
 //  - A device that asks for less motion (the organiser's own PC does) gets each step as a finished
 //    picture that fades to the next, and a button to see the full motion. The choice is remembered.
 //  - The small screens are drawings with made-up job titles, never real people, so they are aria-hidden.
+//  - /exhibition tells it to exhibitors (<section id="business" data-story="booth">): its own words and its own order
+//    (ORDER below). It starts on the AI Marketplace, shows the Innovation Talk where /partner has the VIP Pass, and
+//    the badge is scanned after the talk.
 (function () {
   'use strict';
   var sec = document.getElementById('business');
@@ -34,6 +37,10 @@
     });
   });
   if (steps.length !== 8) return;
+  var booth = sec.getAttribute('data-story') === 'booth';
+  // Which drawing each step shows. 8 (the AI Marketplace) and 9 (the talk on stage) are only in the booth story,
+  // which leaves out 2 (the email) and 5 (the VIP Pass).
+  var ORDER = booth ? [8, 0, 1, 3, 9, 4, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
 
   // ---------- the drawings ----------
   function qr() {
@@ -98,7 +105,7 @@
       + '<div class="px-note" data-k="note"><span class="px-bell">' + ico('fa-bell') + '</span><span class="px-who"><b>Starting soon: your meeting</b><small>11:30 am &middot; Meeting Zone</small></span></div>'
       + '<div class="px-slot" data-k="slot"></div><div class="px-table" data-k="tab">' + ico('fa-location-dot') + 'Meeting Zone, Table 7</div>',
     // 5 the scan
-    '<div class="px-find"></div>' + bar('12:10') + '<div class="px-cam" data-k="cam"><div class="px-mini">' + qr() + '</div><span class="px-corner"></span><span class="px-corner"></span><span class="px-corner"></span><span class="px-corner"></span><i class="px-laser"></i></div>'
+    '<div class="px-find"></div>' + bar(booth ? '3:40' : '12:10') + '<div class="px-cam" data-k="cam"><div class="px-mini">' + qr() + '</div><span class="px-corner"></span><span class="px-corner"></span><span class="px-corner"></span><span class="px-corner"></span><i class="px-laser"></i></div>'
       + '<p class="px-off" data-k="off">' + ico('fa-wifi') + 'Works without internet</p>'
       + '<div class="px-panel" data-k="panel"><p class="px-saved">' + ico('fa-circle-check') + 'Saved to your leads.</p><div class="px-slot" data-k="slot"></div>'
       + '<div class="px-rate"><span data-k="hot">Hot<i>Hot</i></span><span>Warm</span><span>Cold</span></div><div class="px-field" data-k="txt">' + letters('Wants a pilot in Q3. Send pricing.') + '</div></div>',
@@ -116,6 +123,15 @@
       + '<p class="me" data-k="m2">' + letters('Sending it today. Shall we speak on Monday?') + '</p><p class="them dots" data-k="dots"><i></i><i></i><i></i></p><p class="them last" data-k="m3">Monday works.</p></div>'
       + '<div class="px-type"><span>Type a message</span>' + ico('fa-paper-plane') + '</div>'
   ];
+  // 9 the AI Marketplace: what the buyer sees, then what the exhibitor gets. 10 the talk on stage.
+  if (booth) SCREENS.push(bar('9:20') + '<div class="px-head">' + ico('fa-store') + 'AI Marketplace</div>'
+    + '<div class="px-search px-search--ask">' + ico('fa-magnifying-glass') + '<span class="px-ask" data-k="ask">' + letters('AI for loan checks') + '</span><span class="px-hint" data-k="hint">Search AI products</span></div>'
+    + '<div class="px-pile"><div class="px-prod" data-k="p1"><div class="px-prod-h"><span class="px-mark">' + ico('fa-cubes') + '</span><span class="px-who"><b>Your AI product</b><em class="px-at">' + ico('fa-location-dot') + 'Booth 12 &middot; Delhi 2027</em></span></div>'
+    + '<div class="px-cta" data-k="cta"><span data-k="l1">' + ico('fa-envelope') + 'Send inquiry</span><span class="ok" data-k="l2">' + ico('fa-circle-check') + 'Inquiry sent</span></div></div>'
+    + '<div class="px-prod px-prod--next" data-k="p2"><div class="px-prod-h"><span class="px-mark px-mark--b">' + ico('fa-layer-group') + '</span><span class="px-who"><b>Another AI product</b><small>Another company</small></span></div></div></div>'
+    + '<div class="px-in-box" data-k="box"><p class="px-lab">New inquiry for you</p><div class="px-slot" data-k="slot"></div></div>',
+    bar('3:00') + '<div class="px-pass" data-k="pass"><small>Innovation Talk &amp; Showcase</small><b>Live on stage</b><div class="px-set3">'
+      + ['Topic', 'Speaker', 'Demo'].map(function (t, i) { return '<p data-k="v' + i + '"><span class="px-tick">' + TICK + '</span>' + t + '</p>'; }).join('') + '</div></div><p class="px-lab">In the audience</p><div class="px-slot" data-k="slot"></div>');
   var PIC = '/img/mumbai-2026/', GAL = '/img/gallery/mumbai-2026/';
   var BACK = [
     '', '', '',
@@ -135,6 +151,19 @@
       + [['Chief Data Officer', 'Hot', 'Pilot in Q3'], ['Head of Digital', 'Hot', 'Wants a demo'], ['VP, Operations', 'Warm', 'Call in August'], ['Head of Procurement', 'Warm', 'Send the deck']].map(function (r) { return '<div class="px-row"><span>' + r[0] + '</span><span class="' + r[1].toLowerCase() + '">' + r[1] + '</span><span>' + r[2] + '</span></div>'; }).join('') + '</div></div>',
     leaf('px-cal px-cal--mon', 'Next call', 'Mon', 'Pilot plan', 'Shared the same week')
   ];
+  if (booth) {
+    var chart = '<svg viewBox="0 0 400 225"><rect width="400" height="225" fill="#1E2140"/><rect x="20" y="22" width="84" height="181" rx="11" fill="#2B3261"/><path d="M36 48h48M36 74h34M36 100h44M36 126h30" stroke="#7E87B8" stroke-width="7" stroke-linecap="round"/><rect x="122" y="22" width="258" height="52" rx="11" fill="#2B3261"/><path d="M140 41h64M140 57h38" stroke="#7E87B8" stroke-width="6" stroke-linecap="round"/>'
+      + [54, 82, 66, 98, 76, 112].map(function (h, i) { return '<rect class="px-col" x="' + (126 + i * 43) + '" y="' + (203 - h) + '" width="26" height="' + h + '" rx="5"/>'; }).join('')
+      + '<path class="px-rise" d="M139 138L182 112L225 124L268 94L311 104L372 58" pathLength="100"/></svg>';
+    BACK.push('', '<div class="px-prop px-hall"><div class="px-in"><i class="px-beam"></i><i class="px-beam px-beam--r"></i>'
+      + '<div class="px-wall" data-k="wall"><div class="px-slide" data-k="s1"><small>Innovation Talk &amp; Showcase</small><b>Your AI product</b><span>Your topic, your speaker</span></div>'
+      + '<div class="px-slide px-slide--demo" data-k="s2">' + chart + '<em>' + ico('fa-play') + 'Live demo</em></div></div>'
+      + '<div class="px-deck"></div><span class="px-pin" data-k="you"><b>You</b></span>'
+      + '<div class="px-seats">' + [9, 8, 7].map(function (n, r) { return '<p>' + new Array(n + 1).join('<i></i>').replace(/<i>/g, function () { return '<i data-r="' + r + '">'; }) + '</p>'; }).join('') + '</div>'
+      + '<span class="px-pin px-pin--them" data-k="walk"><b>' + ico('fa-user-tie') + '</b></span><span class="px-sign" data-k="sign">' + ico('fa-location-dot') + 'Your booth</span></div></div>');
+    FRONT.push('<div class="px-prop px-page"><div class="px-in"><svg viewBox="0 0 200 92" aria-hidden="true"><rect width="200" height="92" rx="13" fill="#1E2140"/><rect x="12" y="12" width="40" height="68" rx="7" fill="#323A68"/><path d="M20 26h24M20 38h18M20 50h22" stroke="#7E87B8" stroke-width="4" stroke-linecap="round"/><path d="M64 80V58M82 80V44M100 80V52M118 80V34" stroke="#59629A" stroke-width="10"/><path d="M134 66l16-14 14 7 22-30" fill="none" stroke="#FF8A3D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="186" cy="29" r="6" fill="#FFB27A"/></svg><b>Your AI product</b><small>Your company</small><p data-k="f1">What it does</p><p data-k="f2">Who it is for</p><p data-k="f3">Pricing</p></div></div>'
+      + '<div class="px-prop px-letter"><div class="px-in"><small>Inquiry</small><p>Can we see a demo at your booth?</p></div></div>', '');
+  }
 
   // ---------- the player ----------
   var root = make('div', 'px');
@@ -145,7 +174,7 @@
   view.innerHTML = '<div class="px-amb"><i></i><i></i><i></i></div>'
     + '<div class="px-canvas"><div class="px-layer" data-d="-5">' + BACK.map(function (h, i) { return '<div class="px-set" data-s="' + i + '" hidden>' + h + '</div>'; }).join('') + '</div>'
     + '<div class="px-layer" data-d="6"><div class="px-phone"><div class="px-glass">' + SCREENS.map(function (h, i) { return '<div class="px-screen px-screen--' + (i + 1) + '" data-s="' + i + '" hidden>' + h + '</div>'; }).join('') + '</div>'
-    + '<div class="px-lead">' + who('Chief Data Officer', 'Banking &middot; Mumbai', 'is-lead') + '<span class="px-tags"><i class="go" data-t="connect">Connect</i><i data-t="wait">Pending</i><i class="time" data-t="time">11:30 am</i><i class="yes" data-t="yes">Accepted</i><i class="hot" data-t="hot">Hot</i></span></div>'
+    + '<div class="px-lead">' + who('Chief Data Officer', 'Banking &middot; Mumbai', 'is-lead') + '<span class="px-tags"><i class="go" data-t="ask">Inquiry</i><i class="go" data-t="connect">Connect</i><i data-t="wait">Pending</i><i class="time" data-t="time">11:30 am</i><i class="yes" data-t="yes">Accepted</i><i class="hot" data-t="hot">Hot</i></span></div>'
     + '<div class="px-tap"><i></i><b></b></div></div></div>'
     + '<div class="px-layer" data-d="15">' + FRONT.map(function (h, i) { return '<div class="px-set" data-s="' + i + '" hidden>' + h + '</div>'; }).join('') + '</div></div>'
     + '<div class="px-segs">' + groups.map(function (g) { return '<div style="flex:' + g.n + '"><p>' + new Array(g.n + 1).join('<span><i></i></span>') + '</p><b></b></div>'; }).join('') + '</div><p class="px-cap"></p>';
@@ -193,10 +222,10 @@
   var canvas = q('.px-canvas'), phone = q('.px-phone'), lead = q('.px-lead'), tapEl = q('.px-tap'), cap = ctl.querySelector('.px-cap');
   var segs = qa('.px-segs i'), ambs = qa('.px-amb i'), layers = qa('.px-layer');
   var playBtn = ctl.querySelector('.px-play'), fullBtn = ctl.querySelector('.px-full');
-  var narrow = false, cur = null, at = -1, onScreen = false, hold = false, userStopped = false, started = false, nowTag = 'connect';
+  var narrow = false, cur = null, at = -1, onScreen = false, hold = false, userStopped = false, started = false, nowTag = booth ? 'ask' : 'connect';
 
   // ---------- one step on the clock ----------
-  function Scene(i, D, still) { this.i = i; this.D = D; this.still = still; this.anims = []; this.seen = new Map(); this.sets = qa('[data-s="' + i + '"]'); }
+  function Scene(i, D, still) { this.i = i; this.D = D; this.still = still; this.anims = []; this.seen = new Map(); this.sets = qa('[data-s="' + ORDER[i] + '"]'); }
   Scene.prototype.k = function (n) { for (var j = 0; j < this.sets.length; j++) { var e = this.sets[j].querySelector('[data-k="' + n + '"]'); if (e) return e; } return null; };
   Scene.prototype.f = function (s) { for (var j = 0; j < this.sets.length; j++) { var e = this.sets[j].querySelector(s); if (e) return e; } return null; };
   Scene.prototype.fa = function (s) { return this.sets.reduce(function (a, n) { return a.concat([].slice.call(n.querySelectorAll(s))); }, []); };
@@ -393,6 +422,50 @@
         s.t(s.f('.px-cal .px-in'), [{ transform: 'perspective(900px) translate(-140px,60px) rotateY(-70deg) scale(0.6)', opacity: 0, easing: OUT }, { transform: 'perspective(900px) rotateY(-10deg)', opacity: 1, offset: 0.45, easing: 'ease-in-out' }, { transform: 'perspective(900px) translate(0,-7px) rotateY(-4deg)', opacity: 1 }], 5650, 2500, LIN);
       } }
   ];
+  if (booth) PLAY.push({ d: 7600, still: 6900, w: [[-86, 0, 2, 10, 0, 1], [-122, -10, 0, 6, 0, 1.02]], n: [[-4, 4, 2, 5, 0, 0.9], [-22, -4, 0, 3, 0, 0.92]],
+    run: function (s) {
+      var gone = 'translate(21px,650px) scale(1) rotate(0deg)'; // the buyer is not known yet: the card waits under the screen
+      s.t(lead, { opacity: [0, 0] }, 0, 1, LIN); s.t(lead, { transform: [gone, gone] }, 0, 1, LIN); s.leadAt = gone; s.tag([[0, 'ask']]);
+      s.fade(s.k('hint'), 480, 140, 1, 0); s.type(s.k('ask'), 620, 46);
+      s.t(s.k('p2'), { opacity: [0, 1], transform: ['translateY(22px)', 'none'] }, 1720, 520);
+      s.t(s.k('p1'), { opacity: [0, 1], transform: ['translateY(22px)', 'none'] }, 1560, 520);
+      // the card opens into the product's own page, beside the phone
+      s.t(s.f('.px-page .px-in'), [{ transform: 'perspective(1000px) translate(' + (narrow ? -70 : -210) + 'px,20px) rotateY(-46deg) scale(0.5)', opacity: 0, easing: OUT }, { transform: 'perspective(1000px) rotateY(-10deg)', opacity: 1, offset: 0.2, easing: 'ease-in-out' }, { transform: 'perspective(1000px) translateY(-7px) rotateY(-4deg)', opacity: 1 }], 2150, 5400, LIN);
+      if (narrow) s.t(s.f('.px-page'), { opacity: [1, 0], transform: ['none', 'translateX(70px)'] }, 3700, 380, MOVE); // on a phone it makes room for the inquiry
+      ['f1', 'f2', 'f3'].forEach(function (k, j) { s.t(s.k(k), { opacity: [0, 1], transform: ['translateX(-10px)', 'none'] }, 2760 + j * 210, 380); });
+      s.tap(s.k('cta'), 4150, true);
+      s.fade(s.k('l1'), 4210, 160, 1, 0); s.t(s.k('l2'), { opacity: [0, 1], transform: ['translateY(8px)', 'none'] }, 4310, 320);
+      s.t(s.f('.px-letter .px-in'), [{ transform: 'translate(' + (narrow ? 60 : 190) + 'px,-70px) scale(0.4) rotate(8deg)', opacity: 0, easing: OUT }, { transform: 'rotate(-3deg)', opacity: 1 }], 4420, 900, LIN);
+      s.t(s.k('box'), { transform: ['translateY(104%)', 'none'] }, 4900, 620, SHEET);
+      s.t(lead, { opacity: [0, 1] }, 4960, 120, LIN); s.go(s.k('slot'), 4900, 620, { ease: SHEET });
+    } }, { d: 7800, still: 6900, w: [[-168, 6, 2, 13, 0, 0.94], [-184, -6, 0, 8, 0, 0.96]], n: [[0, 138, 3, 0, 0, 0.82], [0, 124, 1, 0, 0, 0.84]],
+    run: function (s) {
+      var seats = s.fa('.px-seats i');
+      s.go(s.k('slot'), 120, 800); s.tag([[0, 'yes']]);
+      s.t(s.k('wall'), { transform: ['perspective(1100px) translateY(46px) rotateX(-22deg) scale(0.9)', 'perspective(1100px) translateY(0) rotateX(0deg) scale(1)'], opacity: [0, 1] }, 120, 820);
+      s.fade(s.f('.px-deck'), 300, 400, 0, 1);
+      s.t(s.f('.px-beam'), [{ transform: 'rotate(9deg)', opacity: 0 }, { transform: 'rotate(2deg)', opacity: 1, offset: 0.25 }, { transform: 'rotate(-6deg)', opacity: 1 }], 500, 7200, 'ease-in-out');
+      s.t(s.f('.px-beam--r'), [{ transform: 'rotate(-9deg)', opacity: 0 }, { transform: 'rotate(-2deg)', opacity: 1, offset: 0.25 }, { transform: 'rotate(6deg)', opacity: 1 }], 500, 7200, 'ease-in-out');
+      s.rise([].slice.call(s.k('s1').children), 640, 130, 16);
+      seats.forEach(function (n, j) { s.t(n, { opacity: [0, 1], transform: ['translateY(18px)', 'none'] }, 420 + (j % 9) * 26 + n.dataset.r * 130, 460); });
+      s.t(s.k('you'), { opacity: [0, 1], transform: ['translateY(-26px)', 'none'] }, 1000, 520);
+      [0, 1, 2].forEach(function (j) {
+        var v = s.k('v' + j), w = [1300, 1750, 3000][j];
+        s.t(v.querySelector('circle'), { fill: ['#3A416B', '#FF6B00'] }, w, 220, 'ease-out');
+        s.t(v.querySelector('path'), { strokeDashoffset: ['10', '0'] }, w + 60, 300);
+        s.t(v, { opacity: [0.55, 1] }, w, 300, 'ease-out');
+      });
+      // the slide gives way to the product itself
+      s.t(s.k('s1'), { transform: ['none', 'translateX(-100%)'] }, 2700, 620, SHEET);
+      s.t(s.k('s2'), { transform: ['translateX(100%)', 'none'] }, 2700, 620, SHEET);
+      s.fa('.px-col').forEach(function (c, j) { s.t(c, { transform: ['scaleY(0)', 'none'] }, 3080 + j * 90, 620); });
+      s.t(s.f('.px-rise'), { strokeDashoffset: ['100', '0'] }, 3700, 1100, MOVE);
+      // the room warms up, and the buyer gets up to see the booth
+      [3, 12, 6, 19, 10, 22, 1].forEach(function (n, j) { s.t(seats[n], { color: ['#39427A', '#FFB27A'] }, 4350 + j * 130, 300, 'ease-out'); });
+      s.t(s.k('sign'), { opacity: [0, 1], transform: ['translateX(26px)', 'none'] }, 5100, 460);
+      s.fade(s.k('walk'), 5000, 260, 0, 1);
+      s.t(s.k('walk'), [{ transform: 'translate(0,0)' }, { transform: 'translate(0,-12px)', offset: 0.18 }, { transform: 'translate(84px,-14px)', offset: 0.78 }, { transform: 'translate(98px,0)' }], 5260, 1500, 'ease-in-out');
+    } });
 
   // ---------- from one step to the next ----------
   var clocks = [], leaving = null;
@@ -400,7 +473,7 @@
   function drop(s) { if (!s) return; s.anims.concat(s.bye || []).forEach(function (a) { a.cancel(); }); clearTimeout(s.end); s.sets.forEach(function (n) { if (!cur || cur.i !== s.i) n.hidden = true; }); if (leaving === s) leaving = null; }
   function go(i, still) {
     i = (i + 8) % 8;
-    var P = PLAY[i], calm = gentle(), from = getComputedStyle(lead).transform, cam = getComputedStyle(phone).transform, was = cur, back = was && i < was.i;
+    var P = PLAY[ORDER[i]], calm = gentle(), from = getComputedStyle(lead).transform, cam = getComputedStyle(phone).transform, was = cur, back = was && i < was.i;
     if (leaving) drop(leaving);
     if (was && was.i === i) { cur = null; drop(was); was = null; }
     clocks.forEach(function (c) { c.onfinish = null; c.cancel(); }); clocks = [];
@@ -424,10 +497,10 @@
     var ps = narrow ? P.n : P.w;
     s.t(phone, [{ transform: !cam || cam === 'none' ? pose(ps[0]) : cam, easing: OUT }, { transform: pose(ps[0]), offset: 0.16, easing: 'ease-in-out' }, { transform: pose(ps[1]) }], 0, P.d, LIN);
     s.t(tapEl, { opacity: [0, 0] }, 0, 1, LIN); s.seen.set(tapEl, {});
-    if (i !== 4) s.t(lead, { opacity: [getComputedStyle(lead).opacity, 1] }, 0, 200, LIN);
+    if (ORDER[i] !== 4 && ORDER[i] !== 8) s.t(lead, { opacity: [getComputedStyle(lead).opacity, 1] }, 0, 200, LIN);
     P.run(s);
 
-    layers[0].style.zIndex = narrow && i === 3 ? 2 : ''; // on a phone the table plan lies in front
+    layers[0].style.zIndex = narrow && ORDER[i] === 3 ? 2 : ''; // on a phone the table plan lies in front
     var g = steps[i].g;
     ambs.forEach(function (n, j) { n.classList.toggle('is-on', j === g); });
     if (cap.textContent !== groups[g].line) cap.textContent = groups[g].line;

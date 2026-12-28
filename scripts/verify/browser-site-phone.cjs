@@ -28,8 +28,9 @@ const PAGES = [
   { path: '/hosted-buyers', screens: 9, rows: ['.hb-gifts'], m: '.hb-m', d: '.hb-d' },
   { path: '/share', screens: 8, rows: ['.sh-bgs'], m: '.sh-m', d: '.sh-d' },
   // 24 Dec 2026: /conference 20 -> 21.5 (eight confirmed Delhi speakers, 20.9 live), /exhibition 16 -> 16.5 (the Hindi name on it).
+  // 28 Dec 2026: /exhibition 16.5 -> 18.5 (what every booth gets, before the prices, and the exhibitor's path as a moving story; 18.4 measured).
   { path: '/conference', screens: 21.5, rows: ['.sp-row', '.cv-formats', '.cv-aud', '.cv-passes', '.cv-ptiles', '.cv-bento', '.cv-dsc ul', '.cv-two-b'], m: '.cv-m', d: '.cv-d' },
-  { path: '/exhibition', screens: 16.5, rows: ['.xh-bento', '.xb-picks', '.xv-grid', '#zones .zone-grid', '#xt-rail .speakers-grid'], m: '.xh-m', d: '.xh-d' },
+  { path: '/exhibition', screens: 18.5, rows: ['.xh-bento', '.xb-picks', '.xv-grid', '#zones .zone-grid', '#xt-rail .speakers-grid'], m: '.xh-m', d: '.xh-d' },
   { path: '/white-papers', screens: 8, rows: ['.wp-grid'], m: '.cp-m', d: '.cp-d' },
   { path: '/delhi-accommodation', screens: 5, rows: ['.ha-list'], m: '.ha-hint' },
 ];

@@ -17,12 +17,12 @@ const dec = (v) => v.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&rs
 const bodyOf = (html) => html.slice(html.indexOf('<body')).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '');
 const textOf = (html) => dec(bodyOf(html));
 
-const open = async (ctx) => {
+const open = async (ctx, at = '/partner') => {
   const p = await ctx.newPage();
   p.errs = [];
   p.on('pageerror', (e) => p.errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/40\d|500/.test(m.text())) p.errs.push(m.text()); });
-  await p.goto(BASE + '/partner', { waitUntil: 'networkidle' });
+  await p.goto(BASE + at, { waitUntil: 'networkidle' });
   await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; return document.fonts.ready; });
   await p.waitForTimeout(600);
   return p;
@@ -271,6 +271,20 @@ const shownCards = (p) => p.evaluate(() => [...document.querySelectorAll('.pv-ca
   check('laptop: keeps its long lines; the phone\'s short ones and numbers stay hidden', await p.evaluate(() => getComputedStyle(document.querySelector('.pv-hero-lead.pv-d')).display !== 'none' && getComputedStyle(document.querySelector('.pv-hero-lead.pv-m')).display === 'none' && getComputedStyle(document.querySelector('.pv-hero-stats')).display === 'none'));
   check('laptop: no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= 1366));
   check('laptop: no script errors', p.errs.length === 0, p.errs.join(' | '));
+  await p.close();
+
+  // ======== /exhibition: the same story for a booth, and what every booth gets, before the prices (28 Dec 2026) ========
+  p = await open(laptop, '/exhibition');
+  const booth = await p.evaluate(() => { const card = [...document.querySelectorAll('#business .bz-step:not(.bz-step--cta)')].map((x) => x.querySelector('h3').textContent + x.querySelector('p').textContent), told = [...document.querySelectorAll('.px-step')].map((x) => x.querySelector('.px-tit').textContent + x.querySelector('.px-body p').textContent); return { same: card.join('|') === told.join('|'), n: told.length, end: !!document.querySelector('.px-end a[href="#packages"]') }; });
+  check('/exhibition: the story has eight steps in the page\'s own words, then the booths', booth.same && booth.n === 8 && booth.end, JSON.stringify(booth));
+  check('/exhibition: the stage and the AI Marketplace are the two big cards, the app and the badge scan under them, all above the booths', await p.evaluate(() => { const top = (s) => document.querySelector(s).getBoundingClientRect().top; const big = [...document.querySelectorAll('#value .xv-b h3')].map((x) => x.textContent), small = [...document.querySelectorAll('#value .xv-item h3')].map((x) => x.textContent); return big.length === 2 && /Innovation Talk/.test(big[0]) && /AI Marketplace/.test(big[1]) && small.length === 2 && /networking app/.test(small[0]) && /badge/i.test(small[1]) && top('#value') < top('#delhi'); }));
+  await p.evaluate(() => { const s = document.querySelector('.px-stage'); scrollTo(0, s.getBoundingClientRect().top + scrollY - 140); });
+  for (const [i, s, what] of [[0, '8', 'the AI Marketplace'], [4, '9', 'the talk on stage'], [5, '4', 'the badge scan']]) {
+    await p.locator('.px-step button').nth(i).click();
+    await p.waitForTimeout(900);
+    check('/exhibition: step ' + (i + 1) + ' shows ' + what, await p.evaluate(([n, want]) => document.querySelectorAll('.px-step')[n].classList.contains('is-on') && [...document.querySelectorAll('.px-screen')].filter((x) => !x.hidden).map((x) => x.dataset.s).join() === want, [i, s]));
+  }
+  check('/exhibition: no sideways scroll, no script errors', await p.evaluate(() => document.documentElement.scrollWidth <= 1366) && p.errs.length === 0, p.errs.join(' | '));
   await p.close();
   await laptop.close();
 
