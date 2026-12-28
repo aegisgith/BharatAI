@@ -28,6 +28,7 @@
 - **Hon’ble Shri Chirag Paswan**: Union Minister, Food Processing Industries, Government of India (Special Address)
 - **Hon’ble Shri Shripad Yesso Naik**: Minister of State, Power, and Minister of State, New and Renewable Energy, Government of India (Special Address)
 - **Prof. Ajay Kumar Sood**: Principal Scientific Adviser, Government of India
+- **Ms. Debjani Ghosh**: Distinguished Fellow, NITI Aayog; Chief Architect, NITI Frontier Tech Hub
 - **Dr. Manish Gupta**: Senior Director, Google DeepMind
 - **Dr. Rajkumar Upadhyay**: CEO and Chairman, C-DOT, Centre for Development of Telematics
 - **Dr. Ashish Tendulkar**: Co-Founder and Chief of AI, Aegis Super Intelligence Lab; former AI lead, Google

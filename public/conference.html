@@ -59,6 +59,7 @@
             { "@type": "Person", "name": "Shri Chirag Paswan", "jobTitle": "Union Minister of Food Processing Industries", "worksFor": { "@type": "GovernmentOrganization", "name": "Government of India" }, "image": "https://bharataiinnovation.com/images/speakers-delhi/chirag-paswan.webp" },
             { "@type": "Person", "name": "Shri Shripad Yesso Naik", "jobTitle": "Minister of State for Power and Minister of State for New and Renewable Energy", "worksFor": { "@type": "GovernmentOrganization", "name": "Government of India" }, "image": "https://bharataiinnovation.com/images/shripad-naik-special-address.webp" },
             { "@type": "Person", "name": "Prof. Ajay Kumar Sood", "jobTitle": "Principal Scientific Adviser to the Government of India", "worksFor": { "@type": "GovernmentOrganization", "name": "Government of India" }, "image": "https://bharataiinnovation.com/images/speakers-delhi/ajay-sood.webp" },
+            { "@type": "Person", "name": "Debjani Ghosh", "honorificPrefix": "Ms.", "jobTitle": "Distinguished Fellow, NITI Aayog, and Chief Architect, NITI Frontier Tech Hub", "worksFor": { "@type": "GovernmentOrganization", "name": "NITI Aayog" }, "image": "https://bharataiinnovation.com/images/speakers-delhi/debjani-ghosh.webp" },
             { "@type": "Person", "name": "Dr. Manish Gupta", "jobTitle": "Senior Director", "worksFor": { "@type": "Organization", "name": "Google DeepMind" }, "image": "https://bharataiinnovation.com/images/past-speakers/cards/manish-gupta-google.webp" },
             { "@type": "Person", "name": "Dr. Rajkumar Upadhyay", "jobTitle": "CEO and Chairman", "worksFor": { "@type": "GovernmentOrganization", "name": "C-DOT, Centre for Development of Telematics" }, "image": "https://bharataiinnovation.com/images/past-speakers/cards/rajkumar-upadhyay.webp" },
             { "@type": "Person", "name": "Dr. Ashish Tendulkar", "jobTitle": "Co-Founder and Chief of AI", "worksFor": { "@type": "Organization", "name": "Aegis Super Intelligence Lab" }, "image": "https://bharataiinnovation.com/images/past-speakers/cards/ashish-tendulkar-mumbai.webp" },
@@ -264,7 +265,8 @@
     /* 23 Dec 2026 (the organiser chose this): one navy section. Each minister gets a full card with the Government of India
        ministry name (no State Emblem: the 2005 Act keeps it for government use, 24 Dec 2026), the Cabinet Minister first; the other confirmed speakers below in white cards, with
        their organisation's logo (none for Google).
-       24 Dec 2026: Dr. Ashish Tendulkar, Dr. Abhijit Gangopadhyay and Bhupesh Daheria added after the three guests (six cards, two rows of three on a wide screen). */
+       24 Dec 2026: Dr. Ashish Tendulkar, Dr. Abhijit Gangopadhyay and Bhupesh Daheria added after the three guests (six cards, two rows of three on a wide screen).
+           29 Dec 2026: Ms. Debjani Ghosh, NITI Aayog, after Prof. Sood (seven cards; a card alone in the last row stands in the middle). */
     .sa-banner { background: #1A237E; color: #fff; padding: 3rem 0; }
     .sa-h { margin: 0 0 1.5rem; font-family: var(--cv-disp); font-size: clamp(1.7rem, 3.2vw, 2.6rem); font-weight: 800; line-height: 1.12; color: #fff; }
     .sa-list, .cfs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
@@ -296,6 +298,7 @@
         .gl p { font-size: 0.95rem; }
         .gl strong { font-size: 1.08rem; }
         .cfs-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+        .cfs-list > :last-child:nth-child(3n + 1) { grid-column: 2; }
     }
     @media (min-width: 1200px) { .sa-min { grid-template-columns: 260px minmax(0, 1fr) auto; } .gl { width: 260px; } }
     @media (max-width: 420px) { .cfs-card { grid-template-columns: 110px minmax(0, 1fr); } .cfs-logo { height: 28px; } }
@@ -1372,6 +1375,7 @@
             <h3 class="cfs-h" id="cfs-h">Also confirmed</h3>
             <ul class="cfs-list">
                 <li class="cfs-card"><img width="450" height="600" loading="lazy" decoding="async" src="images/speakers-delhi/ajay-sood.webp" alt="Prof. Ajay Kumar Sood"><div><h3>Prof. Ajay Kumar Sood</h3><p class="cfs-role">Principal Scientific Adviser</p><p class="cfs-org">Government of India</p><img class="cfs-logo" width="516" height="96" loading="lazy" decoding="async" src="images/logo-psa.webp" alt="Office of the Principal Scientific Adviser to the Government of India"></div></li>
+                <li class="cfs-card"><img width="336" height="420" loading="lazy" decoding="async" src="images/speakers-delhi/debjani-ghosh.webp" alt="Ms. Debjani Ghosh"><div><h3>Ms. Debjani Ghosh</h3><p class="cfs-role">Distinguished Fellow</p><p class="cfs-org">NITI Aayog; Chief Architect, NITI Frontier Tech Hub</p><img class="cfs-logo" width="298" height="73" loading="lazy" decoding="async" src="images/logo-niti-frontier-tech-hub.webp" alt="NITI Frontier Tech Hub"></div></li>
                 <li class="cfs-card"><img width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/manish-gupta-google.webp" alt="Dr. Manish Gupta"><div><h3>Dr. Manish Gupta</h3><p class="cfs-role">Senior Director</p><p class="cfs-org">Google DeepMind</p></div></li>
                 <li class="cfs-card"><img width="284" height="378" loading="lazy" decoding="async" src="images/past-speakers/cards/rajkumar-upadhyay.webp" alt="Dr. Rajkumar Upadhyay"><div><h3>Dr. Rajkumar Upadhyay</h3><p class="cfs-role">CEO and Chairman</p><p class="cfs-org">C-DOT, Centre for Development of Telematics</p><img class="cfs-logo" width="96" height="96" loading="lazy" decoding="async" src="images/logo-cdot.webp" alt="C-DOT"></div></li>
                 <li class="cfs-card"><img width="330" height="440" loading="lazy" decoding="async" src="images/past-speakers/cards/ashish-tendulkar-mumbai.webp" alt="Dr. Ashish Tendulkar"><div><h3>Dr. Ashish Tendulkar</h3><p class="cfs-role">Co-Founder and Chief of AI</p><p class="cfs-org">Aegis Super Intelligence Lab; Former AI lead, Google</p><img class="cfs-logo" width="336" height="136" loading="lazy" decoding="async" src="images/exhibitors/aegis-super-intelligence-lab.webp" alt="Aegis Super Intelligence Lab"></div></li>
@@ -1452,7 +1456,7 @@
                 <p class="cv-lead cv-m">More than 200 have spoken at Mumbai 2026 and, before it, at Data Science Congress.</p>
                 <p class="cv-lead cv-d">More than 200 people have spoken at Bharat AI Innovation Mumbai 2026 and, before it, at Data Science Congress, the predecessor to Bharat AI Innovation, which started in 2017.</p>
             </div>
-            <p class="cv-delhi-note"><i class="fas fa-microphone-alt" aria-hidden="true"></i><span>Confirmed so far: <a class="cv-link" style="min-height:0;display:inline" href="#confirmed">Hon’ble Shri Chirag Paswan and Hon’ble Shri Shripad Yesso Naik, Special Address</a>, <a class="cv-link" style="min-height:0;display:inline" href="#confirmed-speakers">Prof. Ajay Kumar Sood, Principal Scientific Adviser, Dr. Manish Gupta, Google DeepMind, Dr. Rajkumar Upadhyay, C-DOT, Dr. Ashish Tendulkar, Aegis Super Intelligence Lab, and Dr. Abhijit Gangopadhyay and Bhupesh Daheria, Aegis School of Data Science &amp; AI</a>. More Delhi 2027 speakers are announced here as they confirm. <a class="cv-link" style="min-height:0;display:inline" href="#speak">Want to be one of them?</a></span></p>
+            <p class="cv-delhi-note"><i class="fas fa-microphone-alt" aria-hidden="true"></i><span>Confirmed so far: <a class="cv-link" style="min-height:0;display:inline" href="#confirmed">Hon’ble Shri Chirag Paswan and Hon’ble Shri Shripad Yesso Naik, Special Address</a>, <a class="cv-link" style="min-height:0;display:inline" href="#confirmed-speakers">Prof. Ajay Kumar Sood, Principal Scientific Adviser, Ms. Debjani Ghosh, NITI Aayog, Dr. Manish Gupta, Google DeepMind, Dr. Rajkumar Upadhyay, C-DOT, Dr. Ashish Tendulkar, Aegis Super Intelligence Lab, and Dr. Abhijit Gangopadhyay and Bhupesh Daheria, Aegis School of Data Science &amp; AI</a>. More Delhi 2027 speakers are announced here as they confirm. <a class="cv-link" style="min-height:0;display:inline" href="#speak">Want to be one of them?</a></span></p>
             <div class="cv-past">
                 <div class="sp-head">
                     <p class="dl-past-group" id="past-world">From around the world</p>
