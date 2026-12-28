@@ -63,7 +63,7 @@ swap('Get your pass', 'अपना पास लें', 4);
 
 // ---- the confirmed speakers (21-22 Dec 2026): the Special Address banner and the cards under it. Before the hero
 // pairs, so the banner's date line is swapped whole and the hero's date stays a single match ----
-swap('<h2 class="sa-h" id="sa-h">Confirmed for Delhi 2027</h2>', '<h2 class="sa-h" id="sa-h">दिल्ली 2027 के वक्ता</h2>');
+swap('<h2 class="sa-h" id="sa-h">Delhi 2027 speakers</h2>', '<h2 class="sa-h" id="sa-h">दिल्ली 2027 के वक्ता</h2>');
 swap('<p class="sa-tag">Special Address</p>', '<p class="sa-tag">विशेष संबोधन</p>', 2);
 swap('alt="Hon’ble Shri Chirag Paswan"', 'alt="माननीय श्री चिराग पासवान"');
 swap('<h3>Hon’ble Shri Chirag Paswan</h3>', '<h3>माननीय श्री चिराग पासवान</h3>');
@@ -73,7 +73,7 @@ swap('<h3 id="sa-name">Hon’ble Shri Shripad Yesso Naik</h3>', '<h3 id="sa-name
 swap('<p class="sa-role">Minister of State, Power<br>Minister of State, New and Renewable Energy<br><span>Government of India</span></p>', '<p class="sa-role">राज्य मंत्री, विद्युत<br>राज्य मंत्री, नवीन और नवीकरणीय ऊर्जा<br><span>भारत सरकार</span></p>');
 swap('<span>Government of India</span><strong>Ministry of Food Processing Industries</strong>', '<span>भारत सरकार</span><strong>खाद्य प्रसंस्करण उद्योग मंत्रालय</strong>');
 swap('<span>Government of India</span><strong>Ministry of Power</strong><strong>Ministry of New and Renewable Energy</strong>', '<span>भारत सरकार</span><strong>विद्युत मंत्रालय</strong><strong>नवीन और नवीकरणीय ऊर्जा मंत्रालय</strong>');
-swap('<h3 class="cfs-h" id="cfs-h">Also confirmed</h3>', '<h3 class="cfs-h" id="cfs-h">ये भी बोलेंगे</h3>');
+swap('<h3 class="cfs-h" id="cfs-h">More speakers</h3>', '<h3 class="cfs-h" id="cfs-h">और वक्ता</h3>');
 swap('<p class="sa-when">Speaking at the Bharat AI Innovation Conference, <span>28–29 July 2027</span>, Bharat Mandapam, New&nbsp;Delhi</p>', '<p class="sa-when">भारत एआई इनोवेशन सम्मेलन में, <span>28–29 जुलाई 2027</span>, भारत मंडपम, नई&nbsp;दिल्ली</p>');
 swap('alt="Prof. Ajay Kumar Sood"><div><h3>Prof. Ajay Kumar Sood</h3><p class="cfs-role">Principal Scientific Adviser</p><p class="cfs-org">Government of India</p>', 'alt="प्रो. अजय कुमार सूद"><div><h3>प्रो. अजय कुमार सूद</h3><p class="cfs-role">प्रधान वैज्ञानिक सलाहकार</p><p class="cfs-org">भारत सरकार</p>');
 swap('alt="Office of the Principal Scientific Adviser to the Government of India"', 'alt="भारत सरकार के प्रधान वैज्ञानिक सलाहकार का कार्यालय"');

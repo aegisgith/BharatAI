@@ -57,7 +57,7 @@ check('/contact: every field has its label', ids.length === 6 && ids.every((id) 
 check('/contact: replies in 2 working days, the website menu, a menu on phones', r.text.includes('within 2 working days') && !r.text.includes('24 hours') && r.text.includes('href="/sectors"') && r.text.includes('class="sn-menu'));
 
 check('no State Emblem beside a minister, and it is not shipped', ['index.html', 'conference.html', 'delhi-hi.html'].every((f) => !/<img[^>]+emblem/i.test(pub(f))) && !existsSync(new URL('../../public/images/speakers-delhi/emblem-white.webp', import.meta.url)));
-check('llms.txt names the confirmed Delhi speakers', ['Chirag Paswan', 'Shripad Yesso Naik', 'Ajay Kumar Sood', 'Debjani Ghosh', 'Manish Gupta', 'Rajkumar Upadhyay', 'Ashish Tendulkar', 'Abhijit Gangopadhyay', 'Bhupesh Daheria'].every((n) => pub('llms.txt').split('## Confirmed speakers, Delhi 2027')[1].split('\n## ')[0].includes(n)));
+check('llms.txt names the Delhi speakers', ['Chirag Paswan', 'Shripad Yesso Naik', 'Ajay Kumar Sood', 'Debjani Ghosh', 'Manish Gupta', 'Rajkumar Upadhyay', 'Ashish Tendulkar', 'Abhijit Gangopadhyay', 'Bhupesh Daheria'].every((n) => pub('llms.txt').split('## Speakers, Delhi 2027')[1].split('\n## ')[0].includes(n)));
 for (const f of ['campus-series', 'campus-jnu', 'campus-djsanghvi', 'insights']) check(f + ': the player waits for a press', !/<iframe src="https:\/\/www\.youtube/.test(pub(f + '.html')) && /<iframe data-src="https:\/\/www\.youtube-nocookie[^>]*data-cover="\/images\//.test(pub(f + '.html')));
 check('the policy pages name Delhi, not Cuffe Parade', ['terms', 'privacy', 'refund', 'shipping', 'code-of-conduct'].every((f) => !pub(f + '.html').includes('Cuffe Parade')));
 
