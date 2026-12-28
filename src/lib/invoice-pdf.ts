@@ -18,8 +18,10 @@ export type InvoicePdfView = {
   invoiceNo: string
   date: string
   billTo: string
-  address: string
-  buyerGstin: string
+  address: string        // the billing address
+  shipping: string       // the shipping address (the same one when they gave no other)
+  gstNo: string          // the GSTIN, or N/A
+  declarations: { ticked: boolean; title: string; note: string }[]
   itemDesc: string
   buyerName: string
   refLine: string
@@ -72,7 +74,7 @@ export async function invoicePdf(v: InvoicePdfView, logoPng: Uint8Array | null):
   const doc = await PDFDocument.create()
   doc.setTitle((v.receipt ? 'Receipt ' : 'Tax Invoice ') + v.invoiceNo)
   doc.setAuthor(v.seller.legalName)
-  doc.setSubject('Bharat AI Innovation 2026')
+  doc.setSubject('Bharat AI Innovation')
   doc.setCreator('bharataiinnovation.com')
   doc.setProducer('bharataiinnovation.com')
   const page: PDFPage = doc.addPage([595.28, 841.89])
@@ -135,7 +137,7 @@ export async function invoicePdf(v: InvoicePdfView, logoPng: Uint8Array | null):
       { w: r3, text: 'Date', bold: true, align: 'center' }, { w: r4, text: v.date, align: 'center' },
     ])
     top = row(top, [
-      { w: r1, text: 'GST No.', bold: true }, { w: r2, text: v.buyerGstin || 'Unregistered' },
+      { w: r1, text: 'GST No.', bold: true }, { w: r2, text: v.gstNo },
       { w: r3, text: 'Status', bold: true, align: 'center' }, { w: r4, text: 'Paid', bold: true, align: 'center' },
     ])
   } else {
@@ -150,11 +152,11 @@ export async function invoicePdf(v: InvoicePdfView, logoPng: Uint8Array | null):
       { w: c4, text: 'Date', bold: true, align: 'center' }, { w: c5, text: v.date, align: 'center' },
     ])
     top = row(top, [
-      { w: c1 }, { w: c2, text: v.address }, { w: c3, text: v.address },
+      { w: c1 }, { w: c2, text: v.address }, { w: c3, text: v.shipping },
       { w: c4, text: 'Due Date', bold: true, align: 'center' }, { w: c5, text: '-', align: 'center' },
     ], 40)
     top = row(top, [
-      { w: c1 + c2 + c3, text: 'GST No: - ' + (v.buyerGstin || 'Unregistered'), bold: true, align: 'center' },
+      { w: c1 + c2 + c3, text: 'GST No: - ' + v.gstNo, bold: true, align: 'center' },
       { w: c4 + c5 },
     ])
   }
@@ -202,6 +204,29 @@ export async function invoicePdf(v: InvoicePdfView, logoPng: Uint8Array | null):
     for (const ln of wrap('This receipt acknowledges the payment above. It is not a tax invoice: the GST tax invoice for this payment is issued separately.', reg, SIZE, W - 2 * PAD)) { text(ln, L + PAD, top); top += LEAD }
   }
 
+  // The two GST declarations, the one that applies ticked (lib/gst-invoice.ts has the words).
+  if (v.declarations.length) {
+    const small = 7.5, lead = 9.4, bx = 7, inner = W - 2 * PAD - 14
+    const start = top + 8
+    let t = start + PAD
+    text('GST Declaration', L + PAD, t, { bold: true, size: 8.5 })
+    t += 13
+    v.declarations.forEach((d, i) => {
+      box(L + PAD, t + 1, bx, bx)
+      if (d.ticked) {
+        const x = L + PAD, y = H - t - 1
+        page.drawLine({ start: { x: x + 1.4, y: y - 3.8 }, end: { x: x + 2.9, y: y - 5.6 }, thickness: 1.1, color: black })
+        page.drawLine({ start: { x: x + 2.9, y: y - 5.6 }, end: { x: x + 5.8, y: y - 1.5 }, thickness: 1.1, color: black })
+      }
+      text((i + 1) + '. ' + d.title, L + PAD + 14, t, { bold: true, size: small })
+      t += lead
+      for (const ln of wrap(d.note, reg, small, inner)) { text(ln, L + PAD + 14, t, { size: small }); t += lead }
+      t += 3
+    })
+    box(L, start, W, t - start + 2)
+    top = t + 2
+  }
+
   top += 18
   text('For ' + v.seller.legalName, L + PAD, top, { bold: true })
   top += 52
@@ -220,5 +245,14 @@ export async function invoicePdf(v: InvoicePdfView, logoPng: Uint8Array | null):
 
   // The whole sheet inside one frame, as the accountant's template has it.
   box(L - 10, 30, W + 20, top - 30 + 12)
+
+  // Long addresses, both declarations and the bank details together can need more than one A4
+  // sheet: then everything is drawn a little smaller, so nothing falls off the bottom.
+  const need = top + 12 + 16
+  if (need > H) {
+    const k = H / need
+    page.scaleContent(k, k)
+    page.translateContent((page.getWidth() * (1 - k)) / 2, H - H * k)
+  }
   return doc.save()
 }

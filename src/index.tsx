@@ -45,6 +45,7 @@ import { SENDER_DOMAIN, sendAs, sendersFor, pickSender } from './lib/senders'
 import { withPlace, placeLine, requestPlace } from './lib/place'
 import { ccavEncrypt, ccavDecrypt, ccavRequestBody, ccavParseResponse } from './lib/ccavenue'
 import { invoicePdf } from './lib/invoice-pdf'
+import { GST_STATES, INVOICE_EVENT_IDS, INVOICE_EVENT_LABEL, buyerRegOf, cleanGstin, gstinProblem, gstPlaceOf, incomeKindOf, invoiceBrandOf, invoiceEventOf, invoiceExtraKey, invoiceExtraOf, invoiceItemOf, invoiceLook, type InvoiceEvent } from './lib/gst-invoice'
 import { titledName } from './lib/greet'
 import { withPartners, withoutPartners, elasticBodyWithPartners, partnersStripHTML, PARTNERS_MARK } from './lib/partners'
 import { humanElasticBody, humanMailHtml, humanSubject } from './lib/human-mail'
@@ -3260,18 +3261,7 @@ app.get('/api/admin/analytics/audience', async (c) => {
 // charged and the taxable value is derived from it, never the other way round: an
 // invoice whose total disagrees with the card statement is worse than no invoice.
 
-// GSTIN state codes, so a buyer's GSTIN alone settles the place of supply.
-const GST_STATES: Record<string, string> = {
-  '01': 'Jammu & Kashmir', '02': 'Himachal Pradesh', '03': 'Punjab', '04': 'Chandigarh',
-  '05': 'Uttarakhand', '06': 'Haryana', '07': 'Delhi', '08': 'Rajasthan', '09': 'Uttar Pradesh',
-  '10': 'Bihar', '11': 'Sikkim', '12': 'Arunachal Pradesh', '13': 'Nagaland', '14': 'Manipur',
-  '15': 'Mizoram', '16': 'Tripura', '17': 'Meghalaya', '18': 'Assam', '19': 'West Bengal',
-  '20': 'Jharkhand', '21': 'Odisha', '22': 'Chhattisgarh', '23': 'Madhya Pradesh', '24': 'Gujarat',
-  '26': 'Dadra & Nagar Haveli and Daman & Diu', '27': 'Maharashtra', '29': 'Karnataka',
-  '30': 'Goa', '31': 'Lakshadweep', '32': 'Kerala', '33': 'Tamil Nadu', '34': 'Puducherry',
-  '35': 'Andaman & Nicobar Islands', '36': 'Telangana', '37': 'Andhra Pradesh', '38': 'Ladakh',
-  '97': 'Other Territory',
-}
+// GST_STATES, the three GST conditions and the two declarations are in lib/gst-invoice.ts.
 
 const INVOICE_SETTING_KEYS = [
   'inv_legal_name', 'inv_address', 'inv_gstin', 'inv_pan', 'inv_state', 'inv_state_code',
@@ -3340,6 +3330,16 @@ function financialYear(d: Date): string {
 const invoiceTokenFor = async (c: any, id: number | string, no: string): Promise<string> =>
   String(id) + '.' + (await hmacHexA(passTokenSecret(c), 'invoice:' + id + ':' + no)).slice(0, 24)
 
+// The same token for a whole list: the key is read once, not once a row.
+async function invoiceTokens(c: any): Promise<(id: number | string, no: string) => Promise<string>> {
+  const enc = new TextEncoder()
+  const key = await crypto.subtle.importKey('raw', enc.encode(passTokenSecret(c)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  return async (id, no) => {
+    const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode('invoice:' + id + ':' + no)))
+    return String(id) + '.' + Array.from(sig.subarray(0, 12)).map((b) => b.toString(16).padStart(2, '0')).join('')
+  }
+}
+
 async function invoiceFromToken(c: any, token: string): Promise<any | null> {
   const dot = String(token || '').lastIndexOf('.')
   if (dot < 1) return null
@@ -3351,6 +3351,7 @@ async function invoiceFromToken(c: any, token: string): Promise<any | null> {
 }
 
 app.post('/api/admin/invoices', async (c) => createInvoice(c, await c.req.json().catch(() => ({}))))
+app.post('/api/admin/invoices/check', async (c) => checkInvoice(c, await c.req.json().catch(() => ({}))))
 
 // Named rather than inline, so the finance routes run exactly the same code. A
 // second copy of invoice arithmetic is the last thing this needs.
@@ -3358,6 +3359,65 @@ async function createInvoice(c: any, b: any) {
   const r = await issueInvoice(c, b)
   if ('error' in r) return c.json({ error: r.error }, r.status as any)
   return c.json({ success: true, id: r.id, invoice_no: r.invoice_no, url: r.url }, 201)
+}
+
+// What an invoice will say about the money and the GST, worked out from what was typed and
+// written nowhere: issueInvoice() stores it, the form's own check (…/invoices/check) shows it.
+// A tax invoice needs what the accounts team asked for on 28 Dec 2026 (a billing address, a
+// GSTIN that is one). A receipt goes out by itself when a payment lands, so nothing about the
+// buyer stops it.
+type InvoiceFigures = {
+  item: string; event: InvoiceEvent; gstin: string; address: string; pos: string
+  total: number; taxable: number; rate: number; cgst: number; sgst: number; igst: number; extra: string
+}
+async function invoiceFigures(c: any, set: Record<string, string>, b: any, receipt: boolean): Promise<InvoiceFigures | { error: string }> {
+  // The charged total is the anchor. Deriving it from a taxable value would let
+  // rounding drift a paisa away from what the card was actually debited.
+  const total = Math.round(Number(b.total_amount) * 100)
+  if (!Number.isFinite(total) || total <= 0) return { error: 'Enter the amount that was charged' }
+  const rate = Number.isFinite(Number(b.gst_rate)) ? Number(b.gst_rate) : 18
+  const taxable = Math.round(total / (1 + rate / 100))
+  const tax = total - taxable
+
+  const over = mumbaiIsOver()
+  const item = String(b.item_desc || '').trim() || 'Delegate Pass - ' + (over ? DELHI_EVENT_NAME : 'Bharat AI Innovation Conference & Exhibition 2026')
+  const person = b.attendee_id ? await c.env.DB.prepare('SELECT event_id FROM attendees WHERE id = ?').bind(b.attendee_id).first().catch(() => null) as any : null
+  const event = invoiceEventOf(item, person?.event_id, over ? 'delhi' : 'mumbai')
+
+  const reg = buyerRegOf(b.buyer_reg)
+  const gstin = receipt ? String(b.buyer_gstin || '').trim() : cleanGstin(b.buyer_gstin)
+  const text = (v: any) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f<>]/g, ' ').trim().slice(0, 400)
+  const address = receipt ? String(b.buyer_address || '') : text(b.buyer_address)
+  if (!receipt) {
+    if (reg === 'overseas' && gstin) return { error: 'A company registered outside India has no GSTIN. Empty the GSTIN box, or choose a company registered in India.' }
+    const wrong = gstinProblem(gstin)
+    if (wrong) return { error: wrong }
+    if (!address) return { error: 'Add the billing address. A tax invoice has to print it.' }
+  }
+
+  // The three conditions (lib/gst-invoice.ts): no GSTIN is IGST at the event's own state,
+  // a Maharashtra GSTIN is CGST and SGST, any other state's GSTIN is IGST there.
+  const { place: pos, intra } = gstPlaceOf({
+    gstin, event, sellerState: String(set.inv_state || 'Maharashtra'), sellerCode: String(set.inv_state_code || '27').trim(),
+    typedPlace: b.place_of_supply, forceIgst: !!b.force_igst,
+  })
+  const cgst = intra ? Math.floor(tax / 2) : 0
+  const sgst = intra ? tax - cgst : 0
+  const igst = intra ? 0 : tax
+  const ship = text(b.shipping_address)
+  return { item, event, gstin, address, pos, total, taxable, rate, cgst, sgst, igst,
+    extra: receipt ? '' : JSON.stringify({ ship: ship === address ? '' : ship, reg }) }
+}
+
+// What the form shows under its fields while it is being filled in. Stores nothing.
+async function checkInvoice(c: any, b: any) {
+  const f = await invoiceFigures(c, await invoiceSettings(c), b, false)
+  if ('error' in f) return c.json({ ok: false, problem: f.error })
+  return c.json({
+    ok: true, event: INVOICE_EVENT_LABEL[f.event], gst_no: f.gstin || 'N/A', place_of_supply: f.pos,
+    tax: f.igst ? 'IGST @ ' + f.rate + '%' : 'CGST @ ' + f.rate / 2 + '% + SGST @ ' + f.rate / 2 + '%',
+    taxable: rupees(f.taxable), gst: rupees(f.cgst + f.sgst + f.igst), total: rupees(f.total),
+  })
 }
 
 // The invoice itself, for a person at /admin or /finance and for the gateway when
@@ -3378,34 +3438,10 @@ async function issueInvoice(c: any, b: any, who?: { actor: string; kind: string 
   if (!String(b.order_ref || '').trim() && !String(b.payment_ref || '').trim()) {
     return { error: 'Add the order number or the CCAvenue reference. An invoice must point at a payment that can be checked.', status: 400 }
   }
-
-  // The charged total is the anchor. Deriving it from a taxable value would let
-  // rounding drift a paisa away from what the card was actually debited.
-  const total = Math.round(Number(b.total_amount) * 100)
-  if (!Number.isFinite(total) || total <= 0) return { error: 'Enter the amount that was charged', status: 400 }
-  const rate = Number.isFinite(Number(b.gst_rate)) ? Number(b.gst_rate) : 18
-  const taxable = Math.round(total / (1 + rate / 100))
-  const tax = total - taxable
-
-  // Place of supply follows the buyer, not the venue. There is a real reading of
-  // section 12(6) that would put it at the event and make every sale CGST+SGST
-  // Maharashtra, but the accountant issuing these has treated a registered business
-  // buyer under 12(5) - recipient's state, so IGST for anyone outside Maharashtra -
-  // and the invoices already sent out are drawn that way. Matching the books that
-  // exist matters more than a defensible alternative.
-  //
-  // The buyer's GSTIN is the most reliable signal of their state: the first two
-  // digits are the state code, so 29AAICS0944E1ZB is Karnataka and 27... is ours.
-  const sellerCode = String(set.inv_state_code || '27').trim()
-  const buyerCode = String(b.buyer_gstin || '').trim().slice(0, 2)
-  const pos = String(b.place_of_supply || '').trim() ||
-    (buyerCode && GST_STATES[buyerCode]) || String(set.inv_state || 'Maharashtra')
-  const intra = b.force_igst ? false
-    : buyerCode ? buyerCode === sellerCode
-    : pos.trim().toLowerCase() === String(set.inv_state || 'Maharashtra').trim().toLowerCase()
-  const cgst = intra ? Math.floor(tax / 2) : 0
-  const sgst = intra ? tax - cgst : 0
-  const igst = intra ? 0 : tax
+  const receipt = b.kind === 'receipt'
+  const f = await invoiceFigures(c, set, b, receipt)
+  if ('error' in f) return { error: f.error, status: 400 }
+  const { total, taxable, rate, cgst, sgst, igst, pos, gstin, address, extra } = f
 
   // The series is already at AKT/26-27/117 in the accountant's books, so the next
   // number is a setting. It used to be inv_next_number + COUNT(*) FROM invoices: two
@@ -3418,13 +3454,11 @@ async function issueInvoice(c: any, b: any, who?: { actor: string; kind: string 
   // A database from before this change still holds the old starting value, so the
   // counter is reconciled with the highest number already issued in this series;
   // it catches up on the first invoice and never needs to again.
-  const receipt = b.kind === 'receipt'
   const series = (receipt ? RECEIPT_PREFIX : (set.inv_prefix || 'AKT')) + '/' + financialYear(new Date()) + '/'
   const counterKey = receipt ? 'rcpt_next_number' : 'inv_next_number'
   const values = [
     b.attendee_id || null, String(b.buyer_name).trim(), String(b.buyer_email).trim().toLowerCase(),
-    b.buyer_company || '', b.buyer_gstin || '', b.buyer_address || '', b.buyer_phone || '',
-    b.item_desc || 'Delegate Pass - Bharat AI Innovation Conference & Exhibition 2026',
+    b.buyer_company || '', gstin, address, b.buyer_phone || '', f.item,
     b.order_ref || '', b.payment_ref || '', b.paid_at || null, rate,
     taxable, cgst, sgst, igst, total, pos,
   ]
@@ -3449,8 +3483,13 @@ async function issueInvoice(c: any, b: any, who?: { actor: string; kind: string 
           ? "INSERT INTO app_settings (key, value, updated_at) VALUES ('rcpt_next_number', ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
           : "INSERT INTO app_settings (key, value, updated_at) VALUES ('inv_next_number', ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
         ).bind(String(seq + 1)),
+        // The shipping address and the declaration, in the same batch as the row they belong to.
+        ...(extra ? [c.env.DB.prepare(
+          "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
+        ).bind(invoiceExtraKey(invoiceNo), extra)] : []),
       ])
       id = ins.meta.last_row_id
+      if (extra) set[invoiceExtraKey(invoiceNo)] = extra   // the email below is drawn from this copy
     } catch (e: any) {
       // Another invoice took this number between the read and the write. The batch
       // rolled back as one, so nothing half-landed; go round once more with the
@@ -3466,10 +3505,13 @@ async function issueInvoice(c: any, b: any, who?: { actor: string; kind: string 
   // registration too. Without this the buyer holds an invoice for a pass the app
   // still refuses to print, and someone has to remember to flip the flag by hand.
   if (await paymentStatusEnabled(c)) {
+    // With no person named, the buyer's email finds them on the list of the invoice's own event
+    // (29 Dec 2026; it always looked on Mumbai's). An invoice for a booth confirms no pass.
     const target = b.attendee_id
       ? await c.env.DB.prepare('SELECT id FROM attendees WHERE id = ?').bind(b.attendee_id).first()
-      : await c.env.DB.prepare('SELECT id FROM attendees WHERE event_id = 1 AND email = ?')
-          .bind(String(b.buyer_email).trim().toLowerCase()).first()
+      : incomeKindOf(f.item) !== 'pass' ? null
+      : await c.env.DB.prepare('SELECT id FROM attendees WHERE event_id = ? AND email = ?')
+          .bind(INVOICE_EVENT_IDS[f.event], String(b.buyer_email).trim().toLowerCase()).first()
     if (target) {
       await c.env.DB.prepare("UPDATE attendees SET payment_status = 'paid' WHERE id = ?").bind((target as any).id).run()
       // ...and the lunch the pass includes, as a payment through checkout does.
@@ -3499,31 +3541,43 @@ async function issueInvoice(c: any, b: any, who?: { actor: string; kind: string 
 // Kept per person in app_settings as billing:<attendee id> (the mail_job: rows set
 // the precedent), so the details reach the invoice without a migration and a
 // later "Pay now" or "Try again" reuses them. A company name alone is enough for a
-// company invoice (an unregistered firm has no GSTIN); a GSTIN must be a GSTIN
-// and must come with the registered name and address a tax invoice prints.
-type Billing = { legal_name: string; gstin: string; address: string }
+// company invoice (an unregistered firm has no GSTIN), and an address alone for one in
+// the buyer's own name; a GSTIN must be a GSTIN and must come with the registered name
+// and address a tax invoice prints. shipping and reg ('sez' or 'overseas') are kept only
+// when they are given: the booth page asks for them (29 Dec 2026).
+type Billing = { legal_name: string; gstin: string; address: string; shipping?: string; reg?: string }
 const billingKey = (attendeeId: any) => 'billing:' + Number(attendeeId)
 
 function cleanBilling(raw: any): { billing: Billing | null } | { error: string } {
   const t = (v: any, n: number) => String(v ?? '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/[ \t]+/g, ' ').trim().slice(0, n)
+  const lines = (v: any) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f<>]/g, ' ').trim().slice(0, 400)
   const legal_name = t(raw?.legal_name, 160)
-  const gstin = String(raw?.gstin ?? '').replace(/\s+/g, '').toUpperCase().slice(0, 20)
-  const address = String(raw?.address ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f<>]/g, ' ').trim().slice(0, 400)
+  const gstin = cleanGstin(raw?.gstin)
+  const address = lines(raw?.address)
+  const shipping = lines(raw?.shipping)
+  const reg = buyerRegOf(raw?.reg)
   if (!legal_name && !gstin && !address) return { billing: null }
-  if (!legal_name) return { error: 'Add the registered company name for the GST invoice, or leave the GST invoice section empty.' }
+  if (!legal_name && gstin) return { error: 'Add the registered company name for the GST invoice, or leave the GSTIN empty.' }
   if (gstin) {
+    if (reg === 'overseas') return { error: 'A company registered outside India has no GSTIN. Leave the GSTIN empty, or choose a company registered in India.' }
     if (boothGstinWarning(gstin)) return { error: 'That GSTIN does not look right (' + gstin + '). A GSTIN is 15 characters, like 27AAACB1234C1Z5. Check it, or leave it empty.' }
     if (!address) return { error: 'Add the billing address registered with that GSTIN: a GST invoice has to print it.' }
   }
-  return { billing: { legal_name, gstin, address } }
+  return { billing: { legal_name, gstin, address, ...(shipping && shipping !== address ? { shipping } : {}), ...(reg !== 'india' ? { reg } : {}) } }
+}
+
+// A stored billing: value read back, whichever of the three places reads it.
+function billingFrom(raw: any): Billing | null {
+  try {
+    const b = typeof raw === 'string' ? JSON.parse(raw || 'null') : raw
+    if (!b || !(b.legal_name || b.address)) return null
+    return { legal_name: String(b.legal_name || ''), gstin: String(b.gstin || ''), address: String(b.address || ''),
+      ...(b.shipping ? { shipping: String(b.shipping) } : {}), ...(b.reg ? { reg: buyerRegOf(b.reg) } : {}) }
+  } catch { return null }
 }
 
 async function savedBilling(c: any, attendeeId: any): Promise<Billing | null> {
-  try {
-    const raw = await settingValue(c, billingKey(attendeeId))
-    const b = raw ? JSON.parse(raw) : null
-    return b && b.legal_name ? { legal_name: String(b.legal_name), gstin: String(b.gstin || ''), address: String(b.address || '') } : null
-  } catch { return null }
+  try { return billingFrom(await settingValue(c, billingKey(attendeeId))) } catch { return null }
 }
 
 async function saveBilling(c: any, attendeeId: any, b: Billing | null): Promise<void> {
@@ -3549,7 +3603,7 @@ async function autoReceiptForOrder(c: any, order: any, a: any, trackingId: strin
       buyer_email: a.email,
       buyer_company: bill ? bill.legal_name : '',
       buyer_gstin: bill ? bill.gstin : '',
-      buyer_address: bill ? bill.address : String(a.city || ''),
+      buyer_address: bill && bill.address ? bill.address : String(a.city || ''),
       buyer_phone: a.mobile || '',
       // An upgrade order carries the difference, so its invoice says what the
       // difference was for.
@@ -5476,10 +5530,8 @@ async function pendingPaymentsJSON(c: any) {
           `SELECT key, value FROM app_settings WHERE key IN (${part.map(() => '?').join(',')})`
         ).bind(...part.map((n) => billingKey(n))).all() as any
         for (const r of got.results || []) {
-          try {
-            const b = JSON.parse(String(r.value || ''))
-            if (b && b.legal_name) billed.set(Number(String(r.key).slice('billing:'.length)), { legal_name: String(b.legal_name), gstin: String(b.gstin || ''), address: String(b.address || '') })
-          } catch { /* a broken row: that form opens empty */ }
+          const b = billingFrom(r.value)   // a broken row is null: that form opens empty
+          if (b) billed.set(Number(String(r.key).slice('billing:'.length)), b)
         }
       }
       paidOnline = paidOnline.map((o: any) => billed.has(Number(o.id)) ? { ...o, billing: billed.get(Number(o.id)) } : o)
@@ -6329,19 +6381,34 @@ app.post('/api/admin/help-mail/send', async (c) => {
 
 app.get('/api/admin/invoices', async (c) => invoiceListJSON(c))
 
+// What the two "Invoices issued" screens list (static/invoice-desk.js draws both). Each row
+// says what it is for: the event, booth income or pass income (28 Dec 2026, the accounts team),
+// and the company, taken from their registration when the document itself names none.
+const INVOICE_LIST_MAX = 2000
 async function invoiceListJSON(c: any) {
-  // The admin's event tab (30 Nov 2026): an invoice belongs to its person's event; one with
-  // no person is told by its description. Without ?event_id=, every invoice, as before.
+  const { results } = await c.env.DB.prepare(
+    `SELECT i.id, i.invoice_no, i.buyer_name, i.buyer_email, i.buyer_company, i.buyer_gstin, i.item_desc, i.order_ref, i.payment_ref,
+            i.paid_at, i.taxable_paise, i.total_paise, i.place_of_supply, i.emailed_at, i.created_at,
+            a.company AS attendee_company, a.event_id AS attendee_event
+       FROM invoices i LEFT JOIN attendees a ON a.id = i.attendee_id
+      ORDER BY i.id DESC LIMIT ${INVOICE_LIST_MAX}`
+  ).all() as any
+  // The admin's event tab (30 Nov 2026). Without ?event_id=, every invoice, as before.
   const ev = parseInt(String(c.req.query('event_id') || ''), 10)
-  const { results } = await c.env.DB.prepare(ev > 0
-    ? `SELECT i.id, i.invoice_no, i.buyer_name, i.buyer_email, i.buyer_company, i.total_paise, i.emailed_at, i.created_at
-         FROM invoices i LEFT JOIN attendees a ON a.id = i.attendee_id
-        WHERE COALESCE(a.event_id, CASE WHEN i.item_desc LIKE '%' || ? || '%' THEN ${SUMMIT_EVENT_ID} WHEN i.item_desc LIKE '%Delhi 2027%' THEN ${DELHI_EVENT_ID} ELSE 1 END) = ?
-        ORDER BY i.id DESC LIMIT 200`
-    : 'SELECT id, invoice_no, buyer_name, buyer_email, buyer_company, total_paise, emailed_at, created_at FROM invoices ORDER BY id DESC LIMIT 200'
-  ).bind(...(ev > 0 ? [SUMMIT_EVENT_NAME, ev] : [])).all() as any
-  return c.json(await Promise.all((results || []).map(async (r: any) => ({
-    ...r, total: rupees(r.total_paise), url: '/invoice/' + await invoiceTokenFor(c, r.id, r.invoice_no),
+  const over = mumbaiIsOver()
+  const rows = (results || []).map((r: any) => ({ r, event: invoiceEventOf(r.item_desc, r.attendee_event, over ? 'delhi' : 'mumbai') }))
+    .filter((x: any) => !(ev > 0) || INVOICE_EVENT_IDS[x.event as InvoiceEvent] === ev)
+  const tokenOf = await invoiceTokens(c)
+  return c.json(await Promise.all(rows.map(async ({ r, event }: any) => ({
+    id: r.id, invoice_no: r.invoice_no, doc: isReceipt(r) ? 'receipt' : 'invoice',
+    buyer_name: r.buyer_name, buyer_email: r.buyer_email, buyer_gstin: r.buyer_gstin || '',
+    company: String(r.buyer_company || r.attendee_company || '').trim(),
+    event, event_label: INVOICE_EVENT_LABEL[event as InvoiceEvent], income: incomeKindOf(r.item_desc), item: invoiceItemOf(r.item_desc),
+    order_ref: r.order_ref || '', payment_ref: r.payment_ref || '', place_of_supply: r.place_of_supply || '',
+    // The date the document itself carries, as a day for the month filter and as it prints.
+    day: invoiceDay(r.paid_at || r.created_at), date: invoiceDate(r.paid_at || r.created_at),
+    taxable_paise: r.taxable_paise, total_paise: r.total_paise, total: rupees(r.total_paise),
+    emailed_at: r.emailed_at, created_at: r.created_at, url: '/invoice/' + await tokenOf(r.id, r.invoice_no),
   }))))
 }
 
@@ -6386,6 +6453,12 @@ function invoiceDate(raw: any): string {
   return t.getUTCDate().toString().padStart(2, '0') + '-' + IST_MONTHS[t.getUTCMonth()] + '-' + String(t.getUTCFullYear()).slice(2)
 }
 
+// The same India date as 2026-12-24, which sorts and filters.
+function invoiceDay(raw: any): string {
+  const d = new Date(String(raw || '').replace(' ', 'T') + (/Z$/.test(String(raw || '')) ? '' : 'Z'))
+  return isNaN(d.getTime()) ? '' : new Date(d.getTime() + IST_OFFSET_MINUTES * 60000).toISOString().slice(0, 10)
+}
+
 // "AKT/26-27/185" cannot be a file name, so the slashes become dashes.
 const invoicePdfName = (v: any) => (isReceipt(v) ? 'Receipt ' : 'Tax Invoice ') + String(v.invoice_no).replace(/[^A-Za-z0-9-]+/g, '-') + '.pdf'
 
@@ -6401,13 +6474,16 @@ async function invoicePdfFor(c: any, v: any, set: Record<string, string>): Promi
     }
   } catch { /* drawn without the logo */ }
   const money = (n: number) => n ? rupees(n) : '-'
+  const look = invoiceLook(v, isReceipt(v), invoiceExtraOf(set[invoiceExtraKey(v.invoice_no)]), set.inv_brand_line)
   return invoicePdf({
     receipt: isReceipt(v),
     invoiceNo: String(v.invoice_no),
     date: invoiceDate(v.paid_at || v.created_at),
     billTo: String(v.buyer_company || v.buyer_name || ''),
-    address: String(v.buyer_address || ''),
-    buyerGstin: String(v.buyer_gstin || ''),
+    address: look.billing,
+    shipping: look.shipping,
+    gstNo: look.gstNo,
+    declarations: look.declarations,
     itemDesc: String(v.item_desc || ''),
     buyerName: String(v.buyer_name || ''),
     refLine: [v.order_ref ? 'Order ' + v.order_ref : '', v.payment_ref || ''].filter(Boolean).join('  |  '),
@@ -6421,7 +6497,7 @@ async function invoicePdfFor(c: any, v: any, set: Record<string, string>): Promi
     words: rupeesInWords(v.total_paise).replace(/^Rupees /, ''),
     placeOfSupply: String(v.place_of_supply || ''),
     seller: {
-      brandLine: String(set.inv_brand_line || ''),
+      brandLine: look.brand,
       legalName: String(set.inv_legal_name || 'Aegis Knowledge Trust'),
       address: String(set.inv_address || ''),
       pan: String(set.inv_pan || ''),
@@ -6440,15 +6516,16 @@ function invoiceHTML(v: any, set: Record<string, string>, pdfUrl = ''): string {
   const half = v.gst_rate / 2
   const shortDate = (raw: any) => esc(invoiceDate(raw))
   const receipt = isReceipt(v)
+  const look = invoiceLook(v, receipt, invoiceExtraOf(set[invoiceExtraKey(v.invoice_no)]), set.inv_brand_line)
 
   // The company name already sits in the row above; repeating it here just pushes
   // the address down and makes the block look duplicated.
-  const billing = nl(v.buyer_address || '')
+  const billing = nl(look.billing)
   const cell = 'border:1px solid #000;padding:6px 8px;vertical-align:top;'
   const head = cell + 'font-weight:bold;text-align:center;background:#fff;'
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${receipt ? 'Receipt' : 'Invoice'} ${esc(v.invoice_no)} - Bharat AI Innovation 2026</title><style>
+<title>${receipt ? 'Receipt' : 'Invoice'} ${esc(v.invoice_no)} - Bharat AI Innovation</title><style>
  body{margin:0;background:#f2f4f8;color:#000;font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;font-size:13px;}
  .sheet{max-width:820px;margin:20px auto;background:#fff;padding:26px;border:1px solid #000;}
  table{width:100%;border-collapse:collapse;}
@@ -6456,6 +6533,8 @@ function invoiceHTML(v: any, set: Record<string, string>, pdfUrl = ''): string {
  .brand{font-weight:bold;line-height:1.5;}
  .logo{height:52px;width:auto;}
  .right{text-align:right;} .centre{text-align:center;}
+ .decl{margin-top:16px;border:1px solid #000;padding:8px 10px;font-size:11.5px;line-height:1.45;}
+ .decl p{margin:0;} .decl .d{display:flex;gap:8px;margin-top:6px;} .decl .bx{flex:none;width:12px;height:12px;border:1px solid #000;font-size:11px;line-height:11px;text-align:center;font-weight:bold;margin-top:2px;}
  .print{max-width:820px;margin:0 auto;text-align:right;}
  .print button,.print a{padding:10px 20px;border:none;border-radius:8px;background:#FF6B00;color:#fff;font-weight:600;cursor:pointer;font-size:13px;text-decoration:none;display:inline-block;margin-left:8px;}
  @media print{ body{background:#fff;} .sheet{margin:0;border:1px solid #000;} .print{display:none;} }
@@ -6466,7 +6545,7 @@ function invoiceHTML(v: any, set: Record<string, string>, pdfUrl = ''): string {
 
   <table style="margin-bottom:10px;"><tr>
     <td style="vertical-align:top;width:60%;" class="brand">
-      ${set.inv_brand_line ? esc(set.inv_brand_line) + '<br>' : ''}${esc(set.inv_legal_name || 'Aegis Knowledge Trust')}<br>
+      ${esc(look.brand)}<br>${esc(set.inv_legal_name || 'Aegis Knowledge Trust')}<br>
       <span style="font-weight:bold;">${nl(set.inv_address || '')}</span>
     </td>
     <td style="vertical-align:top;text-align:right;">
@@ -6490,7 +6569,7 @@ function invoiceHTML(v: any, set: Record<string, string>, pdfUrl = ''): string {
     </tr>
     <tr>
       <td style="${head}text-align:left;">GST No.</td>
-      <td style="${cell}">${esc(v.buyer_gstin || 'Unregistered')}</td>
+      <td style="${cell}">${esc(look.gstNo)}</td>
       <td style="${head}">Status</td>
       <td style="${cell}text-align:center;font-weight:bold;">Paid</td>
     </tr>
@@ -6514,12 +6593,12 @@ function invoiceHTML(v: any, set: Record<string, string>, pdfUrl = ''): string {
     <tr>
       <td style="${cell}"></td>
       <td style="${cell}">${billing}</td>
-      <td style="${cell}">${billing}</td>
+      <td style="${cell}">${nl(look.shipping)}</td>
       <td style="${head}">Due Date</td>
       <td style="${cell}text-align:center;">-</td>
     </tr>
     <tr>
-      <td colspan="3" style="${cell}text-align:center;font-weight:bold;">GST No: - ${esc(v.buyer_gstin || 'Unregistered')}</td>
+      <td colspan="3" style="${cell}text-align:center;font-weight:bold;">GST No: - ${esc(look.gstNo)}</td>
       <td colspan="2" style="${cell}"></td>
     </tr>
   </table>
@@ -6561,6 +6640,9 @@ function invoiceHTML(v: any, set: Record<string, string>, pdfUrl = ''): string {
 
   ${receipt ? `<p style="margin:14px 0 0;line-height:1.6;">This receipt acknowledges the payment above. It is not a tax invoice: the GST tax invoice for this payment is issued separately.</p>` : ''}
 
+  ${look.declarations.length ? `<div class="decl"><p><strong>GST Declaration</strong></p>${look.declarations.map((d, i) =>
+    `<div class="d"><span class="bx">${d.ticked ? '&#10003;' : ''}</span><p><strong>${i + 1}. ${esc(d.title)}</strong><br>${esc(d.note)}</p></div>`).join('')}</div>` : ''}
+
   <div style="margin-top:18px;">
     <p style="margin:0 0 46px;font-weight:bold;">For ${esc(set.inv_legal_name || 'Aegis Knowledge Trust')}</p>
     <p style="margin:0;font-weight:bold;">${esc(set.inv_signatory || 'Authorized Signatory')}</p>
@@ -6589,7 +6671,7 @@ async function sendInvoiceEmail(c: any, v: any, token: string, set: Record<strin
   const url = 'https://bharataiinnovation.com/invoice/' + token
   // "VIP Pass - Bharat AI Innovation ..." reads as "VIP Pass fees" in the
   // acknowledgement, the way the accounts team wrote it by hand.
-  const paidFor = String(v.item_desc || 'Pass').split(' - ')[0].trim() || 'Pass'
+  const paidFor = invoiceItemOf(v.item_desc) || 'Pass'
   const receipt = isReceipt(v)
   const doc = receipt ? 'receipt' : 'invoice'
   // The description is the one thing an invoice row says about which event it is for.
@@ -6617,7 +6699,7 @@ async function sendInvoiceEmail(c: any, v: any, token: string, set: Record<strin
         <p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#555;">Your registration is confirmed. The details are below, and the button opens the same ${doc} online.${receipt ? ' Your GST invoice follows separately from our accounts team.' : ''}</p>
         <table style="width:100%;border-collapse:collapse;font-size:13.5px;">
           <tr><td style="padding:7px 0;color:#666;">${receipt ? 'Receipt number' : 'Invoice number'}</td><td style="padding:7px 0;text-align:right;"><strong>${esc(v.invoice_no)}</strong></td></tr>
-          <tr><td style="padding:7px 0;color:#666;">Pass</td><td style="padding:7px 0;text-align:right;">${esc(v.item_desc)}</td></tr>
+          <tr><td style="padding:7px 0;color:#666;">${incomeKindOf(v.item_desc) === 'pass' ? 'Pass' : 'For'}</td><td style="padding:7px 0;text-align:right;">${esc(v.item_desc)}</td></tr>
           ${v.order_ref ? `<tr><td style="padding:7px 0;color:#666;">Order</td><td style="padding:7px 0;text-align:right;">${esc(v.order_ref)}</td></tr>` : ''}
           ${v.payment_ref ? `<tr><td style="padding:7px 0;color:#666;">Payment reference</td><td style="padding:7px 0;text-align:right;">${esc(v.payment_ref)}</td></tr>` : ''}
           <tr><td style="padding:7px 0;color:#666;">Taxable value</td><td style="padding:7px 0;text-align:right;">&#8377;${rupees(v.taxable_paise)}</td></tr>
@@ -7081,6 +7163,11 @@ app.post('/api/finance/invoices', async (c) => {
   return createInvoice(c, await c.req.json().catch(() => ({})))
 })
 
+app.post('/api/finance/invoices/check', async (c) => {
+  if (!(await invoiceActor(c))) return c.json({ error: 'Finance sign-in required' }, 401)
+  return checkInvoice(c, await c.req.json().catch(() => ({})))
+})
+
 app.post('/api/finance/invoices/:id/email', async (c) => {
   if (!(await invoiceActor(c))) return c.json({ error: 'Finance sign-in required' }, 401)
   return emailInvoice(c, c.req.param('id'))
@@ -7122,36 +7209,34 @@ app.get('/staff/scan', async (c) => {
   return c.html(staffScanHTML({ ...me, session_exp: until }))
 })
 
+// static/invoice-desk.js and css/invoice-desk.css: raise it with every change to either.
+const INVOICE_DESK_VERSION = '20261229'
+
 // The accounts team's whole workspace. Deliberately not the admin panel: this page
 // can raise an invoice and see who still owes money, and reaches nothing else - no
 // attendee directory, no settings, no ability to admit anyone at the door.
 function financeHTML(me: any): string {
   const esc = (v: any) => String(v ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch] as string))
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Invoicing - Bharat AI Innovation 2026</title><style>
+<title>Invoicing - Bharat AI Innovation</title><link rel="stylesheet" href="/css/invoice-desk.css?v=${INVOICE_DESK_VERSION}"><style>
  *{box-sizing:border-box}
  body{margin:0;background:#f2f4f8;color:#1c2033;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;font-size:14px;}
  .top{background:#0f2557;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
  .top h1{margin:0;font-size:16px;font-weight:700;} .top a{color:#bcd0f5;font-size:12.5px;text-decoration:none;}
- .wrap{max-width:1000px;margin:20px auto;padding:0 16px;}
+ .wrap{max-width:1160px;margin:20px auto;padding:0 16px;}
  .card{background:#fff;border:1px solid #dfe3ec;border-radius:12px;padding:18px;margin-bottom:16px;}
  .card h2{margin:0 0 3px;font-size:15px;} .muted{color:#6a7288;font-size:12.5px;margin:0 0 14px;line-height:1.6;}
  .row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eef0f5;flex-wrap:wrap;}
  .row:last-child{border-bottom:none;}
  .grow{flex:1;min-width:190px;} .nm{font-weight:600;} .sub{font-size:12px;color:#6a7288;}
  .pill{font-size:11px;padding:3px 9px;border-radius:99px;background:#fff3e2;color:#a35a00;}
- button,.btn{padding:8px 14px;border:none;border-radius:9px;background:#0f7b47;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;}
- .ghost{background:#eef0f5;color:#39405a;}
- input{width:100%;padding:9px 11px;border:1px solid #d3d8e4;border-radius:9px;font-size:13.5px;margin-top:4px;}
- label{font-size:11.5px;color:#6a7288;font-weight:600;}
- .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
- .modal{position:fixed;inset:0;background:rgba(10,14,32,.6);display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto;z-index:50;}
- .modal>div{background:#fff;border-radius:14px;padding:22px;max-width:560px;width:100%;}
- .err{color:#b3261e;font-size:12.5px;min-height:16px;margin:8px 0 0;}
- @media(max-width:620px){.grid{grid-template-columns:1fr;}}
+ .act{padding:9px 14px;border:none;border-radius:9px;background:#0f7b47;color:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+ #say{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:92vw;background:#0f7b47;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;z-index:90;}
+ #say.bad{background:#b3261e;}
+ @media(max-width:620px){.card{padding:16px 14px;} .wrap{padding:0 10px;}}
 </style></head><body>
 <div class="top">
-  <h1>Invoicing: Bharat AI Innovation 2026</h1>
+  <h1>Invoicing: Bharat AI Innovation</h1>
   <div>${esc(me.name)} &middot; <a href="#" onclick="out()">Sign out</a></div>
 </div>
 <div class="wrap">
@@ -7168,11 +7253,12 @@ function financeHTML(me: any): string {
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <h2>Invoices issued</h2>
-      <button onclick="openForm(-1)">New invoice</button>
+      <button class="act" onclick="openForm(-1)">New invoice</button>
     </div>
     <div id="issued" style="margin-top:12px;">Loading&hellip;</div>
   </div>
 </div>
+<script src="/static/invoice-desk.js?v=${INVOICE_DESK_VERSION}"></script>
 <script>
  var pending = [], online = [];
  var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
@@ -7191,7 +7277,7 @@ function financeHTML(me: any): string {
        '<span class="pill">' + esc(o.pass_type) + '</span>' +
        '<span class="sub">paid &#8377;' + Number(o.amount).toLocaleString('en-IN') + '</span>' +
        (o.billing && o.billing.gstin ? '<span class="sub">GSTIN from checkout</span>' : '') +
-       '<button onclick="openForm(' + i + ', true)">' + (o.billing ? 'Check &amp; send invoice' : 'Raise invoice') + '</button></div>';
+       '<button class="act" onclick="openForm(' + i + ', true)">' + (o.billing ? 'Check &amp; send invoice' : 'Raise invoice') + '</button></div>';
    }).join('');
    document.getElementById('pending').innerHTML = pending.length ? pending.map(function (a, i) {
      return '<div class="row"><div class="grow"><div class="nm">' + esc(a.name) + '</div>' +
@@ -7199,77 +7285,30 @@ function financeHTML(me: any): string {
        (a.last_order ? '<div class="sub">online attempt: ' + esc(a.last_order.label || a.last_order.status) + ' &middot; ' + esc(a.last_order.order_id) + '</div>' : '') + '</div>' +
        '<span class="pill">' + esc(a.badge_type) + '</span>' +
        '<span class="sub">expected &#8377;' + a.expected.toLocaleString('en-IN') + '</span>' +
-       '<button onclick="openForm(' + i + ')">Confirm &amp; invoice</button></div>';
+       '<button class="act" onclick="openForm(' + i + ')">Confirm &amp; invoice</button></div>';
    }).join('') : '<p class="muted" style="margin:0;">Nobody is waiting on a payment.</p>';
 
-   document.getElementById('issued').innerHTML = (inv || []).length ? inv.map(function (v) {
-     return '<div class="row"><div class="grow"><div class="nm">' + esc(v.invoice_no) + ' &middot; ' + esc(v.buyer_name) + '</div>' +
-       '<div class="sub">' + esc(v.buyer_email) + ' &middot; &#8377;' + esc(v.total) +
-       (v.emailed_at ? ' &middot; emailed' : ' &middot; not emailed') + '</div></div>' +
-       '<a class="btn ghost" href="' + esc(v.url) + '" target="_blank">Open</a>' +
-       '<button class="ghost" onclick="resend(' + v.id + ')">Resend</button></div>';
-   }).join('') : '<p class="muted" style="margin:0;">No invoices issued yet.</p>';
+   InvoiceDesk.list(document.getElementById('issued'), inv);
  }
 
- function field(id, label, value, ph){
-   return '<div><label>' + label + '</label><input id="' + id + '" value="' + esc(value || '') + '" placeholder="' + (ph || '') + '"></div>';
+ // The list and the form are the ones Admin, Payments uses too (static/invoice-desk.js).
+ function openForm(i, fromOnline){ InvoiceDesk.open(i >= 0 ? (fromOnline ? online[i] : pending[i]) : null, !!fromOnline); }
+ function say(text, kind){
+   var d = document.getElementById('say') || document.body.appendChild(document.createElement('div'));
+   d.id = 'say'; d.className = kind === 'error' ? 'bad' : ''; d.setAttribute('role', 'status'); d.textContent = text;
+   clearTimeout(say.t); say.t = setTimeout(function () { d.remove(); }, 5000);
  }
-
- function openForm(i, fromOnline){
-   var a = i >= 0 ? (fromOnline ? online[i] : pending[i]) : null;
-   var paid = fromOnline && a ? a : null;
-   var bill = paid && paid.billing ? paid.billing : null;
-   var d = document.createElement('div');
-   d.className = 'modal'; d.id = 'modal';
-   d.innerHTML = '<div><h2 style="margin:0 0 3px;font-size:16px;">Confirm payment &amp; issue invoice</h2>' +
-     '<p class="muted">' + (paid
-       ? (bill ? 'Paid online through CCAvenue. Everything below came from the payment and from the GST details the buyer gave at checkout. Check it, then Issue.' : 'Paid online through CCAvenue. The order number and reference came from the gateway, so there is nothing to copy. Add the GSTIN and address if the buyer sent them.')
-       : 'Copy the order number or the payment reference from the report it is in. An invoice cannot be raised without one. It has to point at a payment somebody can check.') + '</p>' +
-     '<div class="grid">' +
-       field('f-name', 'Buyer name', a ? a.name : '') +
-       field('f-email', 'Email', a ? a.email : '') +
-       field('f-company', 'Registered company name', bill ? bill.legal_name : (a ? a.company : '')) +
-       field('f-gstin', 'Buyer GSTIN', bill ? bill.gstin : '', '29AAICS0944E1ZB') +
-       field('f-phone', 'Mobile', a ? a.mobile : '') +
-       field('f-amount', 'Amount charged (INR)', paid ? paid.amount : (a ? a.expected : ''), '5898.82') +
-       field('f-order', 'Order number', paid ? paid.order_id : '', 'BAI1432-MG3X0A1BK9ZQ') +
-       field('f-payref', 'CCAvenue reference', paid ? 'CCAvenue ' + paid.tracking_id : '', 'CCAvenue 114772182155') +
-       field('f-paid', paid ? 'Paid on (UTC, leave as it is)' : 'Paid on', paid ? paid.paid_at : '', 'YYYY-MM-DD HH:MM') +
-       field('f-pos', 'Place of supply', '', 'taken from the GSTIN if left blank') +
-     '</div>' +
-     '<div style="margin-top:12px;">' + field('f-address', 'Billing address', bill ? bill.address : '', 'as it should print on the invoice') + '</div>' +
-     '<div style="margin-top:12px;">' + field('f-item', 'Description', a ? (a.item_desc || (a.badge_type + ' @ Bharat AI Innovation 2026')) : 'Delegate Pass @ Bharat AI Innovation 2026') + '</div>' +
-     '<input type="hidden" id="f-att" value="' + (a ? a.id : '') + '">' +
-     '<p class="err" id="f-msg"></p>' +
-     '<div style="display:flex;gap:10px;margin-top:6px;">' +
-       '<button class="ghost" style="flex:1;" onclick="closeForm()">Cancel</button>' +
-       '<button id="f-go" style="flex:1;" onclick="submitForm()">Issue &amp; email invoice</button>' +
-     '</div></div>';
-   document.body.appendChild(d);
- }
- function closeForm(){ var m = document.getElementById('modal'); if (m) m.remove(); }
-
- async function submitForm(){
-   var val = function (id) { return (document.getElementById(id).value || '').trim(); };
-   var msg = document.getElementById('f-msg'), btn = document.getElementById('f-go');
-   msg.textContent = ''; btn.disabled = true; btn.textContent = 'Issuing...';
-   var r = await fetch('/api/finance/invoices', { method:'POST', headers:{'Content-Type':'application/json'},
-     body: JSON.stringify({
-       attendee_id: val('f-att') ? Number(val('f-att')) : null,
-       buyer_name: val('f-name'), buyer_email: val('f-email'), buyer_company: val('f-company'),
-       buyer_gstin: val('f-gstin'), buyer_phone: val('f-phone'), buyer_address: val('f-address'),
-       item_desc: val('f-item'), order_ref: val('f-order'), payment_ref: val('f-payref'),
-       paid_at: val('f-paid'), place_of_supply: val('f-pos'), total_amount: Number(val('f-amount'))
-     }) });
-   var j = await r.json().catch(function(){ return {}; });
-   if (r.ok) { closeForm(); window.open(j.url, '_blank'); load(); }
-   else { msg.textContent = j.error || 'Could not issue the invoice.'; btn.disabled = false; btn.textContent = 'Issue & email invoice'; }
- }
-
- async function resend(id){
-   var r = await fetch('/api/finance/invoices/' + id + '/email', { method:'POST' });
-   if (r.ok) { load(); } else { alert('Could not send it again.'); }
- }
+ InvoiceDesk.setup({
+   item: ${JSON.stringify('Delegate Pass - ' + DELHI_EVENT_NAME)},
+   reload: load, say: say,
+   post: async function (path, body) {
+     var r = await fetch('/api/finance/invoices' + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+     var j = await r.json().catch(function(){ return {}; });
+     if (r.status === 401) { location.href = '/staff?next=%2Ffinance'; }
+     if (!r.ok) throw new Error(j.error || 'That did not work. Try again.');
+     return j;
+   }
+ });
  load();
 </script></body></html>`
 }
@@ -21996,6 +22035,8 @@ app.get('/api/admin/settings', async (c) => {
   const settings: Record<string, string> = {}
   for (const r of results as any[]) { settings[r.key] = SECRET_SETTING.test(r.key) ? maskSecret(r.value) : r.value }
   if (String(c.env?.ELASTIC_EMAIL_API_KEY || '').trim()) settings.elastic_email_api_key = '••••••••(Worker secret)'
+  // The name invoices print today (lib/gst-invoice.ts), not the old one the row may still hold.
+  if (settings.inv_brand_line) settings.inv_brand_line = invoiceBrandOf(settings.inv_brand_line)
   return c.json(settings)
 })
 
@@ -29262,7 +29303,7 @@ async function settleGroupOrder(c: any, order: any, trackingId: string, paymentM
   if (String(g.billing ?? '') !== '') {
     const b = json(g.billing, null)
     try {
-      await saveBilling(c, buyer.id, b && b.legal_name ? { legal_name: String(b.legal_name), gstin: String(b.gstin || ''), address: String(b.address || '') } : null)
+      await saveBilling(c, buyer.id, billingFrom(b))
     } catch { /* the receipt is then in their own name */ }
   }
   await audit(c, 'payment.received', 'attendee', buyer.id, {
@@ -46148,6 +46189,7 @@ function adminPageHTML(): string {
   <!-- After Tailwind on purpose: the frame's look (sidebar groups, top bar, Ask box,
        phone bottom bar, Overview briefing) wins ties with the utilities. -->
   <link rel="stylesheet" href="/css/admin-shell.css?v=20261210">
+  <link rel="stylesheet" href="/css/invoice-desk.css?v=${INVOICE_DESK_VERSION}">
 </head>
 <body class="min-h-screen flex">
 
@@ -46452,6 +46494,7 @@ function adminPageHTML(): string {
   <script src="/static/talk-brief.js?v=20261116"></script>
   <script src="/static/event-week.js?v=20261116"></script>
   <script src="/static/entry-slots.js?v=20261120"></script>
+  <script src="/static/invoice-desk.js?v=${INVOICE_DESK_VERSION}"></script>
   <script src="/admin.js?v=${adminScriptVersion()}"></script>
   <script src="/js/admin-shell.js?v=20261210"></script>
   <script src="/static/exhibitor-media.js?v=20261118b"></script>
@@ -48082,16 +48125,6 @@ function adminPageScript(): string {
             '</div>';
         }).join('');
 
-        var issued = (invoices || []).map(function (v) {
-          return '<div class="flex items-center gap-3 py-2.5 border-b border-white/5">' +
-            '<div class="flex-1 min-w-0"><div class="text-sm text-gray-200 truncate">' + deskEsc(v.invoice_no) + ' &middot; ' + deskEsc(v.buyer_name) + '</div>' +
-              '<div class="text-[11px] text-gray-500">' + deskEsc(v.buyer_email) + ' &middot; &#8377;' + deskEsc(v.total) +
-              (v.emailed_at ? ' &middot; emailed' : ' &middot; <span class="text-amber-400">not emailed</span>') + '</div></div>' +
-            '<a href="' + deskEsc(v.url) + '" target="_blank" class="px-2.5 py-1.5 rounded-lg text-[11px] glass hover:bg-white/10 text-gray-300">Open</a>' +
-            '<button onclick="resendInvoice(' + v.id + ')" class="px-2.5 py-1.5 rounded-lg text-[11px] glass hover:bg-white/10 text-gray-300">Resend</button>' +
-            '</div>';
-        }).join('') || '<p class="text-gray-500 text-sm py-4">No invoices issued yet.</p>';
-
         el.innerHTML =
           '<div class="space-y-4">' +
             '<div class="glass rounded-xl p-4 border border-amber-500/20 text-[12px] text-gray-300 leading-relaxed">' +
@@ -48129,9 +48162,10 @@ function adminPageScript(): string {
                 '<h3 class="text-sm font-semibold text-white">Invoices issued</h3>' +
                 '<button onclick="openInvoiceFor(-1)" class="px-3 py-1.5 rounded-lg text-[11px] bg-primary-500/20 text-primary-300 hover:bg-primary-500/30">New invoice</button>' +
               '</div>' +
-              '<div class="max-h-96 overflow-y-auto pr-1">' + issued + '</div>' +
+              '<div id="iv-issued"></div>' +
             '</div>' +
           '</div>';
+        InvoiceDesk.list(document.getElementById('iv-issued'), invoices);
         // Abandoned checkouts, the upgrade campaign, its funnel and the offers are Mumbai's.
         if (EID === 1) {
         loadAbandoned();
@@ -48146,80 +48180,17 @@ function adminPageScript(): string {
 
     function openInvoiceFor(idx, fromOnline) {
       var a = idx >= 0 ? (fromOnline ? _paidOnline[idx] : _pendingPayments[idx]) : null;
-      var paid = fromOnline && a ? a : null;
-      var bill = paid && paid.billing ? paid.billing : null;
-      var f = function (id, label, value, ph) {
-        return '<div><label class="block text-[11px] text-gray-400 mb-1">' + label + '</label>' +
-          '<input id="' + id + '" autocomplete="off" value="' + deskEsc(value || '') + '" placeholder="' + (ph || '') + '" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm"></div>';
-      };
-      var wrap = document.createElement('div');
-      wrap.id = 'inv-modal';
-      wrap.className = 'fixed inset-0 z-50 flex items-center justify-center p-4';
-      wrap.style.background = 'rgba(4,6,20,0.8)';
-      wrap.innerHTML =
-        '<div class="glass rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto border border-white/10">' +
-          '<h3 class="font-bold text-lg mb-1">Confirm payment &amp; issue invoice</h3>' +
-          '<p class="text-[11px] text-gray-500 mb-4">' + (paid
-            ? (bill ? 'Paid online through CCAvenue. Everything below came from the payment and from the GST details the buyer gave at checkout. Check it, then Issue.' : 'Paid online through CCAvenue. The order number and reference came from the gateway, so there is nothing to copy. Add the GSTIN and address if the buyer sent them.')
-            : 'Copy the order number or the payment reference from the report it is in. The invoice cannot be issued without one &mdash; it has to point at a payment somebody can check.') + '</p>' +
-          '<div class="grid grid-cols-2 gap-3">' +
-            f('iv-name', 'Buyer name', a ? a.name : '') +
-            f('iv-email', 'Email', a ? a.email : '') +
-            f('iv-company', 'Organisation', bill ? bill.legal_name : (a ? a.company : '')) +
-            f('iv-phone', 'Mobile', a ? a.mobile : '') +
-            f('iv-gstin', 'Buyer GSTIN (for their input credit)', bill ? bill.gstin : '', 'optional') +
-            f('iv-amount', 'Amount charged (INR)', paid ? paid.amount : (a ? a.expected : ''), '5898.82') +
-            f('iv-order', 'Order number', paid ? paid.order_id : '', 'BAI1432-MG3X0A1BK9ZQ') +
-            f('iv-payref', 'CCAvenue reference', paid ? 'CCAvenue ' + paid.tracking_id : '', '114772182155') +
-            f('iv-paid', paid ? 'Paid on (UTC, leave as it is)' : 'Paid on', paid ? paid.paid_at : '', 'YYYY-MM-DD HH:MM') +
-          '</div>' +
-          '<div class="mt-3">' + f('iv-address', 'Billing address', bill ? bill.address : '', 'optional, for their finance team') + '</div>' +
-          '<div class="mt-3">' + f('iv-item', 'Description', a ? (a.item_desc || (a.badge_type + ' - Bharat AI Innovation Conference & Exhibition 2026')) : 'Delegate Pass - Bharat AI Innovation Conference & Exhibition 2026') + '</div>' +
-          '<input type="hidden" id="iv-attendee" value="' + (a ? a.id : '') + '">' +
-          '<p id="iv-msg" class="text-[11px] text-amber-300 mt-3 min-h-4"></p>' +
-          '<div class="flex gap-2 mt-2">' +
-            '<button onclick="closeInvoiceModal()" class="flex-1 px-4 py-2.5 rounded-lg glass hover:bg-white/10 text-sm">Cancel</button>' +
-            '<button id="iv-go" onclick="submitInvoice()" class="flex-1 px-4 py-2.5 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold">Issue &amp; email invoice</button>' +
-          '</div>' +
-        '</div>';
-      document.body.appendChild(wrap);
+      InvoiceDesk.setup({
+        // The form and the list are static/invoice-desk.js, the same ones /finance uses.
+        item: 'Delegate Pass - ' + (EID === 1 ? 'Bharat AI Innovation Conference & Exhibition 2026' : EID === 3 ? ${JSON.stringify(SUMMIT_EVENT_NAME)} : ${JSON.stringify(DELHI_EVENT_NAME)}),
+      });
+      InvoiceDesk.open(a, !!fromOnline);
     }
-
-    function closeInvoiceModal() {
-      var m = document.getElementById('inv-modal');
-      if (m) m.remove();
-    }
-
-    async function submitInvoice() {
-      var val = function (id) { return (document.getElementById(id).value || '').trim(); };
-      var msg = document.getElementById('iv-msg');
-      var btn = document.getElementById('iv-go');
-      msg.textContent = '';
-      btn.disabled = true;
-      btn.textContent = 'Issuing...';
-      try {
-        var res = await api.post('/api/admin/invoices', {
-          attendee_id: val('iv-attendee') ? Number(val('iv-attendee')) : null,
-          buyer_name: val('iv-name'), buyer_email: val('iv-email'), buyer_company: val('iv-company'),
-          buyer_phone: val('iv-phone'), buyer_gstin: val('iv-gstin'), buyer_address: val('iv-address'),
-          item_desc: val('iv-item'), order_ref: val('iv-order'), payment_ref: val('iv-payref'),
-          paid_at: val('iv-paid'), total_amount: Number(val('iv-amount')),
-        });
-        closeInvoiceModal();
-        toast('Invoice ' + res.invoice_no + ' issued and emailed', 'success');
-        window.open(res.url, '_blank');
-        loadPayments();
-      } catch (e) {
-        msg.textContent = e.message || 'Could not issue the invoice.';
-        btn.disabled = false;
-        btn.textContent = 'Issue & email invoice';
-      }
-    }
-
-    async function resendInvoice(id) {
-      try { await api.post('/api/admin/invoices/' + id + '/email', {}); toast('Invoice emailed again', 'success'); loadPayments(); }
-      catch (e) { alert(e.message || 'Could not send it.'); }
-    }
+    InvoiceDesk.setup({
+      post: function (path, body) { return api.post('/api/admin/invoices' + path, body); },
+      reload: function () { loadPayments(); },
+      say: function (text, kind) { toast(deskEsc(text), kind); },
+    });
 
     // ============ DIDN'T FINISH PAYING ============
     // Everyone who started buying a pass and stopped: a paid form filled in and

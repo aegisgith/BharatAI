@@ -171,9 +171,14 @@ check('a forged pay link opens nothing', r.status !== 200 || !r.text.includes('n
 const form = (o) => raw('POST', '/delhi-booth/pay', new URLSearchParams(o).toString(), { 'Content-Type': 'application/x-www-form-urlencoded' });
 r = await form({ t: payT, legal_name: '', gstin: '', address: '' });
 check('the company name for the invoice is asked for', r.status === 400 && /registered company name/i.test(r.text), String(r.status));
-r = await form({ t: payT, legal_name: 'Acme AI Private Limited', gstin: '29AAACA1234A1Z5', address: '12 Residency Road, Bengaluru 560025' });
+r = await form({ t: payT, legal_name: 'Acme AI Private Limited', gstin: '', address: '' });
+check('the billing address is asked for, with or without a GSTIN (28 Dec 2026)', r.status === 400 && /Add the billing address/.test(r.text) && q("SELECT COUNT(*) AS n FROM payment_orders WHERE event_id = 2 AND pass_type LIKE 'Booth%'")[0].n === 0, String(r.status));
+r = await form({ t: payT, legal_name: 'Acme AI Inc', gstin: '29AAACA1234A1Z5', address: '1 Main St, Austin', reg: 'overseas' });
+check('a company outside India with a GSTIN is asked which it is, and the form keeps what was typed', r.status === 400 && /outside India has no GSTIN/.test(r.text) && r.text.includes('value="overseas" selected') && r.text.includes('1 Main St, Austin'), String(r.status));
+r = await form({ t: payT, legal_name: 'Acme AI Private Limited', gstin: '29AAACA1234A1Z5', address: '12 Residency Road, Bengaluru 560025', shipping: 'Hall 2 store, Hosur Road, Bengaluru 560068', reg: 'sez' });
 const order = q("SELECT * FROM payment_orders WHERE event_id = 2 ORDER BY id DESC LIMIT 1")[0];
 check('Pay goes to CCAvenue with an order for event 2 at our own price, named by its size only (the receipt and CCAvenue show it); the code stays on the application', r.status === 303 && /\/pay\/ccavenue\//.test(r.headers.get('location') || '') && !!order && order.pass_type === 'Booth: Explorer Booth' && JSON.parse(q('SELECT metadata FROM inquiries WHERE id = ?', appId)[0].metadata).booth_order_code === 'B3-11' && Number(order.amount_paise) === 14160000 && Number(order.base_paise) === 12000000, r.status + ' ' + JSON.stringify(order));
+check('the shipping address and where they are registered are kept for the invoice', (() => { const b = JSON.parse(q("SELECT value FROM app_settings WHERE key = 'billing:' || ?", order.attendee_id)[0].value); return b.shipping === 'Hall 2 store, Hosur Road, Bengaluru 560068' && b.reg === 'sez' && b.legal_name === 'Acme AI Private Limited'; })());
 check('the desk row: started paying, not finished', (await deskRow())?.booth_pay?.state === 'paying');
 const buyer = q('SELECT * FROM attendees WHERE id = ?', order.attendee_id)[0];
 check('the buyer is a Delhi attendee, not a Mumbai one', buyer && Number(buyer.event_id) === 2 && buyer.email === 'kavya@acme.example' && buyer.registration_source === 'delhi-booth', JSON.stringify(buyer));

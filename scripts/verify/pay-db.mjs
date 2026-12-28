@@ -130,6 +130,7 @@ export function makePayDb() {
           }
           if (/PRAGMA table_info\(staff\)/.test(sql)) return { results: ['id', 'name', 'username', 'active', 'role'].map(name => ({ name })) };
           if (/^SELECT key, value FROM app_settings$/.test(sql)) return { results: Object.entries(state.settings).map(([key, value]) => ({ key, value })) };
+          if (/FROM invoices i LEFT JOIN attendees a/.test(sql)) return { results: [...state.invoices].reverse().map(i => { const a = state.attendees[i.attendee_id] || {}; return { ...i, attendee_company: a.company || null, attendee_event: a.id ? 1 : null }; }) };
           if (/FROM payment_orders o JOIN attendees a/.test(sql)) {
             return { results: state.orders.filter(o => o.status === 'paid' && !state.invoices.some(i => i.order_ref === o.order_id && !String(i.invoice_no).startsWith('RCT/'))).map(o => {
               const a = state.attendees[o.attendee_id];
@@ -239,7 +240,7 @@ export function makePayDb() {
           }
           // The buyer's GST details (billing:<id>) and the invoice counter. Other
           // settings writes keep falling through, as they always have here.
-          if (/^INSERT INTO app_settings \(key, value, updated_at\) VALUES \(\?, \?, datetime\('now'\)\) ON CONFLICT/.test(sql) && /^(billing:|pay_remind_auto$|cron_last_tick$)/.test(String(args[0]))) {
+          if (/^INSERT INTO app_settings \(key, value, updated_at\) VALUES \(\?, \?, datetime\('now'\)\) ON CONFLICT/.test(sql) && /^(billing:|inv_doc:|pay_remind_auto$|cron_last_tick$)/.test(String(args[0]))) {
             state.settings[args[0]] = args[1];
             return { meta: { changes: 1 } };
           }

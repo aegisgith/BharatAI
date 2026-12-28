@@ -23,6 +23,7 @@ const fill = async (p, v) => {
   if (v.job) await p.fill('#dr-job', v.job);
   await p.fill('#dr-city', v.city);
   await p.selectOption('#dr-industry', v.industry);
+  if (v.address) await p.fill('#dr-gst-address', v.address);
 };
 
 (async () => {
@@ -58,7 +59,7 @@ const fill = async (p, v) => {
       await page.fill('#dr-gst-name', 'Example Ltd');
       await page.fill('#dr-gstin', '07AAACA1234B1Z5');
       await page.click('#dr-submit');
-      check('a GSTIN with no address: says so, in the open section', (await page.textContent('#dr-error')).includes('billing address') && await page.locator('#dr-gst-address').isVisible());
+      check('no billing address: says so, at its own box', (await page.textContent('#dr-error')).includes('billing address') && await page.evaluate(() => document.activeElement && document.activeElement.id === 'dr-gst-address'));
       await page.fill('#dr-gst-address', 'Connaught Place, New Delhi');
       await page.click('#dr-submit');
       await page.waitForURL('**/pay/result**', { timeout: 15000 });
@@ -82,7 +83,7 @@ const fill = async (p, v) => {
       await playGateway(ctx, 'Aborted');
       const page = await ctx.newPage();
       await page.goto(BASE + '/delhi-register#vip', { waitUntil: 'load' });
-      await fill(page, { name: 'Rahul Verma', email: 'rahul.buyer@example.com', phone: '98200 55555', org: 'Acme AI', job: 'CEO', city: 'Gurugram', industry: 'Software & SaaS' });
+      await fill(page, { name: 'Rahul Verma', email: 'rahul.buyer@example.com', phone: '98200 55555', org: 'Acme AI', job: 'CEO', city: 'Gurugram', industry: 'Software & SaaS', address: '14 Udyog Vihar, Gurugram 122016' });
       await page.click('#dr-submit');
       await page.waitForURL('**/pay/result**', { timeout: 15000 });
       check('cancelled: told so, nothing charged, Try again on the page', (await page.textContent('body')).includes('You cancelled the payment') && await page.locator('#again').isVisible());
@@ -96,7 +97,7 @@ const fill = async (p, v) => {
       check('Try again: pays the same pass, and it is confirmed', a.badge_type === 'VIP Pass' && a.payment_status === 'paid' && rows.orders.filter((o) => o.attendee_id === a.id).length === 2, JSON.stringify(a));
       // Coming back to buy the same pass.
       await page.goto(BASE + '/delhi-register#vip', { waitUntil: 'load' });
-      await fill(page, { name: 'Rahul Verma', email: 'rahul.buyer@example.com', phone: '98200 55555', org: 'Acme AI', job: 'CEO', city: 'Gurugram', industry: 'Software & SaaS' });
+      await fill(page, { name: 'Rahul Verma', email: 'rahul.buyer@example.com', phone: '98200 55555', org: 'Acme AI', job: 'CEO', city: 'Gurugram', industry: 'Software & SaaS', address: '14 Udyog Vihar, Gurugram 122016' });
       await page.click('#dr-submit');
       await page.waitForFunction(() => !document.getElementById('dr-error').hidden, null, { timeout: 10000 });
       check('the same pass again: told it is confirmed, stays on the page, button back', (await page.textContent('#dr-error')).includes('already confirmed') && page.url().includes('/delhi-register') && !(await page.locator('#dr-submit').isDisabled()));
@@ -152,10 +153,10 @@ const fill = async (p, v) => {
       for (const u of ['/delhi-register', '/delhi-exhibit', '/']) {
         await p.goto(BASE + u, { waitUntil: 'load' });
         await p.waitForTimeout(400);
-        // the past speakers are a swipe row on a phone: their cards sit off to the side by design
+        // the past speakers and the footer's sectors are swipe rows on a phone: they sit off to the side by design
         const r = await p.evaluate(() => ({
           over: document.documentElement.scrollWidth - innerWidth,
-          bad: [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,label,.dl-sale-row *')].filter((e) => !e.closest('.dl-hp, .dr-hp, .da-hp, .sp-row')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30)),
+          bad: [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,label,.dl-sale-row *')].filter((e) => !e.closest('.dl-hp, .dr-hp, .da-hp, .sp-row, .footer-sectors')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30)),
           short: [...document.querySelectorAll('.dl-sale-row .btn, .hw-door-foot .btn, .hw-opt')].filter((e) => e.getBoundingClientRect().height < 44).length,
         }));
         check(`${w}px ${u}: nothing runs off the screen, every button big enough`, r.over <= 0 && r.bad.length === 0 && r.short === 0, JSON.stringify(r));

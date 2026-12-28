@@ -57,6 +57,7 @@ const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, 
     await p.fill('#dr-job', 'CIO');
     await p.fill('#dr-city', 'New Delhi');
     await p.selectOption('#dr-industry', { index: 1 });
+    await p.fill('#dr-gst-address', 'Connaught Place, New Delhi');
     // Checkout hands the browser on to CCAvenue, which this test does not reach: it is
     // enough that the form was left and the order holds the coded price.
     await Promise.all([p.waitForURL((u) => !/delhi-register/.test(String(u)), { timeout: 30000 }).catch(() => {}), p.locator('#dr-submit').tap()]);

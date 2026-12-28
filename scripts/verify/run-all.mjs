@@ -99,6 +99,8 @@ const SUITES = [
   { name: 'server: booth leads by badge scan (who may scan, the lead screen, ratings and notes, the list for the whole team) and the exhibitor list in the app (real exhibitors only, no internal notes), on real SQLite', args: ['smoke-booth-leads.mjs'] },
   { name: 'browser: the booth lead scanner on a phone (badge after badge, Hot and an interest saved on tap, no signal kept on the phone and sent later, a colleague’s pass saves nothing)', args: ['browser-booth-leads.mjs'] },
   { name: 'server: the badge desk over two days (one check-in per person per day, check in on scan, undo, a scan made offline, stats by day, the saved list), on real SQLite with the clock moved', args: ['smoke-desk-days.mjs'] },
+  { name: "unit: the GST rules of a tax invoice (no GSTIN, Maharashtra, another state, SEZ, outside India), booth or pass income, what an old invoice keeps", args: ['unit-gst-invoice.mjs'] },
+  { name: 'integration: tax invoices for each kind of buyer, page and PDF read back, refusals, and the Invoices issued list, on real SQLite', args: ['smoke-invoice-desk.mjs'] },
   { name: 'server: checkout on this site (CCAvenue), the switch, the answer, the queues', args: ['smoke-payments.mjs'] },
   // A paid pass moving up for the difference, at four levels (5 Nov 2026). The
   // fourth, a phone in a real browser, is section 3b of pay-test.cjs below.

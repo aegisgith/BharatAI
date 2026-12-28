@@ -49,7 +49,7 @@ globalThis.fetch = async (u, init) => {
 const ctx = { waitUntil() {}, passThroughOnException() {} };
 
 const REAL = (p) => p === '/app' || p === '/app.js' || p === '/admin' || p === '/admin.js' || p === '/register' || p === '/finance' || p.startsWith('/pay/') || p.startsWith('/api/payments/')
-  || p === '/api/admin/payments-pending' || p === '/api/admin/invoices' || p === '/api/finance/payments-pending' || p === '/api/finance/invoices'
+  || p === '/api/admin/payments-pending' || p.startsWith('/api/admin/invoices') || p.startsWith('/invoice/') || p === '/api/finance/payments-pending' || p.startsWith('/api/finance/invoices')
   || p.startsWith('/api/admin/payments/') || p.startsWith('/api/admin/campaigns') || /^\/api\/admin\/attendees\/\d+\/send-upgrade$/.test(p);
 
 const sessionId = (cookie) => { const m = /bai_session=(\d+)\./.exec(cookie || ''); return m ? Number(m[1]) : null; };
@@ -62,11 +62,12 @@ const api = (method, p, body, req) => {
       Object.assign(db.state.settings, body.settings || {});
       for (const k of body.unset || []) delete db.state.settings[k];
       for (const a of body.people || []) db.person(a.id, a);
+      for (const i of body.invoices || []) db.state.invoices.push({ id: db.state.invoices.length + 1, ...i });
       // "An hour has passed": leads and orders old enough to be reminded.
       if (body.ageLeads) for (const l of db.state.leads) l.updated_at = '2026-01-01 00:00:00';
       if (body.ageOrders) for (const o of db.state.orders) if (o.status === 'created') o.created_at = '2026-01-01 00:00:00';
     }
-    return { orders: db.state.orders, attendees: db.state.attendees, inquiries: db.state.inquiries, settings: db.state.settings, audits: db.state.audits, leads: db.state.leads, mail: db.state.mail, campaigns: db.state.campaigns, recipients: db.state.recipients, signin: db.state.signin };
+    return { invoices: db.state.invoices, orders: db.state.orders, attendees: db.state.attendees, inquiries: db.state.inquiries, settings: db.state.settings, audits: db.state.audits, leads: db.state.leads, mail: db.state.mail, campaigns: db.state.campaigns, recipients: db.state.recipients, signin: db.state.signin };
   }
   // The sign-in email the /register paid form asks for when the address already
   // holds a pass: kept as asked. The code in that email is always 123456 here.

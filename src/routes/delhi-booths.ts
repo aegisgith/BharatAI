@@ -905,7 +905,7 @@ app.post('/api/admin/delhi-booths/:id/bank-transfer', async (c) => {
   if (!att || att === 'failed') return c.json({ error: 'Their record could not be made. Nothing was recorded. Try again.' }, 500)
   // The GST details for the receipt and invoice: the ones typed here, else what they gave before.
   if (b.legal_name || b.gstin || b.address) {
-    const billed = h.cleanBilling({ legal_name: b.legal_name, gstin: b.gstin, address: b.address })
+    const billed = h.cleanBilling({ legal_name: b.legal_name || x.r.organization, gstin: b.gstin, address: b.address })
     if ('error' in billed) return c.json({ error: billed.error, field: 'billing' }, 400)
     if (billed.billing) await h.saveBilling(c, att.id, billed.billing)
   } else if (!(await h.savedBilling(c, att.id).catch(() => null)) && x.r.organization) {
@@ -1086,8 +1086,11 @@ function payForm(t: string, x: { r: any; m: any; o: any; booth: any }, fill: any
     `<input type="hidden" name="t" value="${esc(t)}">` +
     `<p style="margin:0 0 10px;font-size:14px;font-weight:bold;color:#1E2140;">For the GST invoice</p>` +
     `<label for="ln" style="${label}">Registered company name</label><input id="ln" name="legal_name" required maxlength="160" autocomplete="organization" value="${esc(fill.legal_name ?? x.r.organization ?? '')}" style="${field}">` +
+    `<label for="rg" style="${label}">Where is the company registered?</label><select id="rg" name="reg" style="${field}background:#fff;">` +
+      [['india', 'In India'], ['sez', 'In India, SEZ unit'], ['overseas', 'Outside India']].map(([v, t]) => `<option value="${v}"${fill.reg === v ? ' selected' : ''}>${t}</option>`).join('') + '</select>' +
     `<label for="gs" style="${label}">GSTIN <span style="font-weight:normal;color:#777;">(leave empty if you have none)</span></label><input id="gs" name="gstin" maxlength="20" placeholder="07AAACB1234C1Z5" value="${esc(fill.gstin ?? '')}" style="${field}text-transform:uppercase;">` +
-    `<label for="ad" style="${label}">Billing address <span style="font-weight:normal;color:#777;">(needed with a GSTIN)</span></label><textarea id="ad" name="address" rows="3" maxlength="400" autocomplete="street-address" style="${field}">${esc(fill.address ?? '')}</textarea>` +
+    `<label for="ad" style="${label}">Billing address</label><textarea id="ad" name="address" required rows="3" maxlength="400" autocomplete="billing street-address" style="${field}">${esc(fill.address ?? '')}</textarea>` +
+    `<label for="sh" style="${label}">Shipping address <span style="font-weight:normal;color:#666;">(leave empty if it is the same)</span></label><textarea id="sh" name="shipping" rows="2" maxlength="400" autocomplete="shipping street-address" style="${field}">${esc(fill.shipping ?? '')}</textarea>` +
     `<button type="submit" style="width:100%;min-height:48px;padding:14px 24px;background:#FF6B00;color:#fff;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer;">Pay &#8377;${h.rupees(a.total)} securely</button>` +
     `</form>` +
     `<p style="font-size:12px;line-height:1.6;color:#777;margin:14px 0 0;">Payments are handled by CCAvenue: card, UPI and net banking details are entered on their page and never reach this site. For a bank transfer or a proforma invoice, write to register@bharataiinnovation.com and quote ${refOf(x.r.id)}.</p>`
@@ -1145,9 +1148,11 @@ app.post(PAY_PATH, async (c) => {
   const { r, o, booth } = x
   const again = (msg: string, status = 400) => c.html(h.payPage('Pay for your booth', payForm(t, x, f, msg)), status)
   if (!(await h.onlinePaymentsOn(c))) return again('Online payment is not available just now. Please try again in a little while, or write to register@bharataiinnovation.com for a bank transfer.', 503)
-  const billed = h.cleanBilling({ legal_name: f.legal_name, gstin: f.gstin, address: f.address })
+  const billed = h.cleanBilling({ legal_name: f.legal_name, gstin: f.gstin, address: f.address, shipping: f.shipping, reg: f.reg })
   if ('error' in billed) return again(billed.error)
-  if (!billed.billing) return again('Add the registered company name for the GST invoice.')
+  if (!billed.billing || !billed.billing.legal_name) return again('Add the registered company name for the GST invoice.')
+  // The accounts team, 28 Dec 2026: every tax invoice prints the billing address.
+  if (!billed.billing.address) return again('Add the billing address: the GST invoice has to print it.')
   // The booth must still be this company's: held for it, or free again after the hold ran out.
   const held = await holdFor(c, r, booth, Number(o.inr))
   if ('error' in held) return again(held.error.replace('Choose another booth.', 'Write to register@bharataiinnovation.com and we will offer you another.'), 409)

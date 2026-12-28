@@ -261,7 +261,7 @@ check('finance queue lists payments taken here', r.status === 200 && (r.json?.pa
 r = await hit('/finance', { headers: { Cookie: staffCookie(SESSION, 3) } });
 let fin = 0; try { fin = scriptsParse(r.text); } catch (e) { fin = -1; console.log('  /finance script: ' + e.message); }
 check('/finance renders and its script parses', r.status === 200 && fin === 1, r.status + ' ' + fin);
-for (const m of ['id="online-card"', 'openForm(i, fromOnline)', 'Raise invoice']) check('/finance carries ' + m, r.text.includes(m), 'missing');
+for (const m of ['id="online-card"', 'openForm(i, fromOnline)', 'Raise invoice', '/static/invoice-desk.js', 'InvoiceDesk.list(']) check('/finance carries ' + m, r.text.includes(m), 'missing');
 
 // ---- checkout follow-up: a form closed before Proceed, and "remind to pay" ----
 const mail = [];
@@ -826,7 +826,7 @@ for (const m of ['function startOnlinePayment', 'function payPendingPass', 'id="
 for (const m of GONE.concat(['pass_upgrade'])) check('/app has no trace of ' + m, !r.text.includes(m), 'still there');
 r = await hit('/admin');
 r.text += (await hit('/admin.js')).text;   // the admin page's code is its own file
-for (const m of ['_paidOnline', 'Paid online: invoice to raise', 'openInvoiceFor(idx, fromOnline)', 'id="gateway-checks"', 'What it is waiting for', 'id="abandoned-block"', 'function loadAbandoned', 'function startPayReminders', 'function payRemindWait']) check('/admin carries ' + m, r.text.includes(m), 'missing');
+for (const m of ['_paidOnline', 'Paid online: invoice to raise', 'openInvoiceFor(idx, fromOnline)', '/static/invoice-desk.js', 'InvoiceDesk.list(', 'id="gateway-checks"', 'What it is waiting for', 'id="abandoned-block"', 'function loadAbandoned', 'function startPayReminders', 'function payRemindWait']) check('/admin carries ' + m, r.text.includes(m), 'missing');
 
 if (process.env.DUMP_SQL) writeFileSync(process.env.DUMP_SQL, JSON.stringify([...new Set(state.sqls)], null, 2));
 console.log(fails ? `\n${fails} FAILED` : '\nall payment smoke checks passed');

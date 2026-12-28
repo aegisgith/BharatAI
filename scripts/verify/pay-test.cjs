@@ -378,9 +378,135 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isM
     await page.waitForFunction(() => /Raise invoice/.test(document.getElementById('online').textContent || ''), null, { timeout: 20000 }).catch(() => {});
     check('/finance shows the same list', await page.isVisible('#online-card') && /Meera Nair/.test(await page.textContent('#online')), (await page.textContent('#online')).slice(0, 120));
     await page.click('#online button');
-    const filled = await page.evaluate(() => ({ order: document.getElementById('f-order').value, ref: document.getElementById('f-payref').value, amount: document.getElementById('f-amount').value }));
+    const filled = await page.evaluate(() => ({ order: document.getElementById('iv-order').value, ref: document.getElementById('iv-payref').value, amount: document.getElementById('iv-amount').value }));
     check('and its form is filled in the same way', /^BAI\d+-/.test(filled.order) && filled.ref === 'CCAvenue 115023456789' && Number(filled.amount) > 0, JSON.stringify(filled));
     await ctx.close();
+  }
+
+  // ---- 5b. The invoices themselves (28 Dec 2026): booth and pass income apart, the company on
+  // every row, filters, and one tax invoice issued through the form.
+  {
+    const inv = (no, o) => ({ invoice_no: no, attendee_id: null, buyer_name: 'Someone', buyer_email: 'someone@example.com', buyer_company: '', buyer_gstin: '', buyer_address: 'Street 1', buyer_phone: '', order_ref: 'BAI-' + no, payment_ref: '', paid_at: '2026-12-20 08:00:00', gst_rate: 18, taxable_paise: 1000000, cgst_paise: 0, sgst_paise: 0, igst_paise: 180000, total_paise: 1180000, place_of_supply: 'Delhi', emailed_at: '2026-12-20 08:00:05', created_at: '2026-12-20 08:00:00', item_desc: 'VIP Pass - Bharat AI Innovation Delhi 2027', ...o });
+    await setState({ settings: { inv_legal_name: 'Aegis Knowledge Trust', inv_gstin: '27AAATA1234B1Z5', inv_state: 'Maharashtra', inv_state_code: '27', inv_brand_line: 'Aegis Graham Bell Awards', inv_next_number: '135' },
+      people: [{ id: 60, name: 'Rohan Mehta', email: 'rohan@example.com', company: 'Mehta Analytics', badge_type: 'Delegate Pass', payment_status: 'paid', main_event: 1 }],
+      invoices: [
+        inv('RCT/26-27/181', { buyer_name: 'Kavya Iyer', buyer_email: 'kavya@example.com', buyer_company: 'Iyer Robotics Private Limited', order_ref: 'BAI-ONE', item_desc: 'Booth: Startup Pod - Bharat AI Innovation Delhi 2027', taxable_paise: 2400000, igst_paise: 432000, total_paise: 2832000 }),
+        inv('AKT/26-27/134', { buyer_name: 'Kavya Iyer', buyer_email: 'kavya@example.com', buyer_company: 'Iyer Robotics Private Limited', order_ref: 'BAI-ONE', item_desc: 'Booth: Startup Pod - Bharat AI Innovation Delhi 2027', taxable_paise: 2400000, igst_paise: 432000, total_paise: 2832000, emailed_at: null }),
+        inv('RCT/26-27/182', { buyer_name: 'Nisha Verma', buyer_email: 'nisha@example.com' }),
+        inv('RCT/26-27/100', { attendee_id: 60, buyer_name: 'Rohan Mehta', buyer_email: 'rohan@example.com', item_desc: 'Delegate Pass - Bharat AI Innovation Conference & Exhibition 2026', paid_at: '2026-11-04 08:00:00', taxable_paise: 499900, total_paise: 589882 }),
+        ...Array.from({ length: 30 }, (_, i) => inv('RCT/26-27/' + (10 + i), { buyer_name: 'Pass Holder ' + i, buyer_email: 'holder' + i + '@example.com', item_desc: 'Delegate Pass - Bharat AI Innovation Conference & Exhibition 2026', paid_at: '2026-10-12 08:00:00', taxable_paise: 499900, total_paise: 589882 })),
+      ] });
+    const [name, value] = staffCookie(SESSION, 3).split('=');
+    const sign = async (opts) => {
+      const ctx = await browser.newContext(opts);
+      await ctx.addCookies([{ name, value, url: BASE }]);
+      const page = await ctx.newPage();
+      page.on('pageerror', e => errors.push(String(e)));
+      await page.goto(BASE + '/finance', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('.ivd-sec', { timeout: 20000 }).catch(() => {});
+      return { ctx, page };
+    };
+    const { ctx, page } = await sign({ viewport: { width: 1280, height: 900 } });
+    const secs = () => page.evaluate(() => Array.from(document.querySelectorAll('.ivd-sec')).map(s => ({ kind: s.getAttribute('data-ivd-sec'), head: s.querySelector('.ivd-sec-head').textContent, rows: Array.from(s.querySelectorAll('.ivd-row')).map(x => x.textContent) })));
+    await page.evaluate(() => document.getElementById('issued').parentElement.scrollIntoView());
+    await page.screenshot({ path: path.join(OUT, 'invoices-finance.png') });
+    let s = await secs();
+    check('booth income and pass income stand apart, each with its own rows', s.length === 2 && s[0].kind === 'booth' && s[1].kind === 'pass' && s[0].rows.every(x => /Startup Pod/.test(x)) && s[1].rows.every(x => /Pass/.test(x)), JSON.stringify(s.map(x => [x.kind, x.rows.length])));
+    check('a receipt and the tax invoice of one payment are added up once', /1 payment/.test(s[0].head) && /28,320\.00/.test(s[0].head) && s[0].rows.length === 2, s[0] && s[0].head);
+    check('the company stands first on the row', await page.textContent('.ivd-co') === 'Iyer Robotics Private Limited', await page.textContent('.ivd-co'));
+    check('a long section shows 25 and says how many there are', s[1].rows.length === 25 && /Show all 32/.test(await page.textContent('[data-ivd-sec="pass"] .ivd-more')), s[1].rows.length);
+    await page.click('[data-ivd-more="pass"]');
+    check('...and opens in full', (await secs())[1].rows.length === 32);
+    const first = await page.evaluate(() => Array.from(document.querySelectorAll('.ivd-co')).map(x => x.textContent));
+    check('the company they registered with is used when the document names none; else the person and "no company given"', first.includes('Mehta Analytics') && first.some(x => /^Nisha Verma .no company given/.test(x)), JSON.stringify(first.slice(-4)));
+    await page.click('[data-ivd-kind="booth"]');
+    s = await secs();
+    check('Booth income alone', s.length === 1 && s[0].kind === 'booth' && /Showing 2 of 34/.test(await page.textContent('.ivd-count')), await page.textContent('.ivd-count'));
+    await page.selectOption('[data-ivd-f="doc"]', 'invoice');
+    s = await secs();
+    check('tax invoices only', s.length === 1 && s[0].rows.length === 1 && /AKT\/26-27\/134/.test(s[0].rows[0]) && /Not emailed/.test(s[0].rows[0]));
+    await page.click('[data-ivd-clear]');
+    await page.selectOption('[data-ivd-f="month"]', '2026-11');
+    s = await secs();
+    check('one month', s.length === 1 && s[0].rows.length === 1 && /Mehta Analytics/.test(s[0].rows[0]), JSON.stringify(s));
+    await page.click('[data-ivd-clear]');
+    await page.selectOption('[data-ivd-f="event"]', 'delhi');
+    check('one event', (await secs()).reduce((n, x) => n + x.rows.length, 0) === 3);
+    await page.fill('[data-ivd-f="q"]', 'nisha');
+    s = await secs();
+    check('the search, with a filter on: both count, and the box keeps the cursor', s.length === 1 && s[0].rows.length === 1 && await page.evaluate(() => document.activeElement.getAttribute('data-ivd-f') === 'q'), JSON.stringify(s));
+    await page.fill('[data-ivd-f="q"]', 'nobody at all');
+    check('nothing found says so', /Nothing matches/.test(await page.textContent('#issued')));
+    await page.click('[data-ivd-clear]');
+
+    // The form: what will print is shown before anything is issued.
+    await page.click('.act:has-text("New invoice")');
+    const line = async (want) => { await page.waitForFunction((w) => new RegExp(w).test((document.getElementById('iv-check') || {}).textContent || ''), want, { timeout: 8000 }).catch(() => {}); return page.textContent('#iv-check'); };
+    check('an empty form says what is missing', /amount that was charged/.test(await line('amount that was charged')));
+    await page.fill('#iv-company', 'Pune Vision Private Limited');
+    await page.fill('#iv-name', 'Arjun Kale'); await page.fill('#iv-email', 'arjun@example.com');
+    await page.fill('#iv-amount', '11800'); await page.fill('#iv-order', 'BAI-NEW-1');
+    check('...then the billing address', /billing address/.test(await line('billing address')));
+    await page.fill('#iv-address', '5 Example Road\nPune 411001');
+    let t = await line('Delhi');
+    check('no GSTIN: N/A, Delhi, IGST @ 18%', /GST No\.N\/A/.test(t) && /Place of supplyDelhi/.test(t) && /IGST @ 18%/.test(t), t);
+    await page.fill('#iv-gstin', '27aaacb1234c1z5');
+    t = await line('CGST');
+    check('a Maharashtra GSTIN: Maharashtra, CGST @ 9% + SGST @ 9%', /27AAACB1234C1Z5/.test(t) && /Place of supplyMaharashtra/.test(t) && /CGST @ 9% \+ SGST @ 9%/.test(t), t);
+    await page.selectOption('#iv-reg', 'overseas');
+    check('outside India with a GSTIN: told', /has no GSTIN/.test(await line('has no GSTIN')));
+    await page.fill('#iv-gstin', '29AAACB1234C1Z5'); await page.selectOption('#iv-reg', 'india');
+    t = await line('Karnataka');
+    check('a Karnataka GSTIN: Karnataka, IGST', /Place of supplyKarnataka/.test(t) && /IGST @ 18%/.test(t), t);
+    await page.uncheck('#iv-same');
+    await page.click('#iv-go');
+    check('another shipping address ticked but left empty: asked for, nothing issued', /shipping address/.test(await page.textContent('#iv-msg')) && !(await getState()).invoices.some(i => i.order_ref === 'BAI-NEW-1'), await page.textContent('#iv-msg'));
+    await page.fill('#iv-ship', 'Hall 2 store\nHosur Road, Bengaluru 560068');
+    await page.screenshot({ path: path.join(OUT, 'invoices-form.png') });
+    const popup = ctx.waitForEvent('page', { timeout: 15000 }).catch(() => null);
+    await page.click('#iv-go');
+    const doc = await popup;
+    await page.waitForFunction(() => /Pune Vision/.test(document.getElementById('issued').textContent), null, { timeout: 15000 }).catch(() => {});
+    const made = (await getState()).invoices.find(i => i.order_ref === 'BAI-NEW-1') || {};
+    check('issued: the next AKT number, and it is in the list at once', made.invoice_no === 'AKT/26-27/135' && made.place_of_supply === 'Karnataka' && made.igst_paise === 180000 && /Pune Vision Private Limited/.test(await page.textContent('#issued')), JSON.stringify(made));
+    if (doc) {
+      await doc.waitForLoadState('domcontentloaded');
+      const w = await doc.textContent('body');
+      check('the invoice opens: Bharat AI Innovation, both addresses, the declarations', /Bharat AI Innovation/.test(w) && !/Graham Bell/.test(w) && /5 Example Road/.test(w) && /Hall 2 store/.test(w) && /GST Declaration/.test(w), w.slice(0, 300));
+      await doc.setViewportSize({ width: 900, height: 1200 });
+      await doc.screenshot({ path: path.join(OUT, 'invoice-page.png'), fullPage: true });
+    } else check('the invoice opens in a new tab', false, 'no tab');
+    await ctx.close();
+
+    const ph = await sign(PHONE);
+    const wide = await ph.page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, small: Array.from(document.querySelectorAll('#issued button, #issued a, #issued select, #issued input')).filter(x => x.offsetParent && x.getBoundingClientRect().height < 40).length }));
+    check('on a phone the list fits, with nothing too small to tap', wide.over <= 0 && wide.small === 0, JSON.stringify(wide));
+    await ph.page.locator('#issued').scrollIntoViewIfNeeded();
+    await ph.page.evaluate(() => document.getElementById('issued').scrollIntoView());
+    await ph.page.screenshot({ path: path.join(OUT, 'invoices-phone.png') });
+    await ph.page.locator('.act', { hasText: 'New invoice' }).click();
+    await sleep(600);
+    check('and so does the form', await ph.page.evaluate(() => { const f = document.querySelector('.ivd-form'); return f.scrollWidth <= innerWidth && document.getElementById('iv-modal').scrollWidth <= innerWidth; }));
+    await ph.page.screenshot({ path: path.join(OUT, 'invoices-phone-form.png') });
+    await ph.ctx.close();
+
+    // The same list in Admin, Payments.
+    const ac = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    await ac.addInitScript(() => { sessionStorage.setItem('tc_admin_token', 'h-admin'); localStorage.setItem('tc_admin', '1'); localStorage.setItem('tc_admin_operator', 'Harness'); });
+    const ap = await ac.newPage();
+    ap.on('pageerror', e => errors.push(String(e)));
+    await ap.goto(BASE + '/admin', { waitUntil: 'domcontentloaded' });
+    await sleep(2500);
+    await ap.evaluate(() => switchSection('payments'));
+    await ap.waitForSelector('#iv-issued .ivd-sec', { timeout: 20000 }).catch(() => {});
+    const at = await ap.evaluate(() => Array.from(document.querySelectorAll('#iv-issued .ivd-sec-head')).map(x => x.textContent));
+    check('Admin, Payments has the same list', at.length === 1 && /Pass income/.test(at[0]) || at.length === 2, JSON.stringify(at));
+    await ap.evaluate(() => document.getElementById('iv-issued').parentElement.scrollIntoView());
+    await ap.screenshot({ path: path.join(OUT, 'invoices-admin.png') });
+    await ap.click('[data-ivd-mail]');
+    await ap.waitForFunction(() => /emailed to/.test(document.body.textContent), null, { timeout: 10000 }).catch(() => {});
+    check('Resend sends it and says to whom', /emailed to/.test(await ap.textContent('body')));
+    await ac.close();
   }
 
   // ---- 6. Stopped part-way, reminded, came back and paid ----

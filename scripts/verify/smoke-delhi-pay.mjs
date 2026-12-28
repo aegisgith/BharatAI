@@ -196,6 +196,13 @@ for (const [pass, paise] of [['Premium Delegate Pass', 1179882], ['VIP Pass', 23
   await settled();
   const inv = rows('SELECT * FROM invoices WHERE attendee_id = ?', [a.id])[0];
   check('the details on the form reach the receipt', r.status === 201 && inv.buyer_company === 'Acme Pvt Ltd' && inv.buyer_gstin === '07AAACA1234B1Z5' && inv.buyer_address.includes('Connaught'), JSON.stringify(inv));
+  check('...with Delhi as the place of supply and IGST, as its GSTIN says', inv.place_of_supply === 'Delhi' && inv.igst_paise > 0 && inv.cgst_paise === 0, JSON.stringify(inv));
+  const own = 'own.name@example.com';
+  const r2 = await pay({ ...GOOD, email: own, mobile: '9400000002', billing: { legal_name: '', gstin: '', address: '4 Example Lane, Jaipur 302001' } });
+  await back(orders(person(own).id)[0]);
+  await settled();
+  const mine = rows('SELECT * FROM invoices WHERE attendee_id = ?', [person(own).id])[0];
+  check('an address without a company: a receipt in their own name, at that address, Delhi, IGST', r2.status === 201 && mine.buyer_company === '' && mine.buyer_address.includes('Jaipur') && mine.place_of_supply === 'Delhi' && mine.igst_paise > 0, JSON.stringify(mine));
 }
 
 // ======== it does not always go through ========

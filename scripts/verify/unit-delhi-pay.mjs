@@ -53,14 +53,15 @@ function openPage({ hash = '', search = '', fetch } = {}) {
     },
   };
 }
-const GOOD = { name: 'Priya Sharma', email: 'priya@example.com', phone: '98765 43210', org: 'Example Ltd', job: 'CTO', city: 'New Delhi', industry: 'Insurance' };
+const GOOD = { name: 'Priya Sharma', email: 'priya@example.com', phone: '98765 43210', org: 'Example Ltd', job: 'CTO', city: 'New Delhi', industry: 'Insurance', address: '1 Example Road, New Delhi 110001' };
 
 // ---- what it refuses ----
 for (const [what, input, words, box] of [
   ['no name', { ...GOOD, name: ' ' }, 'your name', 'dr-name'], ['no email', { ...GOOD, email: '' }, 'check your email', 'dr-email'], ['a bad email', { ...GOOD, email: 'priya@' }, 'check your email', 'dr-email'],
   ['no mobile', { ...GOOD, phone: '' }, 'mobile number', 'dr-phone'], ['a short mobile', { ...GOOD, phone: '12345' }, '10 digits', 'dr-phone'], ['no organisation', { ...GOOD, org: '' }, 'organisation', 'dr-org'],
   ['no designation', { ...GOOD, job: '' }, 'designation', 'dr-job'], ['no city', { ...GOOD, city: '' }, 'city', 'dr-city'], ['no industry', { ...GOOD, industry: '' }, 'industry', 'dr-industry'],
-  ['a GSTIN with no address', { ...GOOD, gstin: '27AAATA1234B1Z5' }, 'billing address', 'dr-gst-address'],
+  ['no billing address', { ...GOOD, address: ' ' }, 'billing address', 'dr-gst-address'],
+  ['a GSTIN with no company name', { ...GOOD, gstin: '27AAATA1234B1Z5' }, 'registered company name', 'dr-gst-name'],
 ]) {
   const p = openPage();
   const r = await p.submit(input);
@@ -90,6 +91,8 @@ for (const [what, input, words, box] of [
 {
   const r = await openPage().submit({ ...GOOD, gstName: 'Acme Pvt Ltd', gstin: '27aaata1234b1z5', address: 'Mumbai' });
   check('GST details travel, the GSTIN in capitals', r.body.billing.legal_name === 'Acme Pvt Ltd' && r.body.billing.gstin === '27AAATA1234B1Z5' && r.body.billing.address === 'Mumbai', JSON.stringify(r.body.billing));
+  const own = await openPage().submit(GOOD);
+  check('a buyer with no company sends the address alone, for an invoice in their own name', own.body.billing.legal_name === '' && own.body.billing.gstin === '' && own.body.billing.address === GOOD.address, JSON.stringify(own.body.billing));
 }
 {
   const p = openPage();

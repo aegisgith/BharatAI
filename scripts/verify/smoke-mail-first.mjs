@@ -78,7 +78,7 @@ outlookOk = true; elasticSays = 200; clear();
 // D1's batch gives each statement's own result, the new row's id among them; this world's gives rows only.
 W.D1.batch = async (list) => { const out = []; for (const s of list) { const r = await s.run(); out.push({ results: [], ...r }); } return out; };
 for (const [k, v] of [['inv_legal_name', 'Aegis Knowledge Trust'], ['inv_gstin', '27AAATA1234B1Z5'], ['inv_state', 'Maharashtra'], ['inv_state_code', '27'], ['inv_accounts_email', 'accounts@aegis.example']]) db.run('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)', [k, v]);
-const bill = (n) => call('/api/admin/invoices', { method: 'POST', admin: true, actor: 'Accounts', body: { buyer_name: 'Kiran Rao', buyer_email: 'kiran' + n + '@example.com', order_ref: 'ORD-' + n, payment_ref: 'REF-' + n, total_amount: 11800, item_desc: 'Delegate Pass - Bharat AI Innovation 2026' } });
+const bill = (n) => call('/api/admin/invoices', { method: 'POST', admin: true, actor: 'Accounts', body: { buyer_name: 'Kiran Rao', buyer_email: 'kiran' + n + '@example.com', order_ref: 'ORD-' + n, payment_ref: 'REF-' + n, total_amount: 11800, buyer_address: 'Powai, Mumbai', item_desc: 'Delegate Pass - Bharat AI Innovation 2026' } });
 r = await bill(1);
 g = boxTo('kiran1@example.com')[0];
 const file = g?.m.attachments?.[0];
