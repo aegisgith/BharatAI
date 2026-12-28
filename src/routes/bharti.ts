@@ -3,6 +3,7 @@ import { netWhoAmI } from './networking-plus'
 import { cleanFacts as cleanAppFacts, type Fact } from './app-plus'
 import { numbersIn } from './admin-assist'
 import { titledName } from '../lib/greet'
+import { humanText } from '../lib/human-text'
 // @ts-ignore: plain JavaScript shared with site-live.ts and the tests.
 import { boothPhaseText, boothPhaseAt } from '../../scripts/lib/booth-phases.mjs'
 
@@ -519,7 +520,7 @@ export function waWords(s: string): string {
     .replace(/["“”']?Talk to our team["“”']?(?: बटन)?(?: पर)? ?(?:दबाइए|दबाएँ|दबाएं|दबाये|दबाओ|टैप (?:करें|कीजिए))/gi, 'यहाँ "talk to the team" लिखिए')
     .replace(/\b(?:please )?(?:tap|click|press)(?: on)?(?: the)? ["“']?(?:talk to )?our team["”']?(?: button)?/gi, m => up(m, WA_ASK))
     .replace(/\b(?:please )?(?:use|choose|select)(?: the)? ["“']?talk to our team["”']?(?: button)?/gi, m => up(m, WA_ASK))
-    .replace(/(^|[.!?:]\s+|\n\s*(?:- )?)["“]?Talk to our team["”]?/g, (_m, before) => before + up('T', WA_ASK))
+    .replace(/(^|[.!?:]\s+|\n\s*(?:[-•] )?)["“]?Talk to our team["”]?/g, (_m, before) => before + up('T', WA_ASK))
     .replace(/Talk to our team/g, 'our team')
 }
 
@@ -536,7 +537,8 @@ export function bhartiSystem(facts: Fact[], surface: string): string {
     'Copy prices exactly as the FACTS write them, in rupees, and say "+ 18% GST" or "+ GST" where the FACTS say so. Never offer, mention or promise a discount, a coupon, an offer or a special price.',
     'Never say the event is backed, supported, endorsed or organised by a government, a ministry or MeitY.',
     'Reply in the language the person writes in: English, Hindi or Hinglish.',
-    'Write plain, short, friendly sentences for someone reading on a phone: at most 80 words. No headings, no tables, no markdown. A short list may use up to four lines that start with "- ".',
+    'Write plain, short, friendly sentences for someone reading on a phone: at most 80 words. No headings, no tables, no markdown. A short list may use up to four lines that start with "• ".',
+    'Write the way a helpful colleague types a message. Never use a dash as a pause or for a range: write "28 and 29 July" and "10 am to 6 pm". Write months short: Jan, Feb, Aug, Sep, Oct, Nov, Dec.',
     'After each thing you state, put the id of the fact it came from in square brackets, for example [L12].',
     wa ? 'When it helps, end with one next step: the page to open (its link from the FACTS), or that they can ' + WA_ASK + ' to reach a person. This is WhatsApp: there are no buttons, so never tell anyone to tap, click or press anything.'
       : 'When it helps, end with one next step: the page to open (its link from the FACTS) or "tap Talk to our team".',
@@ -548,7 +550,8 @@ export function bhartiSystem(facts: Fact[], surface: string): string {
   ].join('\n')
 }
 export function tidy(raw: unknown): string {
-  return String(raw ?? '').replace(/\*\*|__|`/g, '').replace(/^#+\s*/gm, '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1200)
+  // The last step is the house style, whatever the model did: no dashes, bullet points, short months (lib/human-text.ts).
+  return humanText(String(raw ?? '').replace(/\*\*|__|`/g, '').replace(/^#+\s*/gm, '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()).slice(0, 1200)
 }
 const CITE_RE = /\s*\[([A-Z][0-9]{1,7}(?:\s*,\s*[A-Z][0-9]{1,7})*)\]/g
 export function citesOf(answer: string, facts: Fact[]): string[] {
@@ -606,15 +609,15 @@ async function runModel(c: any, system: string, turns: { q: string; a: string }[
 // 15 Dec 2026, "it need to be told to every booth inquiry that they need to apply and once
 // approved they can buy". Once a chat, and again whenever the person asks about the process.
 export const BOOTH_STEPS = 'How booking a booth works:\n'
-  + '- Apply at https://bharataiinnovation.com/delhi-exhibit for the size you want, and tell us what you will show.\n'
-  + '- The team reviews every application within 2 working days.\n'
-  + '- If approved, one email gives your booth size, the price + GST, a pay-by date 5 days later and a Pay button.\n'
-  + '- Pay online. The receipt comes straight away, then your booth page for your logo and artwork.'
+  + '• Apply at https://bharataiinnovation.com/delhi-exhibit for the size you want, and tell us what you will show.\n'
+  + '• The team reviews every application within 2 working days.\n'
+  + '• If approved, one email gives your booth size, the price + GST, a pay-by date 5 days later and a Pay button.\n'
+  + '• Pay online. The receipt comes straight away, then your booth page for your logo and artwork.'
 export const BOOTH_STEPS_HI = 'बूथ बुक करने का तरीका:\n'
-  + '- https://bharataiinnovation.com/delhi-exhibit पर अपने साइज़ के बूथ के लिए आवेदन करें और बताएं कि आप क्या दिखाएंगे।\n'
-  + '- टीम हर आवेदन 2 कार्य दिवस में देखती है।\n'
-  + '- मंज़ूरी मिलने पर एक ईमेल में बूथ का साइज़, कीमत + GST, 5 दिन बाद की भुगतान तिथि और Pay बटन होगा।\n'
-  + '- ऑनलाइन भुगतान करें। रसीद तुरंत आएगी, फिर लोगो और आर्टवर्क के लिए आपका बूथ पेज।'
+  + '• https://bharataiinnovation.com/delhi-exhibit पर अपने साइज़ के बूथ के लिए आवेदन करें और बताएं कि आप क्या दिखाएंगे।\n'
+  + '• टीम हर आवेदन 2 कार्य दिवस में देखती है।\n'
+  + '• मंज़ूरी मिलने पर एक ईमेल में बूथ का साइज़, कीमत + GST, 5 दिन बाद की भुगतान तिथि और Pay बटन होगा।\n'
+  + '• ऑनलाइन भुगतान करें। रसीद तुरंत आएगी, फिर लोगो और आर्टवर्क के लिए आपका बूथ पेज।'
 // Whether a booth fits is the team's call, never Bharti's.
 const BOOTH_UNSURE = 'Our team reads every booth application, so the floor stays relevant for the people who come to buy AI. Tell us in the form what you will show, and they will reply within 2 working days.'
 const BOOTH_UNSURE_HI = 'हमारी टीम हर बूथ आवेदन पढ़ती है, ताकि प्रदर्शनी AI खरीदने आने वालों के काम की रहे। फ़ॉर्म में बताएं कि आप क्या दिखाएंगे, टीम 2 कार्य दिवस में जवाब देगी।'
@@ -758,8 +761,8 @@ export function fixedAnswer(q: string, surface: string): Answer | null {
   const buy = (pass = ''): Action => ({ label: surface === 'whatsapp' ? 'Buy your pass' : 'Buy a pass here', do: 'buy', pass, href: '/delhi-register#' + (pass || 'delegate') })
   const lead: Action = { label: 'Talk to our team', do: 'lead', interest: 'other' }
   if (GREET_RE.test(q)) return fixed(hi
-    ? 'नमस्ते! मैं भारती हूँ, Bharat AI Innovation Delhi 2027 (28–29 जुलाई 2027, भारत मंडपम, नई दिल्ली) की AI सहायक। पास, बूथ, कार्यक्रम, प्रायोजन या यात्रा के बारे में पूछें।'
-    : 'Hello! I am Bharti, the AI assistant of Bharat AI Innovation Delhi 2027, on 28–29 July 2027 at Bharat Mandapam, New Delhi. Ask me about passes, booths, the programme, sponsorship or travel.',
+    ? 'नमस्ते! मैं भारती हूँ, Bharat AI Innovation Delhi 2027 (28-29 जुलाई 2027, भारत मंडपम, नई दिल्ली) की AI सहायक। पास, बूथ, कार्यक्रम, प्रायोजन या यात्रा के बारे में पूछें।'
+    : 'Hello! I am Bharti, the AI assistant of Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi. Ask me about passes, booths, the programme, sponsorship or travel.',
     [buy(), { label: 'Booth sizes and prices', href: P.boothPrices }, lead], 'greeting')
   if (AWARDS_RE.test(q)) return fixed(hi
     ? 'Bharat AI Innovation में कोई अवार्ड नहीं दिए जाते। यह एक कॉन्फ्रेंस और प्रदर्शनी है: आप बूथ ले सकते हैं, बोल सकते हैं, या AI खरीदने वालों से मिलने आ सकते हैं।'
@@ -819,7 +822,7 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
   } else why = 'no_facts'
   const answered = !!answer
   // Without an answer the best lines are shown as they are on the site, when they match at all.
-  let found = !answered && (why === 'no_model' || why === 'unchecked_numbers') ? facts.filter(f => !f.id.startsWith('H')).slice(0, 3).map(f => f.text.replace(/^\([^)]*\)\s*/, '').slice(0, 260)) : []
+  let found = !answered && (why === 'no_model' || why === 'unchecked_numbers') ? facts.filter(f => !f.id.startsWith('H')).slice(0, 3).map(f => humanText(f.text.replace(/^\([^)]*\)\s*/, ''), { hyphen: false }).slice(0, 260)) : []
   if (!answered && wa && !found.length) {
     const hi = hindi(x.q)
     answer = (intent === 'human' ? (hi ? 'ज़रूर।' : 'Of course.') : (hi ? 'इसका जवाब अभी मेरे पास नहीं है।' : 'I do not have that answer.')) + ' ' + (hi ? WA_PERSON_HI : WA_PERSON)
@@ -1152,7 +1155,7 @@ export function chatSummaryEmail(x: { name: string; ref: string; phone: string; 
   const booth = x.interest === 'booth' || turns.some(t => STEPS_TOLD.test(t.a))
   const pages = pagesIn(turns.map(t => t.a).concat(booth ? [BOOTH_STEPS, SITE + '/exhibition#delhi'] : []))
   const wa = String(x.wa || '').replace(/\D/g, '')
-  const head = x.header ? x.header('Your chat with Bharti', 'Delhi 2027 &middot; 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi')
+  const head = x.header ? x.header('Your chat with Bharti', 'Delhi 2027 &middot; 28 and 29 July 2027 &middot; Bharat Mandapam, New Delhi')
     : '<div style="background:#1E2140;color:#fff;padding:20px 24px;font-size:18px;font-weight:bold;">Your chat with Bharti</div>'
   const h2 = (t: string) => '<h2 style="margin:22px 0 10px;font-size:16px;color:#1E2140;border-bottom:1px solid #EEE9E1;padding-bottom:6px;">' + t + '</h2>'
   // The booking steps go once, in their own part below, not again under each answer.
@@ -1178,9 +1181,9 @@ export function chatSummaryEmail(x: { name: string; ref: string; phone: string; 
     + '<p style="margin:0 0 16px;">Anything else? Reply to this email' + (wa ? ', or <a href="https://wa.me/' + wa + '" style="color:#C84F00;font-weight:bold;">message us on WhatsApp</a>' : '') + '. A person from the team reads every reply.</p>'
     + (booth ? '<div style="text-align:center;margin:0 0 16px;"><a href="' + SITE + '/delhi-exhibit" style="display:inline-block;padding:12px 24px;background:#C84F00;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Apply for a booth</a></div>'
       : '<div style="text-align:center;margin:0 0 16px;"><a href="' + SITE + '/" style="display:inline-block;padding:12px 24px;background:#C84F00;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">See Delhi 2027</a></div>')
-    + '<p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Bharti is the AI assistant of Bharat AI Innovation. This email holds her answers from your chat, word for word; if anything looks wrong, the team will put it right. Bharat AI Innovation Conference &amp; Exhibition &middot; 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi</p>'
+    + '<p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Bharti is the AI assistant of Bharat AI Innovation. This email holds her answers from your chat, word for word; if anything looks wrong, the team will put it right. Bharat AI Innovation Conference &amp; Exhibition &middot; 28 and 29 July 2027 &middot; Bharat Mandapam, New Delhi</p>'
     + '</div></div></body></html>'
-  return { subject: 'Your chat with Bharti (' + x.ref + ') - Bharat AI Innovation Delhi 2027', html }
+  return { subject: 'Your chat with Bharti (' + x.ref + '): Bharat AI Innovation Delhi 2027', html }
 }
 // Every question of the chat (to SUMMARY_TURNS), for the email; chatTurns keeps only the last 3.
 async function allTurns(c: any, chat: string): Promise<Turn[]> {
@@ -1305,10 +1308,10 @@ export const waPromise = (r: Answer): boolean => !r.answered || r.intent === 'hu
 export function waText(r: Answer): string {
   const parts = [r.answer]
   // The booth sizes as lines; the one asked about goes as its 3D picture (waImage).
-  if (r.booths.length && !r.booth) parts.push(r.booths.map(b => '- ' + b.name + (b.size ? ', ' + b.size : '') + (b.price ? ': ' + b.price : '') + '. ' + b.includes).join('\n')
+  if (r.booths.length && !r.booth) parts.push(r.booths.map(b => '• ' + b.name + (b.size ? ', ' + b.size : '') + (b.price ? ': ' + b.price : '') + '. ' + b.includes).join('\n')
     + '\n\nReply with a booth name, for example "Explorer Booth in 3D", to see its picture.')
   if (r.booth) { const b = r.booths[0]; parts.push(b.name + (b.size ? ', ' + b.size : '') + (b.price ? ': ' + b.price : '') + '. Includes ' + b.includes + '. ' + b.build + '.\nPlan: ' + SITE + b.plan) }
-  if (r.found.length) parts.push(r.found.map(f => '- ' + f).join('\n'))
+  if (r.found.length) parts.push(r.found.map(f => '• ' + f).join('\n'))
   const links = r.actions.filter(a => a.href).map(a => a.label + ': ' + SITE + a.href)
   if (links.length) parts.push(links.join('\n'))
   if (waPromise(r) && !r.answer.includes(WA_PERSON) && !r.answer.includes(WA_PERSON_HI))

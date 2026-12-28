@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { titledName } from '../lib/greet'
+import { humanSubject } from '../lib/human-mail'
 import { adminReady, conferenceReady, sessionsWithSpeakers, hallsFor, wordsFor, hallLabel, dayLabel, clock, ROLE_WORD, splitSpeakerLine, normName, draftFilterSql } from './conference'
 
 // ==================== SPEAKER BRIEFS (12 Nov 2026) ====================
@@ -464,10 +465,11 @@ async function sendBrief(c: any, id: number, b: any): Promise<Response> {
   const have = email ? passes.get(email) : null
   const passName = have && have.badge_type && !/visitor/i.test(have.badge_type) ? String(have.badge_type).replace(/\s*pass$/i, '') : 'Speaker'
   const header = hooks.emailHeader ? hooks.emailHeader(update ? 'Your session has changed' : 'Your speaker brief', words.line) : ''
-  const text = briefText(sp, slots, note, words)
+  const text = humanSubject(briefText(sp, slots, note, words)) // the WhatsApp copy, in the same words
   const protocol = isProtocol(sp)
   // The organiser's own words for this one email (left out or blank = the usual).
-  const usual = { subject: briefSubject(slots, words, update), greeting: briefGreeting(sp), opening: briefOpening(slots, words, update) }
+  // As they will be sent (lib/human-mail.ts), so a box sent back unchanged is never an edit.
+  const usual = { subject: humanSubject(briefSubject(slots, words, update)), greeting: humanSubject(briefGreeting(sp)), opening: humanSubject(briefOpening(slots, words, update)) }
   const own = { subject: cleanLine(b.subject, 200), greeting: cleanLine(b.greeting, 120), opening: cleanBlock(b.opening, 1500) }
   const edited = (Object.keys(usual) as (keyof typeof usual)[]).filter(k => own[k] && own[k] !== usual[k])
   const wording = { subject: edited.includes('subject') ? own.subject : '', greeting: edited.includes('greeting') ? own.greeting : '', opening: edited.includes('opening') ? own.opening : '' }

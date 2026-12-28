@@ -181,7 +181,7 @@ check('...the history: media-pass.approved and attendee.create', auditOf('media-
 me = mailTo('asha@creator.in');
 const okBody = bodyOf(me[0]);
 const tok = (okBody.match(/token=([0-9a-f]{64})/) || [])[1];
-check('...the email: "Your Influencer Pass is approved", the note, the pass button with a sign-in link', me.length === 1 && subj(me[0]) === 'Your Influencer Pass is approved - Bharat AI Innovation 2026' && /See you at the media desk\./.test(okBody) && /\?email=asha%40creator\.in&amp;action=download-pass&amp;token=[0-9a-f]{64}|\?email=asha%40creator\.in&action=download-pass&token=[0-9a-f]{64}/.test(okBody) && !!tok, okBody.slice(0, 300));
+check('...the email: "Your Influencer Pass is approved", the note, the pass button with a sign-in link', me.length === 1 && subj(me[0]) === 'Your Influencer Pass is approved: Bharat AI Innovation 2026' && /See you at the media desk\./.test(okBody) && /\?email=asha%40creator\.in&amp;action=download-pass&amp;token=[0-9a-f]{64}|\?email=asha%40creator\.in&action=download-pass&token=[0-9a-f]{64}/.test(okBody) && !!tok, okBody.slice(0, 300));
 r = await call('/api/events/1/attendees/login', { method: 'POST', body: { email: 'asha@creator.in', token: tok } });
 check('...the link signs them in, as an Influencer Pass', r.status === 200 && r.json?.badge_type === 'Influencer Pass', r.status + ' ' + JSON.stringify(r.json).slice(0, 200));
 r = await admin('/api/admin/media-pass/' + ashaId + '/approve', {});
@@ -192,13 +192,13 @@ r = await admin('/api/admin/media-pass/' + ids.visitor + '/approve', {});
 a = att('visitor@free.in');
 check('a free Visitor Pass is raised to a Media Pass, role Media, lunch, the conference', r.json.pass === 'Media Pass' && !r.json.created && !r.json.kept && a.badge_type === 'Media Pass' && a.role === 'Media' && a.lunch_inclusion === 'Yes' && a.main_event === 1 && a.payment_status === 'waived', a);
 check('...blank details filled in, the row not duplicated', a.company === 'Mumbai News' && a.job_title === 'Senior Reporter' && rows("SELECT COUNT(*) AS n FROM attendees WHERE email = 'visitor@free.in'")[0].n === 1 && auditOf('attendee.media-pass', a.id).length === 1);
-check('...the email names the Media Pass', subj(mailTo('visitor@free.in')[0]) === 'Your Media Pass is approved - Bharat AI Innovation 2026');
+check('...the email names the Media Pass', subj(mailTo('visitor@free.in')[0]) === 'Your Media Pass is approved: Bharat AI Innovation 2026');
 
 clear();
 r = await admin('/api/admin/media-pass/' + ids.vip + '/approve', {});
 a = att('vip@paid.in');
 check('a paid VIP Pass is never lowered: kept, paid, the request approved', r.status === 200 && r.json.kept && r.json.pass === 'VIP Pass' && a.badge_type === 'VIP Pass' && a.payment_status === 'paid' && a.role === 'attendee' && inq(ids.vip).status === 'won', r.json);
-check('...the email says they keep it', subj(mailTo('vip@paid.in')[0]) === 'Your request is approved - Bharat AI Innovation 2026' && /You already hold a <strong>VIP Pass<\/strong>.*you keep it/.test(bodyOf(mailTo('vip@paid.in')[0])) && /\[approved .*\] keeps their VIP Pass/.test(inq(ids.vip).admin_notes));
+check('...the email says they keep it', subj(mailTo('vip@paid.in')[0]) === 'Your request is approved: Bharat AI Innovation 2026' && /You already hold a <strong>VIP Pass<\/strong>.*you keep it/.test(bodyOf(mailTo('vip@paid.in')[0])) && /\[approved .*\] keeps their VIP Pass/.test(inq(ids.vip).admin_notes));
 
 r = await admin('/api/admin/media-pass/' + ids.unpaid + '/approve', {});
 a = att('unpaid@pending.in');

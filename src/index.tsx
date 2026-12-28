@@ -47,13 +47,15 @@ import { ccavEncrypt, ccavDecrypt, ccavRequestBody, ccavParseResponse } from './
 import { invoicePdf } from './lib/invoice-pdf'
 import { titledName } from './lib/greet'
 import { withPartners, withoutPartners, elasticBodyWithPartners, partnersStripHTML, PARTNERS_MARK } from './lib/partners'
+import { humanElasticBody, humanMailHtml, humanSubject } from './lib/human-mail'
 
 // Every email handed to Elastic Email goes through here, so each one carries "Powered by
 // IDFC FIRST Bank" and the partners' logos once (the organiser, 23 Nov 2026;
 // src/lib/partners.ts). A new sender must call elasticFetch, or oneToOneFetch below for
-// an email to one person, never fetch.
+// an email to one person, never fetch. The words are cleaned here too (28 Dec 2026: no long dashes,
+// bullet points, short months; src/lib/human-mail.ts; lib/outlook-mail.ts does the same for our mailbox).
 function elasticFetch(url: string, init: any): Promise<Response> {
-  return fetch(url, init && typeof init.body === 'string' ? { ...init, body: elasticBodyWithPartners(init.body) } : init)
+  return fetch(url, init && typeof init.body === 'string' ? { ...init, body: humanElasticBody(elasticBodyWithPartners(init.body)) } : init)
 }
 import { signInLink as mpSignInLink } from './routes/marketplace'
 import { outlookConfigured, outlookSend, outlookMode, outlookToday, outlookCheck, outlookFromElastic } from './lib/outlook-mail'
@@ -370,10 +372,13 @@ app.use('/api/*', async (c, next) => {
   if (!(c.res.headers.get('content-type') || '').includes('application/json')) return
   try {
     const txt = await c.res.clone().text()
-    if (!txt.includes('"html":"') || txt.includes(PARTNERS_MARK)) return
+    if (!txt.includes('"html":"')) return
     const d: any = JSON.parse(txt)
     if (!d || typeof d.html !== 'string' || !/<table|<body|Bharat%20AI%20Innovation%20Logo/i.test(d.html)) return
-    d.html = withPartners(d.html)
+    // The words as they will be sent, too (28 Dec 2026, lib/human-mail.ts).
+    if (!txt.includes(PARTNERS_MARK)) d.html = withPartners(d.html)
+    d.html = humanMailHtml(d.html)
+    if (typeof d.subject === 'string') d.subject = humanSubject(d.subject)
     const h = new Headers(c.res.headers); h.delete('content-length')
     c.res = new Response(JSON.stringify(d), { status: c.res.status, headers: h })
   } catch { /* the answer goes out as it was */ }
@@ -1943,7 +1948,7 @@ async function notifyTeamOfInquiry(c: any, row: { id: any; inquiry_type: string;
           Body: [{ ContentType: 'HTML', Charset: 'utf-8', Content: html }],
           From: `${fromName} <${fromEmail}>`,
           ReplyTo: row.email,
-          Subject: `New ${row.inquiry_type.replace(/_/g, ' ')} enquiry — ${row.name}`,
+          Subject: `New ${row.inquiry_type.replace(/_/g, ' ')} enquiry from ${row.name}`,
         },
         Options: { TrackClicks: false, TrackOpens: false },
       }),
@@ -2052,7 +2057,7 @@ async function sendRegistrationEmail(c: any, attendee: any, opts: { receipt?: st
             ${net('Book a meeting slot', 'Propose a time, a length and a place. They accept or decline in the app, so you arrive with a diary rather than a hope.')}
             ${String(attendee.badge_type || '') === 'Expo Pass' ? '' : net('Build your agenda', 'Star the sessions you want across both days and carry the plan on your phone.')}`
 
-  const boardrooms = `<p style="margin:14px 0 0;font-size:11.5px;line-height:1.6;color:#999;text-align:center;">Need somewhere private for a longer conversation? WTC boardrooms can be hired by the hour &mdash; rates are on the <a href="https://bharataiinnovation.com/networking#boardrooms" style="color:#0f7b47;">networking page</a>.</p>`
+  const boardrooms = `<p style="margin:14px 0 0;font-size:11.5px;line-height:1.6;color:#999;text-align:center;">Need somewhere private for a longer conversation? WTC boardrooms can be hired by the hour. Rates are on the <a href="https://bharataiinnovation.com/networking#boardrooms" style="color:#0f7b47;">networking page</a>.</p>`
 
   const isVisitor = String(attendee.badge_type || 'Visitor Pass') === 'Visitor Pass'
 
@@ -2065,7 +2070,7 @@ async function sendRegistrationEmail(c: any, attendee: any, opts: { receipt?: st
   const networking = !isVisitor ? `
         <div style="margin-top:26px;padding-top:22px;border-top:1px solid #eee;">
           <p style="margin:0 0 4px;font-size:15px;font-weight:bold;color:#1E2140;text-align:center;">Your pass includes Bharat AI Connect</p>
-          <p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#666;text-align:center;">Most of the value of two days is who you meet. Start before you arrive &mdash; the people worth meeting fill their diaries early.</p>
+          <p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#666;text-align:center;">Most of the value of two days is who you meet. Start before you arrive. The people worth meeting fill their diaries early.</p>
           <table style="width:100%;border-collapse:collapse;">${netRows}</table>
           <div style="text-align:center;margin:18px 0 0;">
             <a href="${appUrl}" style="display:inline-block;padding:11px 26px;background:#0f7b47;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold;font-size:13px;">Open the networking app</a>
@@ -2078,9 +2083,9 @@ async function sendRegistrationEmail(c: any, attendee: any, opts: { receipt?: st
   const upsell = isVisitor ? `
         <div style="margin-top:26px;padding-top:22px;border-top:1px solid #eee;">
           <p style="margin:0 0 4px;font-size:15px;font-weight:bold;color:#1E2140;text-align:center;">Coming for the conference too?</p>
-          <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#666;text-align:center;">Your Visitor Pass covers the exhibition floor and select keynotes, but entry is not guaranteed: it depends on slot availability on 20 and 21 Nov, so you may be offered a half-day slot, or none; there is no on-spot registration at the venue. A Delegate pass has <strong>guaranteed entry on both days</strong> and adds every conference session and the networking lunch &mdash; and the networking app, which is where most of the value of two days actually is. Premium Delegate and VIP add a hands-on workshop.</p>
+          <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#666;text-align:center;">Your Visitor Pass covers the exhibition floor and select keynotes, but entry is not guaranteed: it depends on slot availability on 20 and 21 Nov, so you may be offered a half-day slot, or none; there is no on-spot registration at the venue. A Delegate pass has <strong>guaranteed entry on both days</strong> and adds every conference session and the networking lunch, and the networking app, which is where most of the value of two days actually is. Premium Delegate and VIP add a hands-on workshop.</p>
           ${roomLine}
-          <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#666;text-align:center;">Here is what the app does, and why starting before you arrive matters &mdash; the people worth meeting fill their diaries early.</p>
+          <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#666;text-align:center;">Here is what the app does, and why starting before you arrive matters: the people worth meeting fill their diaries early.</p>
           <table style="width:100%;border-collapse:collapse;">${netRows}</table>
           <table style="width:100%;border-collapse:collapse;margin-top:18px;">
             ${tier('#0f7b47', 'Delegate Pass', priceNow('Delegate Pass') + ' + GST', ['All conference sessions, both days', 'Networking lunch', 'Full access to Bharat AI Connect, as above'], upgradeHref('delegate'))}
@@ -2113,11 +2118,11 @@ async function sendRegistrationEmail(c: any, attendee: any, opts: { receipt?: st
         <div style="text-align:center;margin:12px 0 6px;">
           <a href="${actionHref('complete-profile')}" style="display:inline-block;padding:10px 24px;background:#fff;color:#1E2140;text-decoration:none;border:1px solid #D5D9EA;border-radius:10px;font-weight:bold;font-size:13px;">Complete my profile</a>
         </div>
-        <p style="margin:14px 0 0;font-size:12px;color:#888;text-align:center;">${linkToken ? 'These buttons sign you in. If one has expired, open the app and sign in with this email address &mdash; we will send you a one-time code.' : 'Sign in with this email address &mdash; we will send you a one-time code, no password needed.'}</p>` : `
+        <p style="margin:14px 0 0;font-size:12px;color:#888;text-align:center;">${linkToken ? 'These buttons sign you in. If one has expired, open the app and sign in with this email address. We will send you a one-time code.' : 'Sign in with this email address. We will send you a one-time code, no password needed.'}</p>` : `
         <div style="text-align:center;margin:26px 0 6px;">
           <a href="${appUrl}" style="display:inline-block;padding:13px 32px;background:linear-gradient(135deg,#FF6B00,#FF8C38);color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:14px;">Open the app</a>
         </div>
-        <p style="margin:14px 0 0;font-size:12px;color:#888;text-align:center;">Sign in with this email address &mdash; we will send you a one-time code, no password needed.</p>`}
+        <p style="margin:14px 0 0;font-size:12px;color:#888;text-align:center;">Sign in with this email address. We will send you a one-time code, no password needed.</p>`}
         ${opts.receipt && workshopInPass(attendee) ? `
         <div style="margin-top:22px;padding:16px;background:#EEF8F7;border:1px solid rgba(11,122,117,0.3);border-radius:10px;">
           <p style="margin:0 0 5px;font-size:14px;font-weight:bold;color:#0B7A75;">Choose your workshop</p>
@@ -2127,7 +2132,7 @@ async function sendRegistrationEmail(c: any, attendee: any, opts: { receipt?: st
         <div style="margin-top:22px;padding:16px;background:#F7F8FF;border:1px solid #E3E6F5;border-radius:10px;">
           <p style="margin:0 0 5px;font-size:14px;font-weight:bold;color:#1E2140;">Tell your network you are coming</p>
           <p style="margin:0 0 12px;font-size:12.5px;line-height:1.65;color:#555;">
-            Once your photo is in, you can make a post announcing you&rsquo;ll be there &mdash; a ready-made image
+            Once your photo is in, you can make a post announcing you&rsquo;ll be there, a ready-made image
             with your photo, your name and your organisation, sized for LinkedIn, Instagram and WhatsApp,
             and a caption you can copy with it. It is how the other people coming find out you will be there,
             and ask to meet you before the two days fill up.
@@ -2135,7 +2140,7 @@ async function sendRegistrationEmail(c: any, attendee: any, opts: { receipt?: st
           <a href="${cardHref}" style="display:inline-block;padding:9px 20px;background:#1E2140;color:#fff;text-decoration:none;border-radius:8px;font-size:12.5px;font-weight:bold;">Make my LinkedIn post</a>
         </div>
         <div style="margin-top:22px;padding:14px;background:#FFF6EF;border:1px solid rgba(255,107,0,0.25);border-radius:10px;">
-          <p style="margin:0;font-size:12.5px;line-height:1.6;color:#1E2140;"><strong>On the day:</strong> there is no on-spot registration. Bring your pass and a government photo ID matching the name on it. We check it at the badge desk &mdash; we never ask you to upload or send an identity document.</p>
+          <p style="margin:0;font-size:12.5px;line-height:1.6;color:#1E2140;"><strong>On the day:</strong> there is no on-spot registration. Bring your pass and a government photo ID matching the name on it. We check it at the badge desk. We never ask you to upload or send an identity document.</p>
         </div>
         ${networking}
         ${upsell}
@@ -2151,7 +2156,7 @@ async function sendRegistrationEmail(c: any, attendee: any, opts: { receipt?: st
         Content: {
           Body: [{ ContentType: 'HTML', Charset: 'utf-8', Content: await withAppOnPhoneFor(c, html, attendee.email) }],
           From: `${fromName} <${fromEmail}>`,
-          Subject: opts.receipt ? 'Payment received: your ' + attendee.badge_type + ' is confirmed' : 'You are registered - Bharat AI Innovation 2026'
+          Subject: opts.receipt ? 'Payment received: your ' + attendee.badge_type + ' is confirmed' : 'You are registered: Bharat AI Innovation 2026'
         },
         Options: { TrackClicks: false, TrackOpens: false }
       })
@@ -2370,7 +2375,7 @@ type CampusPanel = {
 const CAMPUS_PANELS: Record<string, CampusPanel> = {
   'djsanghvi-21sep': {
     slug: 'djsanghvi-21sep',
-    title: 'AI and Employability — Opportunities, Challenges and the Future of Work',
+    title: 'AI and Employability: Opportunities, Challenges and the Future of Work',
     titleShort: 'AI and Employability',
     subtitle: 'Opportunities, Challenges & the Future of Work',
     host: 'Dwarkadas J. Sanghvi College of Engineering', hostShort: 'DJ Sanghvi', city: 'Mumbai',
@@ -2390,7 +2395,7 @@ const CAMPUS_PANELS: Record<string, CampusPanel> = {
   },
   'jnu-30sep': {
     slug: 'jnu-30sep',
-    title: 'AI and Employability — Opportunities, Challenges and the Future of Work',
+    title: 'AI and Employability: Opportunities, Challenges and the Future of Work',
     titleShort: 'AI and Employability',
     subtitle: 'Opportunities, Challenges & the Future of Work',
     host: 'Jawaharlal Nehru University', hostShort: 'JNU', city: 'New Delhi',
@@ -2567,7 +2572,7 @@ async function sendPanelConfirmationEmail(c: any, attendee: any, panel: CampusPa
             : ''}</td>`
         : '')
     + `<td valign="top" style="padding:0 0 12px;font-size:14px;color:#1E2140;font-weight:bold;line-height:1.45;">${esc(sp.name)}`
-    + `<span style="font-weight:normal;color:#666;"> &mdash; ${esc(sp.role)}${sp.org ? ', ' + esc(sp.org) : ''}</span></td></tr>`
+    + `<span style="font-weight:normal;color:#666;">, ${esc(sp.role)}${sp.org ? ', ' + esc(sp.org) : ''}</span></td></tr>`
   const panellists = speakers.length
     ? row('Panellists', `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${speakers.map(panellistRow).join('')}</table>`)
     : ''
@@ -2614,7 +2619,7 @@ async function sendPanelConfirmationEmail(c: any, attendee: any, panel: CampusPa
           <p style="margin:0 0 6px;font-size:13px;font-weight:bold;color:#1E2140;">Your &ldquo;I&rsquo;m attending&rdquo; creative</p>
           <p style="margin:0 0 12px;font-size:13px;line-height:1.65;color:#555;">
             Open the app and add your photo. A card with your name, the panel and the panellists is then ready
-            to post on LinkedIn, Instagram or WhatsApp &mdash; and it is how your friends find out.
+            to post on LinkedIn, Instagram or WhatsApp, and it is how your friends find out.
           </p>
           ${btn(openLink, 'Add my photo &amp; get my creative', true)}
           <span style="display:inline-block;width:10px;"></span>
@@ -2626,7 +2631,7 @@ async function sendPanelConfirmationEmail(c: any, attendee: any, panel: CampusPa
           <p style="margin:0 0 6px;font-size:13px;font-weight:bold;color:#1E2140;">On the day</p>
           <p style="margin:0;font-size:13px;line-height:1.65;color:#555;">
             Please arrive 15 minutes early. Seating is allocated by ${esc(panel.hostShort)}, so this confirmation
-            tells them to expect you rather than reserving a numbered seat &mdash; if you can no longer make it,
+            tells them to expect you rather than reserving a numbered seat. If you can no longer make it,
             reply to this email and we will free the place.
             At the end of the panel, a code on the closing slide unlocks your <strong>certificate of participation</strong>
             and an &ldquo;I attended&rdquo; card in the same app, so keep this email.
@@ -2698,7 +2703,7 @@ async function audienceTeaser(c: any): Promise<string> {
       const open = `<p style="margin:0 0 14px;padding:11px 14px;background:#F4F8F6;border-radius:9px;font-size:12.5px;line-height:1.65;color:#1E2140;text-align:center;">`
       html = rows.length >= PUBLIC_COUNT_THRESHOLD
         ? open +
-          `<strong>${round(rows.length)}</strong> people are already registered &mdash; among them <strong>${round(senior)}</strong> founders and C-suite ` +
+          `<strong>${round(rows.length)}</strong> people are already registered, among them <strong>${round(senior)}</strong> founders and C-suite ` +
           `and <strong>${round(vp)}</strong> VPs and directors. Bharat AI Connect is how you reach them.</p>`
         // Below the threshold the total is left out and the composition carries the
         // paragraph on its own. It is the stronger claim anyway: who is coming
@@ -2942,7 +2947,7 @@ function networkingEmailHTML(o: { title: string; greeting: string; lead: string;
         <div style="text-align:center;margin:24px 0 6px;">
           <a href="${o.ctaUrl}" style="display:inline-block;padding:12px 30px;background:linear-gradient(135deg,#FF6B00,#FF8C38);color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:14px;">${o.cta}</a>
         </div>
-        <p style="margin:16px 0 0;font-size:11.5px;line-height:1.6;color:#999;text-align:center;">You are getting this because you are registered for ${netEventName(o.ev)}. Replies to this address reach the event team, not the other attendee &mdash; answer them in the app.</p>
+        <p style="margin:16px 0 0;font-size:11.5px;line-height:1.6;color:#999;text-align:center;">You are getting this because you are registered for ${netEventName(o.ev)}. Replies to this address reach the event team, not the other attendee. Answer them in the app.</p>
       </div>
     </div></body></html>`
 }
@@ -3020,7 +3025,7 @@ async function notifyConnectionRequest(c: any, connId: any, fromId: any, toId: a
     const html = networkingEmailHTML({
       title: 'A new connection request',
       greeting: netFirstName(row.to_name),
-      lead: `<strong>${escEmail(row.from_name)}</strong>${at ? ' &mdash; ' + at : ''}` +
+      lead: `<strong>${escEmail(row.from_name)}</strong>${at ? ', ' + at : ''}` +
         `${tier ? ` <span style="display:inline-block;padding:1px 7px;border-radius:20px;background:#FFF2E6;color:#C2410C;font-size:11px;font-weight:bold;vertical-align:middle;">${escEmail(tier)}</span>` : ''}` +
         ` would like to connect with you at ${netEventName(row.ev)}.` +
         `${facts.length ? `<br><span style="font-size:12.5px;color:#666;">${facts.join(' &middot; ')}</span>` : ''}`,
@@ -3053,7 +3058,7 @@ async function notifyConnectionAccepted(c: any, connectionId: any): Promise<void
       greeting: netFirstName(row.from_name),
       lead: Number(row.ev) === SUMMIT_EVENT_ID
         ? `<strong>${escEmail(row.to_name)}</strong>${at ? ' (' + at + ')' : ''} accepted your connection request. You can message them now, or ask for a time to meet on 16 April.`
-        : `<strong>${escEmail(row.to_name)}</strong>${at ? ' &mdash; ' + at : ''} accepted your connection request. You can message them now, or put a time in the diary for the 20th or 21st &mdash; the good slots go early.`,
+        : `<strong>${escEmail(row.to_name)}</strong>${at ? ', ' + at : ''} accepted your connection request. You can message them now, or put a time in the diary for the 20th or 21st, the good slots go early.`,
       detail: Number(row.ev) === SUMMIT_EVENT_ID ? '' : netQuote('#0f7b47',
         'Meeting properly? The four WTC boardrooms can be booked by the hour for a private conversation, ' +
         'and they are the only rooms on site you can reserve. They go first to whoever asks first.'),
@@ -3104,8 +3109,8 @@ async function notifyMeetingRequested(c: any, meetingId: any, proposed: boolean 
       title: proposed ? 'A new time for your meeting' : 'A meeting request',
       greeting: netFirstName(row.to_name),
       lead: proposed
-        ? `<strong>${escEmail(row.from_name)}</strong>${at ? ' &mdash; ' + at : ''} cannot make the time you asked for and has proposed another. Accept or decline it in the app.`
-        : `<strong>${escEmail(row.from_name)}</strong>${at ? ' &mdash; ' + at : ''} has asked to meet you at the conference. Accept or decline with one tap, so you both arrive knowing where you stand.`,
+        ? `<strong>${escEmail(row.from_name)}</strong>${at ? ', ' + at : ''} cannot make the time you asked for and has proposed another. Accept or decline it in the app.`
+        : `<strong>${escEmail(row.from_name)}</strong>${at ? ', ' + at : ''} has asked to meet you at the conference. Accept or decline with one tap, so you both arrive knowing where you stand.`,
       detail: netDetailBox([
         ['What', escEmail(row.title || 'Meeting')],
         ['When', escEmail(when)],
@@ -3118,7 +3123,7 @@ async function notifyMeetingRequested(c: any, meetingId: any, proposed: boolean 
       ctaUrl: await meetingDecideUrl(c, meetingId, row.to_id, row.ev),
       ev: row.ev,
     })
-    await notifyNetworking(c, row.to_email, (proposed ? 'New time proposed by ' : 'Meeting request from ') + `${netPlain(row.from_name, 60)} - ${when}`, html)
+    await notifyNetworking(c, row.to_email, (proposed ? 'New time proposed by ' : 'Meeting request from ') + `${netPlain(row.from_name, 60)}, ${when}`, html)
   } catch { /* the meeting row is already saved */ }
 }
 
@@ -3143,7 +3148,7 @@ async function notifyMeetingResponse(c: any, meetingId: any, status: string): Pr
       title: accepted ? 'Your meeting is confirmed' : 'Your meeting request was declined',
       greeting: netFirstName(row.to_name),
       lead: accepted
-        ? `<strong>${escEmail(row.from_name)}</strong>${row.from_company ? ' (' + escEmail(row.from_company) + ')' : ''} accepted your meeting request. Put it in your diary &mdash; it is in the app too.`
+        ? `<strong>${escEmail(row.from_name)}</strong>${row.from_company ? ' (' + escEmail(row.from_company) + ')' : ''} accepted your meeting request. Put it in your diary. It is in the app too.`
         : `<strong>${escEmail(row.from_name)}</strong> could not make ${escEmail(when)}, so nothing is booked. Propose another time in the app, or message them first to find one that works.`,
       detail: accepted ? netDetailBox([
         ['What', escEmail(row.title || 'Meeting')],
@@ -3158,7 +3163,7 @@ async function notifyMeetingResponse(c: any, meetingId: any, status: string): Pr
     await notifyNetworking(
       c, row.to_email,
       accepted
-        ? `Meeting confirmed with ${netPlain(row.from_name, 60)} - ${when}`
+        ? `Meeting confirmed with ${netPlain(row.from_name, 60)}, ${when}`
         : `${netPlain(row.from_name, 60)} declined your meeting request`,
       html
     )
@@ -7146,7 +7151,7 @@ function financeHTML(me: any): string {
  @media(max-width:620px){.grid{grid-template-columns:1fr;}}
 </style></head><body>
 <div class="top">
-  <h1>Invoicing &mdash; Bharat AI Innovation 2026</h1>
+  <h1>Invoicing: Bharat AI Innovation 2026</h1>
   <div>${esc(me.name)} &middot; <a href="#" onclick="out()">Sign out</a></div>
 </div>
 <div class="wrap">
@@ -7219,7 +7224,7 @@ function financeHTML(me: any): string {
    d.innerHTML = '<div><h2 style="margin:0 0 3px;font-size:16px;">Confirm payment &amp; issue invoice</h2>' +
      '<p class="muted">' + (paid
        ? (bill ? 'Paid online through CCAvenue. Everything below came from the payment and from the GST details the buyer gave at checkout. Check it, then Issue.' : 'Paid online through CCAvenue. The order number and reference came from the gateway, so there is nothing to copy. Add the GSTIN and address if the buyer sent them.')
-       : 'Copy the order number or the payment reference from the report it is in. An invoice cannot be raised without one &mdash; it has to point at a payment somebody can check.') + '</p>' +
+       : 'Copy the order number or the payment reference from the report it is in. An invoice cannot be raised without one. It has to point at a payment somebody can check.') + '</p>' +
      '<div class="grid">' +
        field('f-name', 'Buyer name', a ? a.name : '') +
        field('f-email', 'Email', a ? a.email : '') +
@@ -7396,7 +7401,7 @@ function staffScanHTML(me: any): string {
     </details>
     <div class="hint" id="a2hs" style="display:none;"><strong>Keep Badge Desk on this phone.</strong> <span id="a2hs-how"></span> You stay signed in${until ? ' until ' + until : ''}.
       <button type="button" id="a2hs-btn" onclick="addHome()" style="display:none;">Add Badge Desk to the home screen</button></div>
-    <div class="hint"><strong>No camera?</strong> Your phone's own camera app also works &mdash; point it at the QR and tap the link it offers. You will land on the same verification screen.</div>`,
+    <div class="hint"><strong>No camera?</strong> Your phone's own camera app also works: point it at the QR and tap the link it offers. You will land on the same verification screen.</div>`,
   `var v=document.getElementById('v'), e=document.getElementById('e'), camBtn=document.getElementById('cam'), stopped=false, stream=null;
    // Signing out forgets the copy of this page kept for working without internet.
    // Check-ins still waiting to be sent stay on the phone, and the desk is told so.
@@ -8433,10 +8438,10 @@ function verifyPageHTML(o: any): string {
          <button onclick="location.href='${Number(a.event_id) === 2 ? '/app/delhi' : '/app'}'" style="background:#243056;">Open the event app</button></div>`
     : `<div class="card">
          ${(photoFlagged && !hasPassPhoto && a.flagged_avatar_url) ? `<img class="photo flagged" src="${esc(a.flagged_avatar_url)}" alt="">
-              <p class="nophoto">Flagged by ${esc(a.photo_flagged_by || 'the desk')} ${esc(istStamp(a.photo_flagged_at))} &mdash; did not match</p>` : ''}
-         ${(photoFlagged && hasPassPhoto) ? `<div class="warn">An earlier photo was flagged at the desk (${esc(a.photo_flagged_by || 'desk')}, ${esc(istStamp(a.photo_flagged_at))}). This is a newer one &mdash; check it against the ID.</div>` : ''}
+              <p class="nophoto">Flagged by ${esc(a.photo_flagged_by || 'the desk')} ${esc(istStamp(a.photo_flagged_at))}, did not match</p>` : ''}
+         ${(photoFlagged && hasPassPhoto) ? `<div class="warn">An earlier photo was flagged at the desk (${esc(a.photo_flagged_by || 'desk')}, ${esc(istStamp(a.photo_flagged_at))}). This is a newer one: check it against the ID.</div>` : ''}
          ${(photoFlagged && !hasPassPhoto && a.flagged_avatar_url) ? '' : hasPassPhoto ? `<img class="photo" src="${esc(a.avatar_url)}" alt="">` : `<div class="photo initial">${esc(String(a.name || '?').charAt(0).toUpperCase())}</div>
-              <p class="nophoto">No photo on file &mdash; check the name on an ID</p>`}
+              <p class="nophoto">No photo on file: check the name on an ID</p>`}
          <h2>${esc(a.name)}</h2>
          ${a.job_title ? `<p class="muted">${esc(a.job_title)}</p>` : ''}
          ${a.company ? `<p class="muted">${esc(a.company)}</p>` : ''}
@@ -8694,17 +8699,17 @@ const boothDatePlus = (days: number): string =>
 function boothGstinWarning(gstin: any): string | null {
   const s = String(gstin == null ? '' : gstin).trim().toUpperCase()
   if (!s) return null
-  if (s.length !== 15) return `GSTIN "${s}" is ${s.length} characters; a GSTIN is 15. The sale is recorded — correct it before the invoice goes out.`
-  if (!/^[0-9]{2}/.test(s)) return `GSTIN "${s}" does not start with a 2-digit state code. The sale is recorded — correct it before the invoice goes out.`
+  if (s.length !== 15) return `GSTIN "${s}" is ${s.length} characters; a GSTIN is 15. The sale is recorded. Correct it before the invoice goes out.`
+  if (!/^[0-9]{2}/.test(s)) return `GSTIN "${s}" does not start with a 2-digit state code. The sale is recorded. Correct it before the invoice goes out.`
   const state = Number(s.slice(0, 2))
   if (!((state >= 1 && state <= 38) || state === 97 || state === 99)) {
-    return `GSTIN "${s}" starts with state code ${s.slice(0, 2)}, which is not a GST state code. The sale is recorded — correct it before the invoice goes out.`
+    return `GSTIN "${s}" starts with state code ${s.slice(0, 2)}, which is not a GST state code. The sale is recorded. Correct it before the invoice goes out.`
   }
   if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(s.slice(2, 12))) {
-    return `GSTIN "${s}" does not carry a PAN in positions 3-12. The sale is recorded — correct it before the invoice goes out.`
+    return `GSTIN "${s}" does not carry a PAN in positions 3-12. The sale is recorded. Correct it before the invoice goes out.`
   }
   if (!/^[0-9A-Z]$/.test(s.slice(12, 13)) || !/^[0-9A-Z]$/.test(s.slice(14, 15))) {
-    return `GSTIN "${s}" has a character that cannot appear in a GSTIN. The sale is recorded — correct it before the invoice goes out.`
+    return `GSTIN "${s}" has a character that cannot appear in a GSTIN. The sale is recorded. Correct it before the invoice goes out.`
   }
   return null
 }
@@ -11240,9 +11245,9 @@ app.post('/api/events/:id/attendees/send-magic-link', async (c) => {
       <p style="color:#333;line-height:1.6;margin:0 0 16px;">Hi <strong>${escEmail(attendee.name)}</strong>,</p>
       <p style="color:#555;line-height:1.6;margin:0 0 24px;">${payName
         ? `You are already registered with us, so there is nothing to fill in again. The button below signs you in and opens payment for your <strong>${payName}</strong>. No password needed.`
-        : 'Click the button below to sign in to the Bharat AI Innovation 2026. This link will log you in automatically — no password needed.'}</p>
+        : 'Click the button below to sign in to the Bharat AI Innovation 2026. This link will log you in automatically, no password needed.'}</p>
       <div style="text-align:center;margin:24px 0;">
-        ${loginCode ? `<p style="color:#444;font-size:14px;margin:0 0 18px;">Or enter this code in the app:<br><span style="display:inline-block;margin-top:8px;font-family:monospace;font-size:28px;letter-spacing:6px;font-weight:bold;color:#1E2140;">${loginCode}</span><br><span style="font-size:12px;color:#888;">Works for 30 minutes. Never share it &mdash; we will not ask you for it.</span></p>` : ''}
+        ${loginCode ? `<p style="color:#444;font-size:14px;margin:0 0 18px;">Or enter this code in the app:<br><span style="display:inline-block;margin-top:8px;font-family:monospace;font-size:28px;letter-spacing:6px;font-weight:bold;color:#1E2140;">${loginCode}</span><br><span style="font-size:12px;color:#888;">Works for 30 minutes. Never share it. We will not ask you for it.</span></p>` : ''}
         <a href="${magicLink}" style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#6366f1,#4f46e5);color:white;text-decoration:none;border-radius:10px;font-weight:bold;font-size:15px;">
           ${payName ? 'Sign in and pay' : '🔑 Sign In Now'}
         </a>
@@ -11960,7 +11965,7 @@ async function autoMeetingNudges(c: any): Promise<any> {
     const html = networkingEmailHTML({
       title: 'A meeting request is waiting for you',
       greeting: netFirstName(m.to_name),
-      lead: `<strong>${escEmail(m.from_name)}</strong>${who ? ' &mdash; ' + who : ''} asked to meet you at the conference and is still waiting for an answer. Accept or decline in the app, so you both arrive knowing where you stand.`,
+      lead: `<strong>${escEmail(m.from_name)}</strong>${who ? ', ' + who : ''} asked to meet you at the conference and is still waiting for an answer. Accept or decline in the app, so you both arrive knowing where you stand.`,
       detail: netDetailBox([
         ['What', escEmail(m.title || 'Meeting')],
         ['When', escEmail(when)],
@@ -14622,7 +14627,7 @@ app.post('/api/admin/booths/import', async (c) => {
       if (!rawCode) { fail('booth_code is empty.'); return }
       const booth = floor.get(key)
       if (!booth) { fail(`There is no stand "${rawCode}" on this floor plan.`); return }
-      if (seen.has(key)) { fail(`Stand ${booth.code} appears twice in this file — already on line ${seen.get(key)}.`); return }
+      if (seen.has(key)) { fail(`Stand ${booth.code} appears twice in this file, already on line ${seen.get(key)}.`); return }
       seen.set(key, line)
       // A LAPSED hold is not an occupant. The stand reads as available on every
       // other screen, so refusing the import row here would contradict them — and
@@ -14790,7 +14795,7 @@ app.post('/api/admin/booths/import', async (c) => {
     if (/UNIQUE constraint/i.test(msg)) {
       // Somebody allocated one of these stands between the check above and the
       // batch. The batch is a transaction, so nothing was written.
-      return c.json({ error: 'One of those stands was allocated while the file was being checked. Nothing was imported — reload and try again.', errors: [], imported: 0 }, 409)
+      return c.json({ error: 'One of those stands was allocated while the file was being checked. Nothing was imported. Reload and try again.', errors: [], imported: 0 }, 409)
     }
     throw e
   }
@@ -15359,7 +15364,7 @@ app.put('/api/admin/sellable-items/:code/sale', async (c) => {
       // Two operators computed the same lowest-free unit in the same second. That is
       // precisely what idx_item_alloc_live is for: the database decides, the loser
       // gets this, and there is no second sale of the only lanyard there is.
-      return c.json({ error: `Somebody took that unit of ${code} a moment ago. Reload and record it again — the next free unit will be picked.` }, 409)
+      return c.json({ error: `Somebody took that unit of ${code} a moment ago. Reload and record it again. The next free unit will be picked.` }, 409)
     }
     if (/no such (table|column)/i.test(msg)) return c.json({ error: 'Sponsorship inventory is not available yet.' }, 503)
     throw e
@@ -15431,7 +15436,7 @@ app.put('/api/admin/sellable-items/:code', async (c) => {
 
     if (has('name')) {
       const name = String(b.name || '').trim()
-      if (!name) return c.json({ error: 'An item needs a name — it is what the sales screen and the proposal show.' }, 400)
+      if (!name) return c.json({ error: 'An item needs a name. It is what the sales screen and the proposal show.' }, 400)
       sets.push('name = ?'); vals.push(name); changed.name = name
     }
     if (has('description')) {
@@ -15690,7 +15695,7 @@ app.post('/api/admin/sellable-items/import', async (c) => {
       const unit = itemLowestFreeUnit(occupied, cap)
       if (unit === null) {
         const word = itemUnitWord(item.unit_label, cap as number)
-        fail(`${item.name} has ${cap} ${word} and they are all taken by now — this row would be one too many.`)
+        fail(`${item.name} has ${cap} ${word} and they are all taken by now. This row would be one too many.`)
         return
       }
       occupied.add(unit)
@@ -15778,7 +15783,7 @@ app.post('/api/admin/sellable-items/import', async (c) => {
     if (/UNIQUE constraint/i.test(msg)) {
       // Somebody sold one of these units between the check above and the batch. The
       // batch is a transaction, so nothing was written.
-      return c.json({ error: 'One of those units was sold while the file was being checked. Nothing was imported — reload and try again.', errors: [], imported: 0 }, 409)
+      return c.json({ error: 'One of those units was sold while the file was being checked. Nothing was imported. Reload and try again.', errors: [], imported: 0 }, 409)
     }
     throw e
   }
@@ -20674,8 +20679,8 @@ async function sendProfileReminder(c: any, attendee: any): Promise<SendOutcome> 
   const gaps = attendeeProfileGaps(attendee)
   const html = await profileReminderEmailHTML(c, attendee, link)
   const subject = gaps.includes('photo')
-    ? "Tell your network you're attending - add your photo"
-    : "Tell your network you're attending - finish your profile"
+    ? "Tell your network you're attending: add your photo"
+    : "Tell your network you're attending: finish your profile"
 
   let res: Response
   try {
@@ -20739,13 +20744,13 @@ async function profileReminderEmailHTML(c: any, attendee: any, link: string): Pr
   // Each missing item gets the reason it is being asked for. A list of empty fields
   // is a chore; "this is what the desk checks against your face" is a reason.
   const WHY: Record<string, string> = {
-    'photo': 'Printed on your pass. The badge desk checks it against your photo ID &mdash; with a photo on the pass that check takes seconds.',
+    'photo': 'Printed on your pass. The badge desk checks it against your photo ID. With a photo on the pass, that check takes seconds.',
     'designation': 'Printed on your pass and shown in the attendee directory. It is how other delegates decide whether to approach you.',
     'organisation': 'Printed on your pass and shown in the attendee directory.',
     'college name': 'Printed on your pass and shown in the attendee directory.',
     'city': 'Used to group people travelling in from the same place, and for the on-site logistics.',
     'industry': 'Used for the sector breakdown and to suggest people worth meeting.',
-    'mobile number': 'Only used if something changes on the day &mdash; a hall move, a timing change.',
+    'mobile number': 'Only used if something changes on the day, a hall move, a timing change.',
   }
   // Same address, same sign-in token - only the action differs.
   const cardLink = link.replace('action=complete-profile', 'action=social-card')
@@ -20766,21 +20771,21 @@ async function profileReminderEmailHTML(c: any, attendee: any, link: string): Pr
       <div style="padding:30px;">
         <p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(firstName)}</strong>,</p>
         <p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#555;">
-          You are registered for Bharat AI Innovation 2026 &mdash; that part is done. But your pass is printed from your profile, and yours is still missing ${gaps.length === 1 ? 'one thing' : gaps.length + ' things'}: <strong style="color:#1E2140;">${esc(humanGaps)}</strong>.
+          You are registered for Bharat AI Innovation 2026. That part is done. But your pass is printed from your profile, and yours is still missing ${gaps.length === 1 ? 'one thing' : gaps.length + ' things'}: <strong style="color:#1E2140;">${esc(humanGaps)}</strong>.
         </p>
         <table style="width:100%;border-collapse:collapse;">${gaps.map(row).join('')}</table>
         <div style="text-align:center;margin:26px 0 6px;">
           <a href="${link}" style="display:inline-block;padding:13px 32px;background:linear-gradient(135deg,#FF6B00,#FF8C38);color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:14px;">${needsPhoto ? 'Add your photo and finish up' : 'Finish your profile'} &rarr;</a>
         </div>
-        <p style="margin:12px 0 0;font-size:12px;color:#888;text-align:center;">Takes about a minute. The link signs you in automatically &mdash; no password, nothing to remember.</p>
+        <p style="margin:12px 0 0;font-size:12px;color:#888;text-align:center;">Takes about a minute. The link signs you in automatically, no password, nothing to remember.</p>
         <div style="margin-top:24px;padding:14px;background:#FFF6EF;border:1px solid rgba(255,107,0,0.25);border-radius:10px;">
-          <p style="margin:0;font-size:12.5px;line-height:1.6;color:#1E2140;"><strong>On the day:</strong> there is no on-spot registration. Bring your pass and a government photo ID matching the name on it. We check it at the badge desk &mdash; we never ask you to upload or send an identity document, and we will never ask you for a payment over email.</p>
+          <p style="margin:0;font-size:12.5px;line-height:1.6;color:#1E2140;"><strong>On the day:</strong> there is no on-spot registration. Bring your pass and a government photo ID matching the name on it. We check it at the badge desk. We never ask you to upload or send an identity document, and we will never ask you for a payment over email.</p>
         </div>
         <div style="margin-top:18px;padding:16px;background:#F2FBF6;border:1px solid #CFEBDC;border-radius:10px;">
           <p style="margin:0 0 5px;font-size:14px;font-weight:bold;color:#1E2140;">And tell us what you are here for</p>
           <p style="margin:0 0 12px;font-size:12.5px;line-height:1.65;color:#555;">
             Selling, hiring, raising, looking for partners? Bharat AI Connect pairs you with the
-            people who want the opposite &mdash; a buyer for a seller, an investor for a founder.
+            people who want the opposite, a buyer for a seller, an investor for a founder.
             It is the difference between a list of 5,000 names and the ten worth your two days.
           </p>
           <a href="${goalsLink}" style="display:inline-block;padding:9px 20px;background:#0f7b47;color:#fff;text-decoration:none;border-radius:8px;font-size:12.5px;font-weight:bold;">Choose what you are here for</a>
@@ -20788,14 +20793,14 @@ async function profileReminderEmailHTML(c: any, attendee: any, link: string): Pr
         <div style="margin-top:18px;padding:16px;background:#F7F8FF;border:1px solid #E3E6F5;border-radius:10px;">
           <p style="margin:0 0 5px;font-size:14px;font-weight:bold;color:#1E2140;">Then tell your network you are going</p>
           <p style="margin:0 0 12px;font-size:12.5px;line-height:1.65;color:#555;">
-            ${cardLine} &mdash; a ready-made image with your photo, your name and your organisation,
+            ${cardLine}, a ready-made image with your photo, your name and your organisation,
             sized for LinkedIn, Instagram and WhatsApp, and a caption you can copy with it. It is how
             the other people coming find out you will be there, and ask to meet you before the two days fill up.
           </p>
           <a href="${cardLink}" style="display:inline-block;padding:9px 20px;background:#1E2140;color:#fff;text-decoration:none;border-radius:8px;font-size:12.5px;font-weight:bold;">Make my LinkedIn post</a>
         </div>
         <p style="margin:22px 0 0;font-size:12px;line-height:1.6;color:#999;">
-          Already added these? Then you are set &mdash; nothing more to do, and you can ignore this. If you no longer plan to attend, just reply and tell us; we will take you off the list.
+          Already added these? Then you are set. There is nothing more to do, and you can ignore this. If you no longer plan to attend, just reply and tell us; we will take you off the list.
         </p>
       </div>
       <div style="text-align:center;padding:16px;border-top:1px solid #eee;">
@@ -25009,12 +25014,12 @@ const INQUIRY_DEFAULT_TEMPLATES: InquiryTemplate[] = [
     body: 'Thank you for your interest in exhibiting at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nThe booth sizes and their prices are here:\nhttps://bharataiinnovation.com/exhibition#delhi\n\nWalk the hall in 3D, see which booths are still free and pick yours:\nhttps://bharataiinnovation.com/delhi-floor\n\nEvery booth comes with a talk slot on the Innovation Talks stage.\n\nTo book a booth for {organisation}, apply here and tell us what you will show. We reply within 2 working days:\nhttps://bharataiinnovation.com/delhi-exhibit\n\nIf a short call is easier, reply with a good time and number.' },
   // Booth applications (12 Nov 2026): the organiser reviews each one and answers within 2
   // working days, yes with the next step, or no politely.
-  { id: 'booth-approved-mumbai', name: 'Booth application: approved (Mumbai)', type: 'booth_inquiry', subject: 'Your booth application is approved - Bharat AI Innovation 2026',
+  { id: 'booth-approved-mumbai', name: 'Booth application: approved (Mumbai)', type: 'booth_inquiry', subject: 'Your booth application is approved: Bharat AI Innovation 2026',
     body: 'Thank you for applying to exhibit at Bharat AI Innovation 2026, on 20 and 21 November at the World Trade Center, Mumbai.\n\nWe are glad to confirm that {organisation} is approved to exhibit.\n\nThe next step: choose your stand on the floor plan, which shows every stand still free, its size and its price:\nhttps://bharataiinnovation.com/exhibition\n\nReply with the stand you would like and the company name and GSTIN for the invoice. We will hold the stand and send the invoice. With the event days away, a quick reply helps.\n\nYour reference is {ref}.' },
   // No saved reply approves a Delhi booth (the organiser, 14 Dec 2026: it went without the booth,
   // the price, a deadline or a link). The desk's Delhi booth card approves one: it holds the booth
   // and emails the payment link (routes/delhi-booths.ts, /approve). The reply routes refuse the old id.
-  { id: 'booth-declined', name: 'Booth application: not this time', type: 'booth_inquiry', subject: 'Your booth application - Bharat AI Innovation',
+  { id: 'booth-declined', name: 'Booth application: not this time', type: 'booth_inquiry', subject: 'Your booth application to Bharat AI Innovation',
     body: 'Thank you for applying to exhibit at Bharat AI Innovation, and for telling us about your work.\n\nWe review every application so the exhibition stays relevant for the buyers who come, and this time we are not able to offer {organisation} a booth.\n\nYou are welcome to attend. The passes are here:\nhttps://bharataiinnovation.com/delhi-register\n\nAs your product grows, we would be glad to hear from you again for a future edition.' },
   { id: 'sponsor', name: 'Sponsorship: options and a call', type: 'sponsorship', subject: 'Partnering with Bharat AI Innovation Delhi 2027',
     body: 'Thank you for your interest in partnering with Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nThe partnership options and prices are here:\nhttps://bharataiinnovation.com/partner#delhi\n\nWe can shape a package around what {organisation} wants from the event: leads, stage time, brand presence or meetings with buyers.\n\nCould we have a 15-minute call this week? Please reply with a time that suits you and the best number to reach you.' },
@@ -25023,10 +25028,10 @@ const INQUIRY_DEFAULT_TEMPLATES: InquiryTemplate[] = [
   { id: 'speaking-booth', name: 'Speaking: a stage slot comes with a booth', type: 'speaking', subject: 'A stage slot at Bharat AI Innovation Delhi 2027',
     body: 'Thank you for offering to speak at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nOne sure way onto the stage: every exhibitor gets a talk slot on the Innovation Talks stage, to present and demonstrate their work. The booths and their prices are here:\nhttps://bharataiinnovation.com/exhibition#delhi\n\nIf that suits {organisation}, apply here and we will reply within 2 working days:\nhttps://bharataiinnovation.com/delhi-exhibit' },
   { id: 'media', name: 'Media: what we need for a pass', type: 'media', subject: 'Your media pass for Bharat AI Innovation Delhi 2027',
-    body: 'Thank you for your interest in covering Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nTo issue a media pass we need:\n- the publication or channel you are with\n- a link to your recent work on technology or business\n- the days you plan to attend\n\nPlease reply with these and we will confirm.' },
+    body: 'Thank you for your interest in covering Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nTo issue a media pass we need:\n• the publication or channel you are with\n• a link to your recent work on technology or business\n• the days you plan to attend\n\nPlease reply with these and we will confirm.' },
   { id: 'group', name: 'Group registration: next steps', type: 'group_registration', subject: 'Passes for your group at Bharat AI Innovation Delhi 2027',
-    body: 'Thank you for asking about passes for a group.\n\nPlease reply with:\n- how many people\n- the pass you would like for them (see https://bharataiinnovation.com/delhi-register)\n- a name and address for the invoice\n\nWe will send the details and how to register everyone in one go.' },
-  { id: 'general', name: 'General: the main links', type: 'general', subject: 'Re: your enquiry - Bharat AI Innovation',
+    body: 'Thank you for asking about passes for a group.\n\nPlease reply with:\n• how many people\n• the pass you would like for them (see https://bharataiinnovation.com/delhi-register)\n• a name and address for the invoice\n\nWe will send the details and how to register everyone in one go.' },
+  { id: 'general', name: 'General: the main links', type: 'general', subject: 'Re: your enquiry to Bharat AI Innovation',
     body: 'Thank you for writing to us. The next Bharat AI Innovation is in New Delhi on 28 and 29 July 2027, at Bharat Mandapam.\n\nPasses: https://bharataiinnovation.com/delhi-register\nBooths: https://bharataiinnovation.com/exhibition#delhi\nPartnerships: https://bharataiinnovation.com/partner#delhi\nAbout the event: https://bharataiinnovation.com/\n\nIf this does not answer your question, just reply and we will help.' },
   { id: 'follow-up', name: 'Follow-up: checking in', type: '', subject: 'Following up: your enquiry {ref}',
     body: 'I am following up on your enquiry (reference {ref}).\n\nIs there anything else you need from us to decide? A reply this week helps us hold everything for {organisation} for Delhi, on 28 and 29 July 2027.' },
@@ -25290,7 +25295,7 @@ function inquiryReplyHtml(inq: any, message: string): string {
     <p style="margin:0 0 14px;font-size:15px">Dear ${esc(inq.name) || 'Sir/Madam'},</p>
     <div style="font-size:15px;line-height:1.65;white-space:pre-wrap">${esc(message)}</div>
     <p style="margin:22px 0 0;font-size:14px;color:#555">Warm regards,<br>Team Bharat AI Innovation<br>
-      <span style="color:#888">Bharat AI Innovation Conference &amp; Exhibition &middot; Next edition: 28-29 July 2027 &middot; Bharat Mandapam, New Delhi</span></p>
+      <span style="color:#888">Bharat AI Innovation Conference &amp; Exhibition &middot; Next edition: 28 and 29 July 2027 &middot; Bharat Mandapam, New Delhi</span></p>
   </div></body></html>`
 }
 
@@ -25302,7 +25307,7 @@ async function sendInquiryReplyTo(c: any, inq: any, subject: string, message: st
   const me = inqActorName(c)
   const owner = String(inq.assigned_to || '').trim() || me
   const text = inqMerge(message, inq, owner)
-  const subj = inqMerge(subject, inq, owner) || 'Re: your enquiry - Bharat AI Innovation'
+  const subj = inqMerge(subject, inq, owner) || 'Re: your enquiry to Bharat AI Innovation'
   // The open mark and Elastic's id go with the reply, so the desk can say delivered and opened (routes/inquiry-mail.ts).
   const px = await withInquiryPixel(c, Number(inq.id), inquiryReplyHtml(inq, text))
   const sent = await sendAdminEmail(c, inq.email, subj, px.html, { personal: true }) // one-to-one: our Outlook mailbox first
@@ -25502,7 +25507,7 @@ async function sendInquiryAck(c: any, row: any, owner: string): Promise<void> {
       if (Number(recent?.n || 0) >= INQUIRY_ACK_PER_IP_HOUR) return
     }
     const ref = 'BHAI-INQ-' + String(row.id ?? '').padStart(5, '0')
-    const subject = callBack ? `We will call you (${ref}) - Bharat AI Innovation Delhi 2027` : `We have your enquiry (${ref}) - Bharat AI Innovation Delhi 2027`
+    const subject = callBack ? `We will call you (${ref}): Bharat AI Innovation Delhi 2027` : `We have your enquiry (${ref}): Bharat AI Innovation Delhi 2027`
     const sent = await sendAdminEmail(c, email, subject, inquiryAckHtml(row, owner), { unsubscribe: false })
     const kind = callBack ? { kind: 'call_back' } : {}
     await audit(c, sent.ok ? 'inquiry.autoack' : 'inquiry.autoack-failed', 'inquiry', row.id, sent.ok ? { to: email, ...kind } : { to: email, error: sent.error, ...kind }, { actor: 'automatic', kind: 'system' })
@@ -25793,7 +25798,7 @@ app.post('/api/booth-application', async (c) => {
       "SELECT COUNT(*) AS n FROM admin_audit WHERE action = 'booth.apply.mailed' AND detail LIKE ? AND created_at > datetime('now', '-1 day')"
     ).bind('%"to":' + JSON.stringify(f.email) + '%').first().catch(() => null) as any
     if (Number(earlier?.n || 0) > 0) return
-    const sent = await sendAdminEmail(c, f.email, `We have your booth application (${ref}) - ${ev.name}`,
+    const sent = await sendAdminEmail(c, f.email, `We have your booth application (${ref}): ${ev.name}`,
       eventKey === 'delhi' ? noAppOnPhone(boothApplicantHtml(ev, { id, name: f.name, booth: boothWords, company: f.company, product: f.product })) : boothApplicantHtml(ev, { id, name: f.name, booth: boothWords, company: f.company, product: f.product }), { unsubscribe: false })
     await audit(c, sent.ok ? 'booth.apply.mailed' : 'booth.apply.mail_failed', 'inquiry', id, sent.ok ? { to: f.email } : { to: f.email, error: sent.error }, { actor: 'automatic', kind: 'system' })
   })().catch(() => { /* the application is saved; a failed email must not surface */ })
@@ -27312,7 +27317,7 @@ async function sendDelhiPassEmail(c: any, p: { name: string; email: string; comp
         Content: {
           Body: [{ ContentType: 'HTML', Charset: 'utf-8', Content: html }],
           From: `${fromName} <${fromEmail}>`,
-          Subject: 'You are waitlisted: Bharat AI Innovation Delhi, 28-29 July 2027',
+          Subject: 'You are waitlisted: Bharat AI Innovation Delhi, 28 and 29 July 2027',
         },
         Options: { TrackClicks: false, TrackOpens: false },
       }),
@@ -27780,7 +27785,7 @@ ${p ? '<link rel="stylesheet" href="/css/delhi-pass-post.css?v=20261216a">' : ''
   <script src="/js/vendor/qrcode-generator.js?v=20261029"></script>
   <script src="/js/pass-render.js?v=20261202d"></script>
   <script src="/static/guest-pass.js?v=20261116"></script>
-  <script src="/js/social-card.js?v=20261202d"></script>
+  <script src="/js/social-card.js?v=20261228a"></script>
   <script src="/js/delhi-pass-post.js?v=20261216a"></script>` : `
   <h1 class="gp-title">This pass link does not open</h1>
   <p class="gp-when">Check that the whole link was copied. If your pass is not paid for yet, it opens once it is. Write to register@bharataiinnovation.com for help.</p>`}
@@ -28194,7 +28199,7 @@ app.post('/api/admin/inquiries/bulk-reply', async (c) => {
   const body = await c.req.json().catch(() => ({})) as any
   const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map((x: any) => Number(x)).filter((x: number) => Number.isInteger(x) && x > 0))] as number[]
   const message = String(body.message || '').trim()
-  const subject = String(body.subject || '').trim() || 'Re: your enquiry - Bharat AI Innovation 2026'
+  const subject = String(body.subject || '').trim() || 'Re: your enquiry to Bharat AI Innovation 2026'
   if (!ids.length) return c.json({ error: 'Tick at least one enquiry.' }, 400)
   if (ids.length > INQUIRY_BULK_REPLY_MAX) return c.json({ error: 'At most ' + INQUIRY_BULK_REPLY_MAX + ' replies at a time.' }, 400)
   if (!message) return c.json({ error: 'The reply is empty.' }, 400)
@@ -28276,7 +28281,7 @@ app.get('/api/admin/inquiries/ack-preview', async (c) => {
   const { routing } = await inquirySettings(c)
   const owner = routing[type] || ''
   const row = { id: 573, inquiry_type: type, name: 'Asha Rao', email: 'asha@example.com' }
-  return c.json({ subject: 'We have your enquiry (BHAI-INQ-00573) - Bharat AI Innovation Delhi 2027', html: await withAppOnPhoneFor(c, inquiryAckHtml(row, owner), row.email) })
+  return c.json({ subject: 'We have your enquiry (BHAI-INQ-00573): Bharat AI Innovation Delhi 2027', html: await withAppOnPhoneFor(c, inquiryAckHtml(row, owner), row.email) })
 })
 
 // Admin: Update inquiry status/notes
@@ -28310,7 +28315,7 @@ app.post('/api/admin/inquiries/:id/reply', async (c) => {
   const id = Number(c.req.param('id'))
   const body = await c.req.json().catch(() => ({})) as any
   const message = String(body.message || '').trim()
-  const subject = String(body.subject || '').trim() || 'Re: your enquiry - Bharat AI Innovation 2026'
+  const subject = String(body.subject || '').trim() || 'Re: your enquiry to Bharat AI Innovation 2026'
   if (!message) return c.json({ error: 'The reply is empty.' }, 400)
   if (String(body.template_id || '') === 'booth-approved-delhi') return c.json({ error: DELHI_APPROVE_BY_CARD }, 409)
   const inq = await c.env.DB.prepare('SELECT * FROM inquiries WHERE id = ?').bind(id).first() as any
@@ -30300,7 +30305,7 @@ async function mediaPassApprovedMail(c: any, x: { name: string; email: string; p
           ${e(MEDIA_PASS_CONTACT.name.split(' ')[0])} can help you get in, set up speaker interviews and find good places to film. If you send ${e(MEDIA_PASS_CONTACT.name.split(' ')[0])} links to your posts, we will be glad to share them too.
         </div>
         ${payP('When you post about the event, please tag Bharat AI Innovation (' + MEDIA_PASS_INSTAGRAM + ' on Instagram).')}`)
-  return { subject: x.kept ? 'Your request is approved - Bharat AI Innovation 2026' : 'Your ' + x.pass + ' is approved - Bharat AI Innovation 2026', html }
+  return { subject: x.kept ? 'Your request is approved: Bharat AI Innovation 2026' : 'Your ' + x.pass + ' is approved: Bharat AI Innovation 2026', html }
 }
 
 function mediaPassDeclinedMail(x: { name: string; kind: string; note: string }, ev = 1): { subject: string; html: string } {
@@ -30332,7 +30337,7 @@ async function summitMediaApprovedMail(c: any, x: { name: string; email: string;
         ${payP('Keep the pass on your phone, or print it, and bring a photo ID. You can also sign in to the summit app at <a href="' + ed.app + '" style="color:#3a5a00;font-weight:bold;">aiagentssummit.org/app</a> with ' + e(String(x.email || '').trim().toLowerCase()) + '.')}
         ${payP('Need help on the day, an interview with a speaker or a good place to film? Write to <a href="mailto:register@bharataiinnovation.com" style="color:#3a5a00;">register@bharataiinnovation.com</a> or call +91 89765 80367.')}
         ${payP('When you post about the summit, ' + ed.tag + '.')}`)
-  return { subject: x.kept ? 'Your request is approved - ' + ed.name : 'Your ' + x.pass + ' is approved - ' + ed.name, html }
+  return { subject: x.kept ? 'Your request is approved: ' + ed.name : 'Your ' + x.pass + ' is approved: ' + ed.name, html }
 }
 
 async function mediaPassInquiry(c: any): Promise<any> {
@@ -30583,7 +30588,7 @@ function sharedHeadHTML(title: string, path: string = '/', desc?: string): strin
   // 24 Nov 2026: Mumbai is over, so these pages name the next edition. mumbaiIsOver() keeps the old
   // words for the suites written before the event (MUMBAI_SALES_OPEN=1).
   const over = mumbaiIsOver()
-  const fullTitle = over ? `${title} — Bharat AI Innovation` : `${title} — Bharat AI Innovation 2026`
+  const fullTitle = over ? `${title} | Bharat AI Innovation` : `${title} | Bharat AI Innovation 2026`
   const description = desc || (over
     ? `${title} for Bharat AI Innovation, India's B2B AI conference and exhibition. Next edition: 28–29 July 2027, Bharat Mandapam, New Delhi.`
     : `${title} for Bharat AI Innovation 2026, India's B2B AI conference and exhibition. 20–21 Nov 2026, WTC Mumbai. Register free.`)
@@ -33322,7 +33327,7 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>${after ? 'Networking App | Bharat AI Innovation Delhi 2027' : 'Bharat AI Innovation 2026 — Networking App'}</title>
+  <title>${after ? 'Networking App | Bharat AI Innovation Delhi 2027' : 'Bharat AI Innovation 2026 | Networking App'}</title>
   <meta name="description" content="${after ? 'Bharat AI Connect, the Bharat AI Innovation app: see who is coming, book meetings, browse the AI Marketplace and keep your pass on your phone. Next: Delhi, 28-29 July 2027, Bharat Mandapam.' : 'Bharat AI Connect, the Bharat AI Innovation 2026 app: see who is coming, book meetings, browse the AI Marketplace, choose your workshop and keep your pass on your phone. 20-21 Nov 2026, WTC Mumbai.'}">
   <link rel="canonical" href="https://bharataiinnovation.com/app">
   <!-- PWA: installable, phone-first, offline-resilient for the live event -->
@@ -33337,7 +33342,7 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Bharat AI Innovation">
   <meta property="og:url" content="https://bharataiinnovation.com/app">
-  <meta property="og:title" content="Bharat AI Innovation 2026 — Networking & Registration">
+  <meta property="og:title" content="Bharat AI Innovation 2026 | Networking & Registration">
   <meta property="og:description" content="Your pass, the schedule, the attendee and exhibitor directory and 1:1 meetings for Bharat AI Innovation 2026, India's B2B AI conference. Passes from ₹999. 20–21 Nov 2026, WTC Mumbai.">
   <meta property="og:locale" content="en_IN">
   <meta property="og:image" content="https://bharataiinnovation.com/images/og/app.jpg">
@@ -33347,7 +33352,7 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Your pass, schedule and meetings: the Bharat AI Innovation 2026 app">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Bharat AI Innovation 2026 — Networking & Registration">
+  <meta name="twitter:title" content="Bharat AI Innovation 2026 | Networking & Registration">
   <meta name="twitter:description" content="Your pass, the schedule, the directory and 1:1 meetings for India's B2B AI conference. 20–21 Nov 2026, WTC Mumbai.">
   <meta name="twitter:image" content="https://bharataiinnovation.com/images/og/app.jpg">
   <meta name="twitter:image:alt" content="Your pass, schedule and meetings: the Bharat AI Innovation 2026 app">
@@ -33460,7 +33465,7 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
   <script src="/js/cert-render.js?v=2026120802" defer></script>
   <!-- The "I'm attending" card delegates post. App only: the badge desk has no
        reason to issue one, and it carries none of the pass's verification data. -->
-  <script src="/js/social-card.js?v=20261202d"></script>
+  <script src="/js/social-card.js?v=20261228a"></script>
   <script src="/js/photo-fingerprint.js?v=2"></script>
   <link rel="stylesheet" href="/css/fonts-app.css?v=1">
   <style>
@@ -33775,11 +33780,11 @@ ${after ? `              <li><i class="fas fa-check text-green-400 mr-1"></i>Con
         <button type="button" id="upgrade-modal-go" onclick="upgradeModalGo()"
            class="block w-full py-3.5 rounded-xl font-bold text-white text-sm transition-all mb-3"
            style="background:linear-gradient(135deg,#FF6B00,#FF8C38);">
-          <i class="fas fa-arrow-up-right-from-square mr-2"></i>Upgrade My Pass — Get Full Access
+          <i class="fas fa-arrow-up-right-from-square mr-2"></i>Upgrade My Pass: Get Full Access
         </button>
         <button onclick="document.getElementById('visitor-upgrade-modal').classList.add('hidden');document.getElementById('visitor-upgrade-modal').classList.remove('flex');"
           class="text-xs text-gray-500 hover:text-gray-300 transition">
-          Maybe later — go back
+          Maybe later, go back
         </button>
       </div>
     </div>
@@ -33849,7 +33854,7 @@ ${after ? `              <li><i class="fas fa-check text-green-400 mr-1"></i>Con
           <input type="text" id="meeting-location" autocomplete="off" placeholder="Location" class="w-full px-4 py-3 rounded-xl text-sm">
           <!-- Room-only mode. The server writes 'held', never 'confirmed', so this
                has to say so before someone assumes they have paid for a room. -->
-          <p id="room-only-note" class="hidden text-xs text-gray-400"><i class="fas fa-circle-info mr-1 text-amber-400"></i>Asking holds the hours. The team invoices you and confirms &mdash; nothing is charged here.</p>
+          <p id="room-only-note" class="hidden text-xs text-gray-400"><i class="fas fa-circle-info mr-1 text-amber-400"></i>Asking holds the hours. The team invoices you and confirms. Nothing is charged here.</p>
           <textarea id="meeting-notes" autocomplete="off" placeholder="Notes..." rows="2" class="w-full px-4 py-3 rounded-xl text-sm"></textarea>
           <button type="submit" class="w-full py-3 rounded-xl font-bold text-white transition-all hover:opacity-90" style="background:linear-gradient(135deg,#FF6B00,#FF8C38);box-shadow:0 4px 20px rgba(245,98,10,0.28);">
             <i class="fas fa-calendar-check mr-2"></i><span id="meeting-submit-label">Send Meeting Request</span>
@@ -34116,7 +34121,7 @@ ${after ? `              <div class="ap-hero-img" role="img" aria-label="Bharat 
               </div>
               <div class="ap-card-body flex-1 min-w-0">
                 <h3 class="font-bold text-sm mb-0.5"><span id="pcc-pass-name">Your pass</span><span id="pcc-pass-state"> is ready</span></h3>
-                <p class="text-xs text-gray-400 mb-3" id="pcc-pass-note">Keep it on your phone — the badge desk scans it to check you in.</p>
+                <p class="text-xs text-gray-400 mb-3" id="pcc-pass-note">Keep it on your phone. The badge desk scans it to check you in.</p>
                 <p class="hidden text-xs text-gray-300 mb-3" id="pcc-workshop"></p>
                 <p class="hidden text-xs text-gray-300 mb-3" id="pcc-upgrade"></p>
                 <p class="hidden text-xs text-gray-300 mb-3" id="pcc-showcase"></p>
@@ -34135,7 +34140,7 @@ ${after ? `              <div class="ap-hero-img" role="img" aria-label="Bharat 
               </div>
               <div class="ap-card-body flex-1 min-w-0">
                 <h3 class="font-bold text-sm mb-0.5">Tell your network you're coming</h3>
-                <p class="text-xs text-gray-400 mb-3">A card with your photo, sized for LinkedIn, WhatsApp and Instagram — with a caption you can copy.${over ? '' : ' Bringing a colleague? Five passes go for the price of four.'}</p>
+                <p class="text-xs text-gray-400 mb-3">A card with your photo, sized for LinkedIn, WhatsApp and Instagram, with a caption you can copy.${over ? '' : ' Bringing a colleague? Five passes go for the price of four.'}</p>
                 <button type="button" id="pcc-card-btn" onclick="openSocialCard()" class="px-4 mr-2 mb-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition" style="min-height:44px;"><i class="fas fa-share-alt mr-1.5"></i>Download my LinkedIn / WhatsApp creative</button>
                 <button type="button" onclick="inviteColleague()" class="px-4 mb-2 rounded-xl text-xs font-semibold glass hover:bg-white/10 transition" style="min-height:44px;"><i class="fas fa-user-plus mr-1.5"></i>Invite a colleague</button>
               </div>
@@ -34260,7 +34265,7 @@ ${after ? `              <div class="ap-hero-img" role="img" aria-label="Bharat 
                 </div>
                 <div class="flex-1">
                   <h3 class="font-bold text-base mb-0.5">Have an AI product to show?</h3>
-                  <p class="text-xs text-gray-400">Book an AI Innovation Showcase &amp; Talk &mdash; an exhibition booth is included with it</p>
+                  <p class="text-xs text-gray-400">Book an AI Innovation Showcase &amp; Talk. An exhibition booth is included with it</p>
                 </div>
                 <i class="fas fa-chevron-right text-teal-400 text-lg"></i>
               </div>
@@ -34289,7 +34294,7 @@ ${after ? `              <div class="ap-hero-img" role="img" aria-label="Bharat 
                 </div>
                 <div class="flex-1">
                   <h3 class="font-bold text-base mb-0.5">Upgrade your pass</h3>
-                  <p class="text-xs text-gray-400">Delegate ${priceNow('Delegate Pass')}, Premium Delegate ${priceNow('Premium Delegate Pass')} or VIP ${priceNow('VIP Pass')} (+ GST) &mdash; sessions, the networking lunch and networking; a workshop with Premium and VIP. ${latePricing() ? '' : 'Standard prices until ' + PRICE_DEADLINE_TEXT + '.'}</p>
+                  <p class="text-xs text-gray-400">Delegate ${priceNow('Delegate Pass')}, Premium Delegate ${priceNow('Premium Delegate Pass')} or VIP ${priceNow('VIP Pass')} (+ GST): sessions, the networking lunch and networking; a workshop with Premium and VIP. ${latePricing() ? '' : 'Standard prices until ' + PRICE_DEADLINE_TEXT + '.'}</p>
                 </div>
                 <i class="fas fa-chevron-right text-amber-400 text-lg"></i>
               </div>
@@ -34552,7 +34557,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
                 </div>
                 <div>
                   <h3 class="font-bold text-lg text-primary-300">Have a Question?</h3>
-                  <p class="text-xs text-gray-400">Reach out — we're happy to help</p>
+                  <p class="text-xs text-gray-400">Reach out. We are happy to help</p>
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-2 mb-4">
@@ -34852,7 +34857,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
           <div class="mb-6">
             <button onclick="document.getElementById('floor-plan').classList.toggle('hidden'); this.querySelector('i.fa-chevron-down,i.fa-chevron-up').classList.toggle('fa-chevron-down'); this.querySelector('i.fa-chevron-down,i.fa-chevron-up').classList.toggle('fa-chevron-up');" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold glass hover:bg-white/10 transition-all w-full md:w-auto">
               <i class="fas fa-map text-primary-400"></i>
-              <span>Hall C — Floor Plan</span>
+              <span>Hall C: Floor Plan</span>
               <i class="fas fa-chevron-down text-gray-400 text-xs ml-auto md:ml-2"></i>
             </button>
 
@@ -34957,7 +34962,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             <div class="text-center mb-6">
               <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-violet-500/20 to-fuchsia-500/20 border border-violet-500/30">
                 <i class="fas fa-gavel text-violet-400"></i>
-                <span class="text-sm font-semibold text-violet-300">17th Bharat AI Innovation &amp; Innovation Certification — Jury Schedule</span>
+                <span class="text-sm font-semibold text-violet-300">17th Bharat AI Innovation &amp; Innovation Certification: Jury Schedule</span>
               </div>
               <p class="text-xs text-gray-500 mt-2">Monthly jury evaluation across 3 parallel category tracks (Wed–Fri)</p>
             </div>
@@ -35089,8 +35094,8 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             <!-- Legend -->
             <div class="glass rounded-xl p-4 mt-4">
               <div class="flex flex-wrap gap-4 justify-center text-xs">
-                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-gray-500/30"></span><span class="text-gray-400">Category 1 &amp; 2 — Domain tracks</span></div>
-                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-purple-500/30"></span><span class="text-purple-400">Category 3 — AI Rotation ([A] [B] [C] cycle)</span></div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-gray-500/30"></span><span class="text-gray-400">Category 1 &amp; 2: Domain tracks</span></div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-purple-500/30"></span><span class="text-purple-400">Category 3: AI Rotation ([A] [B] [C] cycle)</span></div>
                 <div class="flex items-center gap-2"><i class="fas fa-gavel text-violet-400 text-[10px]"></i><span class="text-violet-400">Jury dates are Wed–Thu–Fri</span></div>
               </div>
             </div>
@@ -35122,7 +35127,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
           <div class="rounded-2xl p-5 md:p-6 mb-6" style="border:1px solid #7c3aed33;background:linear-gradient(135deg,#7c3aed14,transparent 60%);">
             <div class="flex items-center gap-3">
               <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style="background:#7c3aed22;"><i class="fas fa-microphone-lines text-xl" style="color:#7c3aed"></i></div>
-              <div><h2 class="text-xl font-bold">Speaker Green Room</h2><p class="text-sm text-gray-400">Your sessions, timings, and halls — all in one place.</p></div>
+              <div><h2 class="text-xl font-bold">Speaker Green Room</h2><p class="text-sm text-gray-400">Your sessions, timings, and halls, all in one place.</p></div>
             </div>
           </div>
           <div id="sr-sessions" class="space-y-3"></div>
@@ -35131,7 +35136,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             <ul class="space-y-2 text-sm text-gray-300">
               <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5 text-xs"></i>Arrive at your hall 15 minutes before your session for a mic check.</li>
               <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5 text-xs"></i>Share slides with the AV desk (16:9, PDF or PPTX) the day before.</li>
-              <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5 text-xs"></i>Keep your profile & photo updated — attendees see it in the app.</li>
+              <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5 text-xs"></i>Keep your profile & photo updated. Attendees see it in the app.</li>
               <li class="flex items-start gap-2"><i class="fas fa-check text-green-400 mt-0.5 text-xs"></i>Message the organizers via the app for any last-minute changes.</li>
             </ul>
           </div>
@@ -35767,7 +35772,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             </div>
             <div>
               <p class="font-semibold mb-1"><i class="fas fa-paper-plane text-primary-400 mr-2"></i>3. Ask, and say why</p>
-              <p class="text-xs text-gray-400 leading-relaxed">Send a request with a reason — what you do and what you want twenty minutes for. Requests with a reason get accepted far more often than a bare connect.</p>
+              <p class="text-xs text-gray-400 leading-relaxed">Send a request with a reason: what you do and what you want twenty minutes for. Requests with a reason get accepted far more often than a bare connect.</p>
               <p class="text-xs text-amber-300/90 leading-relaxed mt-1.5"><i class="fas fa-circle-info mr-1"></i><strong>Receiving and accepting requests is free on every pass, including a Visitor Pass.</strong> Starting a conversation is part of every paid pass.</p>
             </div>
             <div>
@@ -35776,7 +35781,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             </div>
             <div>
               <p class="font-semibold mb-1"><i class="fas fa-door-closed text-primary-400 mr-2"></i>5. Take a room if the conversation is worth one</p>
-              <p class="text-xs text-gray-400 leading-relaxed">Four private boardrooms sit inside WTC Mumbai, steps from the floor — for client demos, partner sessions, investor conversations or anything you would not say in a corridor.</p>
+              <p class="text-xs text-gray-400 leading-relaxed">Four private boardrooms sit inside WTC Mumbai, steps from the floor, for client demos, partner sessions, investor conversations or anything you would not say in a corridor.</p>
             </div>
             <div>
               <p class="font-semibold mb-1"><i class="fas fa-store text-primary-400 mr-2"></i>6. If you are selling, be somewhere people can find you</p>
@@ -35842,7 +35847,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             <button type="button" onclick="closeSocialCard(); openEditProfile();" class="underline text-primary-400 hover:text-primary-300">Add it to your profile</button>
           </p>
 
-          <label class="block text-xs font-semibold text-gray-400 mb-1.5">Caption — edit it, then copy</label>
+          <label class="block text-xs font-semibold text-gray-400 mb-1.5">Caption: edit it, then copy</label>
           <textarea id="sc-caption" rows="7" class="w-full text-xs rounded-xl p-3 mb-3 focus:outline-none" style="resize:vertical;background:rgba(30,33,64,0.05);border:1px solid rgba(30,33,64,0.15);color:inherit;line-height:1.6;"></textarea>
 
           <button id="sc-share-primary" onclick="shareSocialCard()" class="hidden w-full mb-2 px-4 py-3 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition"><i class="fas fa-share-alt mr-2"></i>Share to LinkedIn or WhatsApp</button>
@@ -35873,7 +35878,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
               </div>
               <div class="flex-1">
                 <p class="text-sm font-medium">Profile Photo</p>
-                <p class="text-xs text-gray-500">Click the camera icon to upload. Any size &mdash; we resize it for you.</p>
+                <p class="text-xs text-gray-500">Click the camera icon to upload. Any size is fine. We resize it for you.</p>
                 <button type="button" id="remove-avatar-btn" class="text-xs text-red-400 hover:text-red-300 mt-1 hidden" onclick="removeProfilePhoto()">
                   <i class="fas fa-trash-alt mr-1"></i>Remove photo
                 </button>
@@ -35894,7 +35899,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
                 <input type="file" id="edit-orglogo-input" accept="image/*" class="hidden" onchange="handleCompanyLogoSelect(this)">
               </div>
               <div class="flex-1">
-                <p class="text-sm font-medium">Organisation Logo <span class="text-xs font-normal text-gray-500">— optional</span></p>
+                <p class="text-sm font-medium">Organisation Logo <span class="text-xs font-normal text-gray-500">optional</span></p>
                 <p id="edit-orglogo-hint" class="text-xs text-gray-500">Shown on your pass and on your shareable card. Max 300KB.</p>
                 <button type="button" id="remove-orglogo-btn" class="text-xs text-red-400 hover:text-red-300 mt-1 hidden" onclick="removeCompanyLogo()">
                   <i class="fas fa-trash-alt mr-1"></i>Remove logo
@@ -35940,7 +35945,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
               <!-- Why you are here. Chips, not free text: the matchmaker pairs a
                    goal with its complement by exact token, so anything typed by
                    hand would be unmatchable - which is the problem this fixes. -->
-              <label class="text-xs text-gray-400 mb-1 block">What are you here for? <span class="text-gray-500">— decides who you see first</span></label>
+              <label class="text-xs text-gray-400 mb-1 block">What are you here for? <span class="text-gray-500">decides who you see first</span></label>
               <div id="edit-goals" class="flex flex-wrap gap-2"></div>
             </div>
             <div>
@@ -36265,7 +36270,7 @@ function delhiAppHTML(html: string, parts: DelhiAppParts = {}): string {
   const ghost = (tab: string, label: string) => `<button type="button" onclick="switchTab('${tab}')" class="ap-btn ap-btn-ghost flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-gray-300 transition" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.35);min-height:46px;">${label}</button>`
   const programmeBtn = (programme ? ghost('schedule', 'The programme') : '') + (exhibitors ? ghost('exhibition', 'Exhibitors') : '')
   swap(/<head>/, '<head>\n  <script>' + DELHI_FETCH_SHIM + '</script>')
-  swap(/<title>[\s\S]*?<meta name="twitter:image:alt"[^>]*>/, `<title>Bharat AI Innovation Delhi 2027 &mdash; the Delhi app</title>
+  swap(/<title>[\s\S]*?<meta name="twitter:image:alt"[^>]*>/, `<title>Bharat AI Innovation Delhi 2027 | the Delhi app</title>
   <meta name="description" content="The Bharat AI Innovation Delhi 2027 app: see who is coming, ask to connect, message people, agree a time to meet and keep your entry pass on your phone. 28-29 July 2027, Bharat Mandapam, New Delhi.">
   <link rel="canonical" href="https://bharataiinnovation.com/app/delhi">
   <link rel="manifest" href="/delhi-app.webmanifest">
@@ -36385,7 +36390,7 @@ const SUMMIT_ICON = '/ai-agent-summit/images/brand/app-icon-512.png'
 function summitAppHTML(html: string): string {
   const swap = (a: string | RegExp, b: string) => { html = typeof a === 'string' ? html.split(a).join(b) : html.replace(a, b) }
   swap('<html lang="en">', '<html lang="en" data-event="3">')
-  swap(/<title>[\s\S]*?<meta name="twitter:image:alt"[^>]*>/, `<title>AI Agent Summit 2027 &mdash; the summit app</title>
+  swap(/<title>[\s\S]*?<meta name="twitter:image:alt"[^>]*>/, `<title>AI Agent Summit 2027 | the summit app</title>
   <meta name="description" content="The AI Agent Summit 2027 app: see who is coming, ask to connect, message people, book a time to meet and keep your pass on your phone. Friday 16 April 2027, World Trade Center Mumbai.">
   <link rel="canonical" href="https://aiagentssummit.org/app">
   <meta name="theme-color" content="#08090c">
@@ -37599,7 +37604,7 @@ function mainPageScript(): string {
           // An address already registered is a sign-in, so the box opens on it.
           showToast(data.message || data.error, 'error');
           if (data.error === 'verification_required') { showRegistration(email); switchAuthMode('signin'); }
-          btn.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Register — It\\'s Free!';
+          btn.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Register. It\\'s Free!';
           btn.disabled = false;
           return;
         }
@@ -37622,7 +37627,7 @@ function mainPageScript(): string {
         maybeOfferUpgrade();
       } catch(err) {
         showToast('Network error. Please try again.', 'error');
-        btn.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Register — It\\'s Free!';
+        btn.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Register. It\\'s Free!';
         btn.disabled = false;
       }
     }
@@ -37685,7 +37690,7 @@ function mainPageScript(): string {
           const rupees = price ? '₹' + price.toLocaleString('en-IN') : '';
           const o = document.createElement('option');
           o.value = t.name + (rupees ? ' - ' + rupees : '');
-          o.textContent = t.name + (rupees ? ' — ' + rupees + ' + GST' : '');
+          o.textContent = t.name + (rupees ? ', ' + rupees + ' + GST' : '');
           sel.insertBefore(o, undecided);
         });
       } catch (e) {}
@@ -38379,7 +38384,7 @@ function mainPageScript(): string {
         : visitor && !GATED_APP ? 'Entry on a free Visitor Pass is not guaranteed: it depends on slot availability on 20 and 21 Nov, a half-day slot or none, confirmed by email. Every paid pass has guaranteed entry on both days.'
         : IS_SUMMIT ? 'Keep it on your phone. On 16 April the badge desk scans it, with a government photo ID.'
         : IS_DELHI ? 'Keep it on your phone. On 28 and 29 July the badge desk at Bharat Mandapam scans it, with a government photo ID.'
-        : 'Keep it on your phone — the badge desk scans it to check you in.';
+        : 'Keep it on your phone. The badge desk scans it to check you in.';
       el.classList.remove('hidden');
       // Workshops and the upgrade prices are Mumbai's.
       if (!GATED_APP) {
@@ -38599,7 +38604,7 @@ function mainPageScript(): string {
         p = { label: 'Sponsor', icon: 'fa-handshake-angle', tint: '#eab308', blurb: 'Your brand presence, booth leads, and audience reach at the event.',
           actions: [A('Lead console','fa-user-group',"openExhibitorConsole()"), A('Brand on AI Market','fa-robot',"location.href='/marketplace?submit=true'"), A('Meet attendees','fa-users',"switchTab('networking')")] };
       } else if (badge.includes('organiser') || badge.includes('organizer') || role.includes('organizer') || badge.includes('support staff')) {
-        p = { label: 'Organizer', icon: 'fa-clipboard-list', tint: '#FF6B00', blurb: 'Run the show — the admin console has attendees, sessions, and announcements.',
+        p = { label: 'Organizer', icon: 'fa-clipboard-list', tint: '#FF6B00', blurb: 'Run the show. The admin console has attendees, sessions, and announcements.',
           actions: [A('Admin console','fa-gauge-high',"location.href='/admin'"), A('Conference Schedule','fa-calendar-alt',"switchTab('schedule')"), A('Announcements','fa-bullhorn',"location.href='/admin'")] };
       } else if (badge.includes('jury')) {
         p = { label: 'Jury', icon: 'fa-gavel', tint: '#a78bfa', blurb: 'Your judging schedule and assigned startups.',
@@ -39037,7 +39042,7 @@ function mainPageScript(): string {
           : 'A seat in one workshop comes with the ' + 'Student' + (passPriceText('Student Pass') ? ' (' + passPriceText('Student Pass') + ', students)' : ' (students)') + ', ' + 'Premium Delegate' + (passPriceText('Premium Delegate Pass') ? ' (' + passPriceText('Premium Delegate Pass') + ')' : '') + ' and VIP' + (passPriceText('VIP Pass') ? ' (' + passPriceText('VIP Pass') + ')' : '') + ' passes. Seats go first come, first served.' + priceDeadlineLine('Premium Delegate Pass');
         cta = currentUser
           ? '<button type="button" onclick="openUpgradeFor(&quot;Premium Delegate Pass&quot;, &quot;workshop&quot;)" class="px-5 rounded-xl text-xs font-semibold" style="min-height:44px;color:#fff;background:' + teal + ';">' +
-            (from ? 'Move up to Premium Delegate' + (up ? ' &mdash; &#8377;' + inr(up.total) + ' incl. GST' : '') : 'Get Premium Delegate') + '</button>'
+            (from ? 'Move up to Premium Delegate' + (up ? ', &#8377;' + inr(up.total) + ' incl. GST' : '') : 'Get Premium Delegate') + '</button>'
           : '<a href="/register#premium" class="inline-flex items-center px-5 rounded-xl text-xs font-semibold" style="min-height:44px;color:#fff;background:' + teal + ';">Get Premium Delegate</a>';
       }
       var cards = s.workshops.map(function (w) {
@@ -39113,7 +39118,7 @@ function mainPageScript(): string {
       var url = IS_DELHI ? 'https://bharataiinnovation.com/delhi-register?source=delhi-app-invite'
         : IS_SUMMIT ? 'https://aiagentssummit.org/ai-agent-summit/attend?utm_source=invite'
         : 'https://bharataiinnovation.com/register?ref=' + currentUser.id + '&utm_source=invite';
-      var text = IS_DELHI ? 'I am going to Bharat AI Innovation Delhi 2027 at Bharat Mandapam, New Delhi, 28-29 July 2027. Get your pass here: ' + url
+      var text = IS_DELHI ? 'I am going to Bharat AI Innovation Delhi 2027 at Bharat Mandapam, New Delhi, 28 and 29 July 2027. Get your pass here: ' + url
         : IS_SUMMIT ? 'I am going to the AI Agent Summit 2027 at World Trade Center Mumbai, Friday 16 April 2027. Get your pass here: ' + url
         : 'I am going to Bharat AI Innovation 2026 at WTC Mumbai, 20-21 Nov. Register here: ' + url;
       window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
@@ -39350,7 +39355,7 @@ function mainPageScript(): string {
       if (premiumLine) premiumLine.classList.toggle('hidden', !!from);
       if (stepsBox) stepsBox.classList.toggle('hidden', !from);
       if (lockIcon) lockIcon.classList.toggle('hidden', !!from);
-      if (go) { go.disabled = false; go.innerHTML = '<i class="fas fa-arrow-up-right-from-square mr-2"></i>Upgrade My Pass &mdash; Get Full Access'; }
+      if (go) { go.disabled = false; go.innerHTML = '<i class="fas fa-arrow-up-right-from-square mr-2"></i>Upgrade My Pass: Get Full Access'; }
       if (passAwaitingPayment()) {
         // They chose a paid pass and have not paid: the answer is to finish, not
         // to choose again.
@@ -39765,7 +39770,7 @@ function mainPageScript(): string {
       if (gm) return \`You're \${goalShort(gm[0])} · they're \${goalShort(gm[1])}\`;
       if (shared.length) return \`\${shared.length} shared interest\${shared.length>1?'s':''}: \${shared.slice(0,2).join(', ')}\`;
       const theirRole = (a.badge_type || '').toLowerCase();
-      for (const [k, v] of Object.entries(complements)) { if (myRole.includes(k) && theirRole.includes(v)) return \`\${displayBadge(a.badge_type)} — could be a great match\`; }
+      for (const [k, v] of Object.entries(complements)) { if (myRole.includes(k) && theirRole.includes(v)) return \`\${displayBadge(a.badge_type)}, could be a great match\`; }
       // Seniority can now put someone on the rail without a shared interest, so
       // give that card an honest reason rather than an empty line.
       if (seniorityScore(a.job_title) >= 40) return a.company ? \`Senior leadership · \${a.company}\` : 'Senior leadership';
@@ -40347,7 +40352,7 @@ function mainPageScript(): string {
 
       const gaps = myNetworkingProfileGaps();
       if (gaps.length) {
-        showToast('First add ' + gaps.join(', ') + ' — they need to see who is reaching out.', 'warning');
+        showToast('First add ' + gaps.join(', ') + '. They need to see who is reaching out.', 'warning');
         switchTab('myprofile');
         return;
       }
@@ -40364,7 +40369,7 @@ function mainPageScript(): string {
       // Openers grounded in something real on their profile, so the sender starts
       // from substance rather than a blank box.
       const starters = [];
-      if (shared.length) starters.push('We both work on ' + shared[0] + ' — I would like to compare notes on how you are applying it at ' + (them?.company || 'your organisation') + '.');
+      if (shared.length) starters.push('We both work on ' + shared[0] + ', I would like to compare notes on how you are applying it at ' + (them?.company || 'your organisation') + '.');
       if (them?.job_title) starters.push('I am keen to hear how ' + (them?.company || 'your team') + ' approaches ' + (theirs[0] || 'AI adoption') + ', and where you see it going in the next year.');
       starters.push('I would like 15 minutes at the event to talk about where our work overlaps and whether there is anything worth building together.');
 
@@ -40385,7 +40390,7 @@ function mainPageScript(): string {
           <p class="text-xs text-gray-400 mb-4">\${esc([them?.job_title, them?.company].filter(Boolean).join(' · '))}</p>
           \${shared.length ? \`<div class="mb-4 flex flex-wrap items-center gap-1.5"><span class="text-[11px] text-gray-500">You both work on</span>\${shared.slice(0,3).map(t => \`<span class="px-2 py-0.5 rounded-full text-[11px] bg-primary-500/20 text-primary-300">\${esc(t)}</span>\`).join('')}</div>\` : ''}
           <label class="text-xs text-gray-400 mb-1.5 block">What would you like to talk to \${esc(firstName)} about? *</label>
-          <textarea id="connect-note" rows="4" maxlength="500" oninput="connectNoteCount()" class="w-full px-4 py-3 rounded-xl text-sm" placeholder="Be specific — this is the only thing they see when deciding."></textarea>
+          <textarea id="connect-note" rows="4" maxlength="500" oninput="connectNoteCount()" class="w-full px-4 py-3 rounded-xl text-sm" placeholder="Be specific. This is the only thing they see when deciding."></textarea>
           <div class="flex items-center justify-between mt-1.5 mb-3">
             <span id="connect-count" class="text-[11px] text-gray-500">0 / 500</span>
             <span class="text-[11px] text-gray-500">At least 15 characters</span>
@@ -40969,7 +40974,7 @@ function mainPageScript(): string {
         const held = !!(selectedRoom && selectedRoomSlots.length);
         const wasRoomOnly = roomOnlyMode;
         closeMeetingModal();
-        showToast(wasRoomOnly ? 'Hours held — the team will invoice you to confirm'
+        showToast(wasRoomOnly ? 'Hours held. The team will invoice you to confirm'
                               : (held ? 'Meeting request sent · room held' : 'Meeting request sent!'), 'success');
         if (wasRoomOnly && typeof renderEventPlan === 'function') renderEventPlan();
         document.getElementById('meeting-form').reset();
@@ -41575,7 +41580,7 @@ function mainPageScript(): string {
             </div>
             <div>
               <h3 class="text-xl font-bold">\${bt.name}</h3>
-              <p class="text-sm text-gray-400">\${bt.size_label}m — \${bt.area_sqm} sqm (\${bt.area_sqft} sqft)</p>
+              <p class="text-sm text-gray-400">\${bt.size_label}m, \${bt.area_sqm} sqm (\${bt.area_sqft} sqft)</p>
             </div>
           </div>
           <p class="text-sm text-gray-300 mb-4 leading-relaxed">\${bt.description}</p>
@@ -41767,7 +41772,7 @@ function mainPageScript(): string {
             <div class="flex gap-3">
               <i class="fas fa-info-circle text-amber-400 mt-0.5"></i>
               <div>
-                <p class="text-sm font-semibold text-amber-300 mb-1">Pay Later — No Payment Now</p>
+                <p class="text-sm font-semibold text-amber-300 mb-1">Pay Later: No Payment Now</p>
                 <p class="text-xs text-gray-400">Submit your request now and pay later. Our team will review your request and send a formal invoice with payment instructions within 24-48 hours. You can also pay online once the invoice is generated.</p>
               </div>
             </div>
@@ -42843,8 +42848,8 @@ function mainPageScript(): string {
     function enableAlerts() {
       if (!('Notification' in window)) { showToast('Notifications not supported on this browser', 'info'); return; }
       Notification.requestPermission().then(perm => {
-        if (perm === 'granted') { showToast('Alerts on — you\\'ll get live event updates', 'success'); fireOsNotification('Alerts enabled', 'You\\'ll be notified of live event updates.'); }
-        else showToast('Alerts stay off — you can enable them anytime', 'info');
+        if (perm === 'granted') { showToast('Alerts are on. You\\'ll get live event updates', 'success'); fireOsNotification('Alerts enabled', 'You\\'ll be notified of live event updates.'); }
+        else showToast('Alerts stay off. You can enable them anytime', 'info');
         renderNotifCenter();
       });
     }
@@ -43487,7 +43492,7 @@ function mainPageScript(): string {
             '<img id="pass-photo-preview" alt="" style="display:none;width:92px;height:92px;border-radius:50%;object-fit:cover;margin:0 auto 14px;border:3px solid #FF6B00;">' +
             '<button id="pass-photo-shoot" style="width:100%;padding:11px;border:none;border-radius:11px;background:linear-gradient(135deg,#FF6B00,#FF8C38);color:#fff;font-weight:700;font-size:14px;cursor:pointer;display:none;">Take a photo</button>' +
             '<button id="pass-photo-pick" style="width:100%;padding:11px;border:none;border-radius:11px;background:linear-gradient(135deg,#FF6B00,#FF8C38);color:#fff;font-weight:700;font-size:14px;cursor:pointer;">Choose a photo</button>' +
-            '<p id="pass-photo-hint" style="margin:10px 0 0;font-size:11.5px;color:#6c7893;">Any size &mdash; we resize it for you.</p>' +
+            '<p id="pass-photo-hint" style="margin:10px 0 0;font-size:11.5px;color:#6c7893;">Any size is fine. We resize it for you.</p>' +
             '<p id="pass-photo-status" style="margin:12px 0 0;font-size:12px;color:#98a3bd;min-height:16px;"></p>' +
           '</div>';
         document.body.appendChild(wrap);
@@ -45231,7 +45236,7 @@ function mainPageScript(): string {
 
       const steps = [
         { done: findable, icon: 'fa-user-check', title: 'Be findable',
-          body: findable ? 'Your profile is complete — you come up in searches.'
+          body: findable ? 'Your profile is complete. You come up in searches.'
                          : 'People search by company, role and industry. A thin profile does not come up at all.',
           cta: 'Finish profile', act: 'openEditProfile()' },
         { done: connections > 0, icon: 'fa-magnifying-glass', title: 'Build your shortlist',
@@ -45971,7 +45976,7 @@ function adminPageHTML(): string {
   <script src="/js/photo-fingerprint.js?v=2"></script>
   <!-- Same renderer the delegate's own app uses, so a card the desk sends a speaker
        is the card that speaker would have made themselves. -->
-  <script src="/js/social-card.js?v=20261202d"></script>
+  <script src="/js/social-card.js?v=20261228a"></script>
   <link rel="stylesheet" href="/css/fonts-app.css?v=1">
   <link rel="stylesheet" href="/static/conference-admin.css?v=20261208">
   <style>
@@ -58450,7 +58455,7 @@ function adminPageScript(): string {
     // own stylesheet, both loaded the first time Inquiries opens. The Overview
     // board's links name a type first (openEnquiriesOfType).
     let inquiryFilterType = '';
-    var INQ_DESK_VERSION = '20261216c';
+    var INQ_DESK_VERSION = '20261228a';
     var inqDeskAssets = null;
     function openEnquiriesOfType(type) {
       inquiryFilterType = type;

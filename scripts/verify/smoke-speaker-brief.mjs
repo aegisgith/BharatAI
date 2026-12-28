@@ -56,7 +56,7 @@ check('counts by status', d.counts.ready === 3 && d.counts['no-email'] === 2 && 
 // ---- a preview ----
 const t0 = tokens();
 r = await W.call('POST', '/api/admin/speakers/3/brief', { preview: true });
-check('a preview comes back with subject, email and WhatsApp text', r.status === 200 && /^Your session at Bharat AI Innovation 2026: Friday 20 November, 2:00 pm, Homi J\. Bhabha Hall \(Peacock Hall\)$/.test(r.json.subject) && r.json.html.includes('Dear Shailesh,'), r.json && r.json.subject);
+check('a preview comes back with subject, email and WhatsApp text', r.status === 200 && /^Your session at Bharat AI Innovation 2026: Friday 20 Nov, 2:00 pm, Homi J\. Bhabha Hall \(Peacock Hall\)$/.test(r.json.subject) && r.json.html.includes('Dear Shailesh,'), r.json && r.json.subject);
 check('the moderator’s brief lists the panellists (the speaker and the one typed by hand)', r.json.html.includes('Tarun Chugh (Bajaj Life Insurance)') && r.json.html.includes('Ratan Kumar Kesh (Bandhan Bank)') && !r.json.html.includes('Shailesh Dhuri (Moderator)'));
 check('a preview sends nothing and mints no sign-in link', W.sent.length === 0 && tokens() === t0 && r.json.html.includes('href="#preview"'), [W.sent.length, t0, tokens()]);
 check('the WhatsApp text has no link', !/https?:/.test(r.json.text) && r.json.text.includes('On the panel: Tarun Chugh'), r.json.text);
@@ -116,13 +116,13 @@ r = await W.call('POST', '/api/admin/speakers/1/brief', { preview: true });
 check('a preview gives the usual subject, greeting and opening to start from', r.json.usual && r.json.usual.subject === r.json.subject && /^Dear /.test(r.json.usual.greeting) && /Thank you for speaking/.test(r.json.usual.opening) && r.json.edited.length === 0, r.json.usual);
 const usualSubject = r.json.usual.subject;
 r = await W.call('POST', '/api/admin/speakers/1/brief', { preview: true, subject: 'Your keynote on 20 November', greeting: 'Respected Sir,', opening: 'Thank you for the keynote.\nWe look forward to it.' });
-check('the preview shows their words', r.json.subject === 'Your keynote on 20 November' && r.json.html.includes('Respected Sir,') && r.json.html.includes('Thank you for the keynote.\nWe look forward to it.') && r.json.edited.join() === 'subject,greeting,opening', [r.json.subject, r.json.edited]);
+check('the preview shows their words, the month short as it leaves', r.json.subject === 'Your keynote on 20 Nov' && r.json.html.includes('Respected Sir,') && r.json.html.includes('Thank you for the keynote.\nWe look forward to it.') && r.json.edited.join() === 'subject,greeting,opening', [r.json.subject, r.json.edited]);
 const n1 = W.sent.length;
 r = await W.call('POST', '/api/admin/speakers/1/brief', { preview: true, subject: usualSubject });
 check('a box sent back unchanged is not an edit', r.json.edited.length === 0 && r.json.subject === usualSubject, r.json.edited);
 r = await W.call('POST', '/api/admin/speakers/1/brief', { subject: 'Your keynote on 20 November\r\nBcc: someone@example.test', opening: 'Thank you for the keynote.' });
 const own = W.sent[W.sent.length - 1] || {};
-check('it goes with their subject on one line (no line break reaches the header)', r.status === 200 && W.sent.length === n1 + 1 && JSON.stringify(own).includes('Your keynote on 20 November Bcc: someone@example.test') && !/\r|\n/.test(r.json.subject), r.json);
+check('it goes with their subject on one line (no line break reaches the header)', r.status === 200 && W.sent.length === n1 + 1 && JSON.stringify(own).includes('Your keynote on 20 Nov Bcc: someone@example.test') && !/\r|\n/.test(r.json.subject), r.json);
 check('their opening is in it, and the programme and pass still are', JSON.stringify(own).includes('Thank you for the keynote.') && !JSON.stringify(own).includes('Here is everything for your day') && /Show my Speaker pass/.test(JSON.stringify(own)) && /action=download-pass/.test(JSON.stringify(own)));
 const ownLog = W.rows("SELECT detail FROM admin_audit WHERE action = 'speaker.brief' AND entity_id = '1' ORDER BY id DESC LIMIT 1")[0];
 check('the log says which words were edited and the subject that went', ownLog && /"edited":\["subject","opening"\]/.test(ownLog.detail) && ownLog.detail.includes('Your keynote on 20 November'), ownLog);

@@ -4,7 +4,8 @@
 // on the built worker with real SQLite. Nothing leaves this computer: both mail services are played.
 // Run: npm run build, then node scripts/verify/smoke-mail-first.mjs
 import { readFileSync } from 'node:fs';
-import { transformSync } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild';
 import { makeWorld, check, done, mail } from './inquiry-world.mjs';
 
 const W = makeWorld({ pipeline: true });
@@ -118,7 +119,7 @@ await call('/api/admin/mail-route', { method: 'POST', admin: true, body: { mode:
 clear();
 
 // ---- the reader of an Elastic request, on its own ----
-const js = transformSync(readFileSync(new URL('../../src/lib/outlook-mail.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }).code;
+const js = buildSync({ entryPoints: [fileURLToPath(new URL('../../src/lib/outlook-mail.ts', import.meta.url))], bundle: true, write: false, format: 'esm', platform: 'neutral', logLevel: 'silent' }).outputFiles[0].text;
 const { outlookFromElastic: read } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 const E = (over = {}, rec = {}) => JSON.stringify({ Recipients: { To: ['a@b.example'], ...rec }, Content: { Body: [{ ContentType: 'HTML', Content: '<p>Hi</p>' }], From: 'Bharat AI <register@bharataiinnovation.com>', Subject: 'S', ...over } });
 check('reads one email: from, to, subject, text', JSON.stringify(read(E())) === JSON.stringify({ from: { name: 'Bharat AI', email: 'register@bharataiinnovation.com' }, to: 'a@b.example', cc: [], bcc: [], subject: 'S', html: '<p>Hi</p>', personal: true }), JSON.stringify(read(E())));

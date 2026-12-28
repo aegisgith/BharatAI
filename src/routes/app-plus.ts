@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { netWhoAmI, netAppShut, netAudit } from './networking-plus'
+import { humanText } from '../lib/human-text'
 
 // ==================== ASK ANYTHING (8 Dec 2026) ====================
 //
@@ -64,13 +65,14 @@ export function askSystem(eventName: string, facts: Fact[]): string {
     + 'After each thing you state, name the fact it came from in square brackets, for example [S12]. '
     + 'If the facts do not answer the question, say so in one sentence and say where in the app to look: Sessions (the programme), Exhibitors (the stands), Network (people to meet) or Profile (their pass). '
     + 'Write plain, short English for someone reading on a phone: at most 90 words, no headings, no tables, no markdown. '
+    + 'Never use a dash as a pause or for a range (write "10 am to 11 am"), and start each line of a list with "• ". '
     + 'Times are Indian time, as written in the facts.\n\nFACTS:\n'
     + facts.map((f) => '[' + f.id + '] ' + f.text).join('\n')
 }
 
-// The model's words, cleaned for showing as plain text: no markdown, at most 900 characters.
+// The model's words, cleaned for showing as plain text: no markdown, no long dashes (lib/human-text.ts), at most 900 characters.
 export function tidyAnswer(raw: unknown): string {
-  return String(raw ?? '').replace(/\*\*|__|`|^#+\s*/gm, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 900)
+  return humanText(String(raw ?? '').replace(/\*\*|__|`|^#+\s*/gm, '').replace(/\n{3,}/g, '\n\n').trim(), { hyphen: false }).slice(0, 900)
 }
 
 const one = async (c: any, sql: string, ...a: any[]) => (await c.env.DB.prepare(sql).bind(...a).first()) as any

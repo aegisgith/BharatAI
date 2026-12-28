@@ -1104,7 +1104,7 @@
     var url = link(kind, 'x'), h = HANDLES.x ? ' ' + HANDLES.x : '', tk = str(d.takeaway);
     var me = d.me || {};
     function build(main, extra) {
-      return [main + (extra ? ' ' + extra : ''), 'Next: New Delhi, 28–29 July 2027' + h, url, '#AgenticAI'].join('\n');
+      return [main + (extra ? ' ' + extra : ''), 'Next: New Delhi, 28 and 29 July 2027' + h, url, '#AgenticAI'].join('\n');
     }
     /* Fit in 280: the event's own words go first (the person's takeaway is the
      * part worth keeping), then the takeaway is shortened, never the link. */

@@ -260,7 +260,7 @@ check('in the team format: Dear <first name>, Greetings, Warm regards', /Dear Ri
 check('it names the booth and its passes', /Startup Pod \(1\.5m × 1\.5m\)/.test(html) && /<strong>2 exhibitor passes<\/strong>/.test(html) && /Delegate Pass/.test(html), '');
 check('it asks for every detail', ['First name and last name', 'Designation', 'Organisation name', 'Official email address', 'Contact number', 'LinkedIn profile', 'photo'].every(w => html.includes(w)) && /Exhibitor<\/strong>: present at your booth/.test(html) && /Speaker<\/strong>: presents/.test(html) && /Both<\/strong>/.test(html), '');
 check('it says the contact gets a pass only by adding themselves', /you receive a pass only if you add yourself/.test(html), '');
-check('it gives the deadline and points at the branding sizes', /Deadline: 15 November 2026/.test(html) && /Booth Branding/.test(html), '');
+check('it gives the deadline and points at the branding sizes', /Deadline: 15 Nov 2026/.test(html) && /Booth Branding/.test(html), '');
 check('no government backing claim, no registration count', !/MeitY|Government of|supported by/i.test(html) && !/\d[\d,]{2,}\s+(registr|attend|delegat)/i.test(html), '');
 const link = (html.match(/href="(https:\/\/bharataiinnovation\.com\/marketplace\/signin\?t=[^"]+)"/) || [])[1] || '';
 check('its button is a sign-in link that opens the Team screen', /&amp;go=team$/.test(link), link);

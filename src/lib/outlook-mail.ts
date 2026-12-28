@@ -21,6 +21,8 @@
 // - Any refusal (no token, 4xx, 5xx, throttled) also falls back to Elastic, so an email is never lost
 //   to this. Outlook tells us nothing about delivery: the desk says "Sent from our Outlook".
 
+import { humanMailHtml, humanSubject } from './human-mail'
+
 const GRAPH = 'https://graph.microsoft.com/v1.0'
 const DEFAULT_CAP = 1500
 let cached: { key: string; token: string; until: number } | null = null
@@ -134,6 +136,7 @@ export function outlookFromElastic(body: any): OutlookMail | null {
 
 // Sends through our Outlook mailbox when it may; { ok: false } means "use Elastic", never "lost".
 export async function outlookSend(c: any, m: OutlookMail): Promise<{ ok: true } | { ok: false; why: string }> {
+  m = { ...m, subject: humanSubject(m.subject), html: humanMailHtml(m.html) } // as elasticFetch does for Elastic (lib/human-mail.ts)
   const mode = await outlookMode(c)
   if (mode === 'off') return { ok: false, why: 'off' }
   if (mode === 'personal' && !m.personal) return { ok: false, why: 'bulk' }

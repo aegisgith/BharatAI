@@ -374,9 +374,10 @@ check('a paid booth cannot be released here', r.status === 409, r.text);
   const mail1 = sent.find((p) => toOf(p) === 'meera@delta.example');
   const mb = bodyOf(mail1);
   const words = new Date(payBy + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+  const mailWords = words.replace(/ (Jan|Feb|Aug|Sep|Oct|Nov|Dec)[a-z]+ /, ' $1 '); // an email writes the month short (28 Dec 2026)
   check('the approval email: the booth approved, the price with GST, the pay-by date (subject and body), the pay link, what happens after the date',
-    !!mail1 && mail1.Content.Subject === 'Approved: your Startup Booth at Bharat AI Innovation Delhi 2027, pay by ' + words &&
-    mb.includes('Booth approved') && mb.includes('Startup Booth') && mb.includes('&#8377;48,000') && mb.includes('56,640') && mb.includes('Pay by') && mb.includes(words) &&
+    !!mail1 && mail1.Content.Subject === 'Approved: your Startup Booth at Bharat AI Innovation Delhi 2027, pay by ' + mailWords &&
+    mb.includes('Booth approved') && mb.includes('Startup Booth') && mb.includes('&#8377;48,000') && mb.includes('56,640') && mb.includes('Pay by') && mb.includes(mailWords) &&
     /\/delhi-booth\/pay\?t=/.test(mb) && mb.includes('goes back on sale') && mb.includes('Pay &#8377;56,640 for your booth'),
     mail1 ? mail1.Content.Subject + ' | ' + mb.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 700) : 'no email');
   check('the approval email never names the booth number', !!mail1 && !new RegExp(firstCode).test(mail1.Content.Subject + mb), firstCode);

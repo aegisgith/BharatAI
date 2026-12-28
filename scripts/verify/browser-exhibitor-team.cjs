@@ -261,7 +261,7 @@ const signInLink = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; c
     const mails = await until(async () => !!(await teamMail()));
     const mail = await teamMail();
     const html = mail?.Content.Body[0].Content || '';
-    check('admin: Ask sends the team email to the sheet contact', mails && mail.Recipients.To[0] === 'spoc@sheet.test' && /Dear Shweta,/.test(html) && /Deadline: 15 November 2026/.test(html) && /We have already added the person/.test(html), mail && mail.Recipients);
+    check('admin: Ask sends the team email to the sheet contact', mails && mail.Recipients.To[0] === 'spoc@sheet.test' && /Dear Shweta,/.test(html) && /Deadline: 15 Nov 2026/.test(html) && /We have already added the person/.test(html), mail && mail.Recipients);
     check('admin: once asked, the row says asked today', await until(async () => /Asked today/.test(await ap.locator('#admin-teams').innerText())), '');
     await ap.locator('.dash-sidebar-item[data-section="reports"]').click();
     await ap.locator('.dash-sidebar-item[data-section="exhibitors"]').click();
@@ -400,7 +400,7 @@ const signInLink = (id) => { const exp = Math.floor(Date.now() / 1000) + 3600; c
     const mp = await mctx.newPage();
     await mp.setContent(html);
     const mailText = await mp.locator('body').innerText();
-    check('the email reads in order: greeting, details, passes, button, deadline, sign-off', ['Dear Shweta,', 'Greetings from Bharat AI Innovation!', 'Booth Representative and Speaker Details', 'Passes Included', 'Add your team details', 'Deadline: 15 November 2026', 'Warm regards,'].every((w, i, a) => mailText.indexOf(w) > -1 && (i === 0 || mailText.indexOf(w) > mailText.indexOf(a[i - 1]))), mailText.slice(0, 400));
+    check('the email reads in order: greeting, details, passes, button, deadline, sign-off', ['Dear Shweta,', 'Greetings from Bharat AI Innovation!', 'Booth Representative and Speaker Details', 'Passes Included', 'Add your team details', 'Deadline: 15 Nov 2026', 'Warm regards,'].every((w, i, a) => mailText.indexOf(w) > -1 && (i === 0 || mailText.indexOf(w) > mailText.indexOf(a[i - 1]))), mailText.slice(0, 400));
     const mw = await mp.evaluate(() => document.documentElement.scrollWidth);
     check('the email fits a phone screen', mw <= 391, mw);
     await mctx.close();

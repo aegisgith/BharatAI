@@ -173,7 +173,7 @@ const contactValue = (v, kind) => {
 const renderDetail = (listing) => {
   const name = text(listing.product_name) || 'Untitled product'
   const company = text(listing.company_name)
-  document.title = `${name} — Bharat AI Marketplace`
+  document.title = `${name} | Bharat AI Marketplace`
 
   const cats = toTagList(listing.ai_category), inds = toTagList(listing.target_industry), tags = toTagList(listing.tags)
   const certs = toTagList(listing.certifications_compliance)
@@ -466,7 +466,7 @@ const loadReviews = async (listing) => {
 }
 
 const showNotFound = (message) => {
-  document.title = 'Listing not available — Bharat AI Marketplace'
+  document.title = 'Listing not available | Bharat AI Marketplace'
   heroEl.remove()
   const layout = document.querySelector('[data-detail-layout]')
   layout.className = ''

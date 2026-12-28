@@ -77,7 +77,7 @@ const emailShell = (title: string, body: string) => `<!DOCTYPE html><html><head>
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:14px;padding:28px;border:1px solid #e7e9f5">
     <h2 style="margin:0 0 16px;font-size:19px">${htmlEsc(title)}</h2>
     ${body}
-    <p style="margin:24px 0 0;font-size:12px;color:#888">Bharat AI Marketplace &middot; Bharat AI Innovation Delhi 2027 &middot; 28-29 July 2027, Bharat Mandapam, New Delhi</p>
+    <p style="margin:24px 0 0;font-size:12px;color:#888">Bharat AI Marketplace &middot; Bharat AI Innovation Delhi 2027 &middot; 28 and 29 July 2027, Bharat Mandapam, New Delhi</p>
   </div></body></html>`
 
 const emailButton = (href: string, label: string) =>
@@ -1444,10 +1444,10 @@ const sendExhibitorInvite = async (c: any, row: any): Promise<boolean> => {
   const body = `<p style="margin:0 0 12px;font-size:14px;line-height:1.6">You are exhibiting at Bharat AI Innovation 2026 (20-21 November, World Trade Center, Mumbai), and your booth includes a free listing on the event's AI Marketplace, where buyers browse AI products before and during the show.</p>
     <p style="margin:0 0 12px;font-size:14px;line-height:1.6">Exhibitors' products are shown first, ahead of companies that are not exhibiting. Your listing is public on bharataiinnovation.com and in the event app attendees use to plan who to meet, and it stays online after the show.</p>
     <p style="margin:0 0 12px;font-size:14px;line-height:1.6">Buyers are planning their visits now, so please list your product before the show.</p>
-    <p style="margin:0 0 12px;font-size:14px;line-height:1.6">It takes about five minutes: the button below signs you in &mdash; no password needed &mdash; then describe your product and add a logo and an image. We review every listing and email you as soon as it is live.</p>
+    <p style="margin:0 0 12px;font-size:14px;line-height:1.6">It takes about five minutes: the button below signs you in, no password needed, then describe your product and add a logo and an image. We review every listing and email you as soon as it is live.</p>
     <p style="margin:0;font-size:14px;line-height:1.6">${accountId
       ? `Your account is under this email address${booth ? `, with Booth ${htmlEsc(booth)} already on it` : ''}, so visitors can find you at the venue.`
-      : `Please register with this email address &mdash; your booth number${booth ? ` (Booth ${htmlEsc(booth)})` : ''} is then added to your listing automatically, so visitors can find you at the venue.`}</p>
+      : `Please register with this email address. Your booth number${booth ? ` (Booth ${htmlEsc(booth)})` : ''} is then added to your listing automatically, so visitors can find you at the venue.`}</p>
     ${stage ? `<p style="margin:12px 0 0;font-size:14px;line-height:1.6">Your booth also includes ${stageSlotPhrase(stage.minutes)}. In the same dashboard, add your talk topic, what you will showcase, and your speaker's name, photo and a short bio. Your time on stage shows there once the programme is set.</p>` : ''}
     ${team ? `<p style="margin:12px 0 0;font-size:14px;line-height:1.6">${TEAM_EMAIL_LINE}</p>` : ''}
     ${emailButton(href, stage || team ? 'Sign in to your exhibitor dashboard' : accountId ? 'Sign in and list your product' : 'List your AI product')}
@@ -1475,7 +1475,7 @@ const sendExhibitorSignInMail = async (c: any, row: any): Promise<boolean> => {
     <p style="margin:4px 0 0;font-size:14px;line-height:1.6">The button signs you in to your exhibitor dashboard, where you list your product${stage ? ', add your stage talk' : ''}${team ? ' and add your team' : ''}. No password needed.</p>
     ${emailButton(await signInLink(c, accountId), 'Sign in to your exhibitor dashboard')}`
     : `<p style="margin:0 0 12px;font-size:14px;line-height:1.6">You do not need to create an account for the Bharat AI Marketplace: one is ready under this email address${booth ? `, with Booth ${htmlEsc(booth)} already on it` : ''}.</p>
-    <p style="margin:0;font-size:14px;line-height:1.6">Click the button to sign in &mdash; no password needed &mdash; and list your AI product. It takes about five minutes, and we email you as soon as the listing is live. Exhibitors' products are shown first on the marketplace.</p>
+    <p style="margin:0;font-size:14px;line-height:1.6">Click the button to sign in, no password needed, and list your AI product. It takes about five minutes, and we email you as soon as the listing is live. Exhibitors' products are shown first on the marketplace.</p>
     ${emailButton(await signInLink(c, accountId), 'Sign in and list your product')}`
   const footer = `<p style="margin:16px 0 0;font-size:12px;color:#888">The button works for seven days. After that, choose "Email me a sign-in link" on bharataiinnovation.com/marketplace and a fresh one is sent to this address. If you would rather not receive marketplace emails, reply to this message and we will stop.</p>`
   return sendMail(c, 'exhibitor-signin', String(row.contact_email).trim(), includes.length > 1 ? 'Your exhibitor account is ready' : 'Your AI Marketplace account is ready', emailShell('Your account is ready', body + footer))

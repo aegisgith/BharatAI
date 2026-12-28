@@ -55,7 +55,7 @@ check('what P99Soft still owes: bio and mobile (topic, designation and photo are
 await api.post('/api/admin/innovation-talks/' + t.id + '/request-details', { to: em.email, items: gaps, to_speaker: em.source !== 'booth', save_email: false });
 const mail = W.sent[0]?.Content.Body[0].Content || '';
 check('the booth contact gets one email from register@', W.sent.length === 1 && W.sent[0].Recipients.To[0] === 'spoc@p99soft.test' && /register@/.test(W.sent[0].Content.From));
-check('it says the time and the hall the tab shows (event name only)', mail.includes('Sat 21 Nov · 12:00 – 12:08 PM') && mail.includes('Aryabhata Theatre') && !mail.includes('Expo Hall'));
+check('it says the time and the hall the tab shows (event name only)', mail.includes('Sat 21 Nov · 12:00 to 12:08 PM') && mail.includes('Aryabhata Theatre') && !mail.includes('Expo Hall'));
 check('it asks for exactly what the tab says is missing', /Two or three lines about you/.test(mail) && /Your mobile number/.test(mail) && !/The title of your talk/.test(mail) && !/Your designation/.test(mail));
 list = await reload();
 t = list.find(x => x.id === t.id);

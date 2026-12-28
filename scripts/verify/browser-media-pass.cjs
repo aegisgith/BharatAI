@@ -134,7 +134,7 @@ const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KH
     d = await db();
     const a = d.attendees.find((x) => x.email === 'asha@creator.in');
     check('...she holds an Influencer Pass now, role Influencer, lunch', a && a.badge_type === 'Influencer Pass' && a.role === 'Influencer' && a.lunch_inclusion === 'Yes', a);
-    const okMail = (await mails()).find((m) => m.Content.Subject === 'Your Influencer Pass is approved - Bharat AI Innovation 2026');
+    const okMail = (await mails()).find((m) => m.Content.Subject === 'Your Influencer Pass is approved: Bharat AI Innovation 2026');
     check('...her email went, with the note and the pass button', !!okMail && /See you at the media desk\./.test(okMail.Content.Body[0].Content) && /action=download-pass/.test(okMail.Content.Body[0].Content));
     check('...one fewer waiting, in the sidebar too', await until(async () => (await ad.locator('#media-new-badge').innerText()).trim() === '2'));
     check('...still on screen with the resend button', await card.locator('[data-act="resend"]').isVisible());

@@ -224,7 +224,7 @@ r = await ask('Sponsorship packages please');
 check('sponsorship: the packages page and Talk to our team, no booth cards', r.json?.intent === 'sponsor' && r.json.booths.length === 0 && r.json.actions[0].href === '/partner#delhi' && r.json.actions.some(a => a.do === 'lead' && a.interest === 'sponsor'), JSON.stringify(r.json?.actions));
 
 // ---------- the booking steps (organiser, 15 Dec 2026: every booth enquiry is told to apply first, then buy once approved) ----------
-const STEPS = /How booking a booth works:\n- Apply at https:\/\/bharataiinnovation\.com\/delhi-exhibit for the size you want, and tell us what you will show\.\n- The team reviews every application within 2 working days\.\n- If approved, one email gives your booth size, the price \+ GST, a pay-by date 5 days later and a Pay button\.\n- Pay online\./;
+const STEPS = /How booking a booth works:\n• Apply at https:\/\/bharataiinnovation\.com\/delhi-exhibit for the size you want, and tell us what you will show\.\n• The team reviews every application within 2 working days\.\n• If approved, one email gives your booth size, the price \+ GST, a pay-by date 5 days later and a Pay button\.\n• Pay online\./;
 const stepsCount = (t) => (String(t || '').match(/How booking a booth works:/g) || []).length;
 reply = (sys) => { const l = factWith(sys, /Explorer Booth:/); return 'The Explorer Booth includes a 10-minute Innovation Talk [' + idOf(l) + '].'; };
 r = await ask('What booth types do you have?');
@@ -292,7 +292,7 @@ check('...its own chat can', rows('SELECT helpful FROM bharti_messages WHERE id 
 {
   const calls0 = calls.length;
   const g = await ask('hi');
-  check('review: "hi" gets a real hello with the dates and three buttons, not a bare Tap Talk to our team', /^Hello! I am Bharti/.test(g.json?.answer || '') && /28–29 July 2027/.test(g.json.answer) && g.json.actions.length === 3 && g.json.actions[0].do === 'buy', g.text.slice(0, 300));
+  check('review: "hi" gets a real hello with the dates and three buttons, not a bare Tap Talk to our team', /^Hello! I am Bharti/.test(g.json?.answer || '') && /28 and 29 July 2027/.test(g.json.answer) && g.json.actions.length === 3 && g.json.actions[0].do === 'buy', g.text.slice(0, 300));
   const aw = await ask('Do you give awards at Bharat AI? How can my company win one?');
   check('review: awards: a plain no, worded by code, with what they can do instead', /^Bharat AI Innovation does not give awards\./.test(aw.json?.answer || '') && aw.json.actions.some(a => a.href === '/delhi-exhibit'), aw.text.slice(0, 300));
   const ct = await ask('How many people have registered for Delhi 2027 so far?');
@@ -369,7 +369,7 @@ if (process.env.BHARTI_DUMP) (await import('node:fs')).writeFileSync(process.env
 check('the chat by email: one email to them, by our Outlook as the bharti@ mailbox, from bharti@, a copy to register@, the reference in the subject', r.json.emailed === true && toRohan.length === 1
   && sum.via === 'outlook' && sum.mailbox === 'bharti@bharataiinnovation.com'
   && /"Bharti, Bharat AI Innovation" <bharti@bharataiinnovation\.com>/.test(sum.Content.From) && (sum.Recipients.BCC || []).some(x => /register@bharataiinnovation\.com/.test(x))
-  && sum.Content.Subject === 'Your chat with Bharti (' + r.json.ref + ') - Bharat AI Innovation Delhi 2027', JSON.stringify(toRohan.map(m => [m.Content.From, m.Content.Subject, m.Recipients])));
+  && sum.Content.Subject === 'Your chat with Bharti (' + r.json.ref + '): Bharat AI Innovation Delhi 2027', JSON.stringify(toRohan.map(m => [m.Content.From, m.Content.Subject, m.Recipients])));
 check('...their questions with her answers, the booth steps once, the pages, their mobile, no source marks',
   /Hello Rohan/.test(sumHtml) && /Show me the Accelerator Booth in 3D/.test(sumHtml) && /Booking a booth: the steps/.test(sumHtml) && (sumHtml.match(/pay-by date/g) || []).length === 1
   && /Apply for a booth/.test(sumHtml) && /exhibition#delhi"[^>]*>Booths and prices/.test(sumHtml) && /\+91 98200 12345/.test(sumHtml) && !/\[[A-Z]{1,2}\d{1,3}\]/.test(sumHtml) && /reads every reply/.test(sumHtml), sumHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 900));

@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { humanText } from '../lib/human-text'
 
 // ==================== ADMIN ASSISTANT, "Ask" (24 Nov 2026) ====================
 //
@@ -129,7 +130,7 @@ export function parseAssistReply(raw: any): { answer: string; open: string[] } {
     if (m) { try { obj = JSON.parse(m[0]) } catch { obj = null } }
   }
   let answer = obj ? String(obj.answer ?? '') : s
-  answer = answer.replace(/[*#`_]+/g, '').replace(/\s+\n/g, '\n').trim().slice(0, 900)
+  answer = humanText(answer.replace(/[*#`_]+/g, '').replace(/\s+\n/g, '\n').trim(), { hyphen: false }).slice(0, 900)
   const open = (obj && Array.isArray(obj.open) ? obj.open : [])
     .map((x: any) => String(x || '').trim()).filter((x: string) => !!ASSIST_SCREENS[x])
   return { answer, open: Array.from(new Set<string>(open)).slice(0, 3) }
@@ -141,7 +142,7 @@ export function assistMessages(mode: 'ask' | 'brief', q: string, facts: AssistFa
     'You are the assistant inside the admin dashboard of Bharat AI Innovation, an AI expo and conference in India, talking to the organisers.',
     'Answer ONLY from the FACTS, which are the dashboard\'s own numbers. Never invent a number, a name or a date.',
     'Copy every number exactly as the FACTS write it. Do not add numbers up, and do not work out percentages or averages.',
-    'Write plain, short English: at most four sentences, no headings, no lists, no tables, no markdown.',
+    'Write plain, short English: at most four sentences, no headings, no lists, no tables, no markdown, and never a dash as a pause.',
     'If the FACTS do not answer the question, say so in one sentence and name the screen most likely to have it.',
     'Reply with JSON only, in this shape: {"answer": "your words", "open": ["screen id"]}. "open" holds up to three screen ids from SCREENS, the most useful first.',
     '',

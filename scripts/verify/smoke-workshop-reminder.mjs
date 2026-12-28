@@ -68,10 +68,10 @@ const t0 = tokens();
 r = await send(101, { preview: true });
 check('a "choose" preview: subject and address', r.status === 200 && r.json.kind === 'choose' && r.json.subject === 'Your pass includes a workshop: choose your seat' && r.json.to === 'Asha@Example.test', r.json);
 const h1 = r.json.html || '';
-check('it lists the open workshops with day, time and room by its event name', h1.includes('AI, Trust and Evolving Skills using IBM Bob') && h1.includes('From Prototype to Production') && h1.includes('Friday 20 November, 11:30 am to 1:00 pm') && h1.includes('Raman Theatre, First Floor, Centre One, World Trade Center, Mumbai') && !h1.includes('Centrum Hall B'), h1.slice(0, 400));
+check('it lists the open workshops with day, time and room by its event name', h1.includes('AI, Trust and Evolving Skills using IBM Bob') && h1.includes('From Prototype to Production') && h1.includes('Friday 20 Nov, 11:30 am to 1:00 pm') && h1.includes('Raman Theatre, First Floor, Centre One, World Trade Center, Mumbai') && !h1.includes('Centrum Hall B'), h1.slice(0, 400));
 check('it leaves out the closed workshop and the full one', !h1.includes('A Closed Workshop') && !h1.includes('A Full Workshop'));
 check('it says what to bring to IBM’s', h1.includes('Bring a laptop with IBM Bob installed and signed in.'));
-check('it names their pass and the cut-off', h1.includes('Your VIP Pass includes one hands-on workshop') && h1.includes('You can change your choice until Thursday 1 January, 12:00 am'), h1.match(/change your choice[^<]*/));
+check('it names their pass and the cut-off', h1.includes('Your VIP Pass includes one hands-on workshop') && h1.includes('You can change your choice until Thursday 1 Jan, 12:00 am'), h1.match(/change your choice[^<]*/));
 check('a preview mints no sign-in link and sends nothing', h1.includes('href="#preview"') && tokens() === t0 && W.sent.length === 0, { t: tokens(), t0, sent: W.sent.length });
 
 r = await send(102, { preview: true });
@@ -254,7 +254,7 @@ check('nobody but an admin reads the audience', r.status === 401 || r.status ===
 const xt0 = X.rows('SELECT COUNT(*) AS n FROM login_tokens')[0].n;
 r = await X.call('POST', '/api/admin/workshop-invites/preview', { group: 'free' });
 const ih = (r.json && r.json.html) || '';
-check('the invitation: subject and workshops', r.status === 200 && r.json.subject === 'Hands-on AI workshops on Friday 20 November: book your seat' && ih.includes('AI, Trust and Evolving Skills using IBM Bob') && ih.includes('LLM Fine-Tuning, Hands-On') && ih.includes('See the workshops and book'), r.json && r.json.subject);
+check('the invitation: subject and workshops', r.status === 200 && r.json.subject === 'Hands-on AI workshops on Friday 20 Nov: book your seat' && ih.includes('AI, Trust and Evolving Skills using IBM Bob') && ih.includes('LLM Fine-Tuning, Hands-On') && ih.includes('See the workshops and book'), r.json && r.json.subject);
 // "a free Hugging Face account" is what to bring to the fine-tuning workshop, and true.
 const ihText = ih.replace(/<[^>]+>/g, ' ').replace(/a free Hugging Face account/g, '');
 check('it says nothing untrue and names no pass or price', !/included|includes|free|your pass|premium|vip|student pass|delegate|&#8377;|₹|rs\.?\s?\d/i.test(ihText), ihText.match(/(included|includes|free|your pass|premium|vip|student pass|delegate|₹)/i));

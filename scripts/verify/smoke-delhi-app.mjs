@@ -157,7 +157,7 @@ r = await hit('/api/events/2/attendees/send-magic-link', { method: 'POST', body:
 await settled();
 const taraMail = to('tara@example.com')[0];
 check('closed: the organising team gets the Delhi sign-in email', !!taraMail && taraMail.Content.Subject === 'Your sign-in link for the Delhi 2027 app' && /https:\/\/bharataiinnovation\.com\/app\/delhi\?email=tara%40example\.com&amp;action=magic-login&amp;token=|https:\/\/bharataiinnovation\.com\/app\/delhi\?email=tara%40example\.com&action=magic-login&token=/.test(bodyOf(taraMail)), taraMail ? bodyOf(taraMail).slice(0, 300) : 'none');
-check('the Delhi sign-in email names Delhi, never Mumbai', !!taraMail && /28&ndash;29 July 2027/.test(bodyOf(taraMail)) && !/20&ndash;21 Nov|WTC Mumbai|World Trade Center/.test(bodyOf(taraMail)), '');
+check('the Delhi sign-in email names Delhi, never Mumbai', !!taraMail && /28 and 29 July 2027/.test(bodyOf(taraMail)) && !/20(?:&ndash;| and )21 Nov|WTC Mumbai|World Trade Center/.test(bodyOf(taraMail)), '');
 r = await hit('/api/events/2/attendees/login', { method: 'POST', body: { email: 'tara@example.com', code: taraMail ? codeIn(taraMail) : '' } });
 check('closed: the team signs in, and the cookie is Delhi\'s own', r.status === 200 && r.json?.id === 23 && /^bai_session_2=23\./.test(r.cookie) && !/(^|[ ,])bai_session=/.test(r.cookie), r.status + ' ' + r.cookie.slice(0, 40));
 r = await hit('/api/events/2/attendees', { d: 23, delhi: true });
@@ -204,7 +204,7 @@ const toldTo = mail.map((m) => m.Recipients.To[0]).sort();
 check('...the four in the directory, and not the unpaid pass, the unsubscribed or the one who said no to email', JSON.stringify(toldTo) === JSON.stringify(['dev@example.com', 'priya@example.com', 'tara@example.com', 'vic@example.com']), JSON.stringify(toldTo));
 const openMail = to('priya@example.com')[0];
 check('its subject, and its button opens the Delhi app with a sign-in link of its own', !!openMail && openMail.Content.Subject === 'The Delhi 2027 app is open: see who is coming' && /\/app\/delhi\?email=priya%40example\.com&amp;action=magic-login&amp;token=[0-9a-f]+/.test(bodyOf(openMail)), openMail ? bodyOf(openMail).match(/href="[^"]*app\/delhi[^"]*"/)?.[0] : 'none');
-check('it carries no Mumbai app and no Mumbai dates', !!openMail && !/bharataiinnovation\.com\/app(?!\/delhi)\b/.test(bodyOf(openMail)) && !/20&ndash;21 Nov|WTC Mumbai|World Trade Center/.test(bodyOf(openMail)) && /28&ndash;29 July 2027/.test(bodyOf(openMail)), '');
+check('it carries no Mumbai app and no Mumbai dates', !!openMail && !/bharataiinnovation\.com\/app(?!\/delhi)\b/.test(bodyOf(openMail)) && !/20(?:&ndash;| and )21 Nov|WTC Mumbai|World Trade Center/.test(bodyOf(openMail)) && /28 and 29 July 2027/.test(bodyOf(openMail)), '');
 const vicOpen = to('vic@example.com')[0];
 check('the free Visitor is told it can answer, and is sold nothing', !!vicOpen && /Answering is free/.test(bodyOf(vicOpen)) && !/Ask to connect|[Uu]pgrade/.test(bodyOf(vicOpen)), '');
 const openTok = openMail ? (bodyOf(openMail).match(/action=magic-login&amp;token=([0-9a-f]+)/) || [])[1] : '';

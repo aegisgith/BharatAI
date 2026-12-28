@@ -274,7 +274,7 @@ async function tellConnected(c: any, toId: number, other: { name: string; job_ti
     ctaUrl: await H.appUrl(c, '#inbox', ev),
     ev,
   })
-  await H.mail(c, String(to.email), (how === 'match' ? 'You and ' + H.plain(other.name, 60) + ' both want to meet' : 'You are connected with ' + H.plain(other.name, 60)) + ' - ' + H.eventName(ev), html)
+  await H.mail(c, String(to.email), (how === 'match' ? 'You and ' + H.plain(other.name, 60) + ' both want to meet' : 'You are connected with ' + H.plain(other.name, 60)) + ': ' + H.eventName(ev), html)
 }
 
 // ==================== INTERESTED ====================

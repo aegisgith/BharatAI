@@ -930,7 +930,7 @@
     var tplOpts = templateOptions(r.inquiry_type);
     var reply = '<section class="iq-card"><h3><i class="fas fa-reply" aria-hidden="true"></i>Reply by email or WhatsApp</h3>' +
       '<label class="iq-field"><span>Saved reply</span><select data-f="reply-tpl">' + tplOpts + '</select></label>' +
-      '<label class="iq-field" style="margin-top:8px"><span>Subject</span><input data-f="reply-subject" value="Re: your enquiry - Bharat AI Innovation 2026"></label>' +
+      '<label class="iq-field" style="margin-top:8px"><span>Subject</span><input data-f="reply-subject" value="Re: your enquiry to Bharat AI Innovation 2026"></label>' +
       '<label class="iq-field" style="margin-top:8px"><span>Message (we add "Dear ' + esc(r.name || 'Sir/Madam') + '," above and the team’s sign-off below)</span>' +
         '<textarea data-f="reply-body" rows="8" placeholder="Type the reply, or start from a saved reply"></textarea></label>' +
       '<div class="iq-composer-bar"><span class="iq-hint">Fields: {first_name} {organisation} {owner} {ref}</span>' +
@@ -1021,7 +1021,7 @@
     part('drawer').innerHTML = drawerShell('Reply to ' + rows.length + (rows.length === 1 ? ' person' : ' people'), names,
       '<section class="iq-card"><p class="iq-hint" style="margin:0 0 8px">Each person gets their own email with their own name in it. New ones become Replied; the rest keep their status.</p>' +
       '<label class="iq-field"><span>Saved reply</span><select data-f="reply-tpl">' + templateOptions(main) + '</select></label>' +
-      '<label class="iq-field" style="margin-top:8px"><span>Subject</span><input data-f="reply-subject" value="Re: your enquiry - Bharat AI Innovation 2026"></label>' +
+      '<label class="iq-field" style="margin-top:8px"><span>Subject</span><input data-f="reply-subject" value="Re: your enquiry to Bharat AI Innovation 2026"></label>' +
       '<label class="iq-field" style="margin-top:8px"><span>Message</span><textarea data-f="reply-body" rows="10" placeholder="Type the reply, or start from a saved reply"></textarea></label>' +
       '<div class="iq-composer-bar"><span class="iq-hint">Fields: {first_name} {organisation} {owner} {ref}</span>' +
         '<span style="display:flex;gap:8px"><button class="iq-btn iq-btn-sm" data-act="preview-reply">Preview for ' + esc(rows[0].name) + '</button>' +
@@ -1167,7 +1167,7 @@
     return '<div class="iq-auto">' + ack + digest + route + sla + templates + '</div>';
   }
   function openTemplateEditor(id) {
-    var t = id ? templateById(id) : { id: '', name: '', type: '', subject: 'Re: your enquiry - Bharat AI Innovation 2026', body: '' };
+    var t = id ? templateById(id) : { id: '', name: '', type: '', subject: 'Re: your enquiry to Bharat AI Innovation 2026', body: '' };
     if (!t) return;
     S.tplEdit = t.id || '__new'; S.drawerMode = 'tpl'; S.openId = null;
     part('drawer').innerHTML = drawerShell(id ? 'Edit saved reply' : 'New saved reply', 'Used from the Reply box and from Reply to all',

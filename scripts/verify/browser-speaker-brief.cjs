@@ -62,7 +62,7 @@ const adminInit = () => { if (window.top !== window) return; sessionStorage.setI
       const t = await frame.locator('body').textContent();
       return t.includes('Tarun Chugh (Bajaj Life Insurance)') && t.includes('Ratan Kumar Kesh (Bandhan Bank)') && t.includes('Homi J. Bhabha Hall') && !t.includes('Peacock Hall') && t.includes('Please reach the hall 30 minutes');
     }));
-    check('the subject is in a box you can change', (await page.inputValue('#sb-one-subj')).startsWith('Your session at Bharat AI Innovation 2026: Friday 20 November'));
+    check('the subject is in a box you can change', (await page.inputValue('#sb-one-subj')).startsWith('Your session at Bharat AI Innovation 2026: Friday 20 Nov'));
     check('so are the greeting and the opening words', (await page.inputValue('#sb-one-greet')) === 'Dear Shailesh,' && (await page.inputValue('#sb-one-open')).startsWith('Thank you for speaking'));
     check('"Put back the usual words" is hidden until something changes', await page.locator('#sb-one-reset').isHidden());
     check('it says who it goes to and about their pass', (await page.locator('#sb-one .sb-meta').textContent()).includes('shailesh@example.test') && (await page.locator('#sb-one .sb-meta').textContent()).includes('Speaker pass'));

@@ -1065,7 +1065,7 @@
     if (names.length) lines.push((attended ? 'Thank you to the panellists: ' : 'Panellists: ') + names.join(', ') + '.');
     lines.push('');
     if (attended) {
-      lines.push('The main event is ' + EVENT.name + ' ' + EVENT.year + ' — ' + EVENT.when + ', ' + EVENT.where + '. Free registration:');
+      lines.push('The main event is ' + EVENT.name + ' ' + EVENT.year + ', ' + EVENT.when.replace('–', ' and ') + ', ' + EVENT.where + '. Free registration:');
       lines.push('https://' + EVENT.site + '/' + utm);
     } else {
       lines.push('Free for students and faculty. Details and registration:');
@@ -1102,7 +1102,7 @@
       return [
         lead,
         '',
-        EVENT.tagline + ' — ' + EVENT.when + ', ' + EVENT.where + '.',
+        EVENT.tagline + ', ' + EVENT.when.replace('–', ' and ') + ', ' + EVENT.where + '.',
         "Going too? Let's meet there. Registration is open:",
         link,
         '',
@@ -1112,8 +1112,8 @@
     return [
       lead,
       '',
-      EVENT.tagline + ' — ' + EVENT.when + ', ' + EVENT.where + '.',
-      'Come and find us — I would be glad to talk.',
+      EVENT.tagline + ', ' + EVENT.when.replace('–', ' and ') + ', ' + EVENT.where + '.',
+      'Come and find us. I would be glad to talk.',
       '',
       link,
       '',

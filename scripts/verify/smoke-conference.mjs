@@ -173,7 +173,7 @@ const check = (n, ok, d = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (o
 
   // ---- the slot email ----
   r = await W.call('POST', '/api/admin/speakers/4/slot-email', { preview: true, note: 'Come early.' });
-  check('the preview is the email: subject with day, time and hall', r.status === 200 && r.json.subject === 'Your session at Bharat AI Innovation 2026: Saturday 21 November, 11:00 am, Aryabhata Theatre' && r.json.html.includes('Aryabhata Theatre') && !r.json.html.includes('Expo Hall') && r.json.html.includes('Come early.'), r.json?.subject);
+  check('the preview is the email: subject with day, time and hall', r.status === 200 && r.json.subject === 'Your session at Bharat AI Innovation 2026: Saturday 21 Nov, 11:00 am, Aryabhata Theatre' && r.json.html.includes('Aryabhata Theatre') && !r.json.html.includes('Expo Hall') && r.json.html.includes('Come early.'), r.json?.subject);
   r = await W.call('POST', '/api/admin/speakers/4/slot-email', { note: '' });
   check('with no email on file it is not sent, and says why', r.status === 409 && /no email address/i.test(r.json.error) && W.sent.length === 0, r);
   r = await W.call('POST', '/api/admin/speakers/' + asha + '/slot-email', { note: 'Please reach 30 minutes early.' });

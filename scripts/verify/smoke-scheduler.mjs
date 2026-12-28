@@ -195,11 +195,11 @@ const world = async () => {
   r = await W.call('PUT', '/api/admin/sessions/' + copied[0].id, { title: 'Opening keynote', session_type: 'keynote', room: BH, start_time: '2027-07-28 10:50', end_time: '2027-07-28 11:00', speakers: [{ speaker_id: sp, role: 'keynote' }], status: 'draft' });
   r = await W.call('POST', '/api/admin/speakers/' + sp + '/slot-email', { preview: true });
   // The partners block at the foot ("Bharat AI Innovation Mumbai 2026 was powered by", added after the event) names Mumbai as past, on purpose.
-  check("a Delhi speaker's email names Delhi, 28-29 July 2027 and Bharat Mandapam, and never Mumbai", r.status === 200 && /Bharat AI Innovation Delhi 2027/.test(r.json.subject) && /28-29 July 2027/.test(r.json.html) && /Bharat Mandapam/.test(r.json.html) && !/Mumbai|World Trade|November/.test(String(r.json.html).split('data-partners-block')[0]), r.json?.subject);
+  check("a Delhi speaker's email names Delhi, 28 and 29 July 2027 and Bharat Mandapam, and never Mumbai", r.status === 200 && /Bharat AI Innovation Delhi 2027/.test(r.json.subject) && /28 and 29 July 2027/.test(r.json.html) && /Bharat Mandapam/.test(r.json.html) && !/Mumbai|World Trade|Nov/.test(String(r.json.html).split('data-partners-block')[0]), r.json?.subject);
   r = await W.call('POST', '/api/admin/speakers/' + sp + '/pass', {});
   check('a pass for a Delhi speaker waits for its registration', r.status === 409 && /open when its registration does/.test(r.json.error) && W.rows("SELECT COUNT(*) AS n FROM attendees WHERE email = 'asha@delhi.test'")[0].n === 0, r.json);
   r = await W.call('POST', '/api/admin/speakers/1/slot-email', { preview: true });
-  check("a Mumbai speaker's email is still Mumbai's", /Bharat AI Innovation 2026/.test(r.json.subject) && /20-21 November 2026/.test(r.json.html) && !/Delhi/.test(r.json.html));
+  check("a Mumbai speaker's email is still Mumbai's", /Bharat AI Innovation 2026/.test(r.json.subject) && /20 and 21 Nov 2026/.test(r.json.html) && !/Delhi/.test(r.json.html));
 }
 
 // ================= a speaker with their details, and their pass =================

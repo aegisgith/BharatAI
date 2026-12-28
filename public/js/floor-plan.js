@@ -85,7 +85,7 @@
     const ic=ICONS[st]||'';
     if(t.innerHTML!==ic) t.innerHTML=ic;
     const nm=(TYPE_META[it.type]&&TYPE_META[it.type].name)||'Booth';
-    t.setAttribute('aria-label', nm+' '+it.code+' — '+STATE_META[st].label);
+    t.setAttribute('aria-label', nm+' '+it.code+', '+STATE_META[st].label);
   }
   BOOTHS.forEach(b=>allHots.push(addHot(b,false)));
   PLOTS.forEach(p=>allHots.push(addHot(p,true)));
@@ -178,7 +178,7 @@
       const ptag=qs('#fpPnTag'); ptag.textContent='● Enquire'; ptag.className='fp-pn-tag';
       qs('#fpSpDim').textContent='—'; qs('#fpSpArea').textContent='—'; qs('#fpSpType').textContent='Open plot';
       qs('#fpSpPrice').textContent='On request';
-      qs('#fpPnBlurb').textContent='A flexible open plot — tell us your size and build requirements and our team will scope it for you.';
+      qs('#fpPnBlurb').textContent='A flexible open plot. Tell us your size and build requirements and our team will scope it for you.';
       qs('#fpPnBookedNote').style.display='none';
       setApply('undecided','Plot '+it.label,'Apply for an open plot');
     } else {
@@ -198,7 +198,7 @@
       if(noteTxt && st!=='available'){
         // textContent, not innerHTML - it.company is server data, never markup.
         noteTxt.textContent =
-          st==='held'    ? 'Booth '+it.code+' is on hold for another exhibitor while their paperwork is finalised. Leave your details and we’ll come back to you if it frees up — or suggest a comparable booth.'
+          st==='held'    ? 'Booth '+it.code+' is on hold for another exhibitor while their paperwork is finalised. Leave your details and we’ll come back to you if it frees up, or suggest a comparable booth.'
         : st==='blocked' ? 'Booth '+it.code+' is reserved by the organisers and is not on sale. Tell us your needs and we’ll suggest the closest available alternatives.'
         : it.company     ? 'Booth '+it.code+' has been taken by '+it.company+'. Tell us your needs and we’ll suggest the closest available alternatives.'
         :                  'Booth '+it.code+' is already sold. Tell us your needs and we’ll suggest the closest available alternatives.';

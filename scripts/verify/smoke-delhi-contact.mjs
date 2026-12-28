@@ -141,8 +141,8 @@ check('/contact: after sending, "See Delhi 2027", not Mumbai\'s app', r.text.inc
   p.fill({ ...who, 'cf-email': 'meera@example.org', 'cf-subject': '' });
   await p.send();
   const ack = mail.find(m => m.Recipients?.To?.[0] === 'meera@example.org');
-  check('acknowledgement: its subject names Delhi 2027, not 2026', !!ack && /^We have your enquiry \(BHAI-INQ-\d{5}\) - Bharat AI Innovation Delhi 2027$/.test(ack.Content.Subject), JSON.stringify(mail.map(m => [m.Recipients?.To, m.Content.Subject])));
-  check('acknowledgement: Delhi\'s dates and the partnership link, no Mumbai', !!ack && ack.Content.Body[0].Content.includes('28&ndash;29 July 2027') && ack.Content.Body[0].Content.includes('/partner#delhi') && !/World Trade|WTC|20[–-]21 Nov/.test(ack.Content.Body[0].Content), '');
+  check('acknowledgement: its subject names Delhi 2027, not 2026', !!ack && /^We have your enquiry \(BHAI-INQ-\d{5}\): Bharat AI Innovation Delhi 2027$/.test(ack.Content.Subject), JSON.stringify(mail.map(m => [m.Recipients?.To, m.Content.Subject])));
+  check('acknowledgement: Delhi\'s dates and the partnership link, no Mumbai', !!ack && ack.Content.Body[0].Content.includes('28 and 29 July 2027') && ack.Content.Body[0].Content.includes('/partner#delhi') && !/World Trade|WTC|20(?:[–-]| and )21 Nov/.test(ack.Content.Body[0].Content), '');
   db.run("DELETE FROM app_settings WHERE key = 'inquiry_autoack'");
 }
 
@@ -155,7 +155,7 @@ check('/contact: after sending, "See Delhi 2027", not Mumbai\'s app', r.text.inc
   check('desk: the first booth reply is for Delhi 2027 and points to the Delhi application', !!booth && booth.subject.includes('Delhi 2027') && booth.body.includes('28 and 29 July 2027') && booth.body.includes('/delhi-exhibit') && !/World Trade|days away/.test(booth.body), JSON.stringify(booth));
   check('desk: only the reply named "(Mumbai)" still speaks of Mumbai', t.filter(x => /World Trade|WTC/.test(x.body)).every(x => x.name.includes('(Mumbai)')), t.filter(x => /World Trade|WTC/.test(x.body)).map(x => x.name).join(', '));
   const prev = await (await toWorker('/api/admin/inquiries/ack-preview?type=sponsorship', { headers: ADMIN })).json();
-  check('desk: the acknowledgement preview shows the Delhi subject', prev.subject === 'We have your enquiry (BHAI-INQ-00573) - Bharat AI Innovation Delhi 2027', prev.subject);
+  check('desk: the acknowledgement preview shows the Delhi subject', prev.subject === 'We have your enquiry (BHAI-INQ-00573): Bharat AI Innovation Delhi 2027', prev.subject);
 }
 
 // ======== after Mumbai: the Media Pass form and the app ========
