@@ -377,6 +377,12 @@ const boothLists = [...expoDelhi.matchAll(/<div class="package-name">(.*?)<\/div
 check('every booth on /exhibition lists its Innovation Talk and the AI Marketplace', boothLists.length === 8 && boothLists.every((m) => /Innovation Talk/.test(m[2]) && /AI Marketplace listing/.test(m[2])), boothLists.map((m) => m[1]).join('|'));
 check('/exhibition says what every booth gets before it shows the booths, and keeps #value for /mumbai', expoBody.indexOf('id="value"') > 0 && expoBody.indexOf('id="value"') < expoBody.indexOf('id="delhi"') && (expoBody.match(/id="value"/g) || []).length === 1);
 check('the marketplace card on /exhibition says how many products are listed', /class="xv-proof">[\s\S]{0,80}?\d+ AI products already listed<\/p>/.test(expoBody));
+// 29 Dec 2026: /delhi-exhibit says the same beside the form, and what the chosen booth brings (minutes on stage, passes).
+const applyPage = read('public/delhi-exhibit.html');
+const kinds = Object.fromEntries([...read('src/routes/delhi-booths.ts').matchAll(/name: '([^']+)', passes: (\d+), talk: (\d+)/g)].map((m) => [m[1], [Number(m[3]), Number(m[2])]]));
+const applyWith = Object.fromEntries([...((applyPage.match(/var WITH = \{([^}]*)\}/) || ['', ''])[1]).matchAll(/'([^']+)': \[(\d+), (\d+)\]/g)].map((m) => [m[1], [Number(m[2]), Number(m[3])]]));
+check('/delhi-exhibit: the minutes on stage and the passes of all eight booths are the server\'s', Object.keys(kinds).length === 8 && Object.keys(kinds).every((n) => String(applyWith[n]) === String(kinds[n])), JSON.stringify(applyWith));
+check('/delhi-exhibit: the talk on stage and the AI Marketplace are the two cards, with the same number of products as /exhibition; the app and the badge scan under them', (applyPage.match(/<div class="dv-c dv-c--(stage|mkt)">/g) || []).length === 2 && /Innovation Talk &amp; Showcase/.test(applyPage) && /AI Marketplace/.test(applyPage) && /networking app/.test(applyPage) && /Scan a badge/.test(applyPage) && (applyPage.match(/(\d+) AI products already listed/) || [])[1] === (expoBody.match(/(\d+) AI products already listed/) || [])[1]);
 const tiers = cardsIn('pv-g1');
 saleRows.push(...partnerCards); // since 9 Dec 2026 the cards are the partnership list
 check('/partner lists five partnership tiers', tiers.map((t) => t.name).join('|') === 'Title Partner|Powered Partner|Knowledge Partner|Associate Partner|Innovation Partner', tiers.map((t) => t.name + ' ' + t.price).join('|'));

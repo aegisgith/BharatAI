@@ -117,6 +117,14 @@ const fill = async (p, v) => {
       await page.waitForURL('**/delhi-exhibit?booth=Innovator%20Booth');
       await page.waitForLoadState('load');
       check('booth: the row opens the application on that booth', (await page.inputValue('#da-booth')) === 'Innovator Booth');
+      // 29 Dec 2026: what every booth comes with, above the form on a phone, and what this booth brings
+      check('booth: the stage and the AI Marketplace above the form, and the booth still on the first screen', await page.evaluate(() => { const y = (s) => document.querySelector(s).getBoundingClientRect(); return y('.dv').bottom <= y('#da-form').top && y('#da-booth').bottom <= innerHeight; }));
+      check('booth: it says what this booth brings, and follows another choice', await (async () => {
+        const says = () => page.evaluate(() => document.querySelector('#da-with').textContent + ' ' + document.querySelector('#da-talk-hint').textContent);
+        const one = await says(); await page.selectOption('#da-booth', 'Mega Pavilion'); const two = await says();
+        await page.selectOption('#da-booth', 'Undecided'); const none = await says(); await page.selectOption('#da-booth', 'Innovator Booth');
+        return /12-minute talk on stage/.test(one) && /2 exhibitor passes/.test(one) && /40-minute/.test(two) && /15 exhibitor passes/.test(two) && /10 to 40 minutes/.test(none);
+      })());
       await page.click('#da-submit');
       check('booth: empty, it asks for the company first, on screen', (await page.textContent('#da-error')).includes('company name') && await page.locator('#da-error').isVisible());
       await page.fill('#da-company', 'Acme AI');
@@ -159,6 +167,10 @@ const fill = async (p, v) => {
           bad: [...document.querySelectorAll('h1,h2,h3,p,li,a.btn,button,label,.dl-sale-row *')].filter((e) => !e.closest('.dl-hp, .dr-hp, .da-hp, .sp-row, .footer-sectors')).filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > innerWidth + 1 || x.left < -1); }).map((e) => e.textContent.trim().slice(0, 30)),
           short: [...document.querySelectorAll('.dl-sale-row .btn, .hw-door-foot .btn, .hw-opt')].filter((e) => e.getBoundingClientRect().height < 44).length,
         }));
+        if (u === '/delhi-exhibit' && w >= 1280) {
+          const seen = await p.evaluate(async () => { const f = document.querySelector('.da-card').getBoundingClientRect(), d = document.querySelector('.dv').getBoundingClientRect(); const beside = d.left >= f.right && d.top < innerHeight / 2; document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, 900); await new Promise((k) => setTimeout(k, 150)); const s = document.querySelector('.dv').getBoundingClientRect(); return { beside, stays: s.bottom > innerHeight / 2 && s.bottom <= innerHeight + 1 }; });
+          check(`${w}px ${u}: the panel stands beside the form and stays in view`, seen.beside && seen.stays, JSON.stringify(seen));
+        }
         check(`${w}px ${u}: nothing runs off the screen, every button big enough`, r.over <= 0 && r.bad.length === 0 && r.short === 0, JSON.stringify(r));
       }
       await c.close();
