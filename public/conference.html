@@ -400,6 +400,24 @@
     .cv-wa input { flex: none; width: 20px; height: 20px; min-height: 0; accent-color: var(--cv-acc); }
     .cv-err { margin: 0.85rem 0 0; padding: 0.7rem 0.85rem; border-radius: 10px; background: #FEF3F2; color: #B42318; font-size: 0.9rem; line-height: 1.45; }
     .cv-form button[type="submit"] { width: 100%; justify-content: center; min-height: 52px; margin-top: 1rem; }
+    /* The speaker form in three steps (28 Dec 2026) */
+    .cv-prog { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 1.1rem; padding: 0; }
+    .cv-prog li { padding-top: 0.5rem; border-top: 4px solid #DDE1EE; font-size: 0.8125rem; font-weight: 700; line-height: 1.3; color: var(--cv-muted); }
+    .cv-prog li.on, .cv-prog li.past { border-color: var(--cv-acc); }
+    .cv-prog li.on { color: var(--cv-acc); }
+    .cv-step { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .cv-step[hidden] { display: none; }
+    .cv-step h4 { margin: 0 0 0.75rem; font-family: var(--cv-disp); font-size: 1.1rem; font-weight: 800; color: var(--cv-text); outline: none; }
+    .cv-nm { grid-column: 1 / -1; display: grid; grid-template-columns: 8.25rem minmax(0, 1fr); gap: 0.85rem; }
+    .cv-nm select { flex: 1; padding-left: 0.6rem; padding-right: 0.4rem; }
+    .cv-nominee + .cv-nh { grid-column: 1 / -1; margin: 0.35rem 0 0; font-size: 0.95rem; font-weight: 800; color: var(--cv-text); }
+    .cv-nh[hidden] { display: none; }
+    .cv-tip { font-size: 0.8125rem; line-height: 1.45; color: var(--cv-muted); }
+    .cv-acts { display: flex; gap: 0.6rem; align-items: stretch; margin-top: 1rem; }
+    .cv-acts button[type="submit"] { flex: 1; width: auto; margin-top: 0; }
+    .cv-back { min-height: 52px; padding: 0 1.1rem; border: 1.5px solid #CDD2E3; border-radius: 10px; background: #fff; font: inherit; font-size: 0.95rem; font-weight: 700; color: var(--cv-text); cursor: pointer; }
+    .cv-back[hidden] { display: none; }
+    .cv-back:focus-visible { outline: 3px solid rgba(200,79,0,0.35); outline-offset: 2px; }
     .cv-fine { margin: 0.75rem 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--cv-muted); }
     .cv-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     .cv-done { padding: 0.5rem 0.25rem; text-align: center; }
@@ -410,7 +428,7 @@
     .cv-done .cv-ref { display: inline-block; padding: 0.3rem 0.7rem; border-radius: 8px; background: var(--cv-soft); font-weight: 800; letter-spacing: 0.02em; }
     .cv-again { min-height: 44px; padding: 0.5rem 1rem; border: 1.5px solid #CDD2E3; border-radius: 999px; background: #fff; font: inherit; font-size: 0.9rem; font-weight: 700; color: var(--cv-text); cursor: pointer; }
     @media (max-width: 960px) { .cv-form { position: static; } }
-    @media (max-width: 560px) { .cv-fields, .cv-nominee { grid-template-columns: 1fr; } .cv-form { padding: 1.25rem 1.1rem; border-radius: 16px; } }
+    @media (max-width: 560px) { .cv-fields, .cv-nominee { grid-template-columns: 1fr; } .cv-form { padding: 1.25rem 1.1rem; border-radius: 16px; } .cv-nm { grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.6rem; } }
 
     /* Delegations */
     .cv-aud { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
@@ -1474,8 +1492,8 @@
                 <div class="cv-two-a">
                     <span class="cv-kicker">Call for speakers &middot; Delhi 2027</span>
                     <h2 class="cv-h2">Speak at Bharat AI Innovation <em>Delhi 2027</em></h2>
-                    <p class="cv-lead cv-m">We are building the Delhi programme now. Have you put AI to work? Send a proposal: it takes five minutes.</p>
-                    <p class="cv-lead cv-d">We are building the Delhi programme now. If you have put AI to work, or helped others do it, we want to hear from you. A proposal takes about five minutes.</p>
+                    <p class="cv-lead cv-m">We are building the Delhi programme now. Have you put AI to work? Send a proposal: it takes about ten minutes.</p>
+                    <p class="cv-lead cv-d">We are building the Delhi programme now. If you have put AI to work, or helped others do it, we want to hear from you. A proposal takes about ten minutes. Keep your LinkedIn link and a past talk on video ready.</p>
                     <p class="cv-free"><i class="fas fa-check" aria-hidden="true"></i><span><b>Speaking is free.</b> You never pay to apply or to speak.<span class="cv-d"> Partner packages also include time on stage, and we show them openly on the <a href="/partner#delhi">Partner page</a>.</span></span></p>
                     <div class="cv-block">
                         <h3>What speakers get</h3>
@@ -1494,36 +1512,70 @@
                         <div class="cv-form-body">
                             <h3>Send your proposal</h3>
                             <p class="cv-sub">For yourself, or for someone you would like to hear on stage.</p>
+                            <!-- Three steps (28 Dec 2026, the organiser: salutation, degree, topic, a brief, LinkedIn, city, the organisation's
+                                 website and a talk on video; TED and SXSW ask for the same, plus a short bio). -->
+                            <ol class="cv-prog" id="sp-prog"><li class="on" aria-current="step">1. The speaker</li><li>2. The talk</li><li>3. On stage</li></ol>
+
+                            <div class="cv-step" data-step="1">
+                            <h4 tabindex="-1">Who will speak?</h4>
                             <fieldset class="cv-who">
-                                <legend>Who are you proposing?</legend>
+                                <legend class="sr-only">Who are you proposing?</legend>
                                 <div class="cv-seg">
                                     <label class="on"><input type="radio" name="sp-who" value="self" checked>Myself</label>
                                     <label><input type="radio" name="sp-who" value="other">Someone else</label>
                                 </div>
                             </fieldset>
                             <div class="cv-fields">
-                                <div class="cv-f wide"><label for="sp-name">Your name</label><input id="sp-name" type="text" autocomplete="name" maxlength="120"></div>
-                                <div class="cv-f"><label for="sp-email">Email</label><input id="sp-email" type="email" inputmode="email" autocomplete="email" maxlength="160"></div>
-                                <div class="cv-f"><label for="sp-phone">Mobile</label><input id="sp-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></div>
-                                <div class="cv-f"><label for="sp-role">Designation</label><input id="sp-role" type="text" autocomplete="organization-title" maxlength="120"></div>
-                                <div class="cv-f"><label for="sp-org">Organisation</label><input id="sp-org" type="text" autocomplete="organization" maxlength="160"></div>
-                                <div class="cv-nominee" id="sp-nominee" hidden>
-                                    <p>The person you are proposing</p>
-                                    <div class="cv-f"><label for="sp-nname">Their name</label><input id="sp-nname" type="text" maxlength="120"></div>
-                                    <div class="cv-f"><label for="sp-nrole">Their designation and organisation</label><input id="sp-nrole" type="text" maxlength="200"></div>
+                                <div class="cv-nominee" id="sp-proposer" hidden>
+                                    <p>About you, so we can reply</p>
+                                    <div class="cv-f"><label for="sp-pname">Your name</label><input id="sp-pname" type="text" autocomplete="name" maxlength="120"></div>
+                                    <div class="cv-f"><label for="sp-porg">Your organisation</label><input id="sp-porg" type="text" autocomplete="organization" maxlength="160"></div>
+                                    <div class="cv-f"><label for="sp-pemail">Your email</label><input id="sp-pemail" type="email" inputmode="email" autocomplete="email" maxlength="160"></div>
+                                    <div class="cv-f"><label for="sp-pphone">Your mobile</label><input id="sp-pphone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></div>
                                     <div class="cv-f wide"><label for="sp-nknows">Do they know you are proposing them?</label><select id="sp-nknows"><option value="">Choose one</option><option>Yes</option><option>Not yet</option></select></div>
                                 </div>
+                                <p class="cv-nh" id="sp-nhead" hidden>The person you are proposing</p>
+                                <div class="cv-nm">
+                                    <div class="cv-f"><label for="sp-sal">Salutation</label><select id="sp-sal"><option value="">Choose</option><option>Mr.</option><option>Ms.</option><option>Mrs.</option><option>Dr.</option><option>Prof.</option><option>Shri</option><option>Smt.</option><option>Hon’ble</option><option>None</option></select></div>
+                                    <div class="cv-f"><label for="sp-name">Full name</label><input id="sp-name" type="text" autocomplete="name" maxlength="120"></div>
+                                </div>
+                                <div class="cv-f"><label for="sp-role">Designation</label><input id="sp-role" type="text" autocomplete="organization-title" maxlength="120"></div>
+                                <div class="cv-f"><label for="sp-org">Organisation</label><input id="sp-org" type="text" autocomplete="organization" maxlength="160"></div>
+                                <div class="cv-f"><label for="sp-degree">Highest degree <span class="opt" data-other hidden>(if you know it)</span></label><input id="sp-degree" type="text" autocomplete="off" maxlength="120" placeholder="PhD, IIT Bombay"></div>
+                                <div class="cv-f"><label for="sp-city">City <span class="opt" data-other hidden>(if you know it)</span></label><input id="sp-city" type="text" autocomplete="address-level2" maxlength="80" placeholder="Pune, India"></div>
+                                <div class="cv-f"><label for="sp-email">Email <span class="opt" data-other hidden>(if you know it)</span></label><input id="sp-email" type="email" inputmode="email" autocomplete="email" maxlength="160"></div>
+                                <div class="cv-f"><label for="sp-phone">Mobile <span class="opt" data-other hidden>(if you know it)</span></label><input id="sp-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></div>
+                                <div class="cv-f wide"><label for="sp-linkedin">LinkedIn profile</label><input id="sp-linkedin" type="url" inputmode="url" autocomplete="off" autocapitalize="none" maxlength="300" placeholder="linkedin.com/in/your-name" aria-describedby="sp-linkedin-h"><span class="cv-tip" id="sp-linkedin-h">Not on LinkedIn? Give any page about the speaker.</span></div>
+                                <div class="cv-f wide"><label for="sp-site">Organisation’s website <span class="opt">(optional)</span></label><input id="sp-site" type="url" inputmode="url" autocomplete="url" autocapitalize="none" maxlength="300" placeholder="yourcompany.com"></div>
+                            </div>
+                            </div>
+
+                            <div class="cv-step" data-step="2" hidden>
+                            <h4 tabindex="-1">What is the talk?</h4>
+                            <div class="cv-fields">
                                 <div class="cv-f"><label for="sp-track">Track</label><select id="sp-track"><option value="">Choose a track</option><option>Health &amp; Life Sciences</option><option>Banking &amp; Finance</option><option>Insurance</option><option>Agriculture, Food &amp; Rural India</option><option>Manufacturing &amp; Industry 4.0</option><option>Robotics &amp; Physical AI</option><option>Energy, Mines &amp; Climate</option><option>Transport, Mobility &amp; Logistics</option><option>Defence, Aerospace &amp; Security</option><option>Education, Skills &amp; Jobs</option><option>Digital India &amp; Telecom</option><option>Cybersecurity</option><option>Retail, Consumer &amp; E-commerce</option><option>Media, Tourism &amp; Culture</option><option>Cities, Infrastructure &amp; Water</option><option>Science, Space &amp; Deep Tech</option><option>Inclusion, Justice &amp; Social Impact</option><option>Governance, States &amp; Policy</option><option>Intelligence Infrastructure &amp; Cloud</option><option>Global Capability Centres (GCCs)</option><option>Sovereign AI &amp; Indian Language Models</option><option>Generative AI &amp; Agents</option><option>Across sectors</option></select></div>
                                 <div class="cv-f"><label for="sp-format">Format</label><select id="sp-format"><option value="">Choose a format</option><option>Keynote</option><option>Panel speaker</option><option>Panel moderator</option><option>Case study talk</option><option>Hands-on workshop</option><option>Roundtable host</option><option>Not sure yet</option></select></div>
-                                <div class="cv-f wide"><label for="sp-title">Session title</label><input id="sp-title" type="text" maxlength="120" placeholder="A short, clear title"></div>
-                                <div class="cv-f wide"><label for="sp-take">What will people take away?</label><textarea id="sp-take" maxlength="600" placeholder="The example, the result and the lesson, in a few lines"></textarea><span class="cv-count" id="sp-count" aria-live="polite">0 / 600</span></div>
-                                <div class="cv-f wide"><label for="sp-link">A past talk, LinkedIn or website <span class="opt">(optional)</span></label><input id="sp-link" type="url" inputmode="url" maxlength="300" placeholder="https://"></div>
+                                <div class="cv-f wide"><label for="sp-title">Topic</label><input id="sp-title" type="text" autocomplete="off" maxlength="120" placeholder="A short, clear title"></div>
+                                <div class="cv-f wide"><label for="sp-brief">A brief of the topic</label><textarea id="sp-brief" maxlength="600" placeholder="The problem, what you did with AI, and what happened"></textarea><span class="cv-count" data-for="sp-brief">0 / 600</span></div>
+                                <div class="cv-f wide"><label for="sp-take">What will people take away?</label><textarea id="sp-take" maxlength="300" placeholder="One or two things they can use the next working day"></textarea><span class="cv-count" data-for="sp-take">0 / 300</span></div>
+                            </div>
+                            </div>
+
+                            <div class="cv-step" data-step="3" hidden>
+                            <h4 tabindex="-1">Help us picture the speaker on stage</h4>
+                            <div class="cv-fields">
+                                <div class="cv-f wide"><label for="sp-bio">Short bio</label><textarea id="sp-bio" maxlength="600" placeholder="Work and results, in three or four lines" aria-describedby="sp-bio-h"></textarea><span class="cv-tip" id="sp-bio-h">If the talk is selected, we use this to introduce the speaker.</span><span class="cv-count" data-for="sp-bio">0 / 600</span></div>
+                                <div class="cv-f wide"><label for="sp-video">A past talk on video</label><input id="sp-video" type="url" inputmode="url" autocomplete="off" autocapitalize="none" maxlength="300" placeholder="YouTube, Vimeo or any public link" aria-describedby="sp-video-h"><span class="cv-tip" id="sp-video-h">Never been filmed? Record one minute on a phone, tell us the idea, and share the link.</span></div>
+                                <div class="cv-f wide"><label class="cv-wa"><input id="sp-novideo" type="checkbox">There is no video yet</label></div>
+                                <div class="cv-f wide"><label for="sp-spoken">Events spoken at before <span class="opt">(optional)</span></label><input id="sp-spoken" type="text" autocomplete="off" maxlength="300" placeholder="Event names and years"></div>
+                                <div class="cv-f wide"><label for="sp-more">Another talk, article or paper <span class="opt">(optional)</span></label><input id="sp-more" type="url" inputmode="url" autocomplete="off" autocapitalize="none" maxlength="300" placeholder="Any public link"></div>
                                 <div class="cv-f wide"><label class="cv-wa"><input id="sp-wa" type="checkbox">Send me updates on WhatsApp (reply STOP any time)</label></div>
+                            </div>
                             </div>
                             <div class="cv-hp" aria-hidden="true"><label for="sp-website">Leave this empty</label><input id="sp-website" type="text" tabindex="-1" autocomplete="off"></div>
                             <p class="cv-err" role="alert" hidden></p>
-                            <button type="submit" class="btn btn-primary btn-lg">Send my proposal <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
-                            <p class="cv-fine">We use these details only to review your proposal and to reply to you.</p>
+                            <div class="cv-acts"><button type="button" class="cv-back" id="sp-back" hidden>Back</button><button type="submit" class="btn btn-primary btn-lg">Send my proposal <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
+                            <p class="cv-fine">We use these details to review the proposal, to reply to you and, if the talk is selected, for the speaker’s profile.</p>
                         </div>
                         <div class="cv-done" hidden tabindex="-1">
                             <i class="fas fa-check" aria-hidden="true"></i>
@@ -1560,7 +1612,7 @@
                     <div class="cv-block">
                         <h3>How it works</h3>
                         <ol class="cv-steps">
-                            <li><span><b>Send your proposal.</b> It takes about five minutes.</span></li>
+                            <li><span><b>Send your proposal.</b> It takes about ten minutes.</span></li>
                             <li><span><b>We read every proposal.</b> If it fits, we call you to shape the session.</span></li>
                             <li><span><b>We confirm</b> your session, hall and time, and add you to this page.</span></li>
                             <li><span><b>Before the event</b> you get a speaker brief: your time, your hall and the run of the day.</span></li>
@@ -4274,6 +4326,14 @@
         (function () {
             var params = new URLSearchParams(location.search);
             var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            var TITLED = /^(hon[’']?ble|shri|smt|dr|prof)\.?\s/i;
+            // A link as people type it ("linkedin.com/in/asha"), made whole; '' when it is no link.
+            function asLink(s) {
+                s = String(s || '').trim();
+                if (!s || /\s/.test(s)) return '';
+                if (!/^https?:\/\//i.test(s)) { if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return ''; s = 'https://' + s.replace(/^\/+/, ''); }
+                try { var u = new URL(s); return !u.username && /^[^.].*\.[a-z0-9-]{2,}$/i.test(u.hostname) ? u.href : ''; } catch (e) { return ''; }
+            }
             function $(id) { return document.getElementById(id); }
             function v(id) { var el = $(id); return el ? el.value.trim() : ''; }
             function meta(extra) {
@@ -4294,11 +4354,13 @@
                     err.textContent = msg;
                     err.hidden = false;
                     Array.prototype.forEach.call(form.querySelectorAll('[aria-invalid]'), function (x) { x.removeAttribute('aria-invalid'); });
-                    if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
+                    // The answer may be on another step of the speaker form: that step opens first.
+                    if (el) { form.dispatchEvent(new CustomEvent('cv-show', { detail: el })); el.setAttribute('aria-invalid', 'true'); el.focus(); }
                     return null;
                 }
                 function finish(name, id) {
-                    var first = String(name || '').split(/\s+/)[0];
+                    // "Dr. Asha Rao" is thanked by the whole name, never as "Dr."
+                    var first = TITLED.test(name) ? String(name) : String(name || '').split(/\s+/)[0];
                     done.querySelector('.cv-done-name').textContent = first ? ', ' + first : '';
                     var r = ref(id);
                     done.querySelector('.cv-done-refline').hidden = !r;
@@ -4316,6 +4378,12 @@
                     done.hidden = true;
                     body.hidden = false;
                     form.querySelector('input:not([type="radio"])').focus();
+                });
+                // The red box and its message go as soon as the answer is being put right.
+                form.addEventListener('input', function (e) {
+                    if (!e.target.hasAttribute('aria-invalid')) return;
+                    e.target.removeAttribute('aria-invalid');
+                    err.hidden = true;
                 });
                 form.addEventListener('submit', function (e) {
                     e.preventDefault();
@@ -4340,6 +4408,7 @@
                             fail(!m || /fetch|network|load failed/i.test(m) ? 'We could not send this. Please check your connection and try again.' : m);
                         });
                 });
+                return fail;
             }
             function person(fail, ids) {
                 var name = $(ids.name), email = $(ids.email), phone = $(ids.phone), org = $(ids.org);
@@ -4351,48 +4420,146 @@
                 return true;
             }
 
-            // A proposal to speak (for yourself or for someone else)
+            // A proposal to speak (for yourself or for someone else), in three steps
             var sp = $('speak-form');
             if (sp) {
                 var who = function () { var r = sp.querySelector('input[name="sp-who"]:checked'); return r ? r.value : 'self'; };
+                var other = function () { return who() === 'other'; };
+                var PAIRS = [['sp-name', 'sp-pname'], ['sp-org', 'sp-porg'], ['sp-email', 'sp-pemail'], ['sp-phone', 'sp-pphone']];
+                var was = 'self';
                 var syncWho = function () {
                     Array.prototype.forEach.call(sp.querySelectorAll('.cv-seg label'), function (l) { l.classList.toggle('on', l.querySelector('input').checked); });
-                    $('sp-nominee').hidden = who() !== 'other';
+                    var o = other();
+                    $('sp-proposer').hidden = !o;
+                    $('sp-nhead').hidden = !o;
+                    Array.prototype.forEach.call(sp.querySelectorAll('[data-other]'), function (x) { x.hidden = !o; });
+                    // Someone who typed their own details first and then chose "Someone else" keeps them, in the right boxes.
+                    if (who() !== was) {
+                        PAIRS.forEach(function (p) {
+                            var own = $(p[0]), mine = $(p[1]);
+                            if (o && own.value && !mine.value) { mine.value = own.value; own.value = ''; }
+                            else if (!o && mine.value) { own.value = mine.value; mine.value = ''; }
+                            own.autocomplete = o ? 'off' : mine.autocomplete;
+                        });
+                        was = who();
+                    }
+                };
+                // The three steps. One button moves on and, on the last step, sends.
+                var step = 1, LAST = 3, steps = sp.querySelectorAll('.cv-step'), go = sp.querySelector('button[type="submit"]'), send = go.innerHTML;
+                var NEXT = { 1: 'Next: the talk', 2: 'Next: on stage' };
+                var show = function (n, quiet) {
+                    step = n;
+                    Array.prototype.forEach.call(steps, function (s) { s.hidden = Number(s.getAttribute('data-step')) !== n; });
+                    Array.prototype.forEach.call($('sp-prog').children, function (li, i) {
+                        li.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : '';
+                        if (i + 1 === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+                    });
+                    $('sp-back').hidden = n === 1;
+                    go.innerHTML = n === LAST ? send : NEXT[n] + ' <i class="fas fa-arrow-right" aria-hidden="true"></i>';
+                    if (quiet) return;
+                    if (sp.getBoundingClientRect().top < 0) sp.scrollIntoView();
+                    sp.querySelector('.cv-step:not([hidden]) h4').focus({ preventScroll: true });
                 };
                 sp.addEventListener('change', syncWho);
-                var take = $('sp-take'), count = $('sp-count');
-                take.addEventListener('input', function () { count.textContent = take.value.length + ' / 600'; });
-                sp.addEventListener('reset', function () { setTimeout(function () { count.textContent = '0 / 600'; syncWho(); }, 0); });
-                wire(sp, function (fail) {
-                    if (!person(fail, { name: 'sp-name', email: 'sp-email', phone: 'sp-phone', org: 'sp-org', role: 'sp-role' })) return null;
-                    var other = who() === 'other';
-                    if (other && !v('sp-nname')) return fail('Please write the name of the person you are proposing.', $('sp-nname'));
-                    if (other && !v('sp-nrole')) return fail('Please add their designation and organisation.', $('sp-nrole'));
-                    if (other && !v('sp-nknows')) return fail('Please tell us whether they know you are proposing them.', $('sp-nknows'));
-                    if (!v('sp-track')) return fail('Please choose a track.', $('sp-track'));
-                    if (!v('sp-format')) return fail('Please choose a format.', $('sp-format'));
-                    if (v('sp-title').length < 4) return fail('Please give your session a title.', $('sp-title'));
-                    if (v('sp-take').length < 20) return fail('Please tell us, in a few lines, what people will take away.', $('sp-take'));
-                    var lines = [
-                        'Delhi 2027 speaking proposal' + (other ? ' (a nomination)' : ''),
-                        'Proposed by: ' + v('sp-name') + ', ' + v('sp-role') + ', ' + v('sp-org'),
-                    ];
-                    if (other) lines.push('Speaker proposed: ' + v('sp-nname') + ', ' + v('sp-nrole') + ' (knows: ' + v('sp-nknows') + ')');
-                    lines.push('Track: ' + v('sp-track'), 'Format: ' + v('sp-format'), 'Title: ' + v('sp-title'), 'What people will take away: ' + v('sp-take'));
-                    if (v('sp-link')) lines.push('Link: ' + v('sp-link'));
+                Array.prototype.forEach.call(sp.querySelectorAll('.cv-count'), function (c) {
+                    var t = $(c.getAttribute('data-for'));
+                    c.sync = function () { c.textContent = t.value.length + ' / ' + t.maxLength; };
+                    t.addEventListener('input', c.sync);
+                });
+                $('sp-back').addEventListener('click', function () { sp.querySelector('.cv-err').hidden = true; show(step - 1); });
+                $('sp-novideo').addEventListener('change', function () { $('sp-video').disabled = this.checked; });
+                sp.addEventListener('reset', function () {
+                    setTimeout(function () {
+                        Array.prototype.forEach.call(sp.querySelectorAll('.cv-count'), function (c) { c.sync(); });
+                        $('sp-video').disabled = false;
+                        syncWho();
+                        show(1, true);
+                    }, 0);
+                });
+                var need = function (fail, id, msg, min) { return v(id).length >= (min || 1) ? true : fail(msg, $(id)); };
+                var link = function (fail, id, msg) { return !v(id) || asLink(v(id)) ? true : fail(msg, $(id)); };
+                var CHECK = {
+                    1: function (fail) {
+                        var o = other();
+                        if (o && !(person(fail, { name: 'sp-pname', email: 'sp-pemail', phone: 'sp-pphone', org: 'sp-porg' })
+                            && need(fail, 'sp-nknows', 'Please tell us whether they know you are proposing them.'))) return null;
+                        if (!need(fail, 'sp-sal', 'Please choose a salutation, or "None".')) return null;
+                        if (o) {
+                            if (!(need(fail, 'sp-name', 'Please write the name of the person you are proposing.')
+                                && need(fail, 'sp-role', 'Please add their designation.') && need(fail, 'sp-org', 'Please add their organisation.'))) return null;
+                            if (v('sp-email') && !EMAIL_RE.test(v('sp-email'))) return fail('Please check their email. It should look like name@example.com.', $('sp-email'));
+                        } else {
+                            if (!person(fail, { name: 'sp-name', email: 'sp-email', phone: 'sp-phone', org: 'sp-org', role: 'sp-role' })) return null;
+                            if (!(need(fail, 'sp-degree', 'Please add your highest degree.') && need(fail, 'sp-city', 'Please add your city.'))) return null;
+                        }
+                        return need(fail, 'sp-linkedin', 'Please add a LinkedIn profile, or any page about the speaker.')
+                            && link(fail, 'sp-linkedin', 'Please paste the full link, like linkedin.com/in/your-name.')
+                            && link(fail, 'sp-site', 'Please check the website. It should look like yourcompany.com.');
+                    },
+                    2: function (fail) {
+                        return need(fail, 'sp-track', 'Please choose a track.') && need(fail, 'sp-format', 'Please choose a format.')
+                            && need(fail, 'sp-title', 'Please give the talk a topic.', 4)
+                            && need(fail, 'sp-brief', 'Please tell us a little more about the topic, in two or three lines.', 40)
+                            && need(fail, 'sp-take', 'Please tell us what people will take away.', 20);
+                    },
+                    3: function (fail) {
+                        return need(fail, 'sp-bio', 'Please write a short bio, in three or four lines.', 40)
+                            && ($('sp-novideo').checked || need(fail, 'sp-video', 'Please add a link to a talk on video, or tick "There is no video yet".'))
+                            && ($('sp-novideo').checked || link(fail, 'sp-video', 'Please paste the full link to the video.'))
+                            && link(fail, 'sp-more', 'Please paste the full link, or leave this empty.');
+                    }
+                };
+                // Before the last step the button (and the Enter key) only moves on. Listens before wire() does.
+                var spFail = null;
+                sp.addEventListener('submit', function (e) {
+                    if (step === LAST) return;
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    sp.querySelector('.cv-err').hidden = true;
+                    Array.prototype.forEach.call(sp.querySelectorAll('[aria-invalid]'), function (x) { x.removeAttribute('aria-invalid'); });
+                    if (CHECK[step](spFail)) show(step + 1);
+                });
+                sp.addEventListener('cv-show', function (e) {
+                    var s = e.detail && e.detail.closest ? e.detail.closest('.cv-step') : null;
+                    if (s && s.hidden) show(Number(s.getAttribute('data-step')), true);
+                });
+                spFail = wire(sp, function (fail) {
+                    for (var i = 1; i <= LAST; i++) if (!CHECK[i](fail)) return null;
+                    var o = other(), sal = v('sp-sal') === 'None' ? '' : v('sp-sal');
+                    // The title goes into the name when it is one we greet people by (Dr., Prof., Shri, Smt., Hon'ble), once.
+                    var speaker = v('sp-name').replace(/^((mr|ms|mrs|dr|prof|shri|smt|hon[’']?ble)\.?\s+)+/i, '') || v('sp-name');
+                    if (TITLED.test(sal + ' ')) speaker = sal + ' ' + speaker;
+                    var video = $('sp-novideo').checked ? '' : asLink(v('sp-video'));
+                    var said = {
+                        salutation: sal, designation: v('sp-role'), speaker_organisation: o ? v('sp-org') : '', highest_degree: v('sp-degree'), city: v('sp-city'),
+                        linkedin: asLink(v('sp-linkedin')), organisation_website: asLink(v('sp-site')),
+                        track: v('sp-track'), format: v('sp-format'), title: v('sp-title'), brief: v('sp-brief'), takeaway: v('sp-take'),
+                        bio: v('sp-bio'), past_talk_video: video || 'None yet', spoken_before: v('sp-spoken'), another_link: asLink(v('sp-more'))
+                    };
+                    var lines = ['Delhi 2027 speaking proposal' + (o ? ' (a nomination)' : ''), 'Speaker: ' + speaker + ', ' + v('sp-role') + ', ' + v('sp-org')];
+                    if (o) lines.push('Proposed by: ' + v('sp-pname') + ', ' + v('sp-porg') + ' (the speaker knows: ' + v('sp-nknows') + ')');
+                    if (o && v('sp-email')) lines.push('Speaker’s email: ' + v('sp-email'));
+                    if (o && v('sp-phone')) lines.push('Speaker’s mobile: ' + v('sp-phone'));
+                    [['Highest degree', 'highest_degree'], ['City', 'city'], ['LinkedIn', 'linkedin'], ['Organisation website', 'organisation_website'], ['Track', 'track'], ['Format', 'format'],
+                        ['Topic', 'title'], ['Brief', 'brief'], ['What people will take away', 'takeaway'], ['Bio', 'bio'], ['Past talk on video', 'past_talk_video'], ['Spoken before at', 'spoken_before'],
+                        ['Another link', 'another_link']].forEach(function (x) { if (said[x[1]]) lines.push(x[0] + ': ' + said[x[1]]); });
+                    said.interest = 'speak';
+                    said.who = o ? 'nomination' : 'self';
+                    if (o) { said.nominee_name = speaker; said.nominee_email = v('sp-email'); said.nominee_mobile = v('sp-phone'); said.nominee_knows = v('sp-nknows'); }
                     return {
                         inquiry_type: 'speaking',
-                        name: v('sp-name'),
-                        email: v('sp-email'),
-                        phone: v('sp-phone'),
+                        name: o ? v('sp-pname') : speaker,
+                        email: v(o ? 'sp-pemail' : 'sp-email'),
+                        phone: v(o ? 'sp-pphone' : 'sp-phone'),
                         whatsapp_yes: !!$('sp-wa').checked,
-                        organization: v('sp-org'),
-                        subject: 'Delhi 2027 · ' + (other ? 'Speaker nomination' : 'Speak') + ' · ' + v('sp-format') + ' · ' + v('sp-track'),
+                        organization: v(o ? 'sp-porg' : 'sp-org'),
+                        subject: 'Delhi 2027 · ' + (o ? 'Speaker nomination' : 'Speak') + ' · ' + v('sp-format') + ' · ' + v('sp-track'),
                         message: lines.join('\n'),
-                        metadata: meta({ interest: 'speak', who: other ? 'nomination' : 'self', designation: v('sp-role'), track: v('sp-track'), format: v('sp-format'), title: v('sp-title'), takeaway: v('sp-take'), link: v('sp-link'), nominee_name: other ? v('sp-nname') : '', nominee_role: other ? v('sp-nrole') : '', nominee_knows: other ? v('sp-nknows') : '' })
+                        metadata: meta(said)
                     };
                 });
                 syncWho();
+                show(1, true);
             }
 
             // A delegation or group
