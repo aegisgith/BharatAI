@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Home page: now and proposal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#D9D8E6;color:#1D1C40;font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+.bar{position:sticky;top:0;z-index:5;background:#fff;box-shadow:0 1px 0 #c6c5d8}
+.in{max-width:1500px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+h1{font-size:18px;margin:0;margin-right:auto}.sw{display:flex}.sw button{font:600 15px/1 inherit;font-family:inherit;padding:12px 16px;border:1px solid #1D1C40;background:#fff;color:#1D1C40;cursor:pointer}
+.sw button+button{border-left:0}.sw button:first-child{border-radius:6px 0 0 6px}.sw button:last-child{border-radius:0 6px 6px 0}.sw button[aria-pressed=true]{background:#1D1C40;color:#fff}
+.sw button:focus-visible,a:focus-visible{outline:3px solid #C94F00;outline-offset:2px}
+main{max-width:1500px;margin:auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+body.phone main{max-width:860px}h2{font-size:22px;margin:0 0 4px}p{margin:0 0 10px}a{color:#8A3200}img{display:block;width:100%;height:auto;background:#fff}
+.which{display:none}
+@media(max-width:760px){h1{width:100%}.which{display:flex}main{display:block;padding:12px}main section{display:none}main section.on{display:block}}
+</style></head><body>
+<div class="bar"><div class="in"><h1>Home page: now and proposal</h1>
+<div class="sw which" id="which"><button type="button" data-v="cur" aria-pressed="false">Now</button><button type="button" data-v="new" aria-pressed="true">Proposal</button></div>
+<div class="sw" id="size"><button type="button" data-v="computer" aria-pressed="true">Computer</button><button type="button" data-v="phone" aria-pressed="false">Phone</button></div></div></div>
+<main>
+<section data-k="cur"><h2>Now</h2><p>The live page on 30 Dec 2026.</p><img src="/images/home-proposal/cur-computer.webp" width="1200" height="14306" alt="The whole current home page"></section>
+<section data-k="new" class="on"><h2>Proposal</h2><p><a href="/home-new">Open the proposal as a page</a></p><img src="/images/home-proposal/new-computer.webp" width="1200" height="9492" alt="The whole proposed home page"></section>
+</main>
+<script>
+(function(){var D={computer:{e:'webp',cur:[1200,14306],new:[1200,9492]},phone:{e:'jpg',cur:[390,17458],new:[390,13998]}};
+function sw(id,f){var b=document.querySelectorAll('#'+id+' button');b.forEach(function(x){x.onclick=function(){b.forEach(function(y){y.setAttribute('aria-pressed',y===x)});f(x.dataset.v);scrollTo(0,0)}})}
+function size(v){document.body.classList.toggle('phone',v==='phone');document.querySelectorAll('main section').forEach(function(s){var i=s.querySelector('img'),d=D[v][s.dataset.k];i.width=d[0];i.height=d[1];i.src='/images/home-proposal/'+s.dataset.k+'-'+v+'.'+D[v].e})}
+sw('size',size);sw('which',function(v){document.querySelectorAll('main section').forEach(function(s){s.classList.toggle('on',s.dataset.k===v)})});
+if(innerWidth<=760)document.querySelector('#size [data-v=phone]').click()})();
+</script></body></html>

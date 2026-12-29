@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Proposal: new home page, Bharat AI Innovation Delhi 2027</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/css/fonts.css?v=2"><link rel="stylesheet" href="/css/fa-subset.css?v=2"><link rel="stylesheet" href="/css/style.css?v=20261228b">
+<style>
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:400 800;font-stretch:100%;font-display:swap;src:url(/fonts/bricolage-grotesque-latin-400-800.woff2) format('woff2')}
+/* Proposal, 30 Dec 2026. The colours come from the photograph of Bharat Mandapam at dusk. */
+:root{--dusk:#393A7A;--night:#1D1C40;--ring:#A8371A;--lamp:#F7BE7E;--act:#C84F00;--mist:#F0EFF7;--ink:#1D1C40;--soft:#4A4964;--line:#D9D7E8;--w:min(100vw - 80px,1240px)}
+html{scroll-behavior:smooth}
+body{background:#fff;color:var(--ink);font-size:17px;line-height:1.55}
+.hn-in{width:var(--w);margin-inline:auto}
+.hn{padding:112px 0}
+.hn h2{font-family:var(--font-display);font-weight:700;font-size:clamp(2.1rem,4.3vw,3.7rem)!important;line-height:1.04!important;letter-spacing:-.025em;color:inherit;margin:0;text-wrap:balance}
+.hn h3{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;margin:0;color:inherit}
+.hn p{margin:0;color:var(--soft);text-wrap:pretty}
+.hn-btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:27px;background:var(--act);color:#fff;font:700 17px/1.2 var(--font-body);text-decoration:none;transition:background .18s,transform .18s}
+.hn-btn:hover{background:#A94200;color:#fff}.hn-btn:active{transform:scale(.98)}
+.hn-btn.lt{background:#fff;color:var(--ink)}.hn-btn.lt:hover{background:#E6E5F5}
+.hn-btn.ln{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}.hn-btn.ln:hover{background:var(--ink);color:#fff}
+.hn-a{color:var(--ring);font-weight:700;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.hn-a:hover{text-decoration-thickness:3px}
+.hn a:focus-visible,.hn button:focus-visible,.hn-hero a:focus-visible,.hn summary:focus-visible{outline:3px solid var(--act);outline-offset:3px;border-radius:6px}
+.hn img{display:block;max-width:100%}
+
+/* opening */
+.hn-hero{position:relative;background:var(--dusk);color:#fff;overflow:hidden}
+.hn-hero .hn-in{position:relative;z-index:2;padding-top:96px}
+.hn-name{margin:0;color:#fff;font-weight:800;line-height:1}
+.hn-name span{display:block;white-space:nowrap}.hn-name .w{display:inline}
+.navbar.nav-over-hero:not(.scrolled){background:none!important;box-shadow:none!important}
+.hn-hi{font-family:'Mukta','Bricolage Grotesque',sans-serif;font-weight:700;font-size:calc(var(--w)*.1343);line-height:1.1;color:var(--lamp);margin-left:calc(var(--w)*-.004)}
+.hn-en{font-family:var(--font-display);font-size:calc(var(--w)*.1175);letter-spacing:-.028em;line-height:.98;margin-left:calc(var(--w)*-.006)}
+.hn-facts{display:grid;grid-template-columns:1.05fr 1.15fr auto;gap:28px 48px;align-items:end;margin-top:34px}
+.hn-when{margin:0;font:700 clamp(1.5rem,2.35vw,2.05rem)/1.18 var(--font-display);letter-spacing:-.015em;color:#fff}
+.hn-when span{display:block}
+.hn-say{margin:0;font-size:18px;line-height:1.5;color:#fff;font-weight:500;max-width:27em}
+.hn-do{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.hn-hall{display:block;position:relative;z-index:1;margin-top:-26px}
+.hn-hall img{display:block;width:100%;height:clamp(300px,30.1vw,620px);object-fit:cover;object-position:50% 0;animation:hnLights 1.8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes hnLights{from{filter:brightness(.45) saturate(.7)}to{filter:none}}
+.hn-foot{background:#1B1512;color:#EDE6E1}
+.hn-foot .hn-in{display:flex;flex-wrap:wrap;gap:4px 32px;padding:10px 0;font-size:16px;font-weight:600}
+.hn-foot a{color:#fff;text-decoration:underline;text-underline-offset:4px;min-height:44px;display:inline-flex;align-items:center}
+
+/* the Prime Minister's words */
+.hn-pm .hn-in{display:grid;grid-template-columns:5fr 7fr;gap:72px;align-items:center}
+.hn-pm img{width:100%;aspect-ratio:3/2;object-fit:cover;object-position:50% 40%;clip-path:inset(1.2% .8% round 6px)}
+.hn-pm blockquote{margin:0;font:600 clamp(1.55rem,2.75vw,2.35rem)/1.24 var(--font-display);letter-spacing:-.015em;color:var(--ink);text-wrap:pretty}
+.hn-pm .who{margin-top:26px;font-weight:700;color:var(--ink)}
+.hn-pm .who span{display:block;font-weight:500;color:var(--soft)}
+
+/* speakers */
+.hn-sp{padding-top:0}
+.hn-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px 40px;margin-bottom:44px}
+.hn-min{list-style:none;margin:0 0 56px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.hn-min li{display:grid;grid-template-columns:minmax(0,270px) 1fr;gap:28px;align-items:end}
+.hn-min img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px}
+.hn-min h3{font-size:clamp(1.45rem,2.15vw,1.95rem);line-height:1.1}
+.hn-min p{margin-top:12px;line-height:1.42}
+.hn-min .as{margin:0 0 10px;color:var(--ring);font-weight:700}
+.hn-row{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:20px}
+.hn-row img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 12%;border-radius:6px;background:var(--mist)}
+.hn-row h3{font-size:18px;line-height:1.2;margin-top:14px}
+.hn-row p{font-size:15px;line-height:1.38;margin-top:6px}
+
+/* the two days */
+.hn-days{background:var(--night);color:#fff}
+.hn-days p{color:#D5D3EC}
+.hn-pick{display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start;margin-top:48px}
+.hn-pick ul{list-style:none;margin:0;padding:0}
+.hn-pick button{display:block;width:100%;text-align:left;background:none;border:0;padding:11px 0 11px 20px;margin-left:-20px;cursor:pointer;color:#B9B7DA;font:600 clamp(1.35rem,2.05vw,1.75rem)/1.2 var(--font-display);letter-spacing:-.015em;transition:color .18s;position:relative}
+.hn-pick button::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--lamp);transform:scaleY(0);transition:transform .22s}
+.hn-pick button:hover{color:#fff}
+.hn-pick button[aria-pressed=true]{color:#fff}
+.hn-pick button[aria-pressed=true]::before{transform:none}
+.hn-pick figure{margin:0;position:sticky;top:100px}
+.hn-stack{position:relative;aspect-ratio:3/2;border-radius:6px;overflow:hidden;background:#2B2A58}
+.hn-stack img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.hn-stack img.on{opacity:1}
+.hn-pick figcaption{display:flex;justify-content:space-between;gap:24px;margin-top:16px;font-size:18px;line-height:1.45;color:#fff;min-height:52px}
+.hn-pick figcaption small{flex:none;font-size:15px;color:#B9B7DA}
+
+/* ways to come */
+.hn-ways{background:var(--mist)}
+.hn-two{display:grid;grid-template-columns:1fr 1fr;gap:0 72px;margin-top:52px}
+.hn-two h3{font-size:1.5rem;padding-bottom:16px}
+.hn-list{list-style:none;margin:0;padding:0}
+.hn-list li{display:grid;grid-template-columns:1fr auto;gap:4px 24px;align-items:center;padding:17px 0;border-top:1px solid #CFCCE3}
+.hn-list b{font:700 18px/1.3 var(--font-body)}
+.hn-list span{display:block;font-size:16px;color:var(--soft);line-height:1.42;margin-top:2px}
+.hn-list a{white-space:nowrap}
+
+/* exhibit */
+.hn-ex .hn-lead{max-width:34em;font-size:19px;margin-top:20px}
+.hn-ex-g{display:grid;grid-template-columns:7fr 5fr;gap:40px 56px;margin-top:48px}
+.hn-ex-g figure{margin:0}
+.hn-ex-g img{width:100%;object-fit:cover;border-radius:6px}
+.hn-ex-g .big img{aspect-ratio:3/2}
+.hn-ex-g .sm img{aspect-ratio:493/461;object-position:0 0;box-shadow:inset 0 0 0 1px var(--line);border:1px solid var(--line)}
+.hn-ex-g h3{font-size:1.5rem;margin-top:22px;line-height:1.15}
+.hn-ex-g p{margin-top:8px}
+.hn-ex-g .side{display:grid;gap:36px;align-content:space-between}
+.hn-btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:44px}
+
+/* government and countries */
+.hn-gc{padding-top:0}
+.hn-gc .hn-in{display:grid;grid-template-columns:1fr 1fr;gap:56px}
+.hn-gc img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px}
+.hn-gc h2{font-size:clamp(1.8rem,3vw,2.6rem)!important;margin-top:28px}
+.hn-gc p{margin:14px 0 18px;max-width:32em}
+.hn-gc small,.hn-cap{display:block;font-size:15px;color:#63617E;margin-top:10px;line-height:1.4}
+
+/* sectors */
+.hn-sec{background:var(--ring);color:#fff}
+.hn-sec p{color:#fff;font-size:19px;margin-top:18px;max-width:34em}
+.hn-run{list-style:none;margin:44px 0 0;padding:0;font:600 clamp(1.45rem,3vw,2.6rem)/1.42 var(--font-display);letter-spacing:-.02em}
+.hn-run li{display:inline}
+.hn-run li:not(:last-child)::after{content:", "}
+.hn-run a{color:#fff;text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 2px no-repeat;transition:background-size .25s}
+.hn-run a:hover,.hn-run a:focus-visible{background-size:100% 2px}
+
+/* Mumbai */
+.hn-mum{padding-top:0}
+.hn-wide{width:100%;height:min(46vw,680px);object-fit:cover;object-position:50% 62%}
+.hn-mum .hn-in{padding-top:64px}
+.hn-mg{display:grid;grid-template-columns:6fr 5fr;gap:40px 72px;align-items:start}
+.hn-mg p{font-size:19px}
+.hn-rep{display:grid;grid-template-columns:148px 1fr;gap:28px;align-items:center;margin-top:44px}
+.hn-rep img{width:148px;height:auto;box-shadow:0 14px 30px rgba(29,28,64,.22)}
+.hn-rep h3{font-size:1.35rem;line-height:1.2}
+.hn-rep p{font-size:17px;margin:8px 0 12px}
+.hn-past h3{font-size:1.5rem;margin-bottom:22px}
+.hn-past ul{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px 20px}
+.hn-past img{width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 10%;border-radius:6px;background:var(--mist)}
+.hn-past b{display:block;font-size:16px;line-height:1.25;margin-top:10px}
+.hn-past span{display:block;font-size:15px;line-height:1.35;color:var(--soft);margin-top:3px}
+
+/* venue */
+.hn-ven{background:var(--mist)}
+.hn-ven .hn-in{display:grid;grid-template-columns:7fr 5fr;gap:64px;align-items:center}
+.hn-ven img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px}
+.hn-ven dl{margin:28px 0 30px}
+.hn-ven dt{font-weight:700}
+.hn-ven dd{margin:2px 0 18px;color:var(--soft)}
+
+/* questions */
+.hn-q .hn-in{display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.hn-q details{border-top:1px solid var(--line)}
+.hn-q details:last-of-type{border-bottom:1px solid var(--line)}
+.hn-q summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;align-items:center;min-height:68px;font-weight:700;font-size:18px}
+.hn-q summary::-webkit-details-marker{display:none}
+.hn-q summary::after{content:"";flex:none;width:11px;height:11px;border:solid var(--act);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-3px,-3px);transition:transform .2s}
+.hn-q details[open] summary::after{transform:rotate(-135deg) translate(-3px,-3px)}
+.hn-q details p{padding:0 40px 22px 0}
+.hn-q aside p{margin-top:18px;max-width:24em}
+.footer{margin-top:0}
+
+/* waiting list */
+.hn-wait{background:var(--dusk);color:#fff}
+.hn-wait .hn-in{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+.hn-wait img{width:100%;height:auto;border-radius:6px}
+.hn-wait p{color:#fff;margin-top:18px;max-width:34em;font-size:18px}
+.hn-f{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;margin:32px 0 26px}
+.hn-f label{font-weight:700;font-size:16px;color:#fff}
+.hn-f input{display:block;width:100%;height:54px;margin-top:6px;padding:0 16px;border:0;border-radius:6px;background:#fff;color:var(--ink);font:500 17px var(--font-body)}
+.hn-f input:focus{outline:3px solid var(--lamp);outline-offset:2px}
+.hn-wait .hn-nt{font-size:16px}.hn-wait .hn-nt a{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.hn-wait .hn-msg{font-weight:700}.hn-wait .hn-msg:empty{display:none}
+
+@media (max-width:1100px){
+ .hn-facts{grid-template-columns:1fr 1fr}.hn-do{grid-column:1/-1;flex-direction:row}
+ .hn-row{grid-template-columns:repeat(4,1fr)}
+ .hn-min li{grid-template-columns:200px 1fr;gap:20px}
+ .hn-two{gap:0 44px}.hn-list li{grid-template-columns:1fr}.hn-list a{justify-self:start;min-height:44px;display:inline-flex;align-items:center}
+ .hn-pm .hn-in,.hn-ven .hn-in,.hn-mg,.hn-pick{gap:40px}
+}
+@media (max-width:760px){
+ :root{--w:calc(100vw - 40px)}
+ .hn{padding:68px 0}
+ .hn-hero .hn-in{padding-top:92px}
+ .hn-hi{font-size:calc(var(--w)*.1365);line-height:1.2}
+ .hn-en{font-size:calc(var(--w)*.2145);line-height:.92;margin-top:2px}
+ .hn-name .w{display:block}
+ .hn-facts{grid-template-columns:1fr;gap:16px;margin-top:20px}
+ .hn-when{font-size:1.45rem}.hn-say{font-size:17px}
+ .hn-do{flex-direction:row;flex-wrap:wrap;gap:10px}.hn-do .hn-btn{white-space:nowrap}.hn-do .hn-btn{flex:1;padding:0 10px;font-size:16px}
+ .hn-hall{margin-top:-8px}.hn-hall img{height:auto;aspect-ratio:1170/650}
+ .hn-foot .hn-in{gap:0 24px;padding:4px 0}
+ .hn-pm .hn-in,.hn-ven .hn-in,.hn-q .hn-in,.hn-gc .hn-in,.hn-wait .hn-in,.hn-mg,.hn-pick,.hn-ex-g,.hn-two,.hn-min{grid-template-columns:minmax(0,1fr);gap:28px}
+ .hn-sp,.hn-gc,.hn-mum{padding-top:0}
+ .hn-top{margin-bottom:28px}
+ .hn-min{margin-bottom:28px;gap:24px}
+ .hn-min li{grid-template-columns:128px 1fr;gap:18px;align-items:center}
+ .hn-min h3{font-size:1.3rem}.hn-min p{font-size:16px;margin-top:6px}.hn-min .as{margin-bottom:4px}
+ .hn-row{grid-template-columns:1fr;gap:0}
+ .hn-row li{display:grid;grid-template-columns:76px 1fr;gap:0 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+ .hn-row img{grid-row:1/3;width:76px;aspect-ratio:1}
+ .hn-row h3{margin:0;align-self:end}.hn-row p{margin-top:2px;align-self:start}
+ .hn-pick{margin-top:28px;gap:20px}.hn-pick figure{order:-1;position:static}.hn-pick button{margin-left:0;font-size:1.3rem;padding-block:12px}
+ .hn-pick figcaption{flex-direction:column;gap:4px;font-size:17px;min-height:104px;margin-top:12px}
+ .hn-two{margin-top:32px;gap:40px}
+ .hn-list li{grid-template-columns:1fr auto;gap:2px 16px;padding:14px 0}.hn-list li div{display:contents}.hn-list b{align-self:center}.hn-list span{grid-column:1/-1;grid-row:2}.hn-list a{grid-row:1;grid-column:2;font-size:16px}
+ .hn-ex-g{margin-top:28px}.hn-ex-g .side{gap:28px}
+ .hn-btns .hn-btn{flex:1 1 100%}
+ .hn-gc .hn-in{gap:52px}
+ .hn-run{line-height:1.75;margin-top:28px}
+ .hn-wide{height:64vw}.hn-mum .hn-in{padding-top:36px}
+ .hn-rep{grid-template-columns:104px 1fr;gap:20px;margin-top:32px}.hn-rep img{width:104px}
+ .hn-past ul{grid-template-columns:repeat(2,1fr)}
+ .hn-q details p{padding-right:0}
+ .hn-f{grid-template-columns:1fr}.hn-wait .hn-btn{width:100%}
+ .hn-pick figcaption{min-height:0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hn-hall img{animation:none}.hn *{transition:none!important}}
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+    <!-- NAVBAR -->
+    <nav class="navbar dark-nav nav-over-hero" id="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-logo">
+                <img width="120" height="50" loading="eager" fetchpriority="high" decoding="async" src="/images/logo-nav.webp?v=20261208" alt="Bharat AI Innovation Logo" style="height:44px;width:auto;border-radius:12px;padding:6px;background:rgba(255,255,255,0.95);box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+            </a>
+            <div class="nav-menu" id="nav-menu">
+                <div class="nav-group" data-group="attend">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-attend">Attend</button>
+                    <div class="nav-drop" id="nav-drop-attend">
+                        <a href="/delhi-register?source=nav" class="nav-sub"><b>Passes</b><span>Delegate, VIP, Academic and the free Visitor Pass</span></a>
+                        <a href="/conference" class="nav-sub"><b>Conference</b><span>Tracks and the call for speakers</span></a>
+                        <a href="/training-workshop" class="nav-sub"><b>Workshops</b><span>Hands-on AI training</span></a>
+                        <a href="/networking" class="nav-sub"><b>Networking</b><span>Meetings on the Bharat AI Connect app</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="sectors">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-sectors">Sectors</button>
+                    <div class="nav-drop nav-drop-wide" id="nav-drop-sectors">
+                        <a href="/ai-in-healthcare" class="nav-sub"><b>Healthcare</b></a>
+                        <a href="/ai-in-banking" class="nav-sub"><b>Banking &amp; Finance</b></a>
+                        <a href="/ai-in-insurance" class="nav-sub"><b>Insurance</b></a>
+                        <a href="/ai-in-agriculture" class="nav-sub"><b>Agriculture</b></a>
+                        <a href="/ai-in-manufacturing" class="nav-sub"><b>Manufacturing</b></a>
+                        <a href="/ai-in-robotics" class="nav-sub"><b>Robotics</b></a>
+                        <a href="/ai-in-energy" class="nav-sub"><b>Energy &amp; Climate</b></a>
+                        <a href="/ai-in-transport-and-logistics" class="nav-sub"><b>Transport &amp; Logistics</b></a>
+                        <a href="/ai-in-defence" class="nav-sub"><b>Defence &amp; Security</b></a>
+                        <a href="/ai-in-education" class="nav-sub"><b>Education</b></a>
+                        <a href="/ai-in-telecom" class="nav-sub"><b>Telecom</b></a>
+                        <a href="/ai-in-cybersecurity" class="nav-sub"><b>Cybersecurity</b></a>
+                        <a href="/ai-in-retail" class="nav-sub"><b>Retail</b></a>
+                        <a href="/ai-in-media" class="nav-sub"><b>Media &amp; Tourism</b></a>
+                        <a href="/ai-in-smart-cities" class="nav-sub"><b>Smart Cities</b></a>
+                        <a href="/ai-in-science-and-space" class="nav-sub"><b>Science &amp; Space</b></a>
+                        <a href="/ai-for-social-good" class="nav-sub"><b>Social Good</b></a>
+                        <a href="/ai-in-governance" class="nav-sub"><b>Governance</b></a>
+                        <a href="/ai-infrastructure-and-cloud" class="nav-sub"><b>Infrastructure &amp; Cloud</b></a>
+                        <a href="/ai-in-gccs" class="nav-sub"><b>GCCs</b></a>
+                        <a href="/sovereign-ai" class="nav-sub"><b>Sovereign AI</b></a>
+                        <a href="/generative-ai" class="nav-sub"><b>Generative AI</b></a>
+                        <a href="/sectors" class="nav-sub"><b>All sectors</b></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="exhibit">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-exhibit">Exhibit</button>
+                    <div class="nav-drop" id="nav-drop-exhibit">
+                        <a href="/exhibition" class="nav-sub"><b>The exhibition</b><span>Booth types and sizes</span></a>
+                        <a href="/delhi-exhibit" class="nav-sub"><b>Apply for a booth</b><span>Applying is free</span></a>
+                        <a href="/marketplace" class="nav-sub"><b>AI Marketplace</b><span>Browse AI products</span></a>
+                    </div>
+                </div>
+                <a href="/government" class="nav-top">Government</a>
+                <div class="nav-group" data-group="take-part">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-take-part">Take part</button>
+                    <div class="nav-drop" id="nav-drop-take-part">
+                        <a href="/#how-to-participate" class="nav-sub"><b>How to participate</b><span>Every way, step by step</span></a>
+                        <a href="/conference#speak" class="nav-sub"><b>Speak</b><span>Send a talk proposal. Speaking is free.</span></a>
+                        <a href="/host-a-panel" class="nav-sub"><b>Host a panel</b><span>For AI companies: on stage or a round table</span></a>
+                        <a href="/partner" class="nav-sub"><b>Partner or sponsor</b><span>Partnerships and sponsorship</span></a>
+                        <a href="/delhi-exhibit?booth=Startup%20Pod" class="nav-sub"><b>Startups</b><span>Startup Pod and Pitch</span></a>
+                        <a href="/campus-series" class="nav-sub"><b>Campus Series</b><span>AI panels at colleges and universities</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="visit">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-visit">Plan your visit</button>
+                    <div class="nav-drop nav-drop-end" id="nav-drop-visit">
+                        <a href="/#venue" class="nav-sub"><b>Venue and travel</b><span>Bharat Mandapam, New Delhi</span></a>
+                        <a href="/delhi-accommodation" class="nav-sub"><b>Hotels</b><span>Hotels near Bharat Mandapam</span></a>
+                        <a href="/delhi-visa" class="nav-sub"><b>Visa help</b><span>Coming from outside India</span></a>
+                        <a href="/contact" class="nav-sub"><b>Contact</b><span>Talk to our team</span></a>
+                    </div>
+                </div>
+                <div class="nav-group" data-group="more">
+                    <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-more">More</button>
+                    <div class="nav-drop nav-drop-end" id="nav-drop-more">
+                        <a href="/ai-readiness" class="nav-sub"><b>AI Readiness</b><span>How AI-ready is your organisation?</span></a>
+                        <a href="/white-papers" class="nav-sub"><b>White papers</b><span>The Bharat AI Report and ten papers</span></a>
+                        <a href="/gallery" class="nav-sub"><b>Gallery</b><span>Photos from our events</span></a>
+                        <a href="/mumbai" class="nav-sub"><b>Mumbai 2026</b><span>The last edition, November 2026</span></a>
+                        <a href="/past-speakers" class="nav-sub"><b>Past speakers</b><span>Who has spoken at our events</span></a>
+                        <a href="https://bellaward.com" class="nav-sub" target="_blank" rel="noopener noreferrer"><b>AGBA</b><span>Aegis Graham Bell Awards</span></a>
+                    </div>
+                </div>
+                <a href="/delhi-register?source=home-nav" class="nav-cta">Get your pass <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="nav-toggle" id="nav-toggle">
+                <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+            </div>
+        </div>
+    </nav>
+    <script src="/js/site-menu.js?v=20261216" defer></script>
+
+
+<main id="main-content">
+<section class="hn-hero">
+ <div class="hn-in">
+  <h1 class="hn-name"><span class="hn-hi" lang="hi">भारत एआई इनोवेशन</span> <span class="hn-en"><span class="w">Bharat AI</span> <span class="w">Innovation</span></span></h1>
+  <div class="hn-facts">
+   <p class="hn-when"><span>Delhi, 28 and 29 July 2027</span><span>Bharat Mandapam</span></p>
+   <p class="hn-say">India’s B2B platform for AI. Two days of talks, live products and meetings for the people who buy AI, build it and write its rules.</p>
+   <div class="hn-do"><a class="hn-btn" href="/delhi-register?source=home-hero">Get your pass</a><a class="hn-btn lt" href="/delhi-exhibit?source=home-hero">Apply for a booth</a></div>
+  </div>
+ </div>
+ <picture class="hn-hall"><source media="(max-width:760px)" srcset="/images/delhi/mandapam-dusk-phone.webp" width="1170" height="650"><img src="/images/delhi/mandapam-dusk-1600.webp" srcset="/images/delhi/mandapam-dusk-1600.webp 1600w, /images/delhi/mandapam-dusk-2400.webp 2400w" sizes="100vw" width="2400" height="723" fetchpriority="high" alt="Bharat Mandapam, New Delhi, at dusk: the great round hall lit orange above its fountains and stepped gardens"></picture>
+ <div class="hn-foot"><div class="hn-in"><a href="#take-part">Ways to take part</a><a href="https://www.youtube.com/watch?v=aJWuZ1jv3t4" target="_blank" rel="noopener">Watch the film</a><a href="/delhi-2027.ics" download>Save the date</a><a href="/delhi-hi" hreflang="hi" lang="hi">हिन्दी में पढ़ें</a></div></div>
+</section>
+
+<section class="hn hn-pm" id="pm-vision"><div class="hn-in">
+ <img src="/images/pm-modi.jpg" width="1024" height="653" loading="lazy" decoding="async" alt="Shri Narendra Modi, Hon'ble Prime Minister of India, speaking on Artificial Intelligence">
+ <div><blockquote>“Artificial Intelligence represents a transformation of the same magnitude as historic turning points in human civilization.”</blockquote>
+ <p class="who">Shri Narendra Modi<span>Hon’ble Prime Minister of India</span></p></div>
+</div></section>
+
+<section class="hn hn-sp" id="speakers"><div class="hn-in">
+ <div class="hn-top"><h2>Speakers in New Delhi</h2><a class="hn-a" href="/conference#speak">Send your own talk proposal</a></div>
+ <ul class="hn-min"><li><img src="/images/speakers-delhi/chirag-paswan.webp" width="448" height="560" loading="lazy" decoding="async" alt="Hon’ble Shri Chirag Paswan"><div><p class="as">Special Address</p><h3>Hon’ble Shri Chirag Paswan</h3><p>Union Minister, Food Processing Industries<br>Government of India</p></div></li><li><img src="/images/speakers-delhi/shripad-naik.webp" width="448" height="560" loading="lazy" decoding="async" alt="Hon’ble Shri Shripad Yesso Naik"><div><p class="as">Special Address</p><h3>Hon’ble Shri Shripad Yesso Naik</h3><p>Minister of State, Power<br>Minister of State, New and Renewable Energy<br>Government of India</p></div></li></ul>
+ <ul class="hn-row"><li><img src="/images/speakers-delhi/ajay-sood.webp" width="330" height="440" loading="lazy" decoding="async" alt="Prof. Ajay Kumar Sood"><h3>Prof. Ajay Kumar Sood</h3><p>Principal Scientific Adviser, Government of India</p></li><li><img src="/images/speakers-delhi/debjani-ghosh.webp" width="330" height="440" loading="lazy" decoding="async" alt="Ms. Debjani Ghosh"><h3>Ms. Debjani Ghosh</h3><p>Distinguished Fellow, NITI Aayog; Chief Architect, NITI Frontier Tech Hub</p></li><li><img src="/images/past-speakers/cards/manish-gupta-google.webp" width="330" height="440" loading="lazy" decoding="async" alt="Dr. Manish Gupta"><h3>Dr. Manish Gupta</h3><p>Senior Director, Google DeepMind</p></li><li><img src="/images/past-speakers/cards/rajkumar-upadhyay.webp" width="330" height="440" loading="lazy" decoding="async" alt="Dr. Rajkumar Upadhyay"><h3>Dr. Rajkumar Upadhyay</h3><p>CEO and Chairman, C-DOT</p></li><li><img src="/images/past-speakers/cards/ashish-tendulkar-mumbai.webp" width="330" height="440" loading="lazy" decoding="async" alt="Dr. Ashish Tendulkar"><h3>Dr. Ashish Tendulkar</h3><p>Co-Founder and Chief of AI, Aegis Super Intelligence Lab; Former AI lead, Google</p></li><li><img src="/images/speakers-delhi/abhijit-gangopadhyay.webp" width="330" height="440" loading="lazy" decoding="async" alt="Dr. Abhijit Gangopadhyay"><h3>Dr. Abhijit Gangopadhyay</h3><p>Dean, Aegis School of Data Science &amp; AI; Former Dean, IIM &amp; TISS</p></li><li><img src="/images/speakers-delhi/bhupesh-daheria.webp" width="330" height="440" loading="lazy" decoding="async" alt="Bhupesh Daheria"><h3>Bhupesh Daheria</h3><p>CEO, Aegis School of Data Science &amp; AI; Trustee, Aegis Knowledge Trust</p></li></ul>
+</div></section>
+
+<section class="hn hn-days" id="programme"><div class="hn-in">
+ <div class="hn-top" style="margin:0"><h2>What happens on the two days</h2><a class="hn-a" style="color:var(--lamp)" href="/conference">See the conference</a></div>
+ <div class="hn-pick"><ul><li><button type="button" aria-pressed="true" data-i="0" data-t="Where AI in India is going." data-c="Mumbai, November 2026">Keynotes</button></li><li><button type="button" aria-pressed="false" data-i="1" data-t="What worked, and what did not." data-c="Mumbai, November 2026">Panel discussions</button></li><li><button type="button" aria-pressed="false" data-i="2" data-t="Startups, companies and government teams show what they have built, live on stage." data-c="Mumbai, November 2026">Innovation Talks and Showcase</button></li><li><button type="button" aria-pressed="false" data-i="3" data-t="AI products, live, for buyers." data-c="Mumbai, November 2026">Exhibition</button></li><li><button type="button" aria-pressed="false" data-i="4" data-t="Book them on the Bharat AI Connect app before you arrive." data-c="Mumbai, November 2026">Business meetings</button></li><li><button type="button" aria-pressed="false" data-i="5" data-t="Small rooms for senior leaders." data-c="Boardroom, World Trade Center Mumbai">Closed-door roundtables</button></li><li><button type="button" aria-pressed="false" data-i="6" data-t="Hands-on, led by practitioners." data-c="Data Science Congress">AI workshops</button></li><li><button type="button" aria-pressed="false" data-i="7" data-t="Teams build working AI, fast." data-c="Data Science Congress">Hackathons</button></li></ul>
+ <figure><div class="hn-stack"><img src="/img/mumbai-2026/keynote-main-stage-720.webp" srcset="/img/mumbai-2026/keynote-main-stage-720.webp 720w, /img/mumbai-2026/keynote-main-stage.webp 1600w" sizes="(min-width:761px) 56vw, 100vw" width="1600" height="1066" loading="lazy" decoding="async" alt="" class=on><img src="/img/mumbai-2026/panel-media-720.webp" srcset="/img/mumbai-2026/panel-media-720.webp 720w, /img/mumbai-2026/panel-media.webp 1600w" sizes="(min-width:761px) 56vw, 100vw" width="1600" height="1066" loading="lazy" decoding="async" alt=""><img src="/img/mumbai-2026/talk-big-screen-720.webp" srcset="/img/mumbai-2026/talk-big-screen-720.webp 720w, /img/mumbai-2026/talk-big-screen.webp 1600w" sizes="(min-width:761px) 56vw, 100vw" width="1600" height="1066" loading="lazy" decoding="async" alt=""><img src="/img/mumbai-2026/startup-pavilion-720.webp" srcset="/img/mumbai-2026/startup-pavilion-720.webp 720w, /img/mumbai-2026/startup-pavilion.webp 1600w" sizes="(min-width:761px) 56vw, 100vw" width="1600" height="1066" loading="lazy" decoding="async" alt=""><img src="/img/mumbai-2026/networking-720.webp" srcset="/img/mumbai-2026/networking-720.webp 720w, /img/mumbai-2026/networking.webp 1600w" sizes="(min-width:761px) 56vw, 100vw" width="1600" height="1066" loading="lazy" decoding="async" alt=""><img src="/images/venue-boardroom-1.webp" width="1600" height="1066" loading="lazy" decoding="async" alt=""><img src="/images/gallery/7C2A2447.webp" width="1600" height="1066" loading="lazy" decoding="async" alt=""><img src="/images/gallery/7C2A2566.webp" width="1600" height="1066" loading="lazy" decoding="async" alt=""></div><figcaption aria-live="polite"><span>Where AI in India is going.</span><small>Mumbai, November 2026</small></figcaption></figure></div>
+</div></section>
+
+<section class="hn hn-ways" id="take-part"><div class="hn-in">
+ <h2>How will you take part?</h2>
+ <div class="hn-two"><div><h3>I’m coming to attend</h3><ul class="hn-list"><li><div><b>Visit the exhibition</b><span>Free Visitor Pass. Exhibition only, by time slot.</span></div><a class="hn-a" href="#updates">Join the waiting list</a></li><li><div><b>Attend the conference</b><span>Keynotes and panels on both days, plus the exhibition.</span></div><a class="hn-a" href="/delhi-register">Choose a pass</a></li><li><div><b>Students and faculty</b><span>An Academic Pass, with a valid student or faculty ID.</span></div><a class="hn-a" href="/delhi-register#academic">Get an Academic Pass</a></li><li><div><b>Speak on stage</b><span>Speaking is free, with a free Speaker Pass.</span></div><a class="hn-a" href="/conference#speak">Send a proposal</a></li></ul></div><div><h3>I’m representing an organisation</h3><ul class="hn-list"><li><div><b>Exhibit with a booth</b><span>Show your AI to enterprise and government buyers.</span></div><a class="hn-a" href="/delhi-exhibit">Apply for a booth</a></li><li><div><b>Sponsor or partner</b><span>Your brand on stage, a CXO panel or a roundtable.</span></div><a class="hn-a" href="/partner#delhi">See sponsorships</a></li><li><div><b>Startups</b><span>A Startup Pod, an Innovation Talk and the Startup Pitch.</span></div><a class="hn-a" href="/delhi-exhibit?booth=Startup%20Pod">Apply as a startup</a></li><li><div><b>Government</b><span>Show your ministry’s or department’s AI at work.</span></div><a class="hn-a" href="/government">Nominate an initiative</a></li><li><div><b>Media and embassies</b><span>Become a media partner, or bring a country delegation.</span></div><a class="hn-a" href="/contact">Talk to our team</a></li></ul></div></div>
+</div></section>
+
+<section class="hn hn-ex" id="exhibit"><div class="hn-in">
+ <h2>Exhibit, and present on stage</h2>
+ <p class="hn-lead">Every booth comes with a talk on stage and a place on our AI Marketplace. Both are in the booth price.</p>
+ <div class="hn-ex-g">
+  <figure class="big"><img src="/img/mumbai-2026/talk-big-screen-720.webp" srcset="/img/mumbai-2026/talk-big-screen-720.webp 720w, /img/mumbai-2026/talk-big-screen.webp 1600w" sizes="(min-width:761px) 56vw, 100vw" width="1600" height="1066" loading="lazy" decoding="async" alt="A founder showing a product on the big screen during an Innovation Talk in Mumbai"><h3>Your Innovation Talk</h3><p>10 to 40 minutes, by booth size, in a hall on the same floor as your booth. You choose the topic, the speaker and what to show on the big screen.</p></figure>
+  <div class="side">
+   <figure class="sm"><img src="/images/home-proposal/marketplace.webp" width="1280" height="1216" loading="lazy" decoding="async" alt="Product cards on the AI Marketplace: Arysoft, Intangles, AlgoAnalytics and Oli AI"><h3>Your product on the AI Marketplace</h3><p>Buyers find your product page before they travel and send an inquiry straight to you.</p></figure>
+  </div>
+ </div>
+ <div class="hn-btns"><a class="hn-btn" href="/delhi-exhibit?source=home">Apply for a booth</a><a class="hn-btn ln" href="/exhibition">See booth types</a><a class="hn-btn ln" href="/marketplace">Browse the marketplace</a></div>
+</div></section>
+
+<section class="hn hn-gc"><div class="hn-in">
+ <article id="government"><img src="/images/government/mumbai-2026/tribal-affairs-ganesh-nagarajan.webp" width="1200" height="800" loading="lazy" decoding="async" alt="Shri Ganesh Nagarajan, Ministry of Tribal Affairs, presenting at an Innovation Talk in Mumbai">
+ <h2>Government AI Showcase</h2><p>Ministries and state governments show the AI work they have already done, on stage and in their own pavilions. In Mumbai, Shri Ganesh Nagarajan of the Ministry of Tribal Affairs presented Adi Vaani, its AI platform for tribal languages.</p><a class="hn-a" href="/government">Showcase your initiative</a></article>
+ <article id="international"><img src="/img/gallery/dsc-2017/dsc-tetiana-kodliuk-panel-720.webp" srcset="/img/gallery/dsc-2017/dsc-tetiana-kodliuk-panel-720.webp 720w, /img/gallery/dsc-2017/dsc-tetiana-kodliuk-panel.webp 1600w" sizes="(min-width:761px) 48vw, 100vw" width="1600" height="1066" loading="lazy" decoding="async" alt="Dr. Tetiana Kodliuk, V.I.Tech, speaking on a panel">
+ <h2>Country delegations</h2><p>Embassies and trade offices bring a country pavilion or a delegation, with meetings booked before they arrive. Speakers from abroad share our stage, like Dr. Tetiana Kodliuk of V.I.Tech, seen here at Data Science Congress.</p><a class="hn-a" href="/conference#delegations">Bring a delegation</a></article>
+</div></section>
+
+<section class="hn hn-sec" id="sectors"><div class="hn-in">
+ <h2>Find your sector</h2><p>The programme has 22 sector tracks, each with its own panels, roundtables and zone on the exhibition floor.</p>
+ <ul class="hn-run"><li><a href="/ai-in-healthcare">Healthcare</a></li><li><a href="/ai-in-banking">Banking &amp; Finance</a></li><li><a href="/ai-in-insurance">Insurance</a></li><li><a href="/ai-in-agriculture">Agriculture</a></li><li><a href="/ai-in-manufacturing">Manufacturing</a></li><li><a href="/ai-in-robotics">Robotics</a></li><li><a href="/ai-in-energy">Energy &amp; Climate</a></li><li><a href="/ai-in-transport-and-logistics">Transport &amp; Logistics</a></li><li><a href="/ai-in-defence">Defence &amp; Security</a></li><li><a href="/ai-in-education">Education</a></li><li><a href="/ai-in-telecom">Telecom</a></li><li><a href="/ai-in-cybersecurity">Cybersecurity</a></li><li><a href="/ai-in-retail">Retail</a></li><li><a href="/ai-in-media">Media &amp; Tourism</a></li><li><a href="/ai-in-smart-cities">Smart Cities</a></li><li><a href="/ai-in-science-and-space">Science &amp; Space</a></li><li><a href="/ai-for-social-good">Social Good</a></li><li><a href="/ai-in-governance">Governance</a></li><li><a href="/ai-infrastructure-and-cloud">Infrastructure &amp; Cloud</a></li><li><a href="/sovereign-ai">Sovereign AI</a></li><li><a href="/ai-in-gccs">GCCs</a></li><li><a href="/generative-ai">Generative AI</a></li></ul>
+</div></section>
+
+<section class="hn hn-mum" id="mumbai">
+ <img class="hn-wide" src="/img/gallery/mumbai-2026/hall-from-back.webp" srcset="/img/gallery/mumbai-2026/hall-from-back-720.webp 720w, /img/gallery/mumbai-2026/hall-from-back.webp 1600w" sizes="100vw" width="1600" height="1067" loading="lazy" decoding="async" alt="A packed conference hall in Mumbai seen from the back, the camera crew and the lit stage ahead">
+ <div class="hn-in"><div class="hn-mg"><div><h2>Before Delhi, Mumbai</h2><p style="margin-top:20px">Ten panel discussions and 53 talks at World Trade Center Mumbai, on 20 and 21 November 2026. <a class="hn-a" href="/gallery">See the photos</a></p>
+  <div class="hn-rep"><img src="/images/white-papers/bharat-ai-report-2026-cover.webp" width="720" height="1018" loading="lazy" decoding="async" alt="Cover of the Bharat AI Report 2026"><div><h3>The Bharat AI Report and ten white papers</h3><p>What the Mumbai panels found, where they disagreed, and what to do next. Free.</p><a class="hn-a" href="/white-papers?from=home">Get the white papers</a></div></div></div>
+ <div class="hn-past"><h3>On our stages before</h3><ul><li><img src="/images/past-speakers/cards/vint-cerf.webp" width="330" height="440" loading="lazy" decoding="async" alt="Dr. Vint Cerf"><b>Dr. Vint Cerf</b><span>Father of the Internet, Google</span></li><li><img src="/images/past-speakers/cards/juergen-schmidhuber.webp" width="330" height="440" loading="lazy" decoding="async" alt="Dr. Juergen Schmidhuber"><b>Dr. Juergen Schmidhuber</b><span>AI pioneer, co-creator of LSTM</span></li><li><img src="/images/past-speakers/cards/tareq-amin.webp" width="330" height="440" loading="lazy" decoding="async" alt="Tareq Amin"><b>Tareq Amin</b><span>CEO, HUMAIN, Saudi Arabia</span></li><li><img src="/images/past-speakers/cards/usama-fayyad.webp" width="330" height="440" loading="lazy" decoding="async" alt="Dr. Usama Fayyad"><b>Dr. Usama Fayyad</b><span>The world’s first Chief Data Officer</span></li><li><img src="/images/past-speakers/cards/toby-walsh.webp" width="330" height="440" loading="lazy" decoding="async" alt="Prof. Toby Walsh"><b>Prof. Toby Walsh</b><span>AI professor, UNSW Sydney</span></li><li><img src="/images/past-speakers/cards/mukesh-jain.webp" width="330" height="440" loading="lazy" decoding="async" alt="Mukesh Jain"><b>Mukesh Jain</b><span>Global EVP and CTO, Capgemini</span></li></ul><a class="hn-a" href="/past-speakers">See all past speakers</a></div></div></div>
+</section>
+
+<section class="hn hn-ven" id="venue"><div class="hn-in">
+ <img src="/images/delhi/mandapam-day.webp" width="1000" height="667" loading="lazy" decoding="async" alt="Bharat Mandapam by day, with the bronze Nataraja, flags and water gardens in front of the round hall">
+ <div><h2>Getting to Bharat Mandapam</h2><dl><dt>By metro</dt><dd>Supreme Court station on the Blue Line, about 500 metres away.</dd><dt>From the airport</dt><dd>About 16 km by road from Terminal 1, and 22 km from Terminals 2 and 3. Allow an hour at busy times.</dd><dt>Staying over</dt><dd><a class="hn-a" href="/delhi-accommodation">Hotels near Bharat Mandapam</a></dd></dl></div>
+</div></section>
+
+<section class="hn hn-q" id="questions"><div class="hn-in"><aside><h2>Questions</h2><p>Something else? Write to register@bharataiinnovation.com or call <span style="white-space:nowrap">+91 89765 80367</span>.</p></aside><div><details open><summary>Can I get a pass now?</summary><p>Yes. Delegate, Premium Delegate, VIP and Academic passes are <a class="hn-a" href="/delhi-register">on sale now</a>. The free Visitor Pass is for the exhibition only, with entry by time slot. It has a waiting list.</p></details><details><summary>What does each pass include?</summary><p>A Delegate Pass covers the conference and the exhibition on both days, with lunch and the delegate kit. Premium Delegate adds one hands-on workshop. VIP adds the Bharat AI Leaders’ Evening and the VIP lounge. The Academic Pass is for students and faculty with a valid ID, without lunch.</p></details><details><summary>How do I book a booth?</summary><p><a class="hn-a" href="/delhi-exhibit">Apply</a> and tell us what you will show. We review every application. If yours is approved, our team tells you your place and the next step for booking.</p></details><details><summary>Can I book passes for my team?</summary><p>Yes. Each person needs their own pass, in their own name. <a class="hn-a" href="/contact">Tell us</a> how many are coming and which pass, and our team will help you book.</p></details><details><summary>Can you help with a visa?</summary><p>First check which visa you need on indianvisaonline.gov.in. If your application asks for a letter from the organisers, <a class="hn-a" href="/delhi-visa">ask us for one</a>. The visa itself is the Government of India’s decision.</p></details></div></div></section>
+
+<section class="hn hn-wait" id="updates"><div class="hn-in">
+ <form novalidate><h2>Come to the exhibition free</h2><p>The Visitor Pass is for the exhibition only, by time slot. Join the waiting list and we will email you when your pass is ready.</p>
+  <div class="hn-f"><label>Your name<input name="n" autocomplete="name"></label><label>Email<input name="e" type="email" autocomplete="email"></label><label>Mobile<input name="p" type="tel" autocomplete="tel"></label><label>Organisation<input name="o" autocomplete="organization"></label></div>
+  <button class="hn-btn" type="submit">Join the waiting list</button><p class="hn-msg" role="status"></p><p class="hn-nt">We only email you about Delhi. <a href="/privacy">Privacy policy</a></p></form>
+ <img src="/images/delhi/mandapam-gate.webp" width="860" height="555" loading="lazy" decoding="async" alt="The Bharat Mandapam entry gate at night, with streaks of traffic light on the road in front">
+</div></section>
+</main>
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <div class="footer-logo">
+                        <img width="132" height="56" loading="lazy" decoding="async" src="/images/logo-dark.webp" alt="Bharat AI Innovation Logo" style="height:56px;width:auto;">
+                    </div>
+                    <p class="footer-description">Advancing India's Future Through AI Innovation. Join us in creating a Viksit Bharat by 2047.</p>
+                    <div class="social-links">
+                        <a href="https://www.linkedin.com/showcase/bharat-ai-innovation" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on LinkedIn"><i class="fab fa-linkedin"></i></a>
+                        <a href="https://www.facebook.com/BharatAIInnovation/" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on Facebook"><i class="fab fa-facebook"></i></a>
+                        <a href="https://www.instagram.com/BharatAIInnovation.ai/" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="https://www.youtube.com/@Bharat_AI_Innovation" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Bharat AI Innovation on YouTube"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path fill="currentColor" d="M23.5 7.2a3 3 0 0 0-2.1-2.1C19.5 4.6 12 4.6 12 4.6s-7.5 0-9.4.5A3 3 0 0 0 .5 7.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-4.8zM9.6 15.1V8.9l6.2 3.1z"/></svg></a>
+                    </div>
+                </div>
+                <div class="footer-section">
+                    <h4>Quick Links</h4>
+                    <ul class="footer-links">
+                        <li><a href="/about">About Us</a></li>
+                        <li><a href="/conference">Conference</a></li>
+                        <li><a href="/exhibition">Exhibition</a></li>
+                        <li><a href="/sectors">AI by sector</a></li>
+                        <li><a href="/campus-series">Campus Series</a></li>
+                        <li><a href="/past-speakers">Past Speakers</a></li>
+                        <li><a href="/white-papers">White Papers</a></li>
+                        <li><a href="/delhi-register">Passes &amp; Registration</a></li>
+                        <li><a href="/training-workshop">Workshops</a></li>
+                        <li><a href="/partner">Partner</a></li>
+                        <li><a href="https://bellaward.com/" target="_blank" rel="noopener noreferrer">Aegis Graham Bell Awards</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Event Info</h4>
+                    <ul class="footer-links">
+                        <li><a href="/conference#schedule">Schedule</a></li>
+                        <li><a href="/conference">Programme</a></li>
+                        <li><a href="/exhibition">Exhibition Zones</a></li>
+                        <li><a href="/delhi-accommodation">Hotels near Bharat Mandapam</a></li>
+                        <li><a href="/delhi-visa">Visa letter for Delhi</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Contact Us</h4>
+                    <div class="contact-info">
+                        <p><i class="fas fa-envelope"></i> register@bharataiinnovation.com</p>
+                        <p><i class="fas fa-phone"></i> +91 89765 80367</p>
+                        <p><i class="fas fa-map-marker-alt"></i> Delhi edition: Bharat Mandapam, Pragati Maidan, New Delhi</p>
+                    </div>
+                </div>
+            </div>
+            <nav class="footer-sectors" aria-label="AI by sector at Delhi 2027">
+                <h4>AI by sector</h4>
+                <ul>
+                    <li><a href="/ai-in-healthcare">Healthcare</a></li>
+                    <li><a href="/ai-in-banking">Banking &amp; Finance</a></li>
+                    <li><a href="/ai-in-insurance">Insurance</a></li>
+                    <li><a href="/ai-in-agriculture">Agriculture</a></li>
+                    <li><a href="/ai-in-manufacturing">Manufacturing</a></li>
+                    <li><a href="/ai-in-robotics">Robotics</a></li>
+                    <li><a href="/ai-in-energy">Energy &amp; Climate</a></li>
+                    <li><a href="/ai-in-transport-and-logistics">Transport &amp; Logistics</a></li>
+                    <li><a href="/ai-in-defence">Defence &amp; Security</a></li>
+                    <li><a href="/ai-in-education">Education</a></li>
+                    <li><a href="/ai-in-telecom">Telecom</a></li>
+                    <li><a href="/ai-in-cybersecurity">Cybersecurity</a></li>
+                    <li><a href="/ai-in-retail">Retail</a></li>
+                    <li><a href="/ai-in-media">Media &amp; Tourism</a></li>
+                    <li><a href="/ai-in-smart-cities">Smart Cities</a></li>
+                    <li><a href="/ai-in-science-and-space">Science &amp; Space</a></li>
+                    <li><a href="/ai-for-social-good">Social Good</a></li>
+                    <li><a href="/ai-in-governance">Governance</a></li>
+                    <li><a href="/ai-infrastructure-and-cloud">Infrastructure &amp; Cloud</a></li>
+                    <li><a href="/ai-in-gccs">GCCs</a></li>
+                    <li><a href="/sovereign-ai">Sovereign AI</a></li>
+                    <li><a href="/generative-ai">Generative AI</a></li>
+                </ul>
+            </nav>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Bharat AI Innovation. All rights reserved. | Organized by Aegis Knowledge Trust</p>
+                <div class="footer-bottom-links">
+                    <a href="/privacy">Privacy Policy</a>
+                    <a href="/terms">Terms of Service</a>
+                    <a href="/refund">Refund &amp; Cancellation</a>
+                    <a href="/shipping">Shipping &amp; Delivery</a>
+                    <a href="/code-of-conduct">Code of Conduct</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+<script src="/js/main.js?v=20261217a"></script>
+<script>
+(function(){var b=[].slice.call(document.querySelectorAll('.hn-pick button')),im=document.querySelectorAll('.hn-stack img'),c=document.querySelector('.hn-pick figcaption');
+function go(x){b.forEach(function(y,i){var on=y===x;y.setAttribute('aria-pressed',on);im[i].classList.toggle('on',on)});c.children[0].textContent=x.dataset.t;c.children[1].textContent=x.dataset.c}
+var f=document.querySelector('.hn-wait form');f.addEventListener('submit',function(e){e.preventDefault();f.querySelector('.hn-msg').textContent='This is a design preview. Nothing was sent.'});
+b.forEach(function(x){x.addEventListener('click',function(){go(x)});x.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')go(x)})})})();
+</script>
+</body></html>
