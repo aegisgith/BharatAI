@@ -683,7 +683,7 @@ const renderDelhiBooths = (list, apps = []) => {
   const appCard = (a) => {
     const head = esc(a.name || (a.wanted && a.wanted !== 'Undecided' ? a.wanted : 'Booth application'))
     const line = a.state === 'approved' ? `Approved. A booth of this size is held for you${a.until ? ' until ' + esc(day(a.until)) : ''}. Pay to make it yours: the next page shows the amount with GST, then takes you to CCAvenue to pay. ${PLACE}`
-      : a.state === 'new' ? 'We are looking at it and reply within 2 working days, by email.'
+      : a.state === 'new' ? 'We are looking at it and will reply by email.'
       : 'The booth was held for 10 days and the time ran out before payment. To hold it again, write to register@bharataiinnovation.com.'
     return `<p class="booth-eyebrow">Your Delhi 2027 booth application · ${esc(a.ref)}</p>
     <h3 class="booth-title">${head}</h3>

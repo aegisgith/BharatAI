@@ -195,7 +195,7 @@
     var el = S.el; if (!el) return;
     var list = visible(S.rows, S.tab, S.kind, S.keep);
     var h = '<div class="mdd"><div class="md-head">' +
-      '<p>Requests from journalists and creators on <a href="/media-pass" target="_blank" rel="noopener">/media-pass</a>, newest first. Read the answers, then approve and issue the pass, or decline. They were told: we reply by email within 2 working days.</p>' +
+      '<p>Requests from journalists and creators on <a href="/media-pass" target="_blank" rel="noopener">/media-pass</a>, newest first. Read the answers, then approve and issue the pass, or decline. They were told: we review every request and reply by email.</p>' +
       '<div class="md-tabs" role="tablist">' + TABS.map(function (t) {
         return '<button type="button" class="md-tab" role="tab" data-tab="' + t.key + '" aria-selected="' + (S.tab === t.key) + '">' + t.label + '<b>' + (Number(S.counts[t.key]) || 0) + '</b></button>';
       }).join('') + '</div>' +

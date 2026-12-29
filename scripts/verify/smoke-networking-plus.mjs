@@ -390,7 +390,7 @@ const apply = async (email, name) => {
 };
 const hb1 = await apply('newbuyer@bank.example', 'Dr. Anil Kapoor');
 const ack = sent.find((m) => m.to === 'newbuyer@bank.example');
-check('the automatic reply to a hosted buyer says what the page says: reviewed within two working days', !!ack && /review it within two working days/.test(ack.html) && !/one working day/.test(ack.html), ack ? ack.html.replace(/<[^>]+>/g, ' ').slice(0, 500) : mails());
+check('the automatic reply to a hosted buyer says what the page says: reviewed, with no reply time', !!ack && /review it and reply to you by email/.test(ack.html) && !/working day/.test(ack.html), ack ? ack.html.replace(/<[^>]+>/g, ' ').slice(0, 500) : mails());
 r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: hb1 });
 check('approving is admin only', r.status === 401, r.status);
 r = await hit('POST', '/api/admin/hosted-buyers/approve', { inquiry_id: hb1, dry: true }, ADMIN);

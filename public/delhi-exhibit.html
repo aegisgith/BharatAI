@@ -11,7 +11,7 @@
     <meta property="og:locale" content="en_IN">
     <meta property="og:url" content="https://bharataiinnovation.com/delhi-exhibit">
     <meta property="og:title" content="Apply for a Booth · Bharat AI Innovation Delhi 2027">
-    <meta property="og:description" content="Your own talk on stage and your product on the AI Marketplace with every booth. Bharat Mandapam, New Delhi, 28–29 July 2027. We reply within 2 working days.">
+    <meta property="og:description" content="Your own talk on stage and your product on the AI Marketplace with every booth. Bharat Mandapam, New Delhi, 28–29 July 2027. Applying is free.">
     <meta property="og:image" content="https://bharataiinnovation.com/images/og/delhi.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -171,7 +171,7 @@
                 <a class="dv-go" href="/exhibition#business" target="_blank" rel="noopener">See how a booth brings you clients <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </aside>
             <div class="da-in">
-            <p class="da-lead">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p>
+            <p class="da-lead">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. If approved, our team confirms your place and the next step for booking your booth.</p>
             <div class="da-card">
                 <form id="da-form" novalidate>
                     <p class="da-step">Your booth</p>
@@ -451,7 +451,7 @@
           return r.json().catch(function () { return {}; }).then(function (d) {
             if (!r.ok || !d.ref) throw new Error(d.error || 'We could not send that. Please try again.');
             var first = value('da-name').split(/\s+/)[0];
-            byId('da-done-text').textContent = 'Thank you, ' + first + '. We have your application, and an email is on its way to ' + value('da-email') + '. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.';
+            byId('da-done-text').textContent = 'Thank you, ' + first + '. We have your application, and an email is on its way to ' + value('da-email') + '. Our team reviews it and replies by email. If approved, our team confirms your place and the next step for booking your booth.';
             byId('da-ref').textContent = d.ref;
             form.hidden = true;
             byId('da-done').hidden = false;

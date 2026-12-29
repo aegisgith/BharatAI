@@ -272,7 +272,7 @@ check('dashboard: an Explorer Booth gives one pass, and Mumbai\'s branding sizes
 r = await hit('GET', '/api/mp/dashboard/booth', undefined, mpAs(502));
 check('dashboard: another company sees no Delhi booth', !(r.json && r.json.delhi && r.json.delhi.length), r.text.slice(0, 200));
 r = await hit('GET', '/marketplace/dashboard');
-check('dashboard: the page has the Delhi booth card and the new script', r.text.includes('id="dash-delhi-booth"') && r.text.includes('marketplace-dashboard.js?v=18'), '');
+check('dashboard: the page has the Delhi booth card and the new script', r.text.includes('id="dash-delhi-booth"') && r.text.includes('marketplace-dashboard.js?v=19'), '');
 
 // ---- A company at Mumbai and Delhi (9 Dec 2026): the dashboard manages one event at a time ----
 db.run("INSERT INTO exhibitors (id, event_id, company_name, contact_email) VALUES (801, 1, 'Acme AI', 'kavya@acme.example')");

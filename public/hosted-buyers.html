@@ -77,7 +77,7 @@
             {
               "@type": "Question",
               "name": "What happens after I apply?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Our team reviews every application within two working days. If approved, your VIP Pass comes by email, and the event app closer to the event. Places are limited." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Our team reviews every application. If approved, your VIP Pass comes by email, and the event app closer to the event. Places are limited." }
             },
             {
               "@type": "Question",
@@ -359,7 +359,7 @@
                     <button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-drop-exhibit">Exhibit</button>
                     <div class="nav-drop" id="nav-drop-exhibit">
                         <a href="/exhibition" class="nav-sub"><b>The exhibition</b><span>Booth types and sizes</span></a>
-                        <a href="/delhi-exhibit" class="nav-sub"><b>Apply for a booth</b><span>We reply within 2 working days</span></a>
+                        <a href="/delhi-exhibit" class="nav-sub"><b>Apply for a booth</b><span>Applying is free</span></a>
                         <a href="/marketplace" class="nav-sub"><b>AI Marketplace</b><span>Browse AI products</span></a>
                     </div>
                 </div>
@@ -497,7 +497,7 @@
                     <h2 class="section-title">How it <span class="accent">works</span></h2>
                     <ol class="hb-steps">
                         <li>Apply on this page.</li>
-                        <li>Our team reviews your application within two working days.</li>
+                        <li>Our team reviews your application.</li>
                         <li>If approved, your VIP Pass comes by email.</li>
                         <li>Closer to the event, you get the event app.</li>
                     </ol>
@@ -594,7 +594,7 @@
                     <div class="hb-done" id="hb-done" hidden>
                         <div class="hb-done-icon"><i class="fas fa-check" aria-hidden="true"></i></div>
                         <h3>Application received</h3>
-                        <p id="hb-done-text">Thank you. Our team will reply within two working days.</p>
+                        <p id="hb-done-text">Thank you. Our team will write to you.</p>
                     </div>
                 </div>
             </div>
@@ -623,7 +623,7 @@
                 </details>
                 <details>
                     <summary>What happens after I apply? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-                    <p>Our team reviews every application within two working days. If approved, your VIP Pass comes by email, and the event app closer to the event. Places are limited.</p>
+                    <p>Our team reviews every application. If approved, your VIP Pass comes by email, and the event app closer to the event. Places are limited.</p>
                 </details>
                 <details>
                     <summary>I sell AI. Can I apply? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
@@ -837,7 +837,7 @@
 
       function done(name, email) {
         form.hidden = true;
-        document.getElementById('hb-done-text').textContent = 'Thank you, ' + name + '. Our team will review your application and write to you at ' + email + ' within two working days.';
+        document.getElementById('hb-done-text').textContent = 'Thank you, ' + name + '. Our team will review your application and write to you at ' + email + '.';
         document.getElementById('hb-done').hidden = false;
       }
     })();

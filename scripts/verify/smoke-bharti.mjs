@@ -224,15 +224,15 @@ r = await ask('Sponsorship packages please');
 check('sponsorship: the packages page and Talk to our team, no booth cards', r.json?.intent === 'sponsor' && r.json.booths.length === 0 && r.json.actions[0].href === '/partner#delhi' && r.json.actions.some(a => a.do === 'lead' && a.interest === 'sponsor'), JSON.stringify(r.json?.actions));
 
 // ---------- the booking steps (organiser, 15 Dec 2026: every booth enquiry is told to apply first, then buy once approved) ----------
-const STEPS = /How booking a booth works:\n• Apply at https:\/\/bharataiinnovation\.com\/delhi-exhibit for the size you want, and tell us what you will show\.\n• The team reviews every application within 2 working days\.\n• If approved, one email gives your booth size, the price \+ GST, a pay-by date 5 days later and a Pay button\.\n• Pay online\./;
+const STEPS = /How booking a booth works:\n• Apply at https:\/\/bharataiinnovation\.com\/delhi-exhibit for the size you want, and tell us what you will show\.\n• The team reviews every application\.\n• If approved, one email gives your booth size, the price \+ GST, a pay-by date 5 days later and a Pay button\.\n• Pay online\./;
 const stepsCount = (t) => (String(t || '').match(/How booking a booth works:/g) || []).length;
 reply = (sys) => { const l = factWith(sys, /Explorer Booth:/); return 'The Explorer Booth includes a 10-minute Innovation Talk [' + idOf(l) + '].'; };
 r = await ask('What booth types do you have?');
 let sc = { chat: r.json?.chat, key: r.json?.key };
-check('a booth question: the answer, then how booking works (apply, 2 working days, the approval email with a pay-by date 5 days later, pay online), worded by code',
+check('a booth question: the answer, then how booking works (apply, the review, the approval email with a pay-by date 5 days later, pay online), worded by code',
   /^The Explorer Booth includes a 10-minute Innovation Talk\.\n\nHow booking a booth works:/.test(r.json?.answer || '') && STEPS.test(r.json.answer) && r.json.answered === true, r.json?.answer);
 check('...the model has the same steps as a house fact, and is told never to send anyone to a numbered booth',
-  /Booths are applied for first, then bought\..*2 working days.*pay-by date 5 days later.*not a numbered booth/.test(factWith(calls[calls.length - 1].sys, /Booking a Delhi 2027 booth/))
+  /Booths are applied for first, then bought\..*reviews every application, so.*pay-by date 5 days later.*not a numbered booth/.test(factWith(calls[calls.length - 1].sys, /Booking a Delhi 2027 booth/))
   && /Never tell anyone to pick or choose a numbered booth/.test(calls[calls.length - 1].sys), factWith(calls[calls.length - 1].sys, /Booking/));
 r = await ask('Which booth is the biggest?', sc);
 check('...the next booth question in the same chat does not say the steps again', stepsCount(r.json?.answer) === 0 && r.json.intent === 'booth' && r.json.booths.length === 8, r.json?.answer);
@@ -252,7 +252,7 @@ r = await ask('we sell shirts can i get a booth');
 check('...and when the model sounds like a yes, her words go: only "our team reads every booth application" and the steps (16 Dec review)', /^Our team reads every booth application/.test(r.json?.answer || '') && !/shirts/.test(r.json.answer) && STEPS.test(r.json.answer) && r.json.answered === true, r.json?.answer);
 reply = 'NOANSWER';
 r = await ask('बूथ कैसे बुक करें?');
-check('..."how do I book a booth?" in Hindi: the steps alone, in Hindi', /^बूथ बुक करने का तरीका:/.test(r.json?.answer || '') && /2 कार्य दिवस/.test(r.json.answer) && r.json.intent === 'booth', r.json?.answer);
+check('..."how do I book a booth?" in Hindi: the steps alone, in Hindi', /^बूथ बुक करने का तरीका:/.test(r.json?.answer || '') && /टीम हर आवेदन देखती है/.test(r.json.answer) && r.json.intent === 'booth', r.json?.answer);
 r = await ask('Show me the Innovator Booth');
 check('...a booth named, nothing from the model: "Here is the Innovator Booth.", then the steps, never "our team reads every application"', /^Here is the Innovator Booth\.\n\nHow booking a booth works:/.test(r.json?.answer || '') && !/reads every/.test(r.json.answer), r.json?.answer);
 check('llms.txt no longer tells anyone to pick a booth', !/pick a booth/i.test(LLMS) && /apply for a booth size/i.test(LLMS), '');
@@ -312,6 +312,58 @@ check('...its own chat can', rows('SELECT helpful FROM bharti_messages WHERE id 
   reply = 'NOANSWER';
   await ask('mujhe student pass chahiye, kya usme workshop bhi milega?');
   check('review: what each Delhi pass includes is in her facts (the checkout\'s own list), so she need not guess', calls.at(-1).sys.includes('Academic Pass ₹999 + 18% GST: Students and faculty with a valid ID, no lunch') && calls.at(-1).sys.includes('Never say what a pass, booth or package does or does not include unless a FACT says so'), '');
+}
+// 29 Dec 2026: every question she left unanswered, or answered with nothing, since 15 Dec; and no reply time.
+{
+  const before = calls.length;
+  const rf = await ask('BHAI-INQ-00652 this is my registered id please tell my my सीट book are pending');
+  check('a reference number: she says a person has to look, and does not say she has no answer', rf.json?.answered === true && /रेफ़रेंस नंबर/.test(rf.json.answer) && rf.json.actions.some(a => a.do === 'lead') && !/अभी मेरे पास नहीं/.test(rf.json.answer), rf.text.slice(0, 300));
+  const nn = await ask('i have submitted a proposal but i didnot get any email');
+  check('a proposal sent and no email: Spam first, then the team with the email used', nn.json?.answered === true && /^Thank you for sending it\./.test(nn.json.answer) && /Spam and Promotions/.test(nn.json.answer) && nn.json.actions.some(a => a.do === 'lead' && a.interest === 'help'), nn.text.slice(0, 300));
+  const ty = await ask('Thank you so much!');
+  check('"thank you": you are welcome', /^You are welcome\./.test(ty.json?.answer || '') && ty.json.answered === true, ty.text.slice(0, 200));
+  const ys = await ask('Yes');
+  check('"yes" with nothing before it: she asks what they want to know, with three buttons', /^What would you like to know about Delhi 2027\?/.test(ys.json?.answer || '') && ys.json.actions.length === 3, ys.text.slice(0, 200));
+  check('...none of those four asked the model', calls.length === before, String(calls.length - before));
+  reply = 'Yes, propose a talk at https://bharataiinnovation.com/conference#speak.';
+  const paidQ = await ask('How do I submit a proposal for a talk?');
+  check('...how to send a proposal is still a question for the model', /propose a talk/.test(paidQ.json?.answer || ''), paidQ.text.slice(0, 200));
+  reply = 'Tap Talk to our team.';
+  const em = await ask('over the fax machine');
+  check('an answer that is only "Tap Talk to our team" is never sent empty: the words stay and get the button', /Talk to our team/.test(em.json?.answer || '') && em.json.actions.some(a => a.do === 'lead'), em.text.slice(0, 300));
+  reply = 'Tap Talk to our team [H5].';
+  const y2 = await ask('ok', { history: [{ q: 'Where is it held?', a: 'At Bharat Mandapam, New Delhi.' }] });
+  check('"ok" after an answer, and only "talk to our team" from the model: she asks what they want to know', /^What would you like to know/.test(y2.json?.answer || ''), y2.text.slice(0, 300));
+  const cl = await ask('how to reach out ove cal with your team');
+  check('"how to reach out over call": a person is offered, not hotels', cl.json?.intent === 'human' && cl.json.actions.some(a => a.do === 'lead') && !cl.json.actions.some(a => /accommodation/.test(a.href || '')), cl.text.slice(0, 300));
+  const rm = await ask('how to reach the venue by metro');
+  check('...the way to the venue is still travel', rm.json?.intent === 'travel', rm.json?.intent);
+  reply = (sys) => 'The Delegate Pass covers the full conference and lunch on both days. We do not offer a discount on it.';
+  const pr = await ask('Why this price is so high?');
+  check('"why is this price so high?": the good part of the answer stays, the discount sentence nobody asked for goes', pr.json?.answered === true && /^The Delegate Pass covers the full conference and lunch on both days\.$/.test(pr.json.answer), pr.text.slice(0, 300));
+  reply = 'I cannot offer a discount.';
+  const p2 = await ask('Why this price is so high?');
+  check('...nothing left but the discount: what each pass includes, from the pass page\'s own list', p2.json?.answered === true && /Each pass is for both days/.test(p2.json.answer) && /• Delegate Pass ₹4,999 \+ 18% GST: /.test(p2.json.answer) && /• Academic Pass ₹999/.test(p2.json.answer) && !/discount/i.test(p2.json.answer) && p2.json.actions.some(a => a.href === '/delhi-register'), p2.text.slice(0, 500));
+  reply = 'NOANSWER';
+  const p3 = await ask('so expensive', { history: [{ q: 'What does the Explorer Booth cost?', a: 'The Explorer Booth is ₹1,29,000 + GST.' }] });
+  check('..."so expensive" about a booth: what a booth includes, with the sizes', /exhibitor passes and an Innovation Talk/.test(p3.json?.answer || '') && p3.json.booths.length === 8 && !/Delegate Pass/.test(p3.json.answer), p3.text.slice(0, 300));
+  reply = (sys) => 'The Startup Pod includes 1 exhibitor pass and a 10-minute Innovation Talk [' + idOf(factWith(sys, /Startup Pod:/)) + ']. Apply at https://bharataiinnovation.com/delhi-exhibit.';
+  const pod = await ask('I want to book h startup pod 1.5 x 1.5m but we are coming 2 person so what i have to do');
+  check('"a pod, but we are coming 2 persons": first how many exhibitor passes it has, then the steps', /^The Startup Pod comes with 1 exhibitor pass\. If more people are coming, say so in your application/.test(pod.json?.answer || '') && STEPS.test(pod.json.answer) && stepsCount(pod.json.answer) === 1, pod.json?.answer);
+  reply = (sys) => 'The Explorer Booth includes a 10-minute Innovation Talk [' + idOf(factWith(sys, /Explorer Booth:/)) + ']. Apply at https://bharataiinnovation.com/delhi-exhibit.';
+  const ex = await ask('How do I book the Explorer Booth and what is in it?');
+  check('...the booking steps no longer throw away what else she said', STEPS.test(ex.json?.answer || '') && /10-minute Innovation Talk/.test(ex.json.answer) && stepsCount(ex.json.answer) === 1, ex.json?.answer);
+  reply = 'NOANSWER';
+  const who = await ask('who is Utpal Chakarabarty');
+  check('a name no line holds: she says so and shows the speakers pages', /could not find that name/.test(who.json?.answer || '') && who.json.actions.some(a => a.href === '/past-speakers') && who.json.answered === false, who.text.slice(0, 300));
+  reply = 'Our team reviews every proposal and replies by email within 2 working days [H5].';
+  const rt = await ask('How do you choose the talks?');
+  check('no reply time, whatever the model says: the days go, the sentence stays', /^Our team reviews every proposal and replies by email\./.test(rt.json?.answer || '') && !/working day|within/.test(rt.json.answer), rt.text.slice(0, 300));
+  check('...and she is told so, and no line she reads promises one', /Never say how soon the team will reply/.test(calls.at(-1).sys) && !/repl\w+[^.]{0,40}within (2|two) working days|reviews? every \w+ within/i.test(calls.at(-1).sys), calls.at(-1).sys.split('\n').filter(l => /working day/.test(l)).join('\n').slice(0, 300));
+  reply = 'A refund is paid within 7 business days.';
+  const rfd = await ask('What is the refund rule for passes?');
+  check('...a refund date is a rule and stays (or is held back by the numbers check), never cut in half', !/A refund is paid\.$/.test(rfd.json?.answer || ''), rfd.text.slice(0, 200));
+  reply = 'NOANSWER';
 }
 // "email me" / "send me chat over email" (organiser, 15 Dec 2026): the form, never our addresses.
 {
@@ -522,8 +574,15 @@ st = await hooked(inMsg('919820077777', 'How much is the VIP pass?', 'Vikram Rao
     await hooked(inMsg(N, q, 'Meera Shah'));
     check('..."' + q + '": a person will reply here, without asking the model', last(N) === 'Of course. ' + PERSON && calls.length === asked, last(N));
   }
+  for (const q of ['Our team', 'agent please']) {
+    await hooked(inMsg(N, q, 'Meera Shah'));
+    check('..."' + q + '" alone is asking for a person', last(N) === 'Of course. ' + PERSON && calls.length === asked, last(N));
+  }
+  await hooked(inMsg(N, 'BHAI-INQ-00652 is my id, is my seat booked?', 'Meera Shah'));
+  check('...a reference number on WhatsApp: the team has to check it, and a person will reply here', /^Thank you, that is your reference number\./.test(last(N)) && /Someone from our team will also reply to you here\./.test(last(N)) && !NOBUTTON.test(last(N))
+    && rows("SELECT answered FROM bharti_messages WHERE surface = 'whatsapp' ORDER BY id DESC LIMIT 1")[0].answered === 0, last(N));
   reply = 'You are welcome.\ntap Talk to our team';
-  await hooked(inMsg(N, 'Thanks so much', 'Meera Shah'));
+  await hooked(inMsg(N, 'Thanks so much, see you in Delhi', 'Meera Shah'));
   check('...a model that still writes "tap Talk to our team" is put right', last(N).startsWith('You are welcome.\nreply "talk to the team" here') && !NOBUTTON.test(last(N)), last(N));
   reply = (sys2) => 'Workshops run on both days [' + idOf(factWith(sys2, /workshop/i)) + ']. For group seats, please tap "Talk to our team" button. Talk to our team for more.';
   await hooked(inMsg(N, 'Are there workshops?', 'Meera Shah'));

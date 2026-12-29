@@ -243,7 +243,7 @@ r = await hit('POST', '/api/admin/campaigns', { kind: 'offer', audience: 'media'
 const mr = r.status === 201 ? recips(r.json.id) : [];
 check('the media run: the reporter; not the creator who has applied, not a paid pass', r.status === 201 && mr.includes('neha@news.example') && !mr.includes('creator@yt.example') && !mr.includes('editor@paid.example'), r.status + ' ' + JSON.stringify(mr));
 r = await hit('GET', '/api/admin/offers/preview?audience=media', undefined, ADMIN);
-check('the media email preview: apply, the reply promise, the button to /media-pass', r.status === 200 && /apply for a Media or Influencer Pass/.test(r.json.subject) && r.json.html.includes('/media-pass"') && /2 working days/.test(r.json.html), r.text.slice(0, 200));
+check('the media email preview: apply, the reply promise, the button to /media-pass', r.status === 200 && /apply for a Media or Influencer Pass/.test(r.json.subject) && r.json.html.includes('/media-pass"') && /reply by email/.test(r.json.html) && !/working day/.test(r.json.html), r.text.slice(0, 200));
 r = await hit('POST', '/api/admin/campaigns', { kind: 'offer', audience: 'colleagues' }, ADMIN);
 check('the colleague email still needs the switch on', r.status === 409, r.status + ' ' + r.text);
 r = await hit('GET', '/api/admin/campaigns/upgrade-preview?audience=students', undefined, ADMIN);

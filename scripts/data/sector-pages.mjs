@@ -297,7 +297,7 @@ export const SECTORS = [
     faq: [
       ['Is there an AI in agriculture conference in India in 2027?', 'Yes. Bharat AI Innovation Delhi 2027 has an Agriculture, Food & Rural India track, with panel discussions, roundtables and its own zone on the exhibition floor, on 28–29 July 2027 at Bharat Mandapam, New Delhi.'],
       ['Who should attend the agriculture track?', 'Agri companies, FPOs and cooperatives, dairies and food processors, rural banks and insurers, agricultural scientists, state agriculture teams, and the agritech startups that serve them.'],
-      ['Can agritech startups exhibit?', 'Yes. Booths start from a Startup Pod, and the Startup Pavilion sits on the same floor. Apply on the booth page; the team replies within 2 working days.'],
+      ['Can agritech startups exhibit?', 'Yes. Booths start from a Startup Pod, and the Startup Pavilion sits on the same floor. Apply on the booth page; the team reads every application.'],
     ],
   },
 

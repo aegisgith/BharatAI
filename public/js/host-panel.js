@@ -96,7 +96,7 @@
   }
   function done(name, email) {
     form.hidden = true;
-    byId('hp-done-text').textContent = 'Thank you, ' + name + '. We will come back to you at ' + email + ' within 2 working days.';
+    byId('hp-done-text').textContent = 'Thank you, ' + name + '. We will come back to you at ' + email + '.';
     var box = byId('hp-done');
     box.hidden = false;
     box.scrollIntoView({ block: 'center' });

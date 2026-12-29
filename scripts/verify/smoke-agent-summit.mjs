@@ -868,7 +868,7 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   check('declining sends the summit\'s polite no, pointing to its passes', r.status === 200 && !!dm && /AI Agent Summit 2027/.test(dm.Content.Subject) && /aiagentssummit\.org\/ai-agent-summit\/attend/.test(bodyOf(dm)) && !/IDFC|data-partners-block/.test(bodyOf(dm)), r.text.slice(0, 160));
 
   const page = readFileSync(new URL('../../public/ai-agent-summit/press.html', import.meta.url), 'utf8');
-  check('the press page: the same form, posting to the summit, the current assets, no em dash', /id="mp-form" data-endpoint="\/api\/agent-summit\/press"/.test(page) && /\/js\/media-pass\.js\?v=20261130m/.test(page) && /id="pf-instagram-handle"/.test(page) && /site\.css\?v=20261130e/.test(page) && !page.includes('—'), '');
+  check('the press page: the same form, posting to the summit, the current assets, no em dash', /id="mp-form" data-endpoint="\/api\/agent-summit\/press"/.test(page) && /\/js\/media-pass\.js\?v=20261229/.test(page) && /id="pf-instagram-handle"/.test(page) && /site\.css\?v=20261130e/.test(page) && !page.includes('—'), '');
   const mpjs = readFileSync(new URL('../../public/js/media-pass.js', import.meta.url), 'utf8');
   check('the form script posts to the page\'s own endpoint, Mumbai\'s by default', /form\.getAttribute\('data-endpoint'\) \|\| '\/api\/media-pass-application'/.test(mpjs), '');
   const js = (await hit('/admin.js')).text;

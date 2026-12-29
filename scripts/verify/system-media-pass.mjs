@@ -30,7 +30,7 @@ r = await call('/api/media-pass-application', { method: 'POST', ip: '10.1.1.1', 
   before: 'A reel announcing I will be at WTC.', during: 'Live stories and short interviews on the floor.', after: 'A 10-minute recap video.',
   samples: ['https://www.instagram.com/reel/meera1', 'youtube.com/watch?v=abc', ''], collabs: '', agree: true, website: '' } });
 const id = r.json?.id;
-check('she applies and is told the 2 working days', r.status === 200 && r.json.ok && /2 working days/.test(r.json.message), r.json);
+check('she applies and is told we reply by email', r.status === 200 && r.json.ok && /reply by email\./.test(r.json.message), r.json);
 check('her copy arrives, in her own name', subj(mailTo('meera.shah@creator.in')[0]) === 'We have your Influencer Pass request - Bharat AI Innovation 2026');
 const team = mailTo('team@bharataiinnovation.com')[0];
 check('the team is told, with her reach in the subject and the way to Admin', /^New Influencer Pass request: Meera Shah \(Meera Talks Tech, 1,22,500 followers\)$/.test(subj(team)) && /admin#media/.test(bodyOf(team)), subj(team));

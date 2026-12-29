@@ -135,7 +135,7 @@ const fillFree = async (p, email, mobile, kind = 'corporate') => {
     '1.5 x 1.5 m (2.25 sqm)', '2 x 2 m (4 sqm)', '3 x 2 m (6 sqm)', '3 x 3 m (9 sqm)', '4 x 2 m (8 sqm)', '6 x 2 m (12 sqm)', '7 x 7.7 m (53.90 sqm)',
     '₹38,000', '₹48,000', '₹1,29,000', '₹1,95,000', '₹2,91,000', '₹2,58,000', '₹3,87,000', '₹17,40,000',
     // 12 Nov 2026: the booth form became an application (the organiser's words); the industry
-    // asked is the one they sell to, from the passes' list; the reply is promised in 2 working days.
+    // asked is the one they sell to, from the passes' list; no reply time is promised (29 Dec 2026).
     'Select a booth package or fill in details below', 'Select industry',
     'Artificial Intelligence / Machine Learning', 'IT / Software', 'Healthcare / MedTech', 'FinTech / Banking', 'EdTech / Education', 'Manufacturing / Industry 4.0',
     'AgriTech / Agriculture', 'Defense / Aerospace', 'Retail / E-commerce', 'Government / Public Sector', 'Telecom / IoT', 'Automotive / EV', 'Energy / CleanTech', 'Logistics / Supply Chain',

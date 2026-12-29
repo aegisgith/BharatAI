@@ -89,7 +89,7 @@ const pageFn = src.slice(src.indexOf('function mediaPassPageHTML('), src.indexOf
 const ids = ['mp-kind-media', 'mp-kind-influencer', 'mp-name', 'mp-email', 'mp-mobile', 'mp-organisation', 'mp-designation', 'mp-city', 'mp-outlet', 'mp-beat', 'mp-coverage', 'mp-niche', 'mp-audience', 'mp-before', 'mp-during', 'mp-after', 'mp-collabs', 'mp-agree', 'mp-website', 'mp-go', 'mp-msg', 'mp-done', 'mp-media', 'mp-influencer'];
 check('the page function names each fixed box the script looks for', ids.every((id) => pageFn.includes('id="' + id + '"') || pageFn.includes("field('" + id.slice(3) + "'") || pageFn.includes("area('" + id.slice(3) + "'")), ids.filter((id) => !(pageFn.includes('id="' + id + '"') || pageFn.includes("field('" + id.slice(3) + "'") || pageFn.includes("area('" + id.slice(3) + "'"))));
 check('the page uses novalidate, so the browser never refuses silently in its own words', /<form class="mp-card" id="mp-form" novalidate>/.test(pageFn));
-check('the page promises only the 2 working days', (pageFn.match(/MEDIA_PASS_REPLY/g) || []).length >= 2 && !/24 hours|guarantee|free entry/i.test(pageFn));
+check('the page promises no reply time', (pageFn.match(/MEDIA_PASS_REPLY/g) || []).length >= 2 && !/24 hours|working day|guarantee|free entry/i.test(pageFn));
 check('the server asks the same questions with the same words', [...cases, ...icases].every(([, f], i) => {
   const b = i < cases.length ? media() : infl(); f(b); const r = rule(b); return src.includes("'" + r.error + "'") || /Link ' \+ \(i \+ 1\) \+ ' does not look like a web address/.test(src);
 }));

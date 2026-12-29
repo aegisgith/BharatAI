@@ -74,7 +74,7 @@ const lastInquiry = () => q('SELECT * FROM inquiries ORDER BY id DESC LIMIT 1')[
   await settle();
   check('one email to the team, naming the booth, with a way to reply', sent.filter((m) => /booth inquiry/i.test(m.Content.Subject)).length === 1 && /booth inquiry/i.test(sent[0].Content.Subject + sent[0].Content.Body[0].Content) && sent[0].Content.Body[0].Content.includes(key) && String(sent[0].Content.ReplyTo || '').includes('Meera@Example.com'), JSON.stringify(sent[0]?.Content?.Subject));
   p.sandbox.resetInquiryForm();
-  check('and one to the applicant, saying we reply within 2 working days', sent.some((m) => (m.Recipients.To || []).includes('meera@example.com') && /booth application/i.test(m.Content.Subject) && m.Content.Body[0].Content.includes('2 working days')), JSON.stringify(sent.map((m) => m.Content.Subject)));
+  check('and one to the applicant, promising no reply time', sent.some((m) => (m.Recipients.To || []).includes('meera@example.com') && /booth application/i.test(m.Content.Subject) && m.Content.Body[0].Content.includes('We review every application')), JSON.stringify(sent.map((m) => m.Content.Subject)));
   check('Submit Another: the form is back, its button says what it did, the summary has gone', p.get('inquiry-form').wasReset && !p.get('inquiry-form').classList.contains('hidden') && p.get('iq-success').classList.contains('hidden') && /Send my application/.test(p.get('iq-submit').innerHTML) && p.get('iq-submit').disabled === false);
 }
 {

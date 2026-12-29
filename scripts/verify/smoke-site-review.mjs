@@ -54,7 +54,7 @@ check('the counter keeps nothing about the person', !/cookie\s*=|localStorage|se
 r = await hit('/contact');
 const ids = [...r.text.matchAll(/<(?:input|textarea)[^>]*id="(cf-(?:name|email|phone|org|subject|message))"/g)].map((m) => m[1]);
 check('/contact: every field has its label', ids.length === 6 && ids.every((id) => r.text.includes(`<label for="${id}"`)), ids.join());
-check('/contact: replies in 2 working days, the website menu, a menu on phones', r.text.includes('within 2 working days') && !r.text.includes('24 hours') && r.text.includes('href="/sectors"') && r.text.includes('class="sn-menu'));
+check('/contact: no reply time, the website menu, a menu on phones', r.text.includes('our team will reply') && !/working days?|24 hours/.test(r.text) && r.text.includes('href="/sectors"') && r.text.includes('class="sn-menu'));
 
 check('no State Emblem beside a minister, and it is not shipped', ['index.html', 'conference.html', 'delhi-hi.html'].every((f) => !/<img[^>]+emblem/i.test(pub(f))) && !existsSync(new URL('../../public/images/speakers-delhi/emblem-white.webp', import.meta.url)));
 check('llms.txt names the Delhi speakers', ['Chirag Paswan', 'Shripad Yesso Naik', 'Ajay Kumar Sood', 'Debjani Ghosh', 'Manish Gupta', 'Rajkumar Upadhyay', 'Ashish Tendulkar', 'Abhijit Gangopadhyay', 'Bhupesh Daheria'].every((n) => pub('llms.txt').split('## Speakers, Delhi 2027')[1].split('\n## ')[0].includes(n)));

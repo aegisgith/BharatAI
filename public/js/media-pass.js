@@ -208,7 +208,7 @@
       sending = false; go.disabled = false; go.textContent = 'Send my request';
       if (x.ok) {
         var done = doc.getElementById('mp-done');
-        doc.getElementById('mp-done-text').textContent = x.j.message || 'Thank you. We review every request and reply by email within 2 working days.';
+        doc.getElementById('mp-done-text').textContent = x.j.message || 'Thank you. We review every request and reply by email.';
         form.hidden = true; form.style.display = 'none';
         done.hidden = false;
         try { done.focus(); done.scrollIntoView({ block: 'start' }); } catch (er) { /* old browser */ }

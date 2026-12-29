@@ -145,7 +145,7 @@ const fill = async (p, v) => {
       check('booth: 390px, no sideways scroll, every box big enough to tap', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.da-field input:not(#da-website2):not([type=checkbox]), .da-field label.wa-yes, .da-field select, .da-submit')].every((e) => e.getBoundingClientRect().height >= 44)));
       await page.click('#da-submit');
       await page.waitForSelector('#da-done:not([hidden])', { timeout: 10000 });
-      check('booth: the thank-you, with 2 working days and a reference', (await page.textContent('#da-done-text')).includes('2 working days') && /^BHAI-INQ-\d{5}$/.test(await page.textContent('#da-ref')));
+      check('booth: the thank-you, with no reply time and a reference', !/working day/.test(await page.textContent('#da-done-text')) && /^BHAI-INQ-\d{5}$/.test(await page.textContent('#da-ref')));
       const saved = (await (await ctx.request.get(BASE + '/__inquiries')).json()).filter((r) => r.email === 'kavya.booth@example.com');
       check('booth: one booth enquiry landed, for Delhi, with its answers', saved.length === 1 && saved[0].inquiry_type === 'booth_inquiry' && saved[0].subject === 'Delhi 2027 · Booth application · Innovator Booth' && JSON.parse(saved[0].metadata).how_far_along === 'Working prototype or MVP', JSON.stringify(saved[0]));
       const mail = (await (await ctx.request.get(BASE + '/__mail')).json()).filter((m) => JSON.stringify(m).includes('kavya.booth@example.com'));

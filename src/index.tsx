@@ -25052,7 +25052,7 @@ const INQUIRY_DEFAULT_TEMPLATES: InquiryTemplate[] = [
   // Delhi's words since 28 Nov 2026: this is the first booth reply the desk offers, and
   // every booth enquiry now is for Delhi. Delhi's floor plan is /delhi-floor (9 Dec 2026).
   { id: 'booth', name: 'Booth: sizes, prices and next step', type: 'booth_inquiry', subject: 'Your booth at Bharat AI Innovation Delhi 2027',
-    body: 'Thank you for your interest in exhibiting at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nThe booth sizes and their prices are here:\nhttps://bharataiinnovation.com/exhibition#delhi\n\nWalk the hall in 3D, see which booths are still free and pick yours:\nhttps://bharataiinnovation.com/delhi-floor\n\nEvery booth comes with a talk slot on the Innovation Talks stage.\n\nTo book a booth for {organisation}, apply here and tell us what you will show. We reply within 2 working days:\nhttps://bharataiinnovation.com/delhi-exhibit\n\nIf a short call is easier, reply with a good time and number.' },
+    body: 'Thank you for your interest in exhibiting at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nThe booth sizes and their prices are here:\nhttps://bharataiinnovation.com/exhibition#delhi\n\nWalk the hall in 3D, see which booths are still free and pick yours:\nhttps://bharataiinnovation.com/delhi-floor\n\nEvery booth comes with a talk slot on the Innovation Talks stage.\n\nTo book a booth for {organisation}, apply here and tell us what you will show. Our team reads every application:\nhttps://bharataiinnovation.com/delhi-exhibit\n\nIf a short call is easier, reply with a good time and number.' },
   // Booth applications (12 Nov 2026): the organiser reviews each one and answers within 2
   // working days, yes with the next step, or no politely.
   { id: 'booth-approved-mumbai', name: 'Booth application: approved (Mumbai)', type: 'booth_inquiry', subject: 'Your booth application is approved: Bharat AI Innovation 2026',
@@ -25067,7 +25067,7 @@ const INQUIRY_DEFAULT_TEMPLATES: InquiryTemplate[] = [
   { id: 'speaking', name: 'Speaking: thank you, we will be in touch', type: 'speaking', subject: 'Your request to speak at Bharat AI Innovation Delhi 2027',
     body: 'Thank you for offering to speak at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nOur programme team reads every request. If your topic fits a session, we will write to you with the details.\n\nYou are welcome to attend either way. The passes are here:\nhttps://bharataiinnovation.com/delhi-register' },
   { id: 'speaking-booth', name: 'Speaking: a stage slot comes with a booth', type: 'speaking', subject: 'A stage slot at Bharat AI Innovation Delhi 2027',
-    body: 'Thank you for offering to speak at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nOne sure way onto the stage: every exhibitor gets a talk slot on the Innovation Talks stage, to present and demonstrate their work. The booths and their prices are here:\nhttps://bharataiinnovation.com/exhibition#delhi\n\nIf that suits {organisation}, apply here and we will reply within 2 working days:\nhttps://bharataiinnovation.com/delhi-exhibit' },
+    body: 'Thank you for offering to speak at Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nOne sure way onto the stage: every exhibitor gets a talk slot on the Innovation Talks stage, to present and demonstrate their work. The booths and their prices are here:\nhttps://bharataiinnovation.com/exhibition#delhi\n\nIf that suits {organisation}, apply here:\nhttps://bharataiinnovation.com/delhi-exhibit' },
   { id: 'media', name: 'Media: what we need for a pass', type: 'media', subject: 'Your media pass for Bharat AI Innovation Delhi 2027',
     body: 'Thank you for your interest in covering Bharat AI Innovation Delhi 2027, on 28 and 29 July 2027 at Bharat Mandapam, New Delhi.\n\nTo issue a media pass we need:\n• the publication or channel you are with\n• a link to your recent work on technology or business\n• the days you plan to attend\n\nPlease reply with these and we will confirm.' },
   { id: 'group', name: 'Group registration: next steps', type: 'group_registration', subject: 'Passes for your group at Bharat AI Innovation Delhi 2027',
@@ -25506,11 +25506,11 @@ function inquiryAckHtml(row: any, owner: string): string {
       ${emailBrandHeader('We will call you', 'Delhi 2027 &middot; 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi')}
       <div style="padding:26px 24px;">
         <p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(first)},</p>
-        <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#444;">Thank you for asking about a booth at Bharat AI Innovation Delhi 2027. ${who} will call you on <strong>${esc(String(row.phone).trim())}</strong> within two working days.</p>
+        <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#444;">Thank you for asking about a booth at Bharat AI Innovation Delhi 2027. ${who} will call you on <strong>${esc(String(row.phone).trim())}</strong>.</p>
         <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#444;">If that number is wrong, or you would rather we wrote to you, just reply to this email.</p>
         <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#444;">Your reference is <strong>${ref}</strong>.</p>
         <div style="text-align:center;margin:0 0 12px;"><a href="https://bharataiinnovation.com/exhibition#delhi" style="display:inline-block;padding:12px 24px;background:#C84F00;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold;font-size:14px;">See the booths and prices</a></div>
-        <p style="margin:0 0 20px;text-align:center;font-size:13px;color:#555;">Ready already? <a href="https://bharataiinnovation.com/delhi-exhibit" style="color:#C84F00;font-weight:bold;">Apply for a booth</a> and we reply within two working days.</p>
+        <p style="margin:0 0 20px;text-align:center;font-size:13px;color:#555;">Ready already? <a href="https://bharataiinnovation.com/delhi-exhibit" style="color:#C84F00;font-weight:bold;">Apply for a booth</a>. Applying is free, and our team reads every application.</p>
         <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Bharat AI Innovation Conference &amp; Exhibition &middot; Next edition: 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi</p>
       </div>
     </div></body></html>`
@@ -25521,8 +25521,8 @@ function inquiryAckHtml(row: any, owner: string): string {
       <div style="padding:26px 24px;">
         <p style="margin:0 0 10px;font-size:15px;color:#1E2140;">Hello ${esc(first)},</p>
         <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#444;">${String(row.inquiry_type) === 'hosted_buyer'
-          ? `Thank you for applying to the Hosted Buyer Programme. We have your application, and ${owner ? esc(owner) + ' from our team' : 'our team'} will review it within two working days.`
-          : `Thank you for writing to us about ${esc(about === 'other' || about === 'general' ? 'Bharat AI Innovation' : about)}. We have your message, and ${owner ? esc(owner) + ' from our team' : 'our team'} will reply within two working days.`}</p>
+          ? `Thank you for applying to the Hosted Buyer Programme. We have your application, and ${owner ? esc(owner) + ' from our team' : 'our team'} will review it and reply to you by email.`
+          : `Thank you for writing to us about ${esc(about === 'other' || about === 'general' ? 'Bharat AI Innovation' : about)}. We have your message, and ${owner ? esc(owner) + ' from our team' : 'our team'} will reply to you.`}</p>
         <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#444;">Your reference is <strong>${ref}</strong>. If you write again, please quote it.</p>
         ${link ? `<div style="text-align:center;margin:0 0 20px;"><a href="${link[1]}" style="display:inline-block;padding:12px 24px;background:#C84F00;color:#fff;text-decoration:none;border-radius:9px;font-weight:bold;font-size:14px;">${esc(link[0])}</a></div>` : ''}
         <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Bharat AI Innovation Conference &amp; Exhibition &middot; Next edition: 28&ndash;29 July 2027 &middot; Bharat Mandapam, New Delhi</p>
@@ -25669,7 +25669,7 @@ app.post('/api/inquiries', async (c) => {
 //
 // The organiser, 12 Nov 2026: a booth is applied for, not simply asked about. "Tell us what
 // you will show. We review every application so the floor stays relevant for the people who
-// come to buy. We reply within 2 working days. If approved, our team confirms you and the
+// come to buy. If approved, our team confirms you and the
 // next step for booking your booth." Both events: Mumbai from /inquiry, Delhi from
 // /delhi-exhibit. An application is an enquiry of type booth_inquiry on the desk (Admin,
 // Inquiries) with every answer in its details, and the team answers it with the saved
@@ -25714,7 +25714,7 @@ function boothApplicantHtml(ev: { name: string; when: string }, a: { id: any; na
           ${line('Booth', a.booth)}${line('Company', a.company)}${line('Product', a.product)}${line('Reference', ref)}
         </table>
         <p style="margin:0 0 4px;font-size:14px;font-weight:bold;color:#1E2140;">What happens next</p>
-        <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#444;">We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p>
+        <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#444;">We review every application so the floor stays relevant for the people who come to buy. If approved, our team confirms your place and the next step for booking your booth.</p>
         <p style="margin:0;font-size:12.5px;line-height:1.6;color:#777;">Questions? Reply to this email and quote ${ref}.</p>
       </div>
     </div></body></html>`
@@ -25829,7 +25829,7 @@ app.post('/api/booth-application', async (c) => {
     'Applicant: ' + f.name + ', ' + f.designation + ', ' + f.city,
     f.message ? 'Their note: ' + f.message : '',
     '',
-    'Approve or decline it from Admin, Inquiries, with the saved replies "Booth application: ...". We have promised a reply within 2 working days.',
+    'Approve or decline it from Admin, Inquiries, with the saved replies "Booth application: ...". Please answer it as soon as you can.',
   ].filter((l, i, all) => l || i === all.length - 2).join('\n')
   const ref = 'BHAI-INQ-' + String(id).padStart(5, '0')
   const mails = (async () => {
@@ -26913,7 +26913,7 @@ async function exhibitorResultsMail(c: any, r: any, preview = false): Promise<{ 
         ${leadsPara}
         <div style="margin:24px 0 0;padding:18px;border:1px solid #F0D9C7;border-radius:12px;background:#FFF8F2;">
           <p style="margin:0 0 4px;font-size:15px;font-weight:bold;color:#1E2140;">Exhibit again in Delhi</p>
-          <p style="margin:0 0 12px;font-size:13.5px;line-height:1.6;color:#555;">28&ndash;29 July 2027, Bharat Mandapam, New Delhi. Booths are by application, and we reply within 2 working days.</p>
+          <p style="margin:0 0 12px;font-size:13.5px;line-height:1.6;color:#555;">28&ndash;29 July 2027, Bharat Mandapam, New Delhi. Booths are by application. Applying is free.</p>
           <a href="${base}/delhi-exhibit" style="display:inline-block;padding:10px 22px;border:2px solid #C84F00;color:#C84F00;text-decoration:none;border-radius:10px;font-weight:bold;font-size:14px;">Apply for a booth in Delhi</a>
         </div>
         <p style="margin:20px 0 0;font-size:13.5px;line-height:1.7;color:#555;">Reply to this email with one thing we should do better for exhibitors. It reaches the organising team.</p>
@@ -29723,7 +29723,7 @@ const MEDIA_FORMATS: [string, string][] = [
 ]
 const MEDIA_PASS_PER_HOUR = 5
 const _mediaPassAsks = new Map<string, number[]>()
-const MEDIA_PASS_REPLY = 'We review every request and reply by email within 2 working days.'
+const MEDIA_PASS_REPLY = 'We review every request and reply by email.'
 const MEDIA_PASS_INSTAGRAM = '@bharataiinnovation.ai'
 // The approval email names one person from the organising team for help at the venue.
 // Nothing is demanded of them in return for the pass (organiser, 16 Nov 2026).
@@ -30078,7 +30078,7 @@ ${siteHeaderHTML('/passes')}
     <p><a href="/">Back to the home page</a></p>
   </div>
 </main>
-<script src="/js/media-pass.js?v=20261112" defer></script>
+<script src="/js/media-pass.js?v=20261229" defer></script>
 </body></html>`
 }
 
@@ -30842,7 +30842,7 @@ ${sharedNavHTML('contact')}
   <!-- Hero -->
   <div class="text-center mb-8">
     <h1 class="text-3xl md:text-4xl font-bold mb-3"><i class="fas fa-headset text-primary-400 mr-3"></i>Contact Us</h1>
-    <p class="text-gray-400 max-w-2xl mx-auto">Have questions about Bharat AI Innovation${mumbaiIsOver() ? " Delhi 2027" : " 2026"}? We're here to help. Choose your inquiry type below and we'll reply within 2 working days.</p>
+    <p class="text-gray-400 max-w-2xl mx-auto">Have questions about Bharat AI Innovation${mumbaiIsOver() ? " Delhi 2027" : " 2026"}? We're here to help. Choose your inquiry type below and our team will reply.</p>
   </div>
 
   <!-- Inquiry Type Cards -->
@@ -30938,7 +30938,7 @@ ${sharedNavHTML('contact')}
           <i class="fas fa-check text-3xl text-green-400"></i>
         </div>
         <h3 class="font-bold text-xl text-green-300">Inquiry Submitted!</h3>
-        <p class="text-sm text-gray-400 mt-2 max-w-md mx-auto">Thank you for reaching out. Our team will review your inquiry and reply within 2 working days.</p>
+        <p class="text-sm text-gray-400 mt-2 max-w-md mx-auto">Thank you for reaching out. Our team will review your inquiry and reply.</p>
         <div class="flex gap-3 justify-center mt-6">
           <button onclick="resetContactForm()" class="px-6 py-2.5 rounded-xl text-sm font-semibold glass hover:bg-white/10 transition"><i class="fas fa-plus mr-2"></i>Send Another</button>
           ${mumbaiIsOver() ? '<a href="/" class="px-6 py-2.5 rounded-xl text-sm font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30 transition"><i class="fas fa-home mr-2"></i>See Delhi 2027</a>' : '<a href="/app" class="px-6 py-2.5 rounded-xl text-sm font-semibold bg-primary-500/20 text-primary-300 hover:bg-primary-500/30 transition"><i class="fas fa-home mr-2"></i>Go to App</a>'}
@@ -31007,7 +31007,7 @@ function selectType(type) {
   let extra = '';
   if (type === 'exhibition') {
     // A booth is applied for on /inquiry (12 Nov 2026); this form still takes a question.
-    extra = '<div class="rounded-xl p-4 text-sm leading-relaxed" style="background:rgba(255,107,0,0.08);border:1px solid rgba(255,107,0,0.3);"><p style="margin:0 0 10px;"><strong>To book a booth, apply for one.</strong> Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p><a href="${mumbaiIsOver() ? '/delhi-exhibit?from=contact' : '/inquiry#inquiry-form-card'}" style="display:inline-block;padding:10px 18px;border-radius:10px;background:#C84F00;color:#fff;font-weight:700;text-decoration:none;">Apply for a booth</a><p style="margin:10px 0 0;">Only a question about exhibiting? Send it below.</p></div>';
+    extra = '<div class="rounded-xl p-4 text-sm leading-relaxed" style="background:rgba(255,107,0,0.08);border:1px solid rgba(255,107,0,0.3);"><p style="margin:0 0 10px;"><strong>To book a booth, apply for one.</strong> Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. If approved, our team confirms your place and the next step for booking your booth.</p><a href="${mumbaiIsOver() ? '/delhi-exhibit?from=contact' : '/inquiry#inquiry-form-card'}" style="display:inline-block;padding:10px 18px;border-radius:10px;background:#C84F00;color:#fff;font-weight:700;text-decoration:none;">Apply for a booth</a><p style="margin:10px 0 0;">Only a question about exhibiting? Send it below.</p></div>';
   } else if (type === 'speaking') {
     extra = '<div><label for="cf-topic" class="text-xs text-gray-400 mb-1 block">Proposed Topic</label><input type="text" id="cf-topic" autocomplete="off" class="w-full px-4 py-3 rounded-xl text-sm" placeholder="Your talk/workshop topic"></div>';
   } else if (type === 'group_registration') {
@@ -32734,7 +32734,7 @@ ${siteHeaderHTML('/exhibition')}
     <div class="ps-wrap bk-grid">
       <div>
         <h2 class="ps-h2 bk-h2" id="packages">Booth Packages</h2>
-        <p class="bk-lead">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth. Pick a size and it goes into the form. All prices + GST.</p>
+        <p class="bk-lead">Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. If approved, our team confirms your place and the next step for booking your booth. Pick a size and it goes into the form. All prices + GST.</p>
         <ul class="bk-list">
           ${booths.map(b => `<li><button type="button" class="booth-pkg bk-pkg" data-booth="${b.key}" aria-pressed="false" onclick="selectBooth(this, '${b.key}')">
             <span class="bk-plan" aria-hidden="true"><i style="--w:${b.w};--d:${b.d};"></i></span>
@@ -32755,7 +32755,7 @@ ${siteHeaderHTML('/exhibition')}
       <div class="rg-card" id="inquiry-form-card">
         <div class="bk-head">
           <h2>Apply for a booth</h2>
-          <p>Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p>
+          <p>Tell us what you will show. We review every application so the floor stays relevant for the people who come to buy. If approved, our team confirms your place and the next step for booking your booth.</p>
         </div>
         <div class="rg-card-body">
           <form id="inquiry-form" onsubmit="submitBoothInquiry(event)" class="rg-form">
@@ -32895,14 +32895,14 @@ ${siteHeaderHTML('/exhibition')}
 
             <div id="iq-notice" class="hidden" role="alert"></div>
             <button type="submit" id="iq-submit" class="ps-buy rg-cta"><i class="fas fa-paper-plane mr-2" aria-hidden="true"></i>Send my application</button>
-            <p class="rg-fine">This is an application, not a booking: nothing is charged. We reply within 2 working days.</p>
+            <p class="rg-fine">This is an application, not a booking: nothing is charged. Our team reads it and replies by email.</p>
           </form>
 
           <!-- Success State -->
           <div id="iq-success" class="hidden bk-done">
             <div class="bk-done-tick"><i class="fas fa-check" aria-hidden="true"></i></div>
             <h3>Application sent</h3>
-            <p>Thank you. We have your application for Bharat AI Innovation 2026, and an email is on its way to you. We reply within 2 working days. If approved, our team confirms your place and the next step for booking your booth.</p>
+            <p>Thank you. We have your application for Bharat AI Innovation 2026, and an email is on its way to you. Our team reviews it and replies by email. If approved, our team confirms your place and the next step for booking your booth.</p>
             <p>Reference: <span id="iq-ref" class="bk-done-ref"></span></p>
             <div class="bk-done-go">
               <button type="button" onclick="resetInquiryForm()" class="rg-ghost"><i class="fas fa-plus mr-2" aria-hidden="true"></i>Submit Another</button>
@@ -34633,7 +34633,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
               <div class="w-10 h-10 rounded-xl bg-primary-500/20 flex items-center justify-center shrink-0" id="inq-icon-box"><i class="fas fa-envelope text-lg text-primary-400" id="inq-icon"></i></div>
               <div>
                 <h3 class="font-bold text-lg" id="inq-title">Send Inquiry</h3>
-                <p class="text-xs text-gray-400" id="inq-subtitle">We'll reply within 2 working days</p>
+                <p class="text-xs text-gray-400" id="inq-subtitle">Our team reads every message</p>
               </div>
             </div>
             <form onsubmit="submitInquiry(event)" id="inquiry-form" class="space-y-3">
@@ -34657,7 +34657,7 @@ ${after ? `                <a href="/delhi-floor?from=app" class="px-4 py-2 roun
             <div id="inq-success" class="hidden text-center py-6">
               <i class="fas fa-check-circle text-green-400 text-4xl mb-3"></i>
               <h3 class="font-bold text-lg text-green-300">Inquiry Submitted!</h3>
-              <p class="text-sm text-gray-400 mt-1">We'll reply within 2 working days.</p>
+              <p class="text-sm text-gray-400 mt-1">Our team will reply to you.</p>
               <button onclick="closeInquiryForm()" class="mt-4 px-6 py-2 rounded-xl text-sm font-semibold glass hover:bg-white/10 transition">Close</button>
             </div>
           </div>
@@ -41253,7 +41253,7 @@ function mainPageScript(): string {
       const label = !top ? 'Book a booth' : top.state === 'approved' ? 'Pay for your booth' : top.state === 'paid' ? 'Your booth' : 'Your booth application';
       btns.forEach(function (b) { const s = b.querySelector('[data-label]'); if (s) s.textContent = label; });
       const note = !top ? '' : top.state === 'approved' ? 'Booth ' + top.code + ' is held for you' + (top.until ? ' until ' + boothDay(top.until) : '') + '.'
-        : top.state === 'paid' ? 'Booth ' + top.code + ' is yours.' : top.state === 'new' ? 'We reply within 2 working days.' : 'The hold on your booth ran out.';
+        : top.state === 'paid' ? 'Booth ' + top.code + ' is yours.' : top.state === 'new' ? 'Our team is looking at your application.' : 'The hold on your booth ran out.';
       document.querySelectorAll('[data-book-booth-note]').forEach(function (n) { if (note) n.textContent = note; });
     }
     function bapButton(href, label, icon, primary, newTab) {
@@ -41268,7 +41268,7 @@ function mainPageScript(): string {
       const head = a.name ? a.name : (a.wanted && a.wanted !== 'Undecided' ? a.wanted : 'Booth application');
       const place = ' Your booth number and its place on the floor come once the final floor layout is ready.';
       let line = '', btns = '';
-      if (a.state === 'new') line = 'We are looking at it and reply within 2 working days, by email.';
+      if (a.state === 'new') line = 'We are looking at it and will reply by email.';
       else if (a.state === 'approved') {
         line = 'Approved. A booth of this size is held for you' + (a.until ? ' until ' + boothDay(a.until) : '') + '. Pay to make it yours: the next page shows the amount with GST, then takes you to CCAvenue to pay.' + place;
         if (a.pay) btns = bapButton(a.pay, 'Pay now', 'fa-lock', true, false);
@@ -41319,7 +41319,7 @@ function mainPageScript(): string {
       const u = currentUser || {};
       const o = bapOptions;
       bapShow('<form id="bap-form" class="p-5" novalidate>' + bapHead('Book a booth at Delhi 2027')
-        + '<p class="text-sm text-gray-400 mb-4">Bharat Mandapam, New Delhi, 28 and 29 July 2027. We read every application and reply within 2 working days. Once we approve it, you pay here or from the email.</p>'
+        + '<p class="text-sm text-gray-400 mb-4">Bharat Mandapam, New Delhi, 28 and 29 July 2027. We read every application and reply by email. Once we approve it, you pay here or from the email.</p>'
         + bapSelect('bap-booth', 'Booth size', o.booths.concat([{ value: 'Undecided', label: 'Not sure yet' }]), 'Choose a size')
         + '<p class="text-xs mb-4"><a href="/delhi-floor?from=app-apply" target="_blank" rel="noopener" class="text-primary-400"><i class="fas fa-cubes mr-1"></i>See every size on the 3D floor</a></p>'
         + bapInput('bap-company', 'Company name', u.company, 'text', ' autocomplete="organization"')
@@ -41378,7 +41378,7 @@ function mainPageScript(): string {
         + '<div class="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4"><i class="fas fa-check-circle text-3xl text-green-400"></i></div>'
         + '<h3 class="font-bold text-lg mb-2">Application sent</h3>'
         + '<p class="text-sm text-gray-400 mb-1">Your reference is <b>' + esc(r.ref || '') + '</b>.</p>'
-        + '<p class="text-sm text-gray-400 mb-5">We reply within 2 working days, by email to ' + esc(v('bap-email')) + '. Once we approve it, Pay now is in that email and here, under Book a booth.</p>'
+        + '<p class="text-sm text-gray-400 mb-5">We reply by email to ' + esc(v('bap-email')) + '. Once we approve it, Pay now is in that email and here, under Book a booth.</p>'
         + '<div class="flex flex-wrap gap-2 justify-center">' + bapButton('/delhi-floor?from=app-apply', 'Walk the floor in 3D', 'fa-cubes', false, true)
         + '<button type="button" onclick="bapHide()" class="px-5 rounded-xl text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white" style="min-height:44px">Done</button></div></div>');
     }
@@ -41814,7 +41814,7 @@ function mainPageScript(): string {
               <i class="fas fa-info-circle text-amber-400 mt-0.5"></i>
               <div>
                 <p class="text-sm font-semibold text-amber-300 mb-1">Pay Later: No Payment Now</p>
-                <p class="text-xs text-gray-400">Submit your request now and pay later. Our team will review your request and send a formal invoice with payment instructions within 24-48 hours. You can also pay online once the invoice is generated.</p>
+                <p class="text-xs text-gray-400">Submit your request now and pay later. Our team will review your request and send a formal invoice with payment instructions. You can also pay online once the invoice is generated.</p>
               </div>
             </div>
           </div>
@@ -41921,7 +41921,7 @@ function mainPageScript(): string {
             </div>
           </div>
           <div class="glass rounded-xl p-3 mb-4 border border-amber-500/20 bg-amber-500/5 text-left">
-            <p class="text-xs text-amber-300"><i class="fas fa-clock mr-1.5"></i><strong>Next Steps:</strong> Our team will review your request and send an invoice within 24-48 hours. Payment can be completed online or via bank transfer.</p>
+            <p class="text-xs text-amber-300"><i class="fas fa-clock mr-1.5"></i><strong>Next Steps:</strong> Our team will review your request and send an invoice. Payment can be completed online or via bank transfer.</p>
           </div>
           <div class="flex gap-3 justify-center">
             <button onclick="closeModal(); switchExhibitionSubtab('my-requests')" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-primary-600 hover:bg-primary-500 text-white transition">
@@ -58519,7 +58519,7 @@ function adminPageScript(): string {
     // Media & Influencer Pass requests live in /js/admin-media.js (one global,
     // MediaDesk) with their own stylesheet, both loaded the first time the section
     // opens. Bump the version on any change to either.
-    var MEDIA_DESK_VERSION = '20261114';
+    var MEDIA_DESK_VERSION = '20261229';
     var mediaDeskAssets = null;
     function mediaDeskLoadAssets() {
       if (window.MediaDesk) return Promise.resolve();

@@ -200,7 +200,7 @@ export const HOUSE_FACTS: Fact[] = [
   { id: 'H2', text: '(After buying a Delhi 2027 pass) An email with the payment receipt and GST invoice comes straight after paying. The entry pass with its QR code, and the event app, come closer to the event.' },
   { id: 'H3', text: '(Emails) Emails about passes and registrations come from register@bharataiinnovation.com. If one has not arrived, look in Spam or Promotions, then ask the team, giving the email address you used.' },
   { id: 'H4', text: '(Refunds) Cancellations and refunds follow the policy at https://bharataiinnovation.com/refund' },
-  { id: 'H6', text: '(Booking a Delhi 2027 booth) Booths are applied for first, then bought. Apply at https://bharataiinnovation.com/delhi-exhibit, choosing a booth size and saying what you will show. The team reviews every application within 2 working days, so the floor stays relevant for the people who come to buy AI. If it is approved, one email from register@bharataiinnovation.com gives the booth size, what it includes, the price + GST, a pay-by date 5 days later and a Pay button; after that date the link stops and the booth goes back on sale. Pay online through CCAvenue: the receipt comes straight after, then a booth page for your logo and artwork. You apply for a size, not a numbered booth.' },
+  { id: 'H6', text: '(Booking a Delhi 2027 booth) Booths are applied for first, then bought. Apply at https://bharataiinnovation.com/delhi-exhibit, choosing a booth size and saying what you will show. The team reviews every application, so the floor stays relevant for the people who come to buy AI. If it is approved, one email from register@bharataiinnovation.com gives the booth size, what it includes, the price + GST, a pay-by date 5 days later and a Pay button; after that date the link stops and the booth goes back on sale. Pay online through CCAvenue: the receipt comes straight after, then a booth page for your logo and artwork. You apply for a size, not a numbered booth.' },
   { id: 'H5', text: '(Talking to the team) Bharti is an AI assistant. For anything it cannot answer, or to be called back, the Bharat AI Innovation team replies: use Talk to our team in this chat, carry on with us on WhatsApp, or write to bharti@bharataiinnovation.com, which the team reads. Sponsorship: partner@bharataiinnovation.com.' },
 ]
 
@@ -433,7 +433,7 @@ export function pickFacts(q: string, opts: { history?: string[]; page?: string; 
 
 export type Intent = 'human' | 'fulfil' | 'network' | 'booth' | 'sponsor' | 'buyer' | 'speak' | 'pass' | 'gov' | 'travel' | 'info'
 const INTENTS: [Intent, RegExp][] = [
-  ['human', /\b(human|real person|some ?one from|executive|representative|call (me|back)|callback|talk to (a |an |your |the )?(team|person|someone|human|executive)|speak (to|with) (a |an |your |the )?(team|person|someone|human)|contact (number|details|person)|phone number|helpline|customer (care|support))\b|किसी से बात/i],
+  ['human', /\b(human|real person|some ?one from|executive|representative|call (me|back)|callback|talk to (a |an |your |the )?(team|person|someone|human|executive)|speak (to|with) (a |an |your |the )?(team|person|someone|human)|contact (number|details|person)|phone (number|no)|mobile (number|no)|helpline|customer (care|support)|over (a |the )?(phone )?(call|phone)|on (a )?call|reach out|reach (to )?(your|the|our)?( ?bharat ai( innovation)?)? ?team)\b|^\W*(our |the |your )?team\W*$|किसी से बात/i],
   ['fulfil', /\b(my (pass|ticket|badge|booking|order|payment|registration|invoice|receipt|certificate|photos?|booth)|download|qr|receipt|invoice|refund|paid|payment (failed|fail|issue|problem|stuck|pending)|money (was |got )?deducted|deducted|sign ?in|log ?in|login|magic link|did ?n[o']?t (get|receive)|not (got|received|getting|receive)|resend|confirmation|where is my)\b|मेरा पास|पैसे कट/i],
   // Networking before booths (16 Dec 2026 review): "book meetings with exhibitors" is the app, not a booth.
   ['network', /\b(networking|network app|matchmak\w*|meet(ings?)? (with|an?) (exhibitors?|buyers?|speakers?|people)|book (a )?meetings?|1:1|one[- ]on[- ]one|bharat ai connect|connection requests?)\b/i],
@@ -508,7 +508,7 @@ export const WA_ASK = 'reply "talk to the team" here'
 export const WA_PERSON = 'Someone from our team will reply to you here.'
 export const WA_PERSON_HI = 'हमारी टीम से कोई आपको यहीं जवाब देगा।'
 // Only that, and no question with it ("talk to the team", "I want to speak to a person please").
-export const WA_BARE_RE = /^\W*(?:(?:hi|hello|please|pls|ok|yes|i|we|want|need|would|like|can|could|may|let|me|to|you)\W+)*(?:talk|speak|chat|connect)(?: me)? (?:to|with) (?:a |an |the |your |our )?(?:real )?(?:team|person|human|someone|executive)(?: (?:from|in|on|of) (?:the |your )?team)?(?:\W+(?:please|pls|now|here|thanks|thank you))*\W*$/i
+export const WA_BARE_RE = /^\W*(?:(?:hi|hello|please|pls|ok|yes|i|we|want|need|would|like|can|could|may|let|me|to|you)\W+)*(?:talk|speak|chat|connect)(?: me)? (?:to|with) (?:a |an |the |your |our )?(?:real )?(?:team|person|human|someone|executive)(?: (?:from|in|on|of) (?:the |your )?team)?(?:\W+(?:please|pls|now|here|thanks|thank you))*\W*$|^\W*(?:please |pls )?(?:(?:our |the |your |a )?(?:team|human|person|agent|executive)|call me(?: back)?)(?: please| pls)?\W*$/i
 // The house facts name the website chat's own button and its own pass form.
 const waFact = (f: Fact): Fact => f.id === 'H5' || f.id === 'H8'
   ? { ...f, text: f.text.replace('use Talk to our team in this chat, carry on with us on WhatsApp, or write to', WA_ASK + ' and a person answers, or write to').replace(' or in this chat, and paid', ', and paid') }
@@ -542,6 +542,7 @@ export function bhartiSystem(facts: Fact[], surface: string): string {
     'After each thing you state, put the id of the fact it came from in square brackets, for example [L12].',
     wa ? 'When it helps, end with one next step: the page to open (its link from the FACTS), or that they can ' + WA_ASK + ' to reach a person. This is WhatsApp: there are no buttons, so never tell anyone to tap, click or press anything.'
       : 'When it helps, end with one next step: the page to open (its link from the FACTS) or "tap Talk to our team".',
+    'Never say how soon the team will reply, call or review something: no number of days or hours. Say only that the team will reply.',
     'Never tell anyone to pick or choose a numbered booth or a place on the floor plan: they apply for a booth size, and the 3D floor only shows what the sizes look like.',
     'Never ask for a password, card details, a PIN or an OTP. If asked whether you are a person, say you are an AI assistant and that the team can help.',
     '',
@@ -605,22 +606,42 @@ async function runModel(c: any, system: string, turns: { q: string; a: string }[
 
 // ---------- the answer ----------
 
+// An answer cut after each sentence and line, every piece as written, so that one can go and the rest stays.
+const pieces = (s: string): string[] => String(s || '').match(/[\s\S]+?(?:[.!?।]+(?=\s|$)\s*|\n+|$)/g) || []
+const without = (s: string, re: RegExp): string => pieces(s).filter(p => !re.test(p)).join('').trim()
+// How soon the team replies is never promised (the organiser, 29 Dec 2026: "dont claim that we will respond in two
+// days"). The time goes and the sentence stays, whoever wrote it: the model, a team note, an old line of the chat.
+// Not a payment or a refund: those dates are rules, not promises.
+const REPLY_WORDS = /\b(repl(?:y|ies|ied)|respon\w+|review\w*|get back|come back to|hear (?:back|from)|call you|contact you|write to you|in touch)\b|जवाब|देखती है|देखेगी|समीक्षा|संपर्क/i
+const MONEY_WORDS = /\b(pay(?:s|ment|ing)?|paid|refund\w*|cancel\w*)\b|भुगतान/i
+const IN_DAYS = /,?\s*\b(?:with)?in (?:the next |about |around |just )?(?:\d{1,2}|one|two|three|four|five|a few|a couple of)(?:\s*(?:to|or|-|–)\s*(?:\d{1,2}|two|three|four|five))? (?:working |business )?(?:days?|hours?|weeks?)\b/gi
+const IN_DAYS_HI = /\s*(?:\d{1,2}|एक|दो|तीन)(?:\s*(?:-|से)\s*\d{1,2})? ?(?:कार्य ?)?(?:दिनों|दिन|दिवसों|दिवस|घंटों|घंटे) (?:में|के भीतर|के अंदर)/g
+export function noReplyTime(s: string): string {
+  return pieces(s).map(p => {
+    if (!REPLY_WORDS.test(p) || MONEY_WORDS.test(p)) return p
+    const q = p.replace(IN_DAYS, '').replace(IN_DAYS_HI, '')
+    return q === p ? p : q.replace(/^(\s*(?:• )?),?\s*(\p{L})/u, (_m, a, b) => a + b.toUpperCase())
+  }).join('')
+}
+
 // How a booth is bought, told by code (not the model) in every chat about booths: the organiser,
 // 15 Dec 2026, "it need to be told to every booth inquiry that they need to apply and once
 // approved they can buy". Once a chat, and again whenever the person asks about the process.
 export const BOOTH_STEPS = 'How booking a booth works:\n'
   + '• Apply at https://bharataiinnovation.com/delhi-exhibit for the size you want, and tell us what you will show.\n'
-  + '• The team reviews every application within 2 working days.\n'
+  + '• The team reviews every application.\n'
   + '• If approved, one email gives your booth size, the price + GST, a pay-by date 5 days later and a Pay button.\n'
   + '• Pay online. The receipt comes straight away, then your booth page for your logo and artwork.'
 export const BOOTH_STEPS_HI = 'बूथ बुक करने का तरीका:\n'
   + '• https://bharataiinnovation.com/delhi-exhibit पर अपने साइज़ के बूथ के लिए आवेदन करें और बताएं कि आप क्या दिखाएंगे।\n'
-  + '• टीम हर आवेदन 2 कार्य दिवस में देखती है।\n'
+  + '• टीम हर आवेदन देखती है।\n'
   + '• मंज़ूरी मिलने पर एक ईमेल में बूथ का साइज़, कीमत + GST, 5 दिन बाद की भुगतान तिथि और Pay बटन होगा।\n'
   + '• ऑनलाइन भुगतान करें। रसीद तुरंत आएगी, फिर लोगो और आर्टवर्क के लिए आपका बूथ पेज।'
 // Whether a booth fits is the team's call, never Bharti's.
-const BOOTH_UNSURE = 'Our team reads every booth application, so the floor stays relevant for the people who come to buy AI. Tell us in the form what you will show, and they will reply within 2 working days.'
-const BOOTH_UNSURE_HI = 'हमारी टीम हर बूथ आवेदन पढ़ती है, ताकि प्रदर्शनी AI खरीदने आने वालों के काम की रहे। फ़ॉर्म में बताएं कि आप क्या दिखाएंगे, टीम 2 कार्य दिवस में जवाब देगी।'
+const BOOTH_UNSURE = 'Our team reads every booth application, so the floor stays relevant for the people who come to buy AI. Tell us in the form what you will show, and they will reply by email.'
+const BOOTH_UNSURE_HI = 'हमारी टीम हर बूथ आवेदन पढ़ती है, ताकि प्रदर्शनी AI खरीदने आने वालों के काम की रहे। फ़ॉर्म में बताएं कि आप क्या दिखाएंगे, टीम ईमेल से जवाब देगी।'
+// The booking steps said again in the model's words.
+const STEPS_AGAIN = /working days?|\bappl(?:y|ied|ies|ying|ications?)\b|\bapprov|\breview|\bpay(?:s|ment|ing)?\b|\bbook(?:ing)?\b|delhi-exhibit|आवेदन|भुगतान|मंज़ूर/i
 const STEPS_TOLD = /pay-by date|भुगतान तिथि/
 // "Can we get a booth?", "we sell shirts": whether they fit is for the team to say.
 const FITS_RE = /\b(can|could|may) (i|we)\b|\b(am i|are we|eligible|allowed|qualify|suitable|relevant)\b|\b(we|i) (sell|make|run|manufacture|deal in)\b|क्या (मैं|हम)/i
@@ -778,6 +799,61 @@ export function fixedAnswer(q: string, surface: string): Answer | null {
     [buy(academicLine() && /\b(student|faculty|college|university|academic)\b|छात्र/i.test(q) ? 'academic' : ''), { label: 'See all passes', href: P.passes }], 'discount', 'pass')
   return null
 }
+// The questions she could not answer, 15 to 29 Dec 2026, worded by code.
+// Their reference number. She cannot open a record in a chat, so a person has to look.
+export const REF_RE = /\b(?:BHAI-INQ-?\s?\d{1,6}|AAS27-[A-Z]?\d{1,6})\b/i
+// "I submitted a proposal but did not get any email", "any update on my application?".
+const SENT_THING = /\b(proposals?|applications?|enquir(?:y|ies)|inquir(?:y|ies)|request|forms?|abstract|talk|panel|booth)\b/i
+const SENT_IT = /\b(submitted|sent|applied|filled|filed|proposed)\b|\bmy (?:\w+ )?(?:proposal|application|enquiry|inquiry|request|form)\b/i
+const NO_NEWS = /\b(?:no|not|n[o']t|didn[o']?t|never|any|haven'?t|hasn'?t|still|waiting)\b.{0,30}\b(?:e-?mails?|mails?|reply|response|answer|confirmation|updates?|news|call)\b|\bstatus\b|\bpending\b/i
+export const noNewsYet = (q: string) => SENT_THING.test(q) && SENT_IT.test(q) && NO_NEWS.test(q) && !/\b(paid|payment|pass(?:es)?|tickets?|receipt|invoice)\b/i.test(q)
+export const THANKS_RE = /^\W*(?:ok(?:ay)? )?(?:thanks?(?: you| u)?|thx|dhanyavaa?d|dhanyawaa?d|shukriya)(?:[\s,]+(?:so much|a lot|very much|bharti|ji))*\W*$|^\s*(?:धन्यवाद|शुक्रिया)[\s!।.]*$/i
+export const SHORT_RE = /^\W*(?:yes|yeah|yep|yup|sure|ok(?:ay)?|k|no|nope|haa?n(?: ji)?|ji|nahi|theek hai|great|good|nice|got it)\W*$|^\s*(?:हाँ|हां|जी|जी हाँ|नहीं|ठीक है)[\s!।.]*$/i
+const shortText = (hi: boolean, wa: boolean) => hi
+  ? 'बताइए, Delhi 2027 के बारे में क्या जानना चाहेंगे: पास, बूथ, बोलने का मौका, प्रायोजन या यात्रा?'
+  : 'What would you like to know about Delhi 2027? I can help with passes, booths, speaking, sponsorship and travel.' + (wa ? ' To reach a person, ' + WA_ASK + '.' : '')
+export function knownAsk(q: string, x: { surface: string; live?: boolean; history: Turn[] }): Answer | null {
+  const hi = hindi(q), wa = x.surface === 'whatsapp'
+  const ref = REF_RE.test(q)
+  if (ref || noNewsYet(q)) {
+    const answer = ref
+      ? (hi ? 'धन्यवाद, यह आपका रेफ़रेंस नंबर है। मैं इस चैट में उसकी स्थिति नहीं देख सकती, इसलिए हमारी टीम देखेगी।' + (wa ? '' : ' Talk to our team दबाइए, और यह नंबर और अपना ईमेल लिखिए।')
+        : 'Thank you, that is your reference number. I cannot see in this chat where it stands, so our team has to check it.' + (wa ? '' : ' Tap Talk to our team, and give this number and the email you used.'))
+      : (hi ? 'भेजने के लिए धन्यवाद। हमारी टीम हर प्रस्ताव और आवेदन पढ़ती है और ईमेल से जवाब देती है। पहले Spam और Promotions देख लीजिए।' + (wa ? '' : ' वहाँ कुछ न मिले तो Talk to our team दबाइए और वही ईमेल लिखिए, ताकि टीम देख सके कि वह हम तक पहुँचा या नहीं।')
+        : 'Thank you for sending it. Our team reads each one and replies by email. Please look in Spam and Promotions first.' + (wa ? '' : ' If there is nothing from us, tap Talk to our team and give the email you used, so they can check that it reached us.'))
+    // On WhatsApp it stays unanswered, so that a person is told and replies there.
+    return { ...fixed(answer, actionsFor('fulfil', '', { surface: x.surface, live: !!x.live }), ref ? 'reference' : 'no_news', 'fulfil'), answered: !wa }
+  }
+  if (THANKS_RE.test(q)) return fixed(hi ? 'आपका स्वागत है। Delhi 2027 के बारे में कुछ और पूछना हो तो बताइए।' : 'You are welcome. Ask me any time you want to know something else about Delhi 2027.', [], 'thanks')
+  if (SHORT_RE.test(q) && !x.history.length) return shortAnswer(hi, wa)
+  return null
+}
+// An answer without "Tap Talk to our team", and whether anything is left of it then.
+const withoutTeamTap = (a: string) => a.replace(/[ \t]*(\.\s*)?(please )?tap talk to our team[^.\n]*\.?/gi, (m, dot) => dot ? '.' : '').replace(/\n{3,}/g, '\n\n').trim()
+const saysMore = (a: string) => withoutTeamTap(a).replace(/[^\p{L}\p{N}]/gu, '').length >= 3
+function shortAnswer(hi: boolean, wa: boolean): Answer {
+  return fixed(shortText(hi, wa), [{ label: wa ? 'Buy your pass' : 'Buy a pass here', do: 'buy', pass: '', href: '/delhi-register#delegate' }, { label: 'Booth sizes and prices', href: P.boothPrices }, { label: 'Talk to our team', do: 'lead', interest: 'other' }], 'short')
+}
+// "Why is this price so high?": what the price includes, from the lists the pass page and the booth form sell from.
+export const PRICEY_RE = /\b(?:so|too|very|really|quite) (?:high|costly|expensive|pricey|steep|much money)\b|\b(?:expensive|costly|overpriced|pricey|meh[ea]nga|mahanga)\b|महंग|महँग/i
+function priceAnswer(hi: boolean, booths: boolean): string {
+  if (booths) return hi ? 'बूथ की कीमत में जगह के साथ एग्ज़िबिटर पास और मंच पर Innovation Talk शामिल है। हर साइज़ में क्या मिलता है, नीचे देखिए।'
+    : 'The price of a booth includes the space, exhibitor passes and an Innovation Talk on stage. This is what comes with each size.'
+  const l = hooks.passChoices ? hooks.passChoices() : []
+  if (!l.length) return ''
+  return (hi ? 'हर पास दोनों दिन, 28 और 29 जुलाई 2027, के लिए है। हर पास में यह शामिल है:' : 'Each pass is for both days, 28 and 29 July 2027. This is what each one includes:')
+    + '\n' + l.map(p => '• ' + p.type + ' ₹' + p.price.toLocaleString('en-IN') + ' + 18% GST: ' + p.includes).join('\n')
+}
+// "We are coming 2 persons": how many exhibitor passes the size they name comes with.
+const PEOPLE_RE = /\b(\d{1,2}|two|three|four|five|six)[ -]?(?:people|persons?|members?|colleagues|staff|of us)\b|\bhow many (?:people|persons?|staff|members|colleagues)\b|\b(?:extra|more|additional|another) (?:exhibitor )?pass(?:es)?\b/i
+function boothPasses(name: string, hi: boolean): string {
+  const n = BOOTH_INCLUDES[name]?.passes
+  if (!n) return ''
+  return hi ? name + ' के साथ ' + n + ' एग्ज़िबिटर पास ' + (n === 1 ? 'मिलता है' : 'मिलते हैं') + '। इससे ज़्यादा लोग आ रहे हैं तो आवेदन में लिखिए, टीम बताएगी कि क्या संभव है।'
+    : 'The ' + name + ' comes with ' + n + ' exhibitor pass' + (n === 1 ? '' : 'es') + '. If more people are coming, say so in your application and our team will tell you what is possible.'
+}
+// "Who is ...?", a name no line holds.
+const WHO_RE = /^\W*who(?:'s| is| was) (?!the\b|your\b|organi|behind|coming|speaking|sponsor|attending|eligible|allowed|bharti\b)\p{L}[\p{L}.']*(?: \p{L}[\p{L}.']*){1,4}\W*$/iu
 // What each Delhi pass includes, from the checkout's own list (the review: she invented "no workshop").
 export function passFact(): Fact | null {
   const l = hooks.passChoices ? hooks.passChoices() : []
@@ -791,7 +867,7 @@ export function passFact(): Fact | null {
 export async function answerQuestion(c: any, x: { q: string; history: Turn[]; page: string; surface: string; appFacts?: Fact[]; live?: boolean; wa?: string; knowledge?: Fact[] }): Promise<Answer> {
   if (x.surface !== 'whatsapp' && wantsChatEmail(x.q)) return chatEmailAnswer(x.q, x.history)
   if (wantsMyPass(x.q)) { const m = await myPassAnswer(c, x.q, x.surface, x.wa || '').catch(() => null); if (m) return m }
-  const done = fixedAnswer(x.q, x.surface)
+  const done = fixedAnswer(x.q, x.surface) || knownAsk(x.q, x)
   if (done) return done
   const direct = intentOf(x.q)
   const wa = x.surface === 'whatsapp'
@@ -812,14 +888,22 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
     if (!out.text) why = 'no_model'
     else if (/^\W*NOANSWER\b/i.test(out.text) || out.text.length < 8) why = 'not_in_facts'
     else {
-      const plain = stripCites(out.text)
+      const all = stripCites(out.text)
+      // She never brings up a discount nobody asked about: that sentence goes, a good answer around it stays.
+      const plain = DISCOUNT_RE.test(all) && !DISCOUNT_RE.test(x.q) ? without(all, DISCOUNT_RE) : all
       const bad = unsupported(plain, facts, [x.q, ...x.history.map(t => t.q)])
-      if (bad.length) why = 'unchecked_numbers'
-      else if (DISCOUNT_RE.test(plain) && !DISCOUNT_RE.test(x.q)) why = 'discount'
+      if (plain !== all && plain.length < 25) why = 'discount'
+      else if (bad.length) why = 'unchecked_numbers'
       else if (GOVT_RE.test(plain)) why = 'government'
       else { answer = plain.replace(/\s*NOANSWER\s*$/i, '').trim(); cites = citesOf(out.text, facts) }
+      if (!answer && !why) why = 'not_in_facts'
     }
   } else why = 'no_facts'
+  // "Yes" or "ok", and nothing in the chat it could be about: ask what they want to know.
+  if (SHORT_RE.test(x.q) && (!saysMore(answer) || (cites.length > 0 && cites.every(id => id === 'H5')))) return shortAnswer(hindi(x.q), wa)
+  let topic: Intent = intent
+  for (let i = x.history.length - 1; i >= 0 && topic === 'info'; i--) topic = intentOf(x.history[i].q)
+  if (!answer && PRICEY_RE.test(x.q) && ['info', 'pass', 'booth'].includes(topic)) { answer = priceAnswer(hindi(x.q), topic === 'booth'); if (answer) why = 'price' }
   const answered = !!answer
   // Without an answer the best lines are shown as they are on the site, when they match at all.
   let found = !answered && (why === 'no_model' || why === 'unchecked_numbers') ? facts.filter(f => !f.id.startsWith('H')).slice(0, 3).map(f => humanText(f.text.replace(/^\([^)]*\)\s*/, ''), { hyphen: false }).slice(0, 260)) : []
@@ -835,6 +919,7 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
           ? (x.live && x.surface !== 'whatsapp'
             ? 'Of course. Tap Chat with a person and someone from our team will answer you here, or leave your details with Talk to our team.'
             : 'Of course. Leave your details with Talk to our team and someone from Bharat AI Innovation will get back to you, or carry on with us on WhatsApp.')
+          : WHO_RE.test(x.q) ? 'I could not find that name on our site. The Delhi 2027 speakers are on the programme page, and the speakers of earlier editions are on the past speakers page. For anyone else, tap Talk to our team.'
           : 'I do not have that answer. Our team can help: tap Talk to our team and they will get back to you, or carry on with us on WhatsApp.'
   }
   if (intent === 'booth') {
@@ -854,21 +939,33 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
       answer = answer + '\n\n' + (hi ? BOOTH_UNSURE_HI : BOOTH_UNSURE)
     }
     if (asked || !x.history.some(t => STEPS_TOLD.test(t.a || ''))) {
-      // Asked how: the steps first, and the model's words only when they say something else.
-      answer = asked && answered ? (/working days?|\bappl(y|ied|ication)\b|आवेदन/i.test(answer) ? steps : steps + '\n\n' + answer) : [answer, steps].filter(Boolean).join('\n\n')
+      // Asked how: the steps first, then only what the model says beyond them. Until 29 Dec 2026 one "apply" in
+      // its answer threw all of it away, and "a pod, but we are 2 persons" got the steps alone.
+      const unsure = answer.includes(hi ? BOOTH_UNSURE_HI : BOOTH_UNSURE)
+      const more = asked && answered && !unsure ? without(answer, STEPS_AGAIN) : ''
+      answer = asked && answered ? (more.length >= 15 ? steps + '\n\n' + more : steps) : [answer, steps].filter(Boolean).join('\n\n')
     }
     if (BOOTH_NO_RE.test(x.q) && !answer.includes(NUMBERED)) answer = NUMBERED + '\n\n' + answer
+    if (named && PEOPLE_RE.test(x.q)) answer = [boothPasses(named.name, hi), without(answer, /exhibitor pass|एग्ज़िबिटर पास/i)].filter(Boolean).join('\n\n')
   }
   // The booth cards: every size for a question about booths, the Innovation Talk or the
   // showcase, the one it names first. Their numbers are the form's, never the model's.
-  const showBooths = direct === 'booth' || (!!named && /\b(3d|picture|photo|look|show|design|walls?)\b/i.test(x.q)) || TALK_RE.test(x.q)
+  const showBooths = direct === 'booth' || (why === 'price' && topic === 'booth') || (!!named && /\b(3d|picture|photo|look|show|design|walls?)\b/i.test(x.q)) || TALK_RE.test(x.q)
   let booths = showBooths ? cards.slice() : []
   if (TALK_RE.test(x.q) && !named) booths.sort((a, b) => a.talk - b.talk)
   if (named && booths.length) booths = [named, ...booths.filter(b => b !== named)]
   const actions = actionsFor(intent, x.q, { signedIn: !!me, answered, surface: x.surface, booth: named, live: !!x.live })
+  if (!answered && WHO_RE.test(x.q)) actions.unshift({ label: 'Delhi 2027 speakers', href: '/conference#delhi-speakers' }, { label: 'Past speakers', href: '/past-speakers' })
+  if (why === 'price' && !actions.some(a => a.href)) actions.unshift(topic === 'booth' ? { label: 'Booth sizes and prices', href: P.boothPrices } : { label: 'See the passes', href: P.passes })
   // "Tap Talk to our team" with no such button under it (16 Dec review): the words go.
   if (wa) answer = waWords(answer)
-  else if (!actions.some(a => a.do === 'lead')) answer = answer.replace(/[ \t]*(\.\s*)?(please )?tap talk to our team[^.\n]*\.?/gi, (m, dot) => dot ? '.' : '').replace(/\n{3,}/g, '\n\n').trim()
+  else if (!actions.some(a => a.do === 'lead')) {
+    const rest = withoutTeamTap(answer)
+    // When those words were the whole answer, they stay and get their button (three people got an empty reply).
+    if (saysMore(answer)) answer = rest
+    else actions.push({ label: 'Talk to our team', do: 'lead', interest: 'other' })
+  }
+  answer = noReplyTime(answer)
   return { answer, answered, why, intent, actions, cites, found, model, me,
     booths, booth: named && booths.length ? named.name : '', picked: facts.map(f => f.id) }
 }

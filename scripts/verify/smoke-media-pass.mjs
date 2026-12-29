@@ -39,7 +39,7 @@ const infl = (o = {}) => ({ kind: 'influencer', name: 'Asha Rao', email: 'asha@c
 let r = await call('/media-pass');
 check('GET /media-pass is a page with the form', r.status === 200 && /<form class="mp-card" id="mp-form" novalidate>/.test(r.text) && /<h1>Media &amp; Influencer Pass<\/h1>/.test(r.text), r.status);
 check('the page loads its own script, and has no script of its own beyond the site menu\'s one line', /<script src="\/js\/media-pass\.js\?v=\d+" defer><\/script>/.test(r.text) && (r.text.match(/<script>/g) || []).length === 1);
-check('the page says the 2 working days and nothing more', /We review every request and reply by email within 2 working days\./.test(r.text) && !/24 hours|within one working day/i.test(r.text));
+check('the page says we reply by email, and no reply time', /We review every request and reply by email\./.test(r.text) && !/24 hours|working day/i.test(r.text));
 check('the page asks the influencer questions: platforms with followers, the plan, samples', ['pf-instagram-handle', 'pf-youtube-followers', 'pf-other-name', 'mp-format-live', 'mp-before', 'mp-during', 'mp-after', 'mp-sample-1', 'mp-collabs'].every((id) => r.text.includes('id="' + id + '"')));
 check('the page asks the media questions: publication, beat, work links, plan', ['mp-outlet', 'mp-beat', 'mp-work-1', 'mp-work-3', 'mp-coverage'].every((id) => r.text.includes('id="' + id + '"')));
 check('inputs are 16px and tap targets at least 50px (no zoom on a phone)', /font-size:16px;line-height:1\.4;min-height:50px/.test(r.text) && /\.mp-btn\{[^}]*min-height:54px/.test(r.text));
@@ -86,7 +86,7 @@ check('the hidden box filled in: thanked, nothing stored, nothing sent', r.statu
 // ---------------------------------------------------------------- a request stored
 r = await apply(infl(), '10.9.9.1');
 const ashaId = r.json?.id;
-check('an influencer request is taken: 200, its reference, the 2 working days', r.status === 200 && r.json.ok && r.json.ref === 'BHAI-INQ-' + String(ashaId).padStart(5, '0') && /2 working days/.test(r.json.message), r.json);
+check('an influencer request is taken: 200, its reference, and that we reply by email', r.status === 200 && r.json.ok && r.json.ref === 'BHAI-INQ-' + String(ashaId).padStart(5, '0') && /reply by email\./.test(r.json.message), r.json);
 let q = inq(ashaId), meta = JSON.parse(q.metadata);
 check('stored as a media enquiry, new, with the subject the desk reads', q.inquiry_type === 'media' && q.status === 'new' && q.subject === 'Media & Influencer Pass: Influencer - Asha Explains AI' && q.email === 'asha@creator.in' && q.phone === '9820012345' && q.organization === 'Asha Explains AI', q);
 check('metadata: the kind, the form, designation and city', meta.source === 'media_pass_form' && meta.kind === 'influencer' && meta.designation === 'Creator' && meta.city === 'Pune' && !!meta.agreed_at);
@@ -96,7 +96,7 @@ check('metadata: what they will make and when, brand work', meta.formats.join() 
 check('the words for the desk carry the platforms and followers', /Platforms: Instagram @asha\.ai \(45,000 followers\); YouTube https:\/\/www\.youtube\.com\/@AshaExplains \(1,20,000 followers\)/.test(q.message) && /Followers in all: 1,65,000/.test(q.message), q.message);
 let me = mailTo('asha@creator.in'), team = mailTo('team@bharataiinnovation.com');
 check('the applicant gets a copy from our sender, no unsubscribe footer', me.length === 1 && subj(me[0]) === 'We have your Influencer Pass request - Bharat AI Innovation 2026' && !/Unsubscribe from event updates/.test(bodyOf(me[0])), me.map(subj));
-check('...it says the 2 working days, the reference, the answers, and to tag us', /We review every request and reply by email within 2 working days\./.test(bodyOf(me[0])) && bodyOf(me[0]).includes(r.json.ref) && /Reels or Shorts/.test(bodyOf(me[0])) && /@bharataiinnovation\.ai/.test(bodyOf(me[0])));
+check('...it says we reply by email, the reference, the answers, and to tag us', /We review every request and reply by email\./.test(bodyOf(me[0])) && bodyOf(me[0]).includes(r.json.ref) && /Reels or Shorts/.test(bodyOf(me[0])) && /@bharataiinnovation\.ai/.test(bodyOf(me[0])));
 check('the team is told at the address in Settings, with the followers in the subject', team.length === 1 && subj(team[0]) === 'New Influencer Pass request: Asha Rao (Asha Explains AI, 1,65,000 followers)', team.map(subj));
 check('...with every answer, the links clickable, and the way to Admin', /href="https:\/\/www\.instagram\.com\/reel\/abc"/.test(bodyOf(team[0])) && /Live stories from the expo floor/.test(bodyOf(team[0])) && /href="https:\/\/bharataiinnovation\.com\/admin#media"/.test(bodyOf(team[0])));
 check('the request is in the history as from the public form', auditOf('media-pass.applied', ashaId).length === 1 && auditOf('media-pass.applied', ashaId)[0].actor === 'public form');

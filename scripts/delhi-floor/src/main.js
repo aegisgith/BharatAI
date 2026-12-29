@@ -2240,7 +2240,7 @@ function showBooth(b, fly) {
     (planUrl(b) ? '<p class="p-note"><a target="_blank" rel="noopener" href="' + esc(planUrl(b)) + '">See the plan with sizes</a></p>' : '') +
     (booked ? '' : '<a class="btn" target="_blank" rel="noopener" href="' + esc(applyUrl(b)) + '">Apply for this size</a>') +
     '<div class="p-row">' + (NO3D ? '' : '<button type="button" id="p-walk">' + (mode === 'plan' ? 'See it in 3D' : 'Walk to it') + '</button>') + '<button type="button" id="p-copy">Copy link</button></div>' +
-    '<p class="p-hint">You book a booth size. Booth numbers and places are fixed with the venue\'s final layout and can change until then. We review every application and reply within 2 working days.</p>';
+    '<p class="p-hint">You book a booth size. Booth numbers and places are fixed with the venue\'s final layout and can change until then. We review every application and reply by email.</p>';
   panel.hidden = false;
   if (el('p-walk')) el('p-walk').onclick = () => { if (mode === 'plan') { setMode('explore', true, true); flyToBooth(b); showBooth(b, false); } else walkToBooth(b); };
   el('p-copy').onclick = e => copyLink(b.c, e.currentTarget);

@@ -77,7 +77,7 @@ insert('staff', { name: 'Desk One', username: 'desk1', password_hash: 'x', role:
   const cbMail = mailTo('asha@example-labs.in');
   const cbRef = 'BHAI-INQ-' + String(r6.json.id).padStart(5, '0');
   check('call back: with the switch off, the person still gets one email, and the team gets theirs', r6.status === 201 && cbMail.length === 1 && mailTo('team@bharataiinnovation.com').length === 1, mail.map((m) => m.Recipients.To));
-  check('call back: "We will call you", with the number they gave, the reference and the booths link', cbMail[0]?.Content.Subject === 'We will call you (' + cbRef + '): Bharat AI Innovation Delhi 2027' && bodyOf(cbMail[0]).includes('will call you on <strong>98765 43210</strong> within two working days') && bodyOf(cbMail[0]).includes(cbRef) && bodyOf(cbMail[0]).includes('/exhibition#delhi') && bodyOf(cbMail[0]).includes('Hello Asha'), cbMail[0]?.Content.Subject);
+  check('call back: "We will call you", with the number they gave, the reference and the booths link', cbMail[0]?.Content.Subject === 'We will call you (' + cbRef + '): Bharat AI Innovation Delhi 2027' && bodyOf(cbMail[0]).includes('will call you on <strong>98765 43210</strong>.') && !/working day/.test(bodyOf(cbMail[0])) && bodyOf(cbMail[0]).includes(cbRef) && bodyOf(cbMail[0]).includes('/exhibition#delhi') && bodyOf(cbMail[0]).includes('Hello Asha'), cbMail[0]?.Content.Subject);
   check('call back: a reply to their own request carries no unsubscribe footer', !/unsubscribe/i.test(bodyOf(cbMail[0])));
   check('call back: written in the history as an automatic call-back acknowledgement', audits(r6.json.id, 'inquiry.autoack').length === 1 && /call_back/.test(audits(r6.json.id, 'inquiry.autoack')[0].detail));
   mail.length = 0;

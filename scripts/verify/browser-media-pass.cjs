@@ -81,7 +81,7 @@ const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KH
     await page.click('label[for="mp-agree"]');
     check('still nothing sent while a box was wrong', (await db()).requests.length === 1);
     await page.click('#mp-go');
-    check('sent: the thank-you replaces the form and says the 2 working days', await until(async () => await page.locator('#mp-done').isVisible() && !(await page.locator('#mp-form').isVisible())) && /reply by email within 2 working days/.test(await page.locator('#mp-done').innerText()));
+    check('sent: the thank-you replaces the form and says we reply by email', await until(async () => await page.locator('#mp-done').isVisible() && !(await page.locator('#mp-form').isVisible())) && /reply by email\./.test(await page.locator('#mp-done').innerText()));
     let d = await db();
     const asha = d.requests.find((x) => x.email === 'asha@creator.in');
     const meta = asha && JSON.parse(asha.metadata);

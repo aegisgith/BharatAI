@@ -30,6 +30,7 @@ const SITE = 'https://bharataiinnovation.com'
 // dateModified. Move it when the words change.
 export const UPDATED = '2026-12-28'
 const CSS_V = '20261228'
+const PANEL_JS_V = '20261229'
 const problems = []
 
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -265,7 +266,7 @@ function commonFaq(s) {
     ['When and where is Bharat AI Innovation Delhi 2027?', `On ${EVENT.datesLong}, at ${EVENT.venue}.`],
     ['How do I get a pass?', 'Buy one on the passes page, bharataiinnovation.com/delhi-register, which lists every pass and what it includes.'],
   ]
-  if (s && !s.pavilion) out.push([`How do I exhibit in the ${s.floor || s.track + ' zone'}?`, 'Choose a booth size on the 3D floor plan at bharataiinnovation.com/delhi-floor, from a Startup Pod to a Mega Pavilion, and apply. The team reviews every application and replies within 2 working days.'])
+  if (s && !s.pavilion) out.push([`How do I exhibit in the ${s.floor || s.track + ' zone'}?`, 'Choose a booth size on the 3D floor plan at bharataiinnovation.com/delhi-floor, from a Startup Pod to a Mega Pavilion, and apply. The team reviews every application and replies by email.'])
   if (s) out.push([`Can my company host a panel or a round table ${s.pavilion ? 'here' : 'in this track'}?`, HOST_ANSWER])
   if (s && s.partner) out.push([`Can my company sponsor this track?`, `Yes. The Associate Partner package has one slot for ${s.partner}, with category exclusivity, a keynote, a leadership panel, an Innovation Talk and exhibition space. See bharataiinnovation.com/partner.`])
   out.push(['Is Bharat AI Innovation a government event?', 'No. It is organised by Aegis Knowledge Trust. Government departments are invited to show their AI work, like any other organisation.'])
@@ -882,7 +883,7 @@ ${cases.join('\n')}
             <h2 class="section-title" id="hp-steps-h">From proposal to programme</h2>
             <ol class="hp-steplist">
                 <li><b>You send a proposal</b><span>A format and a theme are enough to start. The rest can stay open.</span></li>
-                <li><b>We reply within 2 working days</b><span>We work out the theme, the moderator, the panel and the day with you.</span></li>
+                <li><b>We come back to you</b><span>We work out the theme, the moderator, the panel and the day with you.</span></li>
                 <li><b>You confirm the package</b><span>Your session goes on the programme with your company’s name on it.</span></li>
                 <li><b>You host it</b><span>28 or 29 July 2027, at Bharat Mandapam, New Delhi.</span></li>
             </ol>
@@ -894,7 +895,7 @@ ${cases.join('\n')}
         <div class="container hp-form-grid">
             <div class="hp-form-side">
                 <h2 class="section-title" id="hp-form-h">Send your hosting proposal</h2>
-                <p class="sx-lead">Tell us the format and the theme. We reply within 2 working days.</p>
+                <p class="sx-lead">Tell us the format and the theme, and our team will write to you.</p>
                 <p class="hp-side-note">Hosting is a paid partner package: ${HOST_PRICE} + GST for a panel or a round table. Sending this form does not commit you to anything.</p>
                 <p class="hp-side-note">Would you rather talk? Call <a href="tel:+918976580367">+91 89765 80367</a> or write to <a href="mailto:partner@bharataiinnovation.com">partner@bharataiinnovation.com</a>.</p>
             </div>
@@ -965,7 +966,7 @@ ${faqHTML(HOST_FAQ)}
     </section>
 ${sectorTabs('')}    </main>
     <script type="application/json" id="hp-themes">${themes}</script>
-` + FOOTER.replace('    <script src="/js/site-use.js', `    <script src="/js/host-panel.js?v=${CSS_V}" defer></script>\n    <script src="/js/site-use.js`)
+` + FOOTER.replace('    <script src="/js/site-use.js', `    <script src="/js/host-panel.js?v=${PANEL_JS_V}" defer></script>\n    <script src="/js/site-use.js`)
 }
 
 // ---- llms.txt and the sitemap ---------------------------------------------------------------

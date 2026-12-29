@@ -53,7 +53,7 @@ export const SITE_MENU = [
   ]],
   ['exhibit', 'Exhibit', 'प्रदर्शक बनें', [
     ['The exhibition', 'Booth types and sizes', '/exhibition', 'प्रदर्शनी', 'बूथ के प्रकार और आकार'],
-    ['Apply for a booth', 'We reply within 2 working days', '/delhi-exhibit', 'बूथ के लिए आवेदन', 'हम 2 कार्यदिवसों में जवाब देते हैं'],
+    ['Apply for a booth', 'Applying is free', '/delhi-exhibit', 'बूथ के लिए आवेदन', 'आवेदन करना मुफ़्त है'],
     ['AI Marketplace', 'Browse AI products', '/marketplace', 'एआई मार्केटप्लेस', 'एआई उत्पाद देखें'],
   ]],
   ['government', 'Government', 'सरकार', '/government'],
