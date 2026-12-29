@@ -807,6 +807,11 @@ const SENT_THING = /\b(proposals?|applications?|enquir(?:y|ies)|inquir(?:y|ies)|
 const SENT_IT = /\b(submitted|sent|applied|filled|filed|proposed)\b|\bmy (?:\w+ )?(?:proposal|application|enquiry|inquiry|request|form)\b/i
 const NO_NEWS = /\b(?:no|not|n[o']t|didn[o']?t|never|any|haven'?t|hasn'?t|still|waiting)\b.{0,30}\b(?:e-?mails?|mails?|reply|response|answer|confirmation|updates?|news|call)\b|\bstatus\b|\bpending\b/i
 export const noNewsYet = (q: string) => SENT_THING.test(q) && SENT_IT.test(q) && NO_NEWS.test(q) && !/\b(paid|payment|pass(?:es)?|tickets?|receipt|invoice)\b/i.test(q)
+// "How soon will you reply?": never a day or an hour (the organiser, 29 Dec 2026), so code words it.
+export const REPLY_WHEN_RE = /\b(?:how soon|how long|how fast|how quickly|when|how many (?:working |business )?(?:days|hours))\b.{0,60}\b(?:reply|replies|respond|response|revert|get back|(?:hear|heard) (?:back|from)|call(?: me| us)? back|contact (?:me|us)|review(?:ed)?|approv(?:e|ed|al))\b/i
+export const asksReplyTime = (q: string) => REPLY_WHEN_RE.test(q) && !/\b(paid|pay|payment|pass(?:es)?|tickets?|receipt|invoice|refund\w*|visa|do (?:i|we) have)\b/i.test(q)
+// A speaker asking for a pass: the team arranges it, nobody asks them to buy one.
+export const SPEAKER_RE = /\b(?:speaker|keynote|panell?ist|moderator|session chair|invited to speak|i(?:'m| am) speaking)\b|वक्ता/i
 export const THANKS_RE = /^\W*(?:ok(?:ay)? )?(?:thanks?(?: you| u)?|thx|dhanyavaa?d|dhanyawaa?d|shukriya)(?:[\s,]+(?:so much|a lot|very much|bharti|ji))*\W*$|^\s*(?:धन्यवाद|शुक्रिया)[\s!।.]*$/i
 export const SHORT_RE = /^\W*(?:yes|yeah|yep|yup|sure|ok(?:ay)?|k|no|nope|haa?n(?: ji)?|ji|nahi|theek hai|great|good|nice|got it)\W*$|^\s*(?:हाँ|हां|जी|जी हाँ|नहीं|ठीक है)[\s!।.]*$/i
 const shortText = (hi: boolean, wa: boolean) => hi
@@ -824,10 +829,26 @@ export function knownAsk(q: string, x: { surface: string; live?: boolean; histor
     // On WhatsApp it stays unanswered, so that a person is told and replies there.
     return { ...fixed(answer, actionsFor('fulfil', '', { surface: x.surface, live: !!x.live }), ref ? 'reference' : 'no_news', 'fulfil'), answered: !wa }
   }
+  if (asksReplyTime(q)) {
+    const answer = hi ? 'हमारी टीम हर संदेश और आवेदन पढ़ती है और ईमेल से जवाब देती है। मैं दिन नहीं बता सकती। Spam और Promotions भी देख लीजिए।' + (wa ? '' : ' किसी से बात करनी हो तो Talk to our team दबाइए और अपना नंबर लिखिए।')
+      : 'Our team reads every message and application and replies by email. I cannot tell you the day. Please look in Spam and Promotions too.' + (wa ? '' : ' To speak to someone, tap Talk to our team and leave your number.')
+    return { ...fixed(answer, actionsFor('fulfil', '', { surface: x.surface, live: !!x.live }), 'reply_time', 'fulfil'), answered: !wa }
+  }
   if (THANKS_RE.test(q)) return fixed(hi ? 'आपका स्वागत है। Delhi 2027 के बारे में कुछ और पूछना हो तो बताइए।' : 'You are welcome. Ask me any time you want to know something else about Delhi 2027.', [], 'thanks')
   if (SHORT_RE.test(q) && !x.history.length) return shortAnswer(hi, wa)
   return null
 }
+// The words of the team's own note on speakers, before the way to have a registered pass sent again.
+function speakerPass(m: Answer, hi: boolean, wa: boolean): Answer {
+  const first = hi ? 'आप Delhi 2027 के आमंत्रित वक्ता हैं तो आपका पास हमारी टीम बनाती है। अपने निमंत्रण वाले ईमेल का जवाब दीजिए, या अपना नाम और संस्था register@bharataiinnovation.com पर लिखिए।'
+    : 'If you have been invited to speak at Delhi 2027, our team arranges your pass. Please reply to your invitation email, or write to register@bharataiinnovation.com with your name and organisation.'
+  const again = !wa && m.actions.some(a => a.label === 'Email me my pass')
+  return { ...m, why: 'mypass_speaker', answered: !wa,
+    answer: first + (again ? (hi ? ' पास पहले ही बन चुका है तो Email me my pass दबाइए।' : ' If your pass is already made, tap Email me my pass.') : ''),
+    actions: [...m.actions.filter(a => a.do !== 'buy' && a.do !== 'lead' && a.href !== P.passes), { label: 'Talk to our team', do: 'lead', interest: 'help' }] }
+}
+// The model's loose ends: "The team will reply\ntap Talk to our team".
+const tidyLines = (a: string) => a.replace(/([\p{Ll}\d])\n(?=tap )/gu, '$1.\n').replace(/(^|\n)tap (?=\p{Lu})/gu, '$1Tap ').replace(/(Tap Talk to our team)$/, '$1.')
 // An answer without "Tap Talk to our team", and whether anything is left of it then.
 const withoutTeamTap = (a: string) => a.replace(/[ \t]*(\.\s*)?(please )?tap talk to our team[^.\n]*\.?/gi, (m, dot) => dot ? '.' : '').replace(/\n{3,}/g, '\n\n').trim()
 const saysMore = (a: string) => withoutTeamTap(a).replace(/[^\p{L}\p{N}]/gu, '').length >= 3
@@ -866,13 +887,13 @@ export function passFact(): Fact | null {
 // notes as they would be after an approval. Every visitor route leaves it out.
 export async function answerQuestion(c: any, x: { q: string; history: Turn[]; page: string; surface: string; appFacts?: Fact[]; live?: boolean; wa?: string; knowledge?: Fact[] }): Promise<Answer> {
   if (x.surface !== 'whatsapp' && wantsChatEmail(x.q)) return chatEmailAnswer(x.q, x.history)
-  if (wantsMyPass(x.q)) { const m = await myPassAnswer(c, x.q, x.surface, x.wa || '').catch(() => null); if (m) return m }
+  if (wantsMyPass(x.q)) { const m = await myPassAnswer(c, x.q, x.surface, x.wa || '').catch(() => null); if (m) return m.mypass || m.why === 'mypass_ready' || !SPEAKER_RE.test(x.q) ? m : speakerPass(m, hindi(x.q), x.surface === 'whatsapp') }
   const done = fixedAnswer(x.q, x.surface) || knownAsk(x.q, x)
   if (done) return done
   const direct = intentOf(x.q)
   const wa = x.surface === 'whatsapp'
   // "talk to the team", and nothing else: the team, never the model telling them to write it again.
-  const bare = wa && WA_BARE_RE.test(x.q)
+  const bare = WA_BARE_RE.test(x.q)
   const intent = bare ? 'human' : intentWithHistory(x.q, x.history)
   const [site, knowledge] = await Promise.all([siteFacts(c), x.knowledge ? Promise.resolve(x.knowledge) : knowledgeFacts(c)])
   const cards = boothCards(boothChoicesNow())
@@ -965,7 +986,7 @@ export async function answerQuestion(c: any, x: { q: string; history: Turn[]; pa
     if (saysMore(answer)) answer = rest
     else actions.push({ label: 'Talk to our team', do: 'lead', interest: 'other' })
   }
-  answer = noReplyTime(answer)
+  answer = tidyLines(noReplyTime(answer))
   return { answer, answered, why, intent, actions, cites, found, model, me,
     booths, booth: named && booths.length ? named.name : '', picked: facts.map(f => f.id) }
 }
