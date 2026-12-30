@@ -66,6 +66,8 @@ const hit = async (path, init = {}, host = 'https://bharataiinnovation.com') => 
 const post = (path, o, ip = '10.3.3.3', host) => hit(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip }, body: JSON.stringify(o) }, host);
 const bodyOf = (m) => m.Content.Body[0].Content;
 const to = (addr) => mail.filter((m) => m.Recipients.To.includes(addr));
+// The organiser, 30 Dec 2026: we never say how soon we reply (handbook, section 27).
+const SOON = /within (?:a|an|one|two|three|four|five|\d+) (?:working |business )?(?:hours?|days?|weeks?)|(?:working|business) days?|24 hours/i;
 
 // ---- free Visitor Pass ----
 const V = { pass: 'visitor', first_name: 'Asha', last_name: 'Rao', email: 'Asha.Rao@Example.com', phone: '98200 11111', consent: 'yes' };
@@ -97,6 +99,7 @@ mail = [];
 r = await post('/api/agent-summit/pass', { ...B, job_title: 'CIO' });
 await settled();
 check('a Buyer Pass waits for the team', r.status === 201 && r.json?.status === 'under_review' && rows('SELECT badge_type FROM attendees WHERE email = ?', ['vikram@bigbank.example.com'])[0]?.badge_type === 'Buyer Pass', r.text);
+check('the buyer hears it is confirmed by email, with no number of days', /confirm by email/.test(r.json?.message || '') && !SOON.test(r.json?.message || '') && to('vikram@bigbank.example.com').every((m) => /confirm by email/.test(bodyOf(m)) && !SOON.test(bodyOf(m))), r.text);
 check('the buyer is told and the team is told', to('vikram@bigbank.example.com').length === 1 && mail.some((m) => /Buyer Pass request, AI Agent Summit/.test(m.Content.Subject)), mail.map((m) => m.Content.Subject).join(' | '));
 
 // ---- paid Delegate Pass, from the summit's own domain ----
@@ -133,6 +136,7 @@ r = await post('/api/agent-summit/apply', A);
 await settled();
 const app = rows("SELECT * FROM inquiries WHERE inquiry_type = 'agent_showcase'")[0] || {};
 const meta = JSON.parse(app.metadata || '{}');
+check('the applicant is told the committee replies by email, with no number of days', /will reply by email/.test(r.json?.message || '') && !SOON.test(r.json?.message || ''), r.text);
 check('an application is an agent_showcase enquiry, event 1, edition agent-summit-2027', r.status === 201 && app.event_id === 1 && meta.edition === 'agent-summit-2027' && meta.package === 'growth' && meta.agent_name === 'InvoiceBot' && app.email === 'neha@agentco.example.com', r.text + ' ' + JSON.stringify(app));
 check('its subject and message carry the package, category and demo link', /AI Agent Summit 2027 · Showcase: InvoiceBot \(Growth Showcase\)/.test(app.subject) && /Finance, BFSI/.test(app.message) && /loom\.example/.test(app.message), app.subject);
 check('the team is told about the application', mail.some((m) => /enquiry/i.test(m.Content.Subject) && /InvoiceBot|Neha/.test(m.Content.Subject + bodyOf(m))), mail.map((m) => m.Content.Subject).join(' | '));
@@ -142,6 +146,7 @@ check('the same agent from the same email again: the same application', r.status
 // ---- partner enquiry ----
 r = await post('/api/agent-summit/enquire', { name: 'Rahul Mehta', email: 'rahul@cloudco.example.com', company: 'CloudCo', tier: 'gold', message: 'Interested in Gold.', consent: 'yes' });
 const enq = rows("SELECT * FROM inquiries WHERE inquiry_type = 'sponsorship'")[0] || {};
+check('a partner is told the team replies by email, with no number of days', /will reply by email/.test(r.json?.message || '') && !SOON.test(r.json?.message || ''), r.text);
 check('a partner enquiry is a sponsorship enquiry marked for the summit', r.status === 201 && /AI Agent Summit 2027 · Partner: Gold/.test(enq.subject) && JSON.parse(enq.metadata || '{}').edition === 'agent-summit-2027', r.text + ' ' + enq.subject);
 
 // ---- the app stays closed to event 3; Admin ----
@@ -939,6 +944,11 @@ check('the dashboard needs Admin', r.status === 401 || r.status === 403, String(
   // The organiser, 26 Nov 2026: we invite buyers and investors and try to bring them, but never promise them.
   const promises = files.filter((f) => /pre-arranged buyer|panel of enterprise buyers|buyer panel|in front of the CIOs and investors|introductions to the companies|Reach the CIOs/i.test(readFileSync(new URL(f, dir), 'utf8')));
   check('no page promises buyers, investors, meetings or introductions', promises.length === 0, 'still promises: ' + promises.join(', '));
+  // The organiser, 30 Dec 2026: no page says how soon we reply. What stays: the refund policy's days, the recording
+  // within two weeks, paying within 10 days, and "One working day" in the letter to a manager (the day out of office).
+  const REPLY_SOON = /(?:repl(?:y|ies)|respond|(?:we|and|to) confirm|decision|hear back|approval|approved|get back)[^.<]{0,80}(?:within|in) (?:a|an|one|two|three|four|five|\d+) (?:working |business )?(?:hours?|days?)|(?:two|three|four|five|\d+) (?:working|business) days/i;
+  const soon = [...files.filter((f) => f !== 'refund.html'), 'group.html', 'masterclasses.html', 'press.html', 'tours.html'].filter((f) => REPLY_SOON.test(readFileSync(new URL(f, dir), 'utf8')));
+  check('no page says how soon we reply: by email, and no number of days', soon.length === 0 && /replies by email/.test(sc) && /We reply by email with the partner deck/.test(pt), 'still says when: ' + soon.join(', '));
   // The challenge and the board (26 Nov 2026): each page posts to its own route, and the home page links to both.
   const chp = readFileSync(new URL('challenge.html', dir), 'utf8');
   const pbp = readFileSync(new URL('problems.html', dir), 'utf8');

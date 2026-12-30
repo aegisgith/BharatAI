@@ -284,7 +284,7 @@ async function sendFreePassEmail(c: any, a: any, kind: string) {
     const esc = h.payEsc
     const info = FREE_PASSES[kind]
     const body = info.review
-      ? P(`Thank you for asking for a <strong>${info.label}</strong> for ${SUMMIT_EVENT_NAME}. ${info.label}es are complimentary for people who ${kind === 'buyer' ? 'evaluate AI agents for their organisation' : 'invest in applied AI'}. Our team will check your details and confirm within three working days.`)
+      ? P(`Thank you for asking for a <strong>${info.label}</strong> for ${SUMMIT_EVENT_NAME}. ${info.label}es are complimentary for people who ${kind === 'buyer' ? 'evaluate AI agents for their organisation' : 'invest in applied AI'}. Our team will check your details and confirm by email.`)
       : P(`Your <strong>Visitor Pass</strong> for ${SUMMIT_EVENT_NAME} is confirmed. It covers the showcase floor all day, and seating in the main hall when seats are free.`)
     const html = summitMail(info.review ? 'Request received' : 'You are registered',
       `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi <strong>${esc(a.name)}</strong>,</p>` + body +
@@ -485,7 +485,7 @@ app.post('/api/agent-summit/pass', async (c) => {
     return c.json({
       ok: true, reference: 'AAS27-' + a.id, pass: free.label, status: free.review ? 'under_review' : 'confirmed',
       message: free.review
-        ? `Thank you. ${free.label}es are complimentary for people who ${key === 'buyer' ? 'evaluate AI agents for their organisation' : 'invest in applied AI'}. Our team will confirm yours within three working days. Your reference is AAS27-${a.id}.`
+        ? `Thank you. ${free.label}es are complimentary for people who ${key === 'buyer' ? 'evaluate AI agents for their organisation' : 'invest in applied AI'}. Our team will check your details and confirm by email. Your reference is AAS27-${a.id}.`
         : `Your Visitor Pass is confirmed. We will email your entry pass in the week before the summit. Your reference is AAS27-${a.id}.`,
     }, 201)
   }
@@ -593,7 +593,7 @@ app.post('/api/agent-summit/apply', async (c) => {
     subject: `AI Agent Summit 2027 · Showcase: ${agent} (${SHOWCASE_PACKAGES[pkg].label})`, message, metadata: meta,
   })
   await h.audit(c, 'summit.apply', 'inquiry', id, { package: pkg, agent }, { actor: 'public registration', kind: 'public' })
-  return c.json({ ok: true, reference: 'AAS27-A' + id, message: `Application received for ${agent}. The evaluation committee reviews applications every week and will reply within five working days. Your reference is AAS27-A${id}.` }, 201)
+  return c.json({ ok: true, reference: 'AAS27-A' + id, message: `Application received for ${agent}. The evaluation committee reviews every application and will reply by email. Your reference is AAS27-A${id}.` }, 201)
 })
 
 const TIERS: Record<string, string> = { presenting: 'Presenting Partner (Rs 20,00,000)', platinum: 'Platinum (Rs 10,00,000)', gold: 'Gold (Rs 5,00,000)', 'add-on': 'An add-on or extra floor space', challenge: 'AI Agent Challenge partner', break: 'Break the agent booth partner' }
@@ -618,7 +618,7 @@ app.post('/api/agent-summit/enquire', async (c) => {
     metadata: { edition: EDITION, tier: String(b.tier || ''), job_title: text(b.job_title, 100), page: 'ai-agent-summit/partners' },
   })
   await h.audit(c, 'summit.enquire', 'inquiry', id, { tier: String(b.tier || '') }, { actor: 'public registration', kind: 'public' })
-  return c.json({ ok: true, reference: 'AAS27-E' + id, message: `Thank you, ${titledName(name) || name}. Our partnerships team will reply within one working day with the partner deck and what is still open. Your reference is AAS27-E${id}.` }, 201)
+  return c.json({ ok: true, reference: 'AAS27-E' + id, message: `Thank you, ${titledName(name) || name}. Our partnerships team will reply by email with the partner deck and what is still open. Your reference is AAS27-E${id}.` }, 201)
 })
 
 // ---- The AI Agent Challenge and the problem board (26 Nov 2026) ----
