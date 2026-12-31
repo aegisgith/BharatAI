@@ -3054,16 +3054,23 @@ async function notifyConnectionAccepted(c: any, connectionId: any): Promise<void
     if (!row?.from_email) return
     if (netSamePerson(row.from_id, row.to_id)) return
     const at = [row.to_job_title, row.to_company].filter(Boolean).map(escEmail).join(', ')
+    // Mumbai's two days and its boardrooms belong to Mumbai, and only while it is still ahead
+    // (31 Dec 2026: Delhi people were told "the 20th or 21st" and "four WTC boardrooms").
+    const evNo = Number(row.ev) || 1
+    const mumbaiAhead = evNo === 1 && !mumbaiIsOver()
+    const accepted = `<strong>${escEmail(row.to_name)}</strong>${at ? ', ' + at : ''} accepted your connection request. You can message them now`
     const html = networkingEmailHTML({
       title: 'Your connection was accepted',
       greeting: netFirstName(row.from_name),
       lead: Number(row.ev) === SUMMIT_EVENT_ID
         ? `<strong>${escEmail(row.to_name)}</strong>${at ? ' (' + at + ')' : ''} accepted your connection request. You can message them now, or ask for a time to meet on 16 April.`
-        : `<strong>${escEmail(row.to_name)}</strong>${at ? ', ' + at : ''} accepted your connection request. You can message them now, or put a time in the diary for the 20th or 21st, the good slots go early.`,
-      detail: Number(row.ev) === SUMMIT_EVENT_ID ? '' : netQuote('#0f7b47',
+        : evNo === DELHI_EVENT_ID ? accepted + ', or ask for a time to meet on 28 or 29 July.'
+        : mumbaiAhead ? accepted + ', or put a time in the diary for the 20th or 21st, the good slots go early.'
+        : accepted + '.',
+      detail: !mumbaiAhead ? '' : netQuote('#0f7b47',
         'Meeting properly? The four WTC boardrooms can be booked by the hour for a private conversation, ' +
         'and they are the only rooms on site you can reserve. They go first to whoever asks first.'),
-      cta: 'Message them and pick a time',
+      cta: evNo === 1 && !mumbaiAhead ? 'Message them' : 'Message them and pick a time',
       ctaUrl: await networkingAppUrl(c, '#inbox', row.ev),
       ev: row.ev,
     })
@@ -12156,12 +12163,18 @@ app.put('/api/connections/:id', async (c) => {
       return c.json({ error: 'Only the person you asked can answer this request.' }, 403)
     }
   }
-  // Gate on a real transition: the client calls this straight from a button, and a
-  // double-tap on Accept would otherwise mail the requester twice. IS NOT (not !=)
-  // because a NULL status must still count as a move.
+  // Only a request that is still open can be answered (31 Dec 2026). Until then one its
+  // sender had withdrawn, or one already declined, could still be accepted from the app,
+  // with a mail to the sender. The one-tap link always had this rule. A second tap on
+  // the same button is a quiet yes and mails nobody. A row without a status counts as open.
+  const cur = await c.env.DB.prepare('SELECT status, from_attendee_id, to_attendee_id FROM connections WHERE id = ?').bind(id).first() as any
+  if (!cur) return c.json({ error: 'Connection not found' }, 404)
+  if (cur.status === status) return c.json({ success: true })
+  if (cur.status && cur.status !== 'pending') return c.json({ error: 'This request is no longer open.', code: 'not_open' }, 409)
+  if (status === 'accepted' && !isAdminRequest(c) && await netBlocked(c, cur.from_attendee_id, cur.to_attendee_id)) return c.json({ error: NET_BLOCKED_SENTENCE }, 403)
   const upd = await c.env.DB.prepare(
-    'UPDATE connections SET status = ? WHERE id = ? AND status IS NOT ?'
-  ).bind(status, id, status).run()
+    "UPDATE connections SET status = ? WHERE id = ? AND (status IS NULL OR status = 'pending')"
+  ).bind(status, id).run()
   // Decline stays deliberately silent -- "X declined you" helps nobody, and the app
   // already shows the status.
   if (upd?.meta?.changes === 1 && status === 'accepted') {
@@ -12201,7 +12214,7 @@ app.get('/api/messages/:userId/:otherUserId', async (c) => {
   const reader = isAdminRequest(c) ? null : await verifyAttendeeSession(c)
   if (!attendeeSessionSecret(c) || (reader !== null && String(reader) === String(userId))) {
     await c.env.DB.prepare(
-      'UPDATE messages SET is_read = 1 WHERE sender_id = ? AND receiver_id = ?'
+      'UPDATE messages SET is_read = 1 WHERE sender_id = ? AND receiver_id = ? AND is_read = 0'
     ).bind(otherUserId, userId).run()
   }
 
@@ -12614,6 +12627,17 @@ app.put('/api/meetings/:id', async (c) => {
       return c.json({ error: 'Only the person you asked can accept or decline this meeting.' }, 403)
     }
   }
+  // Only an open request can be accepted or declined, and only an open or accepted one
+  // cancelled (31 Dec 2026). Until then a request that was declined, cancelled (by its
+  // sender or by a block) or already over could still be accepted from the app, with a
+  // mail and a table. The one-tap link always had these rules. A second tap on the same
+  // button is a quiet yes and mails nobody.
+  const cur = await c.env.DB.prepare('SELECT status, requester_id, requestee_id, meeting_time FROM meetings WHERE id = ?').bind(id).first() as any
+  if (!cur) return c.json({ error: 'Meeting not found' }, 404)
+  if (cur.status === status) return c.json({ success: true })
+  const stillOpen = status === 'cancelled' ? (cur.status === 'pending' || cur.status === 'accepted') : cur.status === 'pending'
+  if (!stillOpen) return c.json({ error: 'This meeting request is no longer open.', code: 'not_open' }, 409)
+  if (status === 'accepted' && !isAdminRequest(c) && await netBlocked(c, cur.requester_id, cur.requestee_id)) return c.json({ error: NET_BLOCKED_SENTENCE }, 403)
   // Accepting a time that clashes with another accepted meeting of either of them is
   // refused (12 Nov 2026); they can propose another time instead.
   if (status === 'accepted') {
@@ -12624,8 +12648,10 @@ app.put('/api/meetings/:id', async (c) => {
   // Same transition gate as connections: Accept is a button, and buttons get
   // double-tapped. Only a status that actually moved mails anyone.
   const upd = await c.env.DB.prepare(
-    'UPDATE meetings SET status = ? WHERE id = ? AND status IS NOT ?'
-  ).bind(status, id, status).run()
+    status === 'cancelled'
+      ? "UPDATE meetings SET status = ? WHERE id = ? AND status IN ('pending', 'accepted')"
+      : "UPDATE meetings SET status = ? WHERE id = ? AND status = 'pending'"
+  ).bind(status, id).run()
   // Always the requester, which is right: the UI only offers accept/decline to the
   // other side. 'cancelled' is excluded because that is the requester acting on
   // their own meeting -- mailing them their own click is noise.
@@ -16759,6 +16785,12 @@ app.put('/api/attendees/:id/profile', async (c) => {
     let v = String(body[k] ?? '').trim().slice(0, max)
     if (k === 'name' && !v) return c.json({ error: 'Name cannot be empty.' }, 400)
     if (k === 'lunch_inclusion' && !v) v = 'Yes'
+    // Web addresses only (31 Dec 2026): pages and emails print these as links. Another kind
+    // of link (javascript:, data:, mailto:) is refused; "linkedin.com/in/name" gets its https://.
+    if (v && (k === 'linkedin_url' || k === 'twitter_url' || k === 'website_url') && !/^https?:\/\//i.test(v)) {
+      if (/^[a-z][a-z0-9+-]*:/i.test(v)) return c.json({ error: 'Please give a web address that starts with https://' }, 400)
+      if (/^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#]|$)/i.test(v)) v = ('https://' + v).slice(0, max)
+    }
     sets.push(`${k} = ?`); vals.push(v)
   }
 
@@ -31147,6 +31179,10 @@ function connectDecisionPageHTML(o: any): string {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] as string))
   const p = o.person || {}
   const name = esc(p.from_name)
+  // Typed by the sender, so it is a link only when it is a web address (31 Dec 2026).
+  const linkedin = /^https?:\/\//i.test(String(p.from_linkedin || '').trim()) ? String(p.from_linkedin).trim() : ''
+  // Mumbai's boardrooms, and only while Mumbai is still ahead.
+  const rooms = (Number(p.ev) || 1) === 1 && !mumbaiIsOver()
   const tier = esc(netPassLabel(p.from_badge))
   const at = [p.from_job_title, p.from_company].filter(Boolean).map(esc).join(' &middot; ')
   const tags = String(p.from_interests || '').split(',').map((t: string) => t.trim()).filter(Boolean).slice(0, 6)
@@ -31184,7 +31220,7 @@ function connectDecisionPageHTML(o: any): string {
               <p class="text-[11px] font-semibold text-orange-700 uppercase tracking-wide mb-1.5">Why they want to meet</p>
               <p class="text-sm text-gray-700 leading-relaxed">&ldquo;${esc(note)}&rdquo;</p>
             </div>` : ''}
-         ${p.from_linkedin ? `<a href="${esc(p.from_linkedin)}" target="_blank" rel="noopener nofollow" class="inline-flex items-center gap-1.5 text-xs text-blue-600 hover:underline mb-5"><i class="fab fa-linkedin"></i>View their LinkedIn</a>` : ''}
+         ${linkedin ? `<a href="${esc(linkedin)}" target="_blank" rel="noopener nofollow" class="inline-flex items-center gap-1.5 text-xs text-blue-600 hover:underline mb-5"><i class="fab fa-linkedin"></i>View their LinkedIn</a>` : ''}
          <div class="flex flex-col sm:flex-row gap-2.5 mt-6">
            <button type="button" onclick="respond('accepted')" id="btn-accept" class="flex-1 py-3.5 rounded-xl text-sm font-bold text-white transition-all" style="background:linear-gradient(135deg,#FF6B00,#FF8C38);">Accept and connect</button>
            <button type="button" onclick="respond('declined')" id="btn-decline" class="sm:w-40 py-3.5 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-all">Not now</button>
@@ -31195,10 +31231,10 @@ function connectDecisionPageHTML(o: any): string {
        <div id="decide-accepted" class="${o.state === 'accepted' ? '' : 'hidden'} text-center py-4">
          <div class="w-14 h-14 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-4"><i class="fas fa-check text-xl text-green-600"></i></div>
          <h1 class="text-xl font-bold mb-2">You are connected with ${name}</h1>
-         <p class="text-sm text-gray-500 mb-6">They can message you in the app now. If this is worth a proper sit-down, the four WTC boardrooms can be reserved by the hour for 20 and 21 November, and they go to whoever asks first.</p>
+         <p class="text-sm text-gray-500 mb-6">They can message you in the app now.${rooms ? ' If this is worth a proper sit-down, the four WTC boardrooms can be reserved by the hour for 20 and 21 November, and they go to whoever asks first.' : ''}</p>
          <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
-           <a href="/contact#meeting_room" class="px-6 py-3 rounded-xl text-sm font-bold text-white" style="background:linear-gradient(135deg,#FF6B00,#FF8C38);">Ask about a private boardroom</a>
-           <a href="${esc(o.appUrl || '/app#inbox')}" class="px-6 py-3 rounded-xl text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200">Message them</a>
+           ${rooms ? '<a href="/contact#meeting_room" class="px-6 py-3 rounded-xl text-sm font-bold text-white" style="background:linear-gradient(135deg,#FF6B00,#FF8C38);">Ask about a private boardroom</a>' : ''}
+           <a href="${esc(o.appUrl || '/app#inbox')}" class="px-6 py-3 rounded-xl text-sm ${rooms ? 'font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200' : 'font-bold text-white'}"${rooms ? '' : ' style="background:linear-gradient(135deg,#FF6B00,#FF8C38);"'}>Message them</a>
          </div>
        </div>
 
@@ -33628,7 +33664,7 @@ function mainPageHTML(ev: number = 1, opts: DelhiAppParts = {}): string {
        CSS above. Moving the link earlier would flip that cascade. -->
   <link rel="stylesheet" href="${TW_CSS}">
   <!-- The website’s design on the app. After Tailwind, so it wins ties. -->
-  <link rel="stylesheet" href="/css/app-design.css?v=20261106">
+  <link rel="stylesheet" href="/css/app-design.css?v=20261231">
   <link rel="stylesheet" href="/css/app-motion.css?v=20261106" media="print" onload="this.media=&quot;all&quot;">
   <script src="/js/app-motion.js?v=20261106" defer></script>
 </head>
@@ -40032,7 +40068,7 @@ function mainPageScript(): string {
             <div class="flex items-start gap-3">
               <div class="relative">
                 <img src="\${getAvatarUrl(a.email, a.name, 112, a.avatar_url)}" alt="\${esc(a.name)}" class="w-14 h-14 rounded-full object-cover">
-                <span class="\${a.is_online ? 'online-dot' : 'offline-dot'} absolute -bottom-0.5 -right-0.5 border-2 border-dark-900"></span>
+                \${a.is_online ? '<span class="online-dot absolute -bottom-0.5 -right-0.5 border-2 border-dark-900"></span>' : ''}
                 \${compLogo ? \`<img src="\${compLogo}" alt="" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white border border-white/20 shadow-sm object-contain" onerror="this.style.display='none'">\` : ''}
               </div>
               <div class="flex-1 min-w-0">
@@ -40330,8 +40366,7 @@ function mainPageScript(): string {
             </div>
             <div>
               <div class="flex items-center gap-2">
-                <span class="\${a.is_online ? 'online-dot' : 'offline-dot'}"></span>
-                <span class="text-xs text-gray-400">\${a.is_online ? 'Online' : 'Offline'}</span>
+                \${a.is_online ? '<span class="online-dot"></span><span class="text-xs text-gray-400">Online</span>' : ''}
                 <span class="px-2 py-0.5 rounded text-xs font-medium \${getBadgeClass(a.badge_type)}">\${displayBadge(a.badge_type)}</span>
               </div>
               <p class="font-semibold mt-1">\${esc(a.job_title || 'Attendee')}</p>
@@ -40405,7 +40440,21 @@ function mainPageScript(): string {
       const mine = new Set(String(currentUser.interests || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
       const theirs = String(them?.interests || '').split(',').map(x => x.trim()).filter(Boolean);
       const shared = theirs.filter(t => mine.has(t.toLowerCase()));
-      const firstName = String(them?.name || '').trim().split(/\s+/)[0] || 'them';
+      // No pattern here: a backslash is lost when this script is written into the page, which
+      // is how "Dr. Meera Krishnan" became "Dr. Meera Kri" (31 Dec 2026). The rule of
+      // lib/greet.ts: Dr. and Prof. stay with the first name, Shri, Smt. and a rank take the
+      // whole name, Mr. and Ms. are dropped.
+      const nameWords = String(them?.name || '').trim().split(' ').filter(Boolean);
+      const bareTitle = (w) => w.toLowerCase().split('.').join('');
+      const TITLE_KEEP = ['dr', 'prof'], TITLE_FULL = ['shri', 'sri', 'smt', 'col', 'capt', 'cdr', 'gen', 'maj', 'brig', 'lt'], TITLE_DROP = ['mr', 'mrs', 'ms', 'miss', 'kum', 'er', 'ca', 'cs', 'adv'];
+      const nameHead = []; let wholeName = false;
+      while (nameWords.length > 1 && TITLE_KEEP.concat(TITLE_FULL, TITLE_DROP).includes(bareTitle(nameWords[0]))) {
+        const title = nameWords.shift();
+        if (TITLE_DROP.includes(bareTitle(title))) continue;
+        if (TITLE_FULL.includes(bareTitle(title))) wholeName = true;
+        nameHead.push(title);
+      }
+      const firstName = nameHead.concat(wholeName ? nameWords : nameWords.slice(0, 1)).join(' ') || 'them';
 
       // Openers grounded in something real on their profile, so the sender starts
       // from substance rather than a blank box.
@@ -42533,7 +42582,7 @@ function mainPageScript(): string {
             <div class="flex items-center gap-3 flex-wrap sm:flex-nowrap">
               <div class="relative">
                 <img src="\${getAvatarUrl(conn.other_email, conn.other_name, 96, conn.other_avatar)}" alt="\${esc(conn.other_name)}" class="w-12 h-12 rounded-full object-cover">
-                <span class="\${conn.other_online ? 'online-dot' : 'offline-dot'} absolute -bottom-0.5 -right-0.5 border-2 border-dark-900"></span>
+                \${conn.other_online ? '<span class="online-dot absolute -bottom-0.5 -right-0.5 border-2 border-dark-900"></span>' : ''}
               </div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -44602,7 +44651,7 @@ function mainPageScript(): string {
           <div class="flex items-center gap-3">
             <div class="relative">
               <img src="\${getAvatarUrl(c.other_email, c.other_name, 80, c.other_avatar)}" alt="\${esc(c.other_name)}" class="w-10 h-10 rounded-full object-cover">
-              <span class="\${c.other_online ? 'online-dot' : 'offline-dot'} absolute -bottom-0.5 -right-0.5 border-2 border-dark-900"></span>
+              \${c.other_online ? '<span class="online-dot absolute -bottom-0.5 -right-0.5 border-2 border-dark-900"></span>' : ''}
             </div>
             <div class="flex-1 min-w-0">
               <h4 class="font-semibold text-sm truncate">\${esc(c.other_name)}</h4>
@@ -44675,7 +44724,7 @@ function mainPageScript(): string {
               <div class="flex items-center gap-3">
                 <div class="relative">
                   <img src="\${getAvatarUrl(c.other_email, c.other_name, 80, c.other_avatar)}" alt="\${esc(c.other_name)}" class="w-10 h-10 rounded-full object-cover">
-                  <span class="\${c.other_online ? 'online-dot' : 'offline-dot'} absolute -bottom-0.5 -right-0.5 border-2 border-dark-900"></span>
+                  \${c.other_online ? '<span class="online-dot absolute -bottom-0.5 -right-0.5 border-2 border-dark-900"></span>' : ''}
                 </div>
                 <div class="flex-1 min-w-0">
                   <h4 class="font-semibold text-sm">\${esc(c.other_name)}</h4>
@@ -44701,7 +44750,7 @@ function mainPageScript(): string {
             <div class="flex items-center gap-3">
               <div class="relative">
                 <img src="\${getAvatarUrl(c.other_email, c.other_name, 80, c.other_avatar)}" alt="\${esc(c.other_name)}" class="w-10 h-10 rounded-full object-cover">
-                <span class="\${c.other_online ? 'online-dot' : 'offline-dot'} absolute -bottom-0.5 -right-0.5 border-2 border-dark-900"></span>
+                \${c.other_online ? '<span class="online-dot absolute -bottom-0.5 -right-0.5 border-2 border-dark-900"></span>' : ''}
               </div>
               <div class="flex-1 min-w-0">
                 <h4 class="font-semibold text-sm">\${esc(c.other_name)}</h4>

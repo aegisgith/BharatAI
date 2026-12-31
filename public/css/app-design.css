@@ -364,8 +364,10 @@ html { scroll-padding-top: 68px; }
   .ap-card > div:first-child i { font-size: 1.1rem; }
   .ap-card-body { display: contents; }
   .ap-card-body > h3 { grid-column: 2; margin: 0; }
-  .ap-card-body > p, .ap-card-body > button { grid-column: 1 / -1; margin-top: 0.8rem; margin-bottom: 0; }
+  .ap-card-body > p, .ap-card-body > button, .ap-card-body > span { grid-column: 1 / -1; margin-top: 0.8rem; margin-bottom: 0; }
   .ap-card-body > button { width: 100%; margin-right: 0; }
+  /* A card that is itself a link wears its button as a span ("Make my picture"). */
+  .ap-card-body > span { justify-content: center; }
 }
 
 /* The theme keeps white words on a saffron fill and turns every other .text-white dark, which made
