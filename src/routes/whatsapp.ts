@@ -9,6 +9,7 @@ import { pageUrl, hiddenPhotos, personFor as albumFor, NOT_ME, OPT_OUT, ATT_SENT
 import { photoLink } from './photo-store'
 import { boothAlbumOf } from './exhibitor-photos'
 import { repsFor, saveRep, sameName } from './photo-reps'
+import { LIST_BLANKS, MIGRATION_0081, buttonCounts, listNames, listPeople, listRoutes, listsReady, noteTap, valsOf } from './whatsapp-lists'
 import ATTENDEES from '../data/attendee-photos.json'
 import PHOTO_CHECKS from '../data/photo-checks.json'
 
@@ -197,8 +198,18 @@ export const TEMPLATE_FOR: Record<string, string> = { photos: 'bhai_event_photos
 
 // The blanks a team member can put in a message besides the greeting, and how they read
 // in Meta's sample. In the words they are written [Name], [Pass], [Event].
-export const FIELDS: Record<string, string> = { name: 'Asha', pass: 'Delegate Pass', event: 'Bharat AI Innovation 2026' }
-const TOKEN_RE = /\[(name|pass|event)\]/gi
+// The rest ([Company], [Amount], [Date] ...) come from a saved list's columns (whatsapp-lists.ts),
+// in the words or in a button's link; someone without that value is left out.
+export const FIELDS: Record<string, string> = { name: 'Asha', pass: 'Delegate Pass', event: 'Bharat AI Innovation 2026', ...LIST_BLANKS }
+const TOKENS = '(' + Object.keys(FIELDS).join('|') + ')'
+const TOKEN_RE = new RegExp('\\[' + TOKENS + '\\]', 'gi')
+const TOKEN_LAST = new RegExp('\\[' + TOKENS + '\\]\\s*[.!?]?$', 'i'), TOKEN_FIRST = new RegExp('^\\[' + TOKENS + '\\]', 'i')
+export const linkFor = (url: string, vals: Record<string, string>) => String(url || '').replace(TOKEN_RE, (_m, f) => encodeURIComponent(String(vals[String(f).toLowerCase()] ?? '')))
+// The list columns a message cannot go without.
+export function needsOf(t: Tpl): string[] {
+  const link = (t.buttons || []).flatMap(b => [...String(b.url || '').matchAll(TOKEN_RE)].map(m => m[1].toLowerCase()))
+  return [...new Set([...(t.fields || []), ...link])].filter(f => LIST_BLANKS[f] !== undefined)
+}
 export const GREETING: Record<string, string> = { en: 'Hello {{1}},\n\n', hi: 'नमस्ते {{1}},\n\n' }
 export const FOOTERS: Record<string, string> = { en: 'Reply STOP to stop these messages', hi: 'ये संदेश बंद करने के लिए STOP लिखें' }
 // Meta's rule: quick replies stay together; links and a call follow. The order Meta gets is
@@ -521,7 +532,7 @@ function shapeTemplates(rows: any[]): any[] {
   const shape = (t: Tpl, r: any) => ({ name: t.name, builtin: t.builtin, kind: t.kind, title: t.title, what: t.what, category: t.category, text: t.text, footer: FOOTERS[t.lang] || FOOTER,
     image: t.image, image_url: t.imageUrl, button: t.button, button_url: t.buttonUrl, samples: t.samples, preview: fill(t.text, t.samples),
     lang: t.lang, header: t.header, buttons: orderedButtons(t.buttons || []), greet: t.greet, body: t.body,
-    status: String(r?.status || 'draft'), meta_category: r?.meta_category || '', rejected_reason: r?.rejected_reason || '', submitted_at: r?.submitted_at || '', created_at: r?.created_at || '' })
+    needs: needsOf(t), status: String(r?.status || 'draft'), meta_category: r?.meta_category || '', rejected_reason: r?.rejected_reason || '', submitted_at: r?.submitted_at || '', created_at: r?.created_at || '' })
   for (const t of Object.values(BUILT_IN)) out.push(shape(t, by.get(t.name)))
   for (const r of rows) if (!Number(r.builtin) && !BUILT_IN[String(r.name)]) out.push(shape(customTpl(r), r))
   return out
@@ -591,11 +602,11 @@ async function uploadSample(c: any, cfg: Cfg, url: string): Promise<{ handle?: s
 
 type AttAlbum = { group: number; came: boolean; check: boolean; photos: string[]; best: string[] }
 const ATT = ATTENDEES as unknown as { albums: Record<string, AttAlbum> }
-type Person = { attendee_id: number | null; person: string; name: string; number: string; params: string[]; image: string; target: string; signin?: { email: string; action: string }; text: string }
+type Person = { attendee_id: number | null; person: string; name: string; number: string; params: string[]; image: string; target: string; signin?: { email: string; action: string }; text: string; vals?: Record<string, string> }
 type Built = { people: Person[]; skipped: Record<string, number>; error?: string }
-export type Spec = { kind: string; template?: string; event?: number; audience?: string; list?: string; only_new?: boolean; attendee_id?: number; number?: string; name?: string }
+export type Spec = { kind: string; template?: string; event?: number; audience?: string; list?: string; only_new?: boolean; attendee_id?: number; number?: string; name?: string; only_yes?: boolean }
 const SKIP_WORDS: Record<string, string> = { no_mobile: 'have no mobile number', bad_number: 'have a mobile number that is not complete', stopped: 'asked us to stop on WhatsApp',
-  unsubscribed: 'unsubscribed from our updates', already: 'were already sent this', no_photo: 'have no photo left to show', photo_no: 'asked us not to match their photos', twice: 'share a number with someone above',
+  unsubscribed: 'unsubscribed from our updates', already: 'were already sent this', no_photo: 'have no photo left to show', no_value: 'have nothing on their list for a blank in this message', no_yes: 'have not ticked yes to our WhatsApp updates', photo_no: 'asked us not to match their photos', twice: 'share a number with someone above',
   held: 'have albums the team is not sure are them (held back)', check: 'are weaker matches nobody has looked at yet (send them from After the Event once checked)',
   held_recently: 'were held back by WhatsApp in the last day (too many business messages lately): use "Try again for these" on that send tomorrow' }
 // Numbers Meta held back (131049) in the last 24 hours: sending again so soon only gets them
@@ -741,18 +752,37 @@ async function build(c: any, spec: Spec, tpl: Tpl, links = true): Promise<Built>
   // A picture or an announcement. Its blanks: the greeting, then [Name] [Pass] [Event] in order.
   const evRow = (tpl.fields || []).includes('event') ? await one(c, 'SELECT title FROM events WHERE id = ?', eventId).catch(() => null) : null
   const evTitle = blank((hooks.eventName && hooks.eventName(eventId)) || evRow?.title || 'Bharat AI Innovation', 60)
-  const mk = (id: number | null, name: string, n: string, pass = ''): Person => {
+  const needs = needsOf(tpl)
+  // A blank from a list is never guessed: nobody gets "Amount due: -".
+  const lacks = (vals: Record<string, string>) => needs.some(f => !String(vals[f] || '').trim())
+  const mk = (id: number | null, name: string, n: string, pass = '', vals: Record<string, string> = {}): Person => {
     const params = [...(tpl.greet ? [greet(name)] : []),
-      ...(tpl.fields || []).map(f => f === 'pass' ? blank(pass || 'pass', 40) : f === 'event' ? evTitle : greet(name))]
-    return { attendee_id: id, person: '', name, number: n, params, image: tpl.imageUrl ? SITE + tpl.imageUrl : '', target: tpl.buttonUrl, text: fill(tpl.text, params) }
+      ...(tpl.fields || []).map(f => f === 'pass' ? blank(pass || 'pass', 40) : f === 'event' ? evTitle : LIST_BLANKS[f] !== undefined ? blank(vals[f], 80) : greet(name))]
+    const v = { ...vals, name, pass, event: evTitle }
+    return { attendee_id: id, person: '', name, number: n, params, image: tpl.imageUrl ? SITE + tpl.imageUrl : '', target: linkFor(tpl.buttonUrl, v), text: fill(tpl.text, params), vals: v }
   }
   const aud = String(spec.audience || 'everyone')
   // Everyone who ticked "Send me updates on WhatsApp" on one of our forms: that tick is
   // their yes, so an email unsubscribe does not leave them out (STOP still does).
   if (aud === 'said_yes') {
     for (const [n, y] of await yesNumbers(c)) {
+      if (needs.length) { skip('no_value'); continue }
       const num = numberFor({ mobile: '+' + n }, false)
       if (num) people.push(mk(null, oneLine(y.name, 80), num))
+    }
+    return { people, skipped }
+  }
+  // A list the team keeps (Admin -> WhatsApp -> Lists). Being on it is the team's word, not the
+  // person's yes: with only_yes, the ones who never ticked our box are left out.
+  if (aud.startsWith('saved:')) {
+    const list = await listPeople(c, Number(aud.slice(6)))
+    if (!list) return { people, skipped, error: 'That list is not here any more. Choose another.' }
+    const yes = spec.only_yes ? await yesNumbers(c) : null
+    for (const p of list) {
+      if (yes && !yes.has(p.number)) { skip('no_yes'); continue }
+      if (lacks(p.vals)) { skip('no_value'); continue }
+      const n = numberFor({ mobile: '+' + p.number }, false)
+      if (n) people.push(mk(null, p.name, n, '', p.vals))
     }
     return { people, skipped }
   }
@@ -761,6 +791,7 @@ async function build(c: any, spec: Spec, tpl: Tpl, links = true): Promise<Built>
       if (!line.trim()) continue
       const m = /(\+?\d[\d\s().-]{7,}\d)/.exec(line)
       const name = oneLine(line.replace(m ? m[1] : '', '').replace(/[,;|\t]+/g, ' '), 80)
+      if (needs.length) { skip('no_value'); continue }
       const n = numberFor({ mobile: m ? m[1] : 'x' }, false)
       if (n) people.push(mk(null, name, n))
     }
@@ -768,7 +799,10 @@ async function build(c: any, spec: Spec, tpl: Tpl, links = true): Promise<Built>
   }
   if (aud === 'one' && spec.number) {
     const n = numberFor({ mobile: spec.number }, false)
-    if (n) people.push(mk(null, oneLine(spec.name, 80), n))
+    // One person by hand: what our lists know about them fills the blanks.
+    const known = n && needs.length ? await valsOf(c, n) : { name: '', vals: {} as Record<string, string> }
+    if (n && lacks(known.vals)) skip('no_value')
+    else if (n) people.push(mk(null, oneLine(spec.name, 80) || known.name, n, '', known.vals))
     return { people, skipped }
   }
   let where = has('main_event') ? 'a.main_event = 1' : '1 = 1'
@@ -781,14 +815,19 @@ async function build(c: any, spec: Spec, tpl: Tpl, links = true): Promise<Built>
     else if (aud === 'not_came') w += ` AND NOT (${cameSql(withTable)})`
     else if (aud.startsWith('pass:')) { w += ' AND a.badge_type = ?' + (/^visitor/i.test(aud.slice(5)) ? '' : paidOnly); if (args.length === 1) args.push(aud.slice(5)) }
     else if (aud !== 'everyone' && aud !== 'one') throw new Error('audience')
-    return all(c, `SELECT a.id, a.name, a.mobile, a.badge_type${consent.replace(/, /g, ', a.')} FROM attendees a WHERE a.event_id = ? AND ${w}${one1.replace('AND id', 'AND a.id')} ORDER BY a.id`, ...args)
+    return all(c, `SELECT a.id, a.name, a.mobile, a.badge_type${needs.includes('company') ? ', a.company' : ''}${consent.replace(/, /g, ', a.')} FROM attendees a WHERE a.event_id = ? AND ${w}${one1.replace('AND id', 'AND a.id')} ORDER BY a.id`, ...args)
   }
   let rows: any[]
   try { rows = await run1(true) } catch (e: any) {
     if (e?.message === 'audience') return { people, skipped, error: 'Choose who gets it.' }
     rows = await run1(false) // a database without the daily check-in table (migration 0051)
   }
-  for (const a of rows) { const n = numberFor(a, true); if (n) people.push(mk(Number(a.id), String(a.name || ''), n, String(a.badge_type || ''))) }
+  for (const a of rows) {
+    const vals: Record<string, string> = a.company ? { company: oneLine(a.company, 80) } : {}
+    if (lacks(vals)) { skip('no_value'); continue }
+    const n = numberFor(a, true)
+    if (n) people.push(mk(Number(a.id), String(a.name || ''), n, String(a.badge_type || ''), vals))
+  }
   return { people, skipped }
 }
 const skippedWords = (s: Record<string, number>) => Object.keys(s).filter(k => s[k] > 0).map(k => ({ why: k, n: s[k], words: SKIP_WORDS[k] || k }))
@@ -798,7 +837,7 @@ const rowFor = (p: Person, spec: Spec, tpl: Tpl, by: string, extra: Record<strin
     ...(tpl.lang && tpl.lang !== 'en' ? { lang: tpl.lang } : {}),
     // A video or a PDF on top is the same for everyone: it is the team's own file.
     ...(tpl.header && (tpl.header.type === 'video' || tpl.header.type === 'document') && tpl.header.url ? { header: { type: tpl.header.type, link: SITE + tpl.header.url, filename: tpl.header.filename || '' } } : {}),
-    ...(!tpl.builtin && urlButtons(tpl).length ? { urls: urlButtons(tpl).map(u => ({ index: u.index, n: u.n, target: u.target })) } : {}),
+    ...(!tpl.builtin && urlButtons(tpl).length ? { urls: urlButtons(tpl).map(u => ({ index: u.index, n: u.n, target: linkFor(u.target, p.vals || {}) })) } : {}),
     ...(!tpl.builtin && formButtons(tpl).length ? { forms: formButtons(tpl) } : {}) }),
   target_url: p.target, created_by: by, ...extra })
 
@@ -1357,7 +1396,7 @@ async function yesNumbers(c: any): Promise<Map<string, { at: string; source: str
 export const AMP_KEY = 'whatsapp_aimailpilot'
 const AMP_REF = 'amp:'
 const AMP_SKIP: Record<string, string> = { no_number: 'have no mobile number', bad_number: 'have a mobile number that is not complete', stopped: 'asked us to stop on WhatsApp',
-  twice: 'share a number with someone above', no_consent: 'have not said yes to WhatsApp messages (a promotional message needs that)' }
+  twice: 'share a number with someone above', no_value: 'have nothing saved for a blank in this message', no_consent: 'have not said yes to WhatsApp messages (a promotional message needs that)' }
 const ampBy = (b: any) => 'AImailPilot: ' + (oneLine(b?.by, 60) || 'a team member')
 // Ten digits is an Indian mobile; 11 or more digits already carry a country code, after any
 // 0 or 00 dialled in front of it (0091 98765 43210). A 0-prefixed landline stays incomplete.
@@ -1381,7 +1420,7 @@ function ampTemplate(r: any) {
   const t = customTpl(r)
   const category = String(r.meta_category || r.category) === 'UTILITY' ? 'UTILITY' : 'MARKETING'
   const h = t.header || { type: 'none' }
-  return { name: t.name, title: t.title, category, lang: t.lang, text: t.text, preview: fill(t.text, t.samples), blanks: [...(t.greet ? ['name'] : []), ...t.fields],
+  return { name: t.name, title: t.title, category, lang: t.lang, text: t.text, preview: fill(t.text, t.samples), blanks: [...(t.greet ? ['name'] : []), ...t.fields], needs: needsOf(t),
     header: { type: h.type, ...(h.url ? { url: SITE + h.url } : {}), ...(h.text ? { text: h.text } : {}) }, buttons: orderedButtons(t.buttons || []).map(b => ({ type: b.type, text: b.text })),
     footer: FOOTERS[t.lang] || FOOTER, needs_consent: category === 'MARKETING' }
 }
@@ -1391,7 +1430,10 @@ async function ampCounts(c: any, ids: number[]) {
   for (const r of per) { const k = Number(r.batch_id), o = out.get(k) || { counts: {}, taps: 0 }; o.counts[String(r.status)] = Number(r.n); o.taps += Number(r.taps || 0); out.set(k, o) }
   return out
 }
-const ampBatch = (b: any, k?: { counts: Record<string, number>; taps: number }) => ({ id: Number(b.id), title: String(b.title || '').replace(/^AImailPilot: /, ''), status: String(b.status), total: Number(b.total || 0),
+type AmpMore = { times: Map<number, string>; replied: Map<number, number>; why: any[] }
+const ampMore = async (c: any, ids: number[]): Promise<AmpMore> => ({ times: await scheduleTimes(c, ids).catch(() => new Map<number, string>()), replied: await repliedTo(c, ids), why: await whyNot(c, ids) })
+const ampBatch = (b: any, k?: { counts: Record<string, number>; taps: number }, m?: AmpMore) => ({ ...(m ? { template: String(b.template || ''), replied: m.replied.get(Number(b.id)) || 0, limited: limitedOf(m.why, Number(b.id)), reasons: reasonsOf(m.why, Number(b.id)),
+    ...(b.status === 'scheduled' ? { send_at: isoZ(m.times.get(Number(b.id)) || '') } : {}) } : {}), id: Number(b.id), title: String(b.title || '').replace(/^AImailPilot: /, ''), status: String(b.status), total: Number(b.total || 0),
   counts: k?.counts || {}, taps: k?.taps || 0, note: b.note || '', created_at: isoZ(b.created_at), created_by: String(b.created_by || '').replace(/^AImailPilot: /, '') })
 // A send from AImailPilot is a batch with audience 'aimailpilot' or 'aimailpilot:<request_id>'.
 const AMP_AUD = "(audience = 'aimailpilot' OR audience LIKE 'aimailpilot:%')"
@@ -1405,7 +1447,10 @@ wa.get('/api/external/whatsapp/status', async (c) => {
   const rows = await all(c, "SELECT * FROM wa_templates WHERE builtin = 0 AND status = 'APPROVED' ORDER BY created_at DESC, name")
   return c.json({ on: true, connected: connected(cfg), number: String(checked?.number || ''), name: String(checked?.name || ''), sending: cfg.set.whatsapp_sending === 'off' ? 'off' : 'on',
     daily_limit: numberSetting(cfg, 'whatsapp_daily_limit', DEFAULT_DAILY_LIMIT, 1, 1000000), used_today: await usedToday(c), hours: { from, to },
-    templates: rows.filter(r => !BUILT_IN[String(r.name)]).map(ampTemplate) })
+    // What AImailPilot may ask for: a send set for later, held back people tried again, the company in the words.
+    can: { later: await deskReady(c), retry: true, company: true },
+    // A message with a list's own blanks (an amount, a booth) goes only from the lists here.
+    templates: rows.filter(r => !BUILT_IN[String(r.name)] && !needsOf(customTpl(r)).some(f => f !== 'company')).map(ampTemplate) })
 })
 
 wa.post('/api/external/whatsapp/send', async (c) => {
@@ -1432,8 +1477,11 @@ wa.post('/api/external/whatsapp/send', async (c) => {
     if (why) { skipped.push({ ref, why, words: AMP_SKIP[why] }); continue }
     seen.add(n)
     const nm = oneLine(x?.name, 80), v = (x?.values && typeof x.values === 'object') ? x.values : {}
-    const params = [...(tpl.greet ? [greet(nm)] : []), ...(tpl.fields || []).map(f => f === 'pass' ? blank(v.pass || 'pass', 40) : f === 'event' ? blank(v.event || 'Bharat AI Innovation', 60) : greet(nm))]
-    people.push({ attendee_id: null, person: AMP_REF + ref, name: nm, number: n, params, image: tpl.imageUrl ? SITE + tpl.imageUrl : '', target: tpl.buttonUrl, text: fill(tpl.text, params) })
+    if (info.needs.some(f => !oneLine(v[f], 80))) { skipped.push({ ref, why: 'no_value', words: AMP_SKIP.no_value }); seen.delete(n); continue }
+    const params = [...(tpl.greet ? [greet(nm)] : []), ...(tpl.fields || []).map(f => f === 'pass' ? blank(v.pass || 'pass', 40) : f === 'event' ? blank(v.event || 'Bharat AI Innovation', 60) : LIST_BLANKS[f] !== undefined ? blank(v[f], 80) : greet(nm))]
+    const vals: Record<string, string> = { name: nm, pass: oneLine(v.pass, 40), event: oneLine(v.event, 60) || 'Bharat AI Innovation' }
+    for (const f of info.needs) vals[f] = oneLine(v[f], 80)
+    people.push({ attendee_id: null, person: AMP_REF + ref, name: nm, number: n, params, image: tpl.imageUrl ? SITE + tpl.imageUrl : '', target: linkFor(tpl.buttonUrl, vals), text: fill(tpl.text, params), vals })
   }
   if (b.dry) return c.json({ count: people.length, skipped, sample: people.slice(0, 3).map(p => ({ ref: p.person.slice(AMP_REF.length), name: p.name, number: shownNumber(p.number), text: p.text })) })
   if (!people.length) return c.json({ error: 'There is nobody to send this to.', skipped }, 409)
@@ -1449,6 +1497,7 @@ wa.post('/api/external/whatsapp/send', async (c) => {
   // The same Send pressed again (no answer came back the first time): never a second message.
   const rid = ampRequestId(b.request_id)
   if (list.length === 1) {
+    if (b.send_at) return c.json({ error: 'One person gets it at once. Choose two or more people to send later.', field: 'send_at' }, 400)
     if (rid) {
       const before = await one(c, `SELECT id, name FROM wa_messages WHERE batch_id IS NULL AND created_by LIKE 'AImailPilot:%' AND created_at > datetime('now', '-1 day')
          AND instr(payload, ?) > 0 ORDER BY id LIMIT 1`, '"rid":"' + rid + '"').catch(() => null)
@@ -1481,20 +1530,29 @@ wa.post('/api/external/whatsapp/send', async (c) => {
     }
   }
   if (Number(b.expect) !== people.length) return c.json({ error: 'The list has changed: it is now ' + people.length + '. Look again, then send.', count: people.length, changed: true }, 409)
+  // send_at: the day and time to start, in India time (2027-01-05T10:30). One person goes at once.
+  let at = ''
+  if (b.send_at) {
+    if (!(await deskReady(c))) return c.json({ error: 'Sending later is not set up in Bharat AI yet.' }, 409)
+    const t = laterTime(b.send_at, 'custom')
+    if (!t.at) return c.json({ error: t.error, field: 'send_at' }, 400)
+    at = t.at
+  }
   const title = 'AImailPilot: ' + (oneLine(b.title, 100) || tpl.title)
-  const ins = await run(c, "INSERT INTO wa_batches (event_id, kind, template, title, audience, status, total, created_by) VALUES (?, 'custom', ?, ?, ?, 'running', ?, ?)",
-    spec.event, name, title.slice(0, 120), rid ? 'aimailpilot:' + rid : 'aimailpilot', people.length, by)
+  const ins = await run(c, "INSERT INTO wa_batches (event_id, kind, template, title, audience, status, total, created_by) VALUES (?, 'custom', ?, ?, ?, ?, ?, ?)",
+    spec.event, name, title.slice(0, 120), rid ? 'aimailpilot:' + rid : 'aimailpilot', at ? 'scheduled' : 'running', people.length, by)
   const batchId = Number(ins?.meta?.last_row_id || 0)
+  if (at) await run(c, 'INSERT OR REPLACE INTO wa_schedules (batch_id, send_at) VALUES (?, ?)', batchId, at)
   await insert(batchId, people)
-  await note(c, 'whatsapp.aimailpilot.send', batchId, { template: name, by, count: people.length, skipped: skipped.length })
-  return c.json({ success: true, batch: batchId, count: people.length, skipped })
+  await note(c, 'whatsapp.aimailpilot.send', batchId, { template: name, by, count: people.length, skipped: skipped.length, ...(at ? { send_at: at } : {}) })
+  return c.json({ success: true, batch: batchId, count: people.length, skipped, ...(at ? { send_at: isoZ(at) } : {}) })
 })
 
 wa.get('/api/external/whatsapp/batches', async (c) => {
   const no = await ampGate(c); if (no) return no
   const list = await all(c, `SELECT * FROM wa_batches WHERE ${AMP_AUD} ORDER BY id DESC LIMIT 50`)
-  const k = await ampCounts(c, list.map(b => Number(b.id)))
-  return c.json({ rows: list.map(b => ampBatch(b, k.get(Number(b.id)))) })
+  const ids = list.map(b => Number(b.id)), k = await ampCounts(c, ids), more = await ampMore(c, ids)
+  return c.json({ rows: list.map(b => ampBatch(b, k.get(Number(b.id)), more)) })
 })
 wa.get('/api/external/whatsapp/batches/:id', async (c) => {
   const no = await ampGate(c); if (no) return no
@@ -1509,7 +1567,9 @@ wa.get('/api/external/whatsapp/batches/:id', async (c) => {
   const people = await all(c, `SELECT person, name, wa_number, status, error, sent_at, delivered_at, read_at, clicked_at, COALESCE(updated_at, created_at) AS updated_at FROM wa_messages
      WHERE batch_id = ?${since ? ' AND COALESCE(updated_at, created_at) > ?' : ''} ORDER BY id`, ...(since ? [id, since] : [id]))
   const stopped = await stoppedNumbers(c)
-  return c.json({ ...ampBatch(b, k.get(id)), ...(since ? { since: isoZ(since) } : {}), people: people.map(p => ({ ref: String(p.person || '').replace(/^amp:/, ''), name: p.name, number: shownNumber(String(p.wa_number)), status: p.status,
+  // The words as they went and each button's count, for the page of one send (not when only news is asked for).
+  const d = since ? null : await batchDetail(c, b)
+  return c.json({ ...ampBatch(b, k.get(id), await ampMore(c, [id])), ...(d ? { message: d.message, buttons: d.buttons } : {}), ...(since ? { since: isoZ(since) } : {}), people: people.map(p => ({ ref: String(p.person || '').replace(/^amp:/, ''), name: p.name, number: shownNumber(String(p.wa_number)), status: p.status,
     error: p.error || '', sent_at: isoZ(p.sent_at), delivered_at: isoZ(p.delivered_at), read_at: isoZ(p.read_at), clicked_at: isoZ(p.clicked_at), updated_at: isoZ(p.updated_at),
     stopped: stopped.has(String(p.wa_number)) })) })
 })
@@ -1520,9 +1580,13 @@ wa.post('/api/external/whatsapp/batches/:id/:what', async (c) => {
   if (!b) return c.json({ error: 'That send is not here.' }, 404)
   if (what === 'pause' && b.status === 'running') await run(c, "UPDATE wa_batches SET status = 'paused', note = NULL WHERE id = ?", id)
   else if (what === 'resume' && b.status === 'paused') await run(c, "UPDATE wa_batches SET status = 'running', note = NULL WHERE id = ?", id)
-  else if (what === 'cancel' && (b.status === 'running' || b.status === 'paused')) {
+  else if (what === 'now' && b.status === 'scheduled') await run(c, "UPDATE wa_batches SET status = 'running' WHERE id = ? AND status = 'scheduled'", id)
+  else if (what === 'cancel' && (b.status === 'running' || b.status === 'paused' || b.status === 'scheduled')) {
     await run(c, "UPDATE wa_messages SET status = 'cancelled', updated_at = datetime('now') WHERE batch_id = ? AND status = 'queued'", id)
     await run(c, "UPDATE wa_batches SET status = 'cancelled', finished_at = datetime('now') WHERE id = ?", id)
+  } else if (what === 'retry' && b.status !== 'cancelled' && b.status !== 'scheduled') {
+    const n = await tryAgain(c, id)
+    return n ? c.json({ success: true, retried: n }) : c.json({ error: 'There is nobody to try again in this send.' }, 409)
   } else return c.json({ error: 'That cannot be done to this send now.' }, 409)
   await note(c, 'whatsapp.aimailpilot.' + what, id, {})
   return c.json({ success: true })
@@ -1853,6 +1917,7 @@ wa.get('/w/:code', async (c, next) => {
   const robot = /facebookexternalhit|^WhatsApp\/|bot\b|crawler|spider|preview/i.test(c.req.header('User-Agent') || '')
   if (!robot) {
     try { await run(c, "UPDATE wa_messages SET clicked_at = COALESCE(clicked_at, datetime('now')) WHERE id = ?", row.id) } catch { /* the tap still works */ }
+    await noteTap(c, Number(row.id), m[3] ? Number(m[3]) + 1 : 1)
     let p: any = {}
     try { p = JSON.parse(row.payload || '{}') } catch { p = {} }
     const sent = Date.parse(String(row.sent_at || row.created_at || '').replace(' ', 'T') + 'Z')
@@ -1904,6 +1969,20 @@ async function deskState(c: any, cfg: Cfg) {
   const on = await deskReady(c)
   return { ready: on, command: on ? '' : DESK_MIGRATION, me: actorOf(c).replace(/^unnamed operator$/, ''), team: await deskTeam(c), replies: readReplies(cfg.set[REPLIES_KEY]), auto_retry: cfg.set[RETRY_KEY] === 'on' }
 }
+// Why the ones that did not arrive did not arrive, for each send. Held back by WhatsApp itself
+// (too many business messages lately) is counted apart: nothing is wrong with those people.
+async function whyNot(c: any, ids: number[]): Promise<any[]> {
+  return ids.length ? all(c, `SELECT batch_id, COALESCE(error, '') AS error, MAX(error_code) AS code, COUNT(*) AS n FROM wa_messages WHERE batch_id IN (${ids.map(() => '?').join(',')})
+     AND status = 'failed' GROUP BY batch_id, error ORDER BY n DESC`, ...ids) : []
+}
+const reasonsOf = (why: any[], id: number) => why.filter(x => Number(x.batch_id) === id).slice(0, 6).map(x => ({ words: String(x.error || 'WhatsApp gave no reason'), n: Number(x.n), ...(ERRORS[Number(x.code)]?.retry ? { retry: true } : {}) }))
+const limitedOf = (why: any[], id: number) => why.filter(x => Number(x.batch_id) === id && ERRORS[Number(x.code)]?.retry && ERRORS[Number(x.code)]?.person).reduce((s, x) => s + Number(x.n), 0)
+async function repliedTo(c: any, ids: number[]): Promise<Map<number, number>> {
+  const rows = ids.length ? await all(c, `SELECT o.batch_id, COUNT(DISTINCT o.wa_number) AS n FROM wa_messages o WHERE o.batch_id IN (${ids.map(() => '?').join(',')})
+     AND EXISTS (SELECT 1 FROM wa_messages i WHERE i.direction = 'in' AND i.wa_number = o.wa_number AND i.id > o.id) GROUP BY o.batch_id`, ...ids) : []
+  return new Map(rows.map(r => [Number(r.batch_id), Number(r.n)] as [number, number]))
+}
+
 async function overview(c: any) {
   const cfg = await loadCfg(c)
   const isReady = await ready(c)
@@ -1918,10 +1997,13 @@ async function overview(c: any) {
     open_now: indiaHour() >= from && indiaHour() < to, footer: FOOTER, mcp: mcpState(cfg),
     aimailpilot: { on: cfg.set[AMP_KEY] === 'on', linked: !!c.env?.ATTENDEE_EXPORT_SECRET } }
   base.more = await moreState(c, cfg).catch(() => ({ ready: false, command: MORE_MIGRATION, lines: [], forms: [], flows: [], shop: 0, pay_on: false }))
-  if (!isReady) return { ...base, templates: shapeTemplates([]), batches: [], totals: {}, used_today: 0, unread: 0, events: [], passes: [], auto: [] }
+  if (!isReady) return { ...base, templates: shapeTemplates([]), batches: [], totals: {}, used_today: 0, unread: 0, events: [], passes: [], auto: [], lists: [] }
+  base.lists_ready = await listsReady(c)
+  if (!base.lists_ready) base.lists_command = MIGRATION_0081
+  base.lists = await listNames(c).catch(() => [])
   const [tpls, batches, totals, unread, events, autoCounts] = await Promise.all([
     templateRows(c),
-    all(c, 'SELECT * FROM wa_batches ORDER BY id DESC LIMIT 15'),
+    all(c, 'SELECT * FROM wa_batches ORDER BY id DESC LIMIT 40'),
     all(c, "SELECT status, COUNT(*) AS n, SUM(CASE WHEN clicked_at IS NOT NULL THEN 1 ELSE 0 END) AS taps FROM wa_messages WHERE direction = 'out' AND test = 0 GROUP BY status"),
     one(c, 'SELECT COALESCE(SUM(unread), 0) AS n FROM wa_contacts'),
     all(c, 'SELECT id, title FROM events ORDER BY id').catch(() => [] as any[]),
@@ -1930,11 +2012,9 @@ async function overview(c: any) {
   base.auto = autoState(cfg, tpls, autoCounts)
   const ids = batches.map(b => Number(b.id))
   const per = ids.length ? await all(c, `SELECT batch_id, status, COUNT(*) AS n, SUM(CASE WHEN clicked_at IS NOT NULL THEN 1 ELSE 0 END) AS taps FROM wa_messages WHERE batch_id IN (${ids.map(() => '?').join(',')}) GROUP BY batch_id, status`, ...ids) : []
-  const replied = ids.length ? await all(c, `SELECT o.batch_id, COUNT(DISTINCT o.wa_number) AS n FROM wa_messages o WHERE o.batch_id IN (${ids.map(() => '?').join(',')})
-     AND EXISTS (SELECT 1 FROM wa_messages i WHERE i.direction = 'in' AND i.wa_number = o.wa_number AND i.id > o.id) GROUP BY o.batch_id`, ...ids) : []
+  const replied = await repliedTo(c, ids)
   // Why the ones that did not arrive did not arrive, most common first.
-  const why = ids.length ? await all(c, `SELECT batch_id, COALESCE(error, '') AS error, MAX(error_code) AS code, COUNT(*) AS n FROM wa_messages WHERE batch_id IN (${ids.map(() => '?').join(',')})
-     AND status = 'failed' GROUP BY batch_id, error ORDER BY n DESC`, ...ids) : []
+  const why = await whyNot(c, ids)
   const sum: Record<string, number> = {}
   let taps = 0
   for (const t of totals) { sum[String(t.status)] = Number(t.n); taps += Number(t.taps || 0) }
@@ -1958,13 +2038,13 @@ async function overview(c: any) {
       const counts: Record<string, number> = {}
       let t = 0
       for (const p of per) if (Number(p.batch_id) === Number(b.id)) { counts[String(p.status)] = Number(p.n); t += Number(p.taps || 0) }
-      return { ...b, counts, taps: t, ...(b.status === 'scheduled' ? { send_at: times.get(Number(b.id)) || '' } : {}), replied: Number(replied.find(x => Number(x.batch_id) === Number(b.id))?.n || 0),
+      return { ...b, counts, taps: t, ...(b.status === 'scheduled' ? { send_at: times.get(Number(b.id)) || '' } : {}), replied: replied.get(Number(b.id)) || 0, limited: limitedOf(why, Number(b.id)),
         ...(b.kind === 'photos' ? { looked_after: after.get(Number(b.id))?.looked || 0, saved_after: after.get(Number(b.id))?.saved || 0 } : {}),
-        reasons: why.filter(x => Number(x.batch_id) === Number(b.id)).slice(0, 6).map(x => ({ words: String(x.error || 'WhatsApp gave no reason'), n: Number(x.n),
-          ...(ERRORS[Number(x.code)]?.retry ? { retry: true } : {}) })) }
+        reasons: reasonsOf(why, Number(b.id)) }
     }) }
 }
 wa.get('/api/admin/whatsapp', async (c) => { c.header('Cache-Control', 'no-store'); return c.json(await overview(c)) })
+listRoutes(wa, { ready, actor: actorOf, note, stopped: stoppedNumbers, yes: yesNumbers })
 
 // Setup: the values from Meta. An empty box is left as it is; nothing is ever sent back.
 wa.post('/api/admin/whatsapp/config', async (c) => {
@@ -2177,8 +2257,8 @@ wa.post('/api/admin/whatsapp/templates', async (c) => {
   if (/\{\{|\}\}/.test(body)) return c.json({ error: 'Take the curly brackets out of the message.', field: 'body' }, 400)
   const bare = body.replace(TOKEN_RE, '').trim()
   // Meta refuses a message that starts or ends with a blank, or is mostly blanks.
-  if (/\[(name|pass|event)\]\s*[.!?]?$/i.test(body)) return c.json({ error: 'End the message with words, not a blank: add a sentence after the last [Name], [Pass] or [Event].', field: 'body' }, 400)
-  if (!greet && /^\[(name|pass|event)\]/i.test(body)) return c.json({ error: 'Start the message with words, not a blank.', field: 'body' }, 400)
+  if (TOKEN_LAST.test(body)) return c.json({ error: 'End the message with words, not a blank: add a sentence after the last blank, for example after [Name].', field: 'body' }, 400)
+  if (!greet && TOKEN_FIRST.test(body)) return c.json({ error: 'Start the message with words, not a blank.', field: 'body' }, 400)
   if (bare.length < 10) return c.json({ error: 'Write the message: at least a sentence besides the blanks.', field: 'body' }, 400)
 
   // The buttons: the new list, or the old single link.
@@ -2200,7 +2280,8 @@ wa.post('/api/admin/whatsapp/templates', async (c) => {
       continue
     }
     if (bf === 'button_url' && type === 'url' && !url) return c.json({ error: 'A button needs both its words and its link, or leave both empty.', field: bf }, 400)
-    if (type === 'url' && !/^https:\/\/[^\s]{4,400}$/.test(url)) return c.json({ error: 'The link for "' + text + '" must start with https://', field: bf }, 400)
+    // A link can carry a blank after the address: https://.../booth?ref=[Reference]
+    if (type === 'url' && (!/^https:\/\/[^\s]{4,400}$/.test(url.replace(TOKEN_RE, 'x')) || !/^https:\/\/[a-z0-9.-]+(:\d+)?([/?#]|$)/i.test(url))) return c.json({ error: 'The link for "' + text + '" must start with https://', field: bf }, 400)
     if (type === 'phone' && !/^\+\d{10,15}$/.test(phone.startsWith('+') ? phone : /^\d{10}$/.test(phone) ? '+91' + phone : '+' + phone)) return c.json({ error: 'The number for "' + text + '" must be a full mobile or landline number, for example +91 91373 69984.', field: bf }, 400)
     buttons.push(type === 'url' ? { type, text, url } : type === 'phone' ? { type, text, phone: phone.startsWith('+') ? phone : /^\d{10}$/.test(phone) ? '+91' + phone : '+' + phone } : { type, text })
   }
@@ -2307,7 +2388,7 @@ async function specOf(c: any, b: any): Promise<{ spec: Spec; tpl: Tpl; row: any 
   if (!got || got.tpl.kind !== kind) return { error: 'Choose the message to send.', status: 400 }
   const spec: Spec = { kind, template: name, event: kind === 'photos' ? 1 : Math.max(1, Math.floor(Number(b.event) || 1)), audience: String(b.audience || 'everyone'),
     list: String(b.list || ''), only_new: b.only_new !== false, attendee_id: Number(b.attendee_id) > 0 ? Math.floor(Number(b.attendee_id)) : undefined,
-    number: b.number ? String(b.number) : undefined, name: b.name ? String(b.name) : undefined }
+    number: b.number ? String(b.number) : undefined, name: b.name ? String(b.name) : undefined, only_yes: b.only_yes === true }
   if (kind === 'pass' && spec.attendee_id && !Number(b.event)) spec.event = Number((await one(c, 'SELECT event_id FROM attendees WHERE id = ?', spec.attendee_id).catch(() => null))?.event_id || 1)
   return { spec, tpl: got.tpl, row: got.row }
 }
@@ -2332,7 +2413,10 @@ wa.post('/api/admin/whatsapp/audience', async (c) => {
   }
   const cfg = await loadCfg(c)
   const daily = numberSetting(cfg, 'whatsapp_daily_limit', DEFAULT_DAILY_LIMIT, 1, 1000000)
-  return c.json({ count: built.people.length, skipped: skippedWords(built.skipped), sample: built.people.slice(0, 5).map(p => ({ name: p.name, number: maskNumber(p.number) })),
+  // News to people on a list: how many of them never said yes to it, so the team decides knowing.
+  let noYes = 0
+  if (/^(saved:|list$)/.test(String(s.spec.audience)) && s.spec.kind === 'custom' && String(s.row?.meta_category || s.tpl.category) !== 'UTILITY') { const yes = await yesNumbers(c); noYes = built.people.filter(p => !yes.has(p.number)).length }
+  return c.json({ count: built.people.length, no_yes: noYes, skipped: skippedWords(built.skipped), sample: built.people.slice(0, 5).map(p => ({ name: p.name, number: maskNumber(p.number) })),
     preview: { name: first?.name || 'Asha', text: first ? first.text : fill(s.tpl.text, await samplesFor(c, s)), image, button: s.tpl.button, footer: FOOTER },
     status: String(s.row?.status || 'draft'), category: String(s.row?.meta_category || s.tpl.category), daily_limit: daily, used_today: await usedToday(c),
     days: Math.max(1, Math.ceil(built.people.length / daily)) })
@@ -2375,7 +2459,7 @@ wa.post('/api/admin/whatsapp/test', async (c) => {
   if (!p) {
     if (s.tpl.image && !s.tpl.imageUrl) return c.json({ error: 'There is nobody to send this to yet, so there is no picture to test with.' }, 409)
     const samples = await samplesFor(c, s)
-    p = { attendee_id: null, person: '', name: 'Asha', number: to, params: samples, image: s.tpl.imageUrl ? SITE + s.tpl.imageUrl : '', target: s.tpl.buttonUrl || SITE, text: fill(s.tpl.text, samples) }
+    p = { attendee_id: null, person: '', name: 'Asha', number: to, params: samples, image: s.tpl.imageUrl ? SITE + s.tpl.imageUrl : '', target: linkFor(s.tpl.buttonUrl, FIELDS) || SITE, text: fill(s.tpl.text, samples), vals: FIELDS }
   }
   const target = s.spec.kind === 'pass' ? TEST_PASS_PAGE[Number(s.spec.event || 1)] || SITE : p.target
   const sent = await sendNow(c, cfg, rowFor({ ...p, number: to, signin: undefined, target }, s.spec, s.tpl, actorOf(c), { test: 1, attendee_id: null }), lineChoice(b))
@@ -2397,9 +2481,9 @@ wa.post('/api/admin/whatsapp/send', async (c) => {
   const built = await build(c, s.spec, s.tpl, true)
   if (built.error) return c.json({ error: built.error }, 400)
   const people = built.people
-  if (!people.length) return c.json({ error: 'There is nobody to send this to.', skipped: skippedWords(built.skipped) }, 409)
-  if (people.length > BATCH_MAX) return c.json({ error: 'That is more than ' + BATCH_MAX + ' in one send. Choose a smaller group.' }, 409)
   const single = !!(s.spec.attendee_id || s.spec.audience === 'one')
+  if (!people.length) { const left = skippedWords(built.skipped); return c.json({ error: single && left[0] ? 'Not sent: they ' + left[0].words + '.' : 'There is nobody to send this to.', skipped: left }, 409) }
+  if (people.length > BATCH_MAX) return c.json({ error: 'That is more than ' + BATCH_MAX + ' in one send. Choose a smaller group.' }, 409)
   if (!single && Number(b.expect) !== people.length) return c.json({ error: 'The list has changed: it is now ' + people.length + '. Look again, then send.', count: people.length, changed: true }, 409)
   const by = actorOf(c)
   let at = ''
@@ -2416,7 +2500,8 @@ wa.post('/api/admin/whatsapp/send', async (c) => {
     await note(c, 'whatsapp.send.one', sent.id, { kind: s.spec.kind, template: s.tpl.name, attendee: people[0].attendee_id })
     return c.json({ success: true, sent: 1, to: people[0].name })
   }
-  const title = s.spec.kind === 'custom' ? s.tpl.title : s.tpl.title + (s.spec.kind === 'pass' ? ': ' + (await passEvent(c, Number(s.spec.event || 1))).replace(/ \(.*$/, '') : '')
+  // The team's own name for this send, else the message's.
+  const title = oneLine(b.title, 100) || (s.spec.kind === 'custom' ? s.tpl.title : s.tpl.title + (s.spec.kind === 'pass' ? ': ' + (await passEvent(c, Number(s.spec.event || 1))).replace(/ \(.*$/, '') : ''))
   const ins = await run(c, "INSERT INTO wa_batches (event_id, kind, template, title, audience, status, total, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     s.spec.event, s.spec.kind, s.tpl.name, title.slice(0, 120), String(s.spec.audience || '').slice(0, 80), at ? 'scheduled' : 'running', people.length, by)
   const batchId = Number(ins?.meta?.last_row_id || 0)
@@ -2431,6 +2516,49 @@ wa.post('/api/admin/whatsapp/send', async (c) => {
   return c.json({ success: true, batch: batchId, count: people.length, ...(at ? { send_at: at } : {}), skipped: skippedWords(built.skipped) })
 })
 
+// One send on one screen: its words as they went, who it was for, and each button's count.
+const AUDIENCE_WORDS: Record<string, string> = { everyone: 'Everyone registered', came: 'Everyone who came', not_came: 'Registered but did not come', said_yes: 'Everyone who ticked yes to WhatsApp updates', list: 'Numbers pasted by hand' }
+async function audienceWords(c: any, b: any): Promise<string> {
+  const a = String(b.audience || '')
+  if (a.startsWith('saved:')) return 'The list "' + String((await one(c, 'SELECT name FROM wa_lists WHERE id = ?', Number(a.slice(6))).catch(() => null))?.name || 'deleted since') + '"'
+  if (a.startsWith('pass:')) return 'Holders of the ' + a.slice(5)
+  if (a.startsWith('aimailpilot')) return 'Chosen in AImailPilot'
+  return b.kind === 'photos' ? 'People found in the event photos' : b.kind === 'pass' ? 'Holders of a confirmed pass' : AUDIENCE_WORDS[a] || a
+}
+async function batchDetail(c: any, b: any) {
+  const id = Number(b.id), got = await templateBy(c, String(b.template))
+  const row = await one(c, 'SELECT name, payload FROM wa_messages WHERE batch_id = ? ORDER BY id LIMIT 1', id)
+  let p: any = {}
+  try { p = JSON.parse(row?.payload || '{}') } catch { p = {} }
+  const buttons = got ? orderedButtons(got.tpl.buttons || []) : []
+  const why = await whyNot(c, [id])
+  return { id, audience_words: await audienceWords(c, b), message: { name: String(row?.name || ''), text: String(p.text || (got ? fill(got.tpl.text, got.tpl.samples) : '')), image: String(p.image || ''),
+      header: got?.tpl.header ? got.tpl.header : { type: 'none' }, footer: (got && FOOTERS[got.tpl.lang || 'en']) || FOOTER, buttons: buttons.map(x => ({ type: x.type, text: x.text })) },
+    buttons: await buttonCounts(c, id, buttons.map(x => ({ type: x.type, text: x.text }))), replied: (await repliedTo(c, [id])).get(id) || 0, limited: limitedOf(why, id), reasons: reasonsOf(why, id) }
+}
+wa.get('/api/admin/whatsapp/batches/:id', async (c) => {
+  if (!(await ready(c))) return notReady(c)
+  c.header('Cache-Control', 'no-store')
+  const b = await one(c, 'SELECT * FROM wa_batches WHERE id = ?', Number(c.req.param('id')))
+  return b ? c.json(await batchDetail(c, b)) : c.json({ error: 'That send is not here.' }, 404)
+})
+
+// The people Meta held back (131049) go back in the queue; the clock checks STOP and held albums
+// again before each one goes. Never twice: someone already waiting, or since sent this kind of
+// message (another send, or "Try again" pressed on another send that held back the same people),
+// is left alone.
+async function tryAgain(c: any, id: number): Promise<number> {
+  const codes = Object.keys(ERRORS).map(Number).filter(k => ERRORS[k].retry)
+  const n = changed(await run(c, `UPDATE wa_messages SET status = 'queued', error = NULL, error_code = NULL, updated_at = datetime('now')
+     WHERE batch_id = ? AND status = 'failed' AND error_code IN (${codes.map(() => '?').join(',')})
+     AND NOT EXISTS (SELECT 1 FROM wa_messages o WHERE o.wa_number = wa_messages.wa_number AND o.template = wa_messages.template AND o.id <> wa_messages.id
+       AND o.direction = 'out' AND o.test = 0 AND o.status IN ('queued', 'sending', 'sent', 'delivered', 'read'))`, id, ...codes))
+  if (!n) return 0
+  await run(c, "UPDATE wa_batches SET status = 'running', finished_at = NULL, note = NULL WHERE id = ?", id)
+  await note(c, 'whatsapp.batch.retry', id, { count: n })
+  return n
+}
+
 wa.post('/api/admin/whatsapp/batches/:id/:what', async (c) => {
   if (!(await ready(c))) return notReady(c)
   const id = Number(c.req.param('id')), what = String(c.req.param('what'))
@@ -2443,19 +2571,9 @@ wa.post('/api/admin/whatsapp/batches/:id/:what', async (c) => {
     await run(c, "UPDATE wa_messages SET status = 'cancelled', updated_at = datetime('now') WHERE batch_id = ? AND status = 'queued'", id)
     await run(c, "UPDATE wa_batches SET status = 'cancelled', finished_at = datetime('now') WHERE id = ?", id)
   } else if (what === 'retry' && b.status !== 'cancelled' && b.status !== 'scheduled') {
-    // The people Meta held back (131049) go back in the queue; the clock checks STOP and
-    // held albums again before each one goes.
-    const codes = Object.keys(ERRORS).map(Number).filter(k => ERRORS[k].retry)
-    // Never twice: someone already waiting, or since sent this kind of message (another send,
-    // or "Try again" pressed on another send that held back the same people), is left alone.
-    const r = await run(c, `UPDATE wa_messages SET status = 'queued', error = NULL, error_code = NULL, updated_at = datetime('now')
-       WHERE batch_id = ? AND status = 'failed' AND error_code IN (${codes.map(() => '?').join(',')})
-       AND NOT EXISTS (SELECT 1 FROM wa_messages o WHERE o.wa_number = wa_messages.wa_number AND o.template = wa_messages.template AND o.id <> wa_messages.id
-         AND o.direction = 'out' AND o.test = 0 AND o.status IN ('queued', 'sending', 'sent', 'delivered', 'read'))`, id, ...codes)
-    if (!changed(r)) return c.json({ error: 'There is nobody to try again in this send.' }, 409)
-    await run(c, "UPDATE wa_batches SET status = 'running', finished_at = NULL, note = NULL WHERE id = ?", id)
-    await note(c, 'whatsapp.batch.retry', id, { count: changed(r) })
-    return c.json({ success: true, retried: changed(r), ...(await overview(c)) })
+    const n = await tryAgain(c, id)
+    if (!n) return c.json({ error: 'There is nobody to try again in this send.' }, 409)
+    return c.json({ success: true, retried: n, ...(await overview(c)) })
   } else return c.json({ error: 'That cannot be done to this send now.' }, 409)
   await note(c, 'whatsapp.batch.' + what, id, {})
   return c.json({ success: true, ...(await overview(c)) })
@@ -2821,15 +2939,16 @@ wa.get('/api/admin/whatsapp/batches/:id/report', async (c) => {
   const b = await one(c, 'SELECT id, title, created_at FROM wa_batches WHERE id = ?', id)
   if (!b) return c.json({ error: 'That send is not here.' }, 404)
   const rows = await all(c, `SELECT m.name, m.wa_number, m.status, m.error, m.sent_at, m.delivered_at, m.read_at, m.clicked_at, m.price_category,
-       (SELECT MIN(i.created_at) FROM wa_messages i WHERE i.direction = 'in' AND i.wa_number = m.wa_number AND i.id > m.id) AS replied_at
+       (SELECT MIN(i.created_at) FROM wa_messages i WHERE i.direction = 'in' AND i.wa_number = m.wa_number AND i.id > m.id) AS replied_at,
+       (SELECT json_extract(i.payload, '$.text') FROM wa_messages i WHERE i.direction = 'in' AND i.wa_number = m.wa_number AND i.id > m.id ORDER BY i.id LIMIT 1) AS answer
      FROM wa_messages m WHERE m.batch_id = ? ORDER BY m.id`, id)
   const ist = (t: unknown) => { const s = String(t || ''); if (!s) return ''; const d = Date.parse(s.replace(' ', 'T') + 'Z'); return Number.isFinite(d) ? new Date(d + 19800000).toISOString().slice(0, 16).replace('T', ' ') : '' }
   // A cell that starts like a formula is read as text by a spreadsheet, never run.
   const cell = (v: unknown) => { let s = String(v ?? '').replace(/\r?\n/g, ' '); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return /[",]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
   const state: Record<string, string> = { queued: 'Waiting', sending: 'Sending', sent: 'Sent', delivered: 'Delivered', read: 'Read', failed: 'Not delivered', skipped: 'Left out', cancelled: 'Cancelled' }
-  const lines = [['Name', 'Mobile', 'State', 'Sent', 'Delivered', 'Read', 'Tapped the button', 'Replied', 'Billed as', 'Why not delivered'].join(',')]
+  const lines = [['Name', 'Mobile', 'State', 'Sent', 'Delivered', 'Read', 'Tapped the button', 'Replied', 'Billed as', 'Why not delivered', 'Their first answer'].join(',')]
   for (const r of rows) lines.push([r.name, shownNumber(String(r.wa_number)).replace(/^\+/, ''), state[String(r.status)] || r.status, ist(r.sent_at), ist(r.delivered_at), ist(r.read_at),
-    ist(r.clicked_at), ist(r.replied_at), r.price_category || '', r.error || ''].map(cell).join(','))
+    ist(r.clicked_at), ist(r.replied_at), r.price_category || '', r.error || '', String(r.answer || '').slice(0, 300)].map(cell).join(','))
   await note(c, 'whatsapp.report', id, { rows: rows.length })
   const file = 'whatsapp-' + String(b.title || 'send').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + id + '.csv'
   return new Response('﻿' + lines.join('\r\n') + '\r\n', { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${file}"`, 'Cache-Control': 'no-store' } })

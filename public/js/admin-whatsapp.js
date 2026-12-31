@@ -3,6 +3,7 @@
  * Send:     photos (each person's own), a pass, or a picture / announcement the team
  *           wrote; who gets it, how it reads, a test to your own phone, then the send.
  * Replies:  everyone who wrote back; answer them (free for 24 hours after they write).
+ * Lists:    people the team keeps under a name, from an Excel sheet or pasted (31 Dec 2026).
  * Sent:     every message with its state: waiting, sent, delivered, read, tapped, failed.
  * Messages: the words WhatsApp must approve before we may send them, and writing a new one.
  * Setup:    the five values from Meta, the webhook, the connection check, the limits.
@@ -16,7 +17,12 @@
 
   var opts = null, host = null, D = null;
   var tab = 'send', busy = false, timer = null;
-  var draft = { kind: 'photos', template: '', audience: 'everyone', event: 1, pass: '', list: '', number: '', name: '', only_new: true };
+  var draft = { kind: 'photos', template: '', audience: 'everyone', event: 1, pass: '', list: '', number: '', name: '', only_new: true, list_id: '', only_yes: false };
+  // About the send itself, not who gets it: changing these keeps the check that was made.
+  var how = { title: '' };
+  var batchFilter = '', detail = {}; // the sends shown, and the ones opened (id -> what the server said)
+  // Lists: all of them, the one open, the form for a new one and what the server read in it.
+  var lists = null, listOpen = null, listQ = '', listForm = null, listRead = null;
   var aud = null, audError = '', audKey = '';
   var inbox = null, thread = null, log = null, logStatus = '', logBatch = 0, logQ = '', own = null, ownShow = false;
   var inboxFilter = 'all', inboxQ = '', quickEdit = false, pickTpl = '';
@@ -112,7 +118,7 @@
     var c = b.counts || {};
     var gone = (c.sent || 0) + (c.delivered || 0) + (c.read || 0);
     return { total: Number(b.total || 0), waiting: (c.queued || 0) + (c.sending || 0), gone: gone, delivered: (c.delivered || 0) + (c.read || 0), read: c.read || 0,
-      failed: c.failed || 0, left: (c.skipped || 0) + (c.cancelled || 0), taps: Number(b.taps || 0), replied: Number(b.replied || 0),
+      failed: Math.max(0, (c.failed || 0) - Number(b.limited || 0)), limited: Number(b.limited || 0), left: (c.skipped || 0) + (c.cancelled || 0), taps: Number(b.taps || 0), replied: Number(b.replied || 0),
       looked: Number(b.looked_after || 0), saved: Number(b.saved_after || 0),
       pct: b.total ? Math.round(((gone + (c.failed || 0) + (c.skipped || 0) + (c.cancelled || 0)) / b.total) * 100) : 0 };
   }
@@ -140,7 +146,10 @@
       + btns.map(function (b) { return '<span class="wad-bubble-btn"><i class="fas ' + (BTN_ICON[b.type] || BTN_ICON.url) + '" aria-hidden="true"></i> ' + esc(b.text || '...') + '</span>'; }).join('')
       + '</div></div>';
   }
-  var FIELD_SAMPLE = { name: 'Asha', pass: 'Delegate Pass', event: 'Bharat AI Innovation 2026' };
+  var FIELD_SAMPLE = { name: 'Asha', pass: 'Delegate Pass', event: 'Bharat AI Innovation 2026', company: 'Asha Technologies', booth: 'B12', reference: 'BAI-1204', amount: 'Rs 25,000', date: '28 Jul 2027', time: '3:30 PM' };
+  var FIELD_RE = /\[(name|pass|event|company|booth|reference|amount|date|time)\]/gi;
+  var FROM_LIST = [['[Company]', 'Company'], ['[Booth]', 'Booth'], ['[Reference]', 'Reference'], ['[Amount]', 'Amount'], ['[Date]', 'Date'], ['[Time]', 'Time']];
+  var COL_WORDS = { number: 'mobile number', name: 'name', 'last name': 'last name', company: 'company', booth: 'booth', reference: 'reference', amount: 'amount', date: 'date', time: 'time', email: 'email', designation: 'designation', city: 'city', state: 'state' };
   var FOOTER_FOR = { en: 'Reply STOP to stop these messages', hi: 'ये संदेश बंद करने के लिए STOP लिखें' };
   function sortButtons(list) {
     return list.filter(function (b) { return b.type === 'reply'; }).concat(list.filter(function (b) { return b.type === 'url'; }), list.filter(function (b) { return b.type === 'phone'; }), list.filter(function (b) { return b.type === 'form'; }));
@@ -192,7 +201,7 @@
   function tabsHtml() {
     // On a phone, as the app (/whatsapp-app), there is one screen: Replies.
     if (opts && opts.phone) return '';
-    var list = [['send', 'Send'], ['replies', 'Replies' + (D && D.unread ? ' (' + num(D.unread) + ')' : '')], ['sent', 'Sent'], ['auto', 'Automatic']]
+    var list = [['send', 'Send'], ['replies', 'Replies' + (D && D.unread ? ' (' + num(D.unread) + ')' : '')], ['lists', 'Lists'], ['sent', 'Sent'], ['auto', 'Automatic']]
       .concat(w.WaMore && D && D.more ? w.WaMore.tabs() : [], [['messages', 'Messages'], ['setup', 'Setup']]);
     return '<div class="wad-tabs" role="tablist">' + list.map(function (x) {
       return '<button role="tab" aria-selected="' + (tab === x[0]) + '" class="wad-tab' + (tab === x[0] ? ' wad-tab-on' : '') + '" data-act="tab" data-tab="' + x[0] + '">' + esc(x[1]) + '</button>';
@@ -208,12 +217,13 @@
     return all.filter(function (t) { return t.name === draft.template; })[0] || null;
   }
   function specOf() {
-    var a = draft.audience === 'pass' ? 'pass:' + draft.pass : draft.audience;
-    return { kind: draft.kind, template: draft.template, event: Number(draft.event) || 1, audience: a, list: draft.list, number: draft.number, name: draft.name, only_new: !!draft.only_new };
+    var a = draft.audience === 'pass' ? 'pass:' + draft.pass : draft.audience === 'saved' ? 'saved:' + draft.list_id : draft.audience;
+    return { kind: draft.kind, template: draft.template, event: Number(draft.event) || 1, audience: a, list: draft.list, number: draft.number, name: draft.name, only_new: !!draft.only_new, only_yes: draft.kind === 'custom' && draft.audience === 'saved' && !!draft.only_yes };
   }
   function needsMore() {
     if (draft.kind === 'custom' && !draft.template) return 'Choose the message to send.';
     if (draft.kind === 'custom' && draft.audience === 'pass' && !draft.pass) return 'Type the name of the pass, for example Delegate Pass.';
+    if (draft.kind === 'custom' && draft.audience === 'saved' && !draft.list_id) return 'Choose the list.';
     if (draft.kind === 'custom' && draft.audience === 'list' && !draft.list.trim()) return 'Paste the mobile numbers, one on each line.';
     if (draft.kind === 'custom' && draft.audience === 'one' && !draft.number.trim()) return 'Type the mobile number.';
     return '';
@@ -245,14 +255,20 @@
       var options = all.map(function (t) {
         return '<option value="' + esc(t.name) + '"' + (t.name === draft.template ? ' selected' : '') + (t.status === 'APPROVED' ? '' : ' disabled') + '>' + esc(t.title) + (t.status === 'APPROVED' ? '' : ' (' + esc((TPL_STATUS[t.status] || [t.status])[0].toLowerCase()) + ')') + '</option>';
       }).join('');
-      var auds = [['everyone', 'Everyone registered'], ['came', 'Everyone who came'], ['not_came', 'Registered but did not come'], ['pass', 'Holders of one pass'], ['said_yes', 'Everyone who ticked “Send me updates on WhatsApp”' + (D && D.said_yes ? ' (' + num(D.said_yes) + ')' : '')], ['list', 'A list of numbers I paste'], ['one', 'One number']];
+      var auds = [['everyone', 'Everyone registered'], ['came', 'Everyone who came'], ['not_came', 'Registered but did not come'], ['pass', 'Holders of one pass'], ['said_yes', 'Everyone who ticked “Send me updates on WhatsApp”' + (D && D.said_yes ? ' (' + num(D.said_yes) + ')' : '')], ['saved', 'One of our lists'], ['list', 'A list of numbers I paste'], ['one', 'One number']];
+      var mine = (D && D.lists) || [], picked = chosenTemplate(), needs = (picked && picked.needs) || [];
       who = (all.length ? '<label class="wad-field"><span>Which message</span><select data-field="template"><option value="">Choose...</option>' + options + '</select></label>'
           : '<p class="wad-warn">Nothing is written yet. <button class="wad-link" data-act="tab" data-tab="messages">Open Messages</button> and write your picture or announcement first.</p>')
+        + (needs.length ? '<p class="wad-note">This message has blanks a list fills: ' + esc(needs.map(function (k) { return COL_WORDS[k] || k; }).join(', ')) + '. Choose one of our lists that has them.</p>' : '')
         + eventPick
         + '<fieldset class="wad-radios"><legend>Who gets it</legend>' + auds.map(function (a) {
           return '<label><input type="radio" name="wad-aud" value="' + a[0] + '"' + (draft.audience === a[0] ? ' checked' : '') + ' data-field="audience"> ' + a[1] + '</label>';
         }).join('') + '</fieldset>'
         + (draft.audience === 'pass' ? '<label class="wad-field"><span>Pass name, exactly as on the pass</span><input type="text" data-field="pass" value="' + esc(draft.pass) + '" placeholder="Delegate Pass"></label>' : '')
+        + (draft.audience === 'saved' ? (mine.length ? '<label class="wad-field"><span>Which list</span><select data-field="list_id"><option value="">Choose...</option>' + mine.map(function (l) {
+            return '<option value="' + l.id + '"' + (String(draft.list_id) === String(l.id) ? ' selected' : '') + '>' + esc(l.name) + ' (' + num(l.people) + ')</option>'; }).join('') + '</select></label>'
+              + '<label class="wad-check"><input type="checkbox" data-field="only_yes"' + (draft.only_yes ? ' checked' : '') + '> Only the ones who ticked yes to our WhatsApp updates</label>'
+            : '<p class="wad-note">There is no list yet.</p>') + '<p class="wad-sub"><button class="wad-link" data-act="tab" data-tab="lists">Open Lists</button> to add one from Excel.</p>' : '')
         + (draft.audience === 'list' ? '<label class="wad-field"><span>One on each line: name, mobile number</span><textarea rows="6" data-field="list" placeholder="Asha Mehta, 98765 43210">' + esc(draft.list) + '</textarea></label>' : '')
         + (draft.audience === 'one' ? '<div class="wad-two"><label class="wad-field"><span>Mobile number</span><input type="tel" data-field="number" value="' + esc(draft.number) + '" placeholder="98765 43210"></label>'
           + '<label class="wad-field"><span>Their name</span><input type="text" data-field="name" value="' + esc(draft.name) + '" placeholder="Asha Mehta"></label></div>' : '')
@@ -275,23 +291,27 @@
     if (!D.connected) blockers.push('WhatsApp is not connected yet. <button class="wad-link" data-act="tab" data-tab="setup">Open Setup</button>.');
     if (!approved) blockers.push('WhatsApp has not approved this message yet (' + esc((TPL_STATUS[aud.status] || [aud.status])[0].toLowerCase()) + '). <button class="wad-link" data-act="tab" data-tab="messages">Open Messages</button> to send it for approval.');
     var days = aud.count > aud.daily_limit ? '<p class="wad-note">WhatsApp lets our number reach ' + num(aud.daily_limit) + ' people in 24 hours, so this will take about ' + aud.days + ' days. It carries on by itself each day.</p>' : '';
-    var cost = '<p class="wad-note">' + esc(categoryWords(aud.category)) + '. Meta charges for each message delivered: a service message costs about 12 to 15 paise, a marketing message about 80 paise to Rs 1.10. Meta&rsquo;s bill is the true figure.</p>';
+    // Meta's rate card for India from 1 Oct 2026, in rupees. Change it when Meta does.
+    var each = String(aud.category).toUpperCase() === 'UTILITY' ? 0.115 : 0.8631;
+    var cost = '<p class="wad-note">' + esc(categoryWords(aud.category)) + ': Meta charges &#8377;' + each + ' for each one delivered, so about <b>&#8377;' + Math.max(1, Math.round(each * aud.count)).toLocaleString('en-IN') + '</b> for ' + people(aud.count) + ', plus GST. Meta&rsquo;s bill is the true figure.</p>';
     // While WhatsApp is refusing for a reason about our account, a send would only go into
     // the same wall: the test still goes, and once one arrives the send unlocks by itself.
     if (D.trouble) blockers.push('WhatsApp refused our last message for a reason about our account (in red at the top). Fix it, then send yourself a test: the send unlocks as soon as the test arrives.');
     var canTest = D.connected && approved && aud.count > 0;
     var canSend = canTest && !D.trouble;
+    var noYes = aud.no_yes ? '<p class="wad-warn"><b>' + num(aud.no_yes) + '</b> of them never ticked yes to our WhatsApp updates. WhatsApp judges our number by how many people block or report a message, so send news only to people who know us. A small list first shows how it is taken.</p>' : '';
+    var naming = single ? '' : '<label class="wad-field"><span>A name for this send (only you see it)</span><input type="text" maxlength="100" data-field="sendTitle" value="' + esc(how.title) + '" placeholder="' + esc((chosenTemplate() || {}).title || 'Delhi booths, January') + '"></label>';
     return '<div class="wad-card"><div class="wad-card-head"><h2>3. Check it, test it, send it</h2></div>'
       + '<div class="wad-review"><div>'
       + '<p class="wad-count"><b>' + num(aud.count) + '</b> ' + (aud.count === 1 ? 'person gets it' : 'people get it') + '</p>'
       + ((aud.sample || []).length && !single ? '<p class="wad-sub">The first few: ' + aud.sample.map(function (p) { return esc(p.name || 'No name') + ' ' + esc(p.number); }).join(', ') + '</p>' : '')
-      + (skipped ? '<p class="wad-sub">Left out:</p>' + skipped : '') + days + cost
+      + (skipped ? '<p class="wad-sub">Left out:</p>' + skipped : '') + noYes + days + cost
       + (blockers.length ? '<p class="wad-warn">' + blockers.join('<br>') + '</p>' : '')
       + sendFromHtml(single)
       + '<div class="wad-test"><label class="wad-field"><span>Send a test to my own phone first</span><input type="tel" data-field="testTo" value="' + esc(testTo) + '" placeholder="98765 43210"></label>'
       + '<button class="wad-btn" data-act="test"' + (canTest && !busy ? '' : ' disabled') + '>Send test</button></div>'
       + (draft.kind === 'pass' ? '<p class="wad-sub">In a test the button opens the event&rsquo;s page. Only the real message opens a person&rsquo;s own pass.</p>' : '')
-      + testLineHtml() + recentTestsHtml()
+      + testLineHtml() + recentTestsHtml() + naming
       + '<div class="wad-actions"><button class="wad-btn wad-primary wad-big" data-act="send"' + (canSend && !busy ? '' : ' disabled') + '><i class="fas fa-paper-plane" aria-hidden="true"></i> Send to ' + people(aud.count) + '</button></div>'
       + (single || !desk().ready ? '' : '<div class="wad-test wad-later"><label class="wad-field"><span>Or send it later (India time)</span><input type="datetime-local" data-field="sendAt" value="' + esc(sendAt) + '"></label>'
         + '<button class="wad-btn" data-act="send-later"' + (canSend && !busy ? '' : ' disabled') + '>Set it</button></div>'
@@ -342,31 +362,172 @@
   function batchesHtml() {
     var list = (D && D.batches) || [];
     if (!list.length) return '';
-    return '<div class="wad-card"><div class="wad-card-head"><h2>Sends</h2><p>Each one carries on by itself, even with this page closed.</p></div>' + list.map(function (b) {
+    var groups = [['', 'All'], ['scheduled', 'Set for later'], ['running', 'Sending'], ['paused', 'Paused'], ['done', 'Finished'], ['cancelled', 'Cancelled']].map(function (g) {
+      return [g[0], g[1], list.filter(function (b) { return !g[0] || b.status === g[0]; }).length]; }).filter(function (g) { return !g[0] || g[2]; });
+    var shown = list.filter(function (b) { return !batchFilter || b.status === batchFilter; });
+    return '<div class="wad-card"><div class="wad-card-head"><h2>Sends</h2><p>Each one carries on by itself, even with this page closed.</p></div>'
+      + (groups.length > 2 ? '<div class="wad-filters">' + groups.map(function (g) { return '<button class="wad-filter' + (batchFilter === g[0] ? ' wad-filter-on' : '') + '" data-act="batch-filter" data-filter="' + g[0] + '">' + g[1] + ' <span class="wad-n">' + num(g[2]) + '</span></button>'; }).join('') + '</div>' : '')
+      + (shown.length ? '' : '<p class="wad-sub">None.</p>') + shown.map(function (b) {
       var n = batchNumbers(b), st = batchStatusWords(b);
       var buttons = (b.status === 'scheduled' ? '<button class="wad-btn wad-small" data-act="batch" data-what="now" data-id="' + b.id + '">Send now</button><button class="wad-btn wad-small" data-act="batch" data-what="cancel" data-id="' + b.id + '">Cancel it</button>' : '')
         + (b.status === 'running' ? '<button class="wad-btn wad-small" data-act="batch" data-what="pause" data-id="' + b.id + '">Pause</button>' : '')
         + (b.status === 'paused' ? '<button class="wad-btn wad-small wad-primary" data-act="batch" data-what="resume" data-id="' + b.id + '">Carry on</button>' : '')
         + (b.status === 'running' || b.status === 'paused' ? '<button class="wad-btn wad-small" data-act="batch" data-what="cancel" data-id="' + b.id + '">Cancel the rest</button>' : '')
-        + '<button class="wad-btn wad-small" data-act="batch-list" data-id="' + b.id + '">See everyone</button>';
-      var bits = [[n.waiting, 'waiting'], [n.gone, 'sent'], [n.delivered, 'delivered'], [n.read, 'read'], [n.taps, 'tapped the button'], [n.looked, 'looked at their photos since'], [n.saved, 'saved photos since'], [n.replied, 'replied'], [n.failed, 'not delivered'], [n.left, 'left out']]
+        + '<button class="wad-btn wad-small" data-act="batch-open" data-id="' + b.id + '" aria-expanded="' + !!detail[b.id] + '">' + (detail[b.id] ? 'Close' : 'Message and buttons') + '</button>'
+        + '<button class="wad-btn wad-small" data-act="batch-list" data-id="' + b.id + '">See everyone</button>'
+        + (b.kind === 'custom' && String(b.audience).indexOf('aimailpilot') !== 0 ? '<button class="wad-btn wad-small" data-act="batch-again" data-id="' + b.id + '">Use again</button>' : '');
+      var bits = [[n.waiting, 'waiting'], [n.gone, 'sent'], [n.delivered, 'delivered'], [n.read, 'read'], [n.taps, 'tapped the button'], [n.looked, 'looked at their photos since'], [n.saved, 'saved photos since'], [n.replied, 'replied'], [n.limited, 'held back by WhatsApp'], [n.failed, 'not delivered'], [n.left, 'left out']]
         .filter(function (x) { return x[0] > 0; }).map(function (x) { return '<b>' + num(x[0]) + '</b> ' + x[1]; }).join(' &middot; ');
       // Out of everyone WhatsApp was asked to deliver to (sent or refused).
-      var base = n.gone + n.failed;
+      var base = n.gone + n.failed + n.limited;
       var rate = function (a) { return base ? Math.round((a * 100) / base) + '%' : '-'; };
       var rateList = [[n.delivered, 'delivered'], [n.read, 'read'], [n.taps, 'tapped the button']]
-        .concat(b.kind === 'photos' ? [[n.looked, 'looked at their photos'], [n.saved, 'saved photos']] : []).concat([[n.replied, 'replied'], [n.failed, 'not delivered']]);
+        .concat(b.kind === 'photos' ? [[n.looked, 'looked at their photos'], [n.saved, 'saved photos']] : []).concat([[n.replied, 'replied']]).concat(n.limited ? [[n.limited, 'held back by WhatsApp']] : []).concat([[n.failed, 'not delivered']]);
       var rates = base ? '<div class="wad-rates">' + rateList
         .map(function (x) { return '<span><b>' + rate(x[0]) + '</b>' + x[1] + '</span>'; }).join('') + '</div>' : '';
-      var reasons = (b.reasons || []).length ? '<details class="wad-reasons"><summary>Why ' + num(n.failed) + ' did not arrive</summary><ul>'
+      var reasons = (b.reasons || []).length ? '<details class="wad-reasons"><summary>Why ' + num(n.failed + n.limited) + ' did not arrive</summary><ul>'
         + b.reasons.map(function (r) {
           return '<li><b>' + num(r.n) + '</b> ' + esc(r.words)
             + (r.retry && b.status !== 'cancelled' ? ' <button class="wad-btn wad-small" data-act="batch" data-what="retry" data-n="' + num(r.n) + '" data-id="' + b.id + '"' + (busy ? ' disabled' : '') + '>Try again for these ' + num(r.n) + '</button>' : '') + '</li>';
         }).join('') + '</ul></details>' : '';
       return '<div class="wad-batch"><div class="wad-batch-top"><b>' + esc(b.title || kindWords(b.kind)) + '</b> ' + chip(st) + '<span class="wad-sub">' + people(n.total) + ' &middot; ' + (b.status === 'scheduled' ? 'goes ' + esc(b.send_at ? when(b.send_at) : 'later') + ', set ' : 'started ') + esc(when(b.created_at)) + (b.created_by ? ' by ' + esc(b.created_by) : '') + '</span></div>'
         + '<div class="wad-bar"><span style="width:' + n.pct + '%"></span></div>' + rates + '<p class="wad-sub">' + (bits || 'Nothing sent yet') + '</p>' + reasons
-        + (b.note ? '<p class="wad-warn">' + esc(b.note) + '</p>' : '') + '<div class="wad-actions">' + buttons + '<button class="wad-btn wad-small" data-act="report" data-id="' + b.id + '"><i class="fas fa-download" aria-hidden="true"></i> Download report</button></div></div>';
+        + (b.note ? '<p class="wad-warn">' + esc(b.note) + '</p>' : '') + detailHtml(b) + '<div class="wad-actions">' + buttons + '<button class="wad-btn wad-small" data-act="report" data-id="' + b.id + '"><i class="fas fa-download" aria-hidden="true"></i> Download report</button></div></div>';
     }).join('') + '</div>';
+  }
+
+  // One send opened: who it was for, each button's count, and the message as it went.
+  function detailHtml(b) {
+    var x = detail[b.id];
+    if (!x) return '';
+    if (x.pending) return '<p class="wad-sub">Loading...</p>';
+    var reached = batchNumbers(b).delivered;
+    var rows = (x.buttons || []).map(function (k) {
+      var share = k.people != null && reached ? Math.round(k.people * 100 / reached) : 0;
+      return '<tr><td><i class="fas ' + (BTN_ICON[k.type] || BTN_ICON.url) + '" aria-hidden="true"></i> ' + esc(k.text) + '</td><td>' + (k.people == null ? '<span class="wad-sub">WhatsApp does not say who called</span>' : '<b>' + num(k.people) + '</b>' + (reached ? ' <span class="wad-sub">' + share + '% of those it reached</span>' : '')) + '</td></tr>';
+    }).join('');
+    return '<div class="wad-review wad-detail"><div><p class="wad-sub">Who it was for: <b>' + esc(x.audience_words || '') + '</b></p>'
+      + (rows ? '<div class="wad-table"><table><thead><tr><th>Button</th><th>People who tapped it</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="wad-sub">This message has no button we can count.</p>')
+      + '</div><div><p class="wad-sub">As ' + esc((x.message && x.message.name) || 'the first person') + ' got it:</p>' + bubble(x.message) + '</div></div>';
+  }
+
+  // ---------- Lists ----------
+
+  async function loadLists() {
+    var got = await opts.api.get('/api/admin/whatsapp/lists');
+    keepLists(got.lists); draw();
+  }
+  function keepLists(l) { lists = l || []; if (D) D.lists = lists.map(function (x) { return { id: x.id, name: x.name, people: x.people }; }); }
+  function listsHtml() {
+    if (D && D.lists_ready === false) return '<div class="wad-card"><p class="wad-warn">One step is left before lists work. Run this once in the project folder, then press Refresh.</p><pre class="wad-code">' + esc(D.lists_command || '') + '</pre><div class="wad-actions"><button class="wad-btn" data-act="reload">Refresh</button></div></div>';
+    if (!lists) return '<div class="wad-card"><p class="wad-sub">Loading...</p></div>';
+    if (listForm) return listFormHtml();
+    if (listOpen) return listOpenHtml();
+    return '<div class="wad-card"><div class="wad-card-head"><h2>Our lists</h2><p>People you keep under a name, from an Excel sheet or pasted. A list can be sent an approved message, and its columns fill the blanks: the company, a booth, an amount, a session time. Anyone who said STOP never gets a message, whatever list they are on.</p></div>'
+      + '<div class="wad-actions"><button class="wad-btn wad-primary" data-act="list-new">Add a list</button></div>'
+      + (lists.length ? '<div class="wad-table"><table><thead><tr><th>List</th><th>People</th><th>Added</th><th></th></tr></thead><tbody>' + lists.map(function (l) {
+        return '<tr><td><button class="wad-link" data-act="list-open" data-id="' + l.id + '"><b>' + esc(l.name) + '</b></button>' + (l.source ? '<small>' + esc(l.source) + '</small>' : '') + '</td><td><b>' + num(l.people) + '</b>' + (l.stopped ? '<small>' + num(l.stopped) + ' said STOP</small>' : '') + '</td><td><small>' + esc(when(l.created_at)) + (l.created_by ? ' by ' + esc(l.created_by) : '') + '</small></td>'
+          + '<td><button class="wad-btn wad-small" data-act="list-send" data-id="' + l.id + '">Send to it</button></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="wad-sub">No list yet.</p>') + '</div>';
+  }
+  function listFormHtml() {
+    var f = listForm, r = listRead;
+    var into = (lists || []).length ? '<label class="wad-field"><span>Where they go</span><select data-list-field="add_to"><option value="">A new list</option>' + lists.map(function (l) { return '<option value="' + l.id + '"' + (String(f.add_to) === String(l.id) ? ' selected' : '') + '>Add to: ' + esc(l.name) + '</option>'; }).join('') + '</select></label>' : '';
+    var found = '';
+    if (r) {
+      var sk = r.skipped || {}, out = [[sk.no_number, 'have no mobile number'], [sk.bad_number, 'have a number that is not complete' + ((r.bad || []).length ? ' (' + r.bad.slice(0, 4).join(', ') + ')' : '')], [sk.same_number, 'have the same number as a row above']].filter(function (x) { return x[0]; });
+      found = '<div class="wad-found"><p class="wad-count"><b>' + num(r.count) + '</b> ' + (r.count === 1 ? 'person' : 'people') + ' with a mobile number</p>'
+        + ((r.columns || []).length ? '<p class="wad-sub">Columns used: ' + r.columns.map(function (x) { return esc(x.column) + ' <span aria-hidden="true">&rarr;</span> ' + esc(COL_WORDS[x.as] || x.as); }).join(', ') + '</p>' : '<p class="wad-sub">No headings were found, so only the name, number and email are kept.</p>')
+        + ((r.unused || []).length ? '<p class="wad-sub">Not kept: ' + esc(r.unused.join(', ')) + '</p>' : '')
+        + (out.length ? '<ul class="wad-skips">' + out.map(function (x) { return '<li><b>' + num(x[0]) + '</b> ' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : '')
+        + ((r.sample || []).length ? '<p class="wad-sub">The first few: ' + r.sample.map(function (p) { return esc([p.name || 'No name', p.number].concat(Object.keys(p.vals).slice(0, 3).map(function (k) { return p.vals[k]; })).join(', ')); }).join(' &middot; ') + '</p>' : '') + '</div>';
+    }
+    return '<div class="wad-card"><div class="wad-card-head"><h2>Add a list</h2><p>In Excel, choose Save As, CSV; or copy the cells and paste them here with their headings. It needs a column called Mobile. Columns called Name, Company, Booth, Reference, Amount, Date, Time, Email, Designation, City and State are kept too.</p></div>'
+      + into + (f.add_to ? '' : '<div class="wad-two"><label class="wad-field"><span>A name for the list</span><input type="text" maxlength="80" data-list-field="name" value="' + esc(f.name) + '" placeholder="Delhi exhibitors, July"></label>'
+        + '<label class="wad-field"><span>Where these people come from</span><input type="text" maxlength="120" data-list-field="source" value="' + esc(f.source) + '" placeholder="Registrations of Mumbai 2026"></label></div>')
+      + '<label class="wad-field"><span>A CSV file' + (f.file ? ': ' + esc(f.file) : '') + '</span><input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" data-list-field="file"></label>'
+      + (f.file ? '<p class="wad-sub"><button class="wad-link" data-act="list-nofile">Remove the file and paste instead</button></p>' : '<label class="wad-field"><span>Or paste them</span><textarea rows="6" data-list-field="text" placeholder="Name&#9;Mobile&#9;Company">' + esc(f.text) + '</textarea></label>')
+      + found + '<div class="wad-actions">' + (r ? '<button class="wad-btn wad-primary" data-act="list-save"' + (busy ? ' disabled' : '') + '>Save ' + people(r.count) + '</button>' : '<button class="wad-btn wad-primary" data-act="list-read"' + (busy ? ' disabled' : '') + '>Show me what is in it</button>')
+      + '<button class="wad-btn" data-act="list-cancel">Cancel</button></div></div>';
+  }
+  function listOpenHtml() {
+    var l = listOpen;
+    if (l.pending) return '<div class="wad-card"><p class="wad-sub">Loading...</p></div>';
+    var cols = ['company', 'designation', 'booth', 'reference', 'amount', 'date', 'time', 'city', 'email'].filter(function (k) { return l.has && l.has[k]; }).slice(0, 5);
+    return '<div class="wad-card"><p><button class="wad-link" data-act="list-back">All lists</button></p><div class="wad-card-head"><h2>' + esc(l.name) + '</h2><p>' + people(l.count) + (l.said_yes ? ' &middot; ' + num(l.said_yes) + ' ticked yes to WhatsApp updates' : '') + (l.stopped ? ' &middot; ' + num(l.stopped) + ' said STOP' : '') + (l.source ? ' &middot; ' + esc(l.source) : '') + '</p></div>'
+      + '<div class="wad-actions"><button class="wad-btn wad-primary" data-act="list-send" data-id="' + l.id + '">Send to this list</button><button class="wad-btn" data-act="list-add" data-id="' + l.id + '">Add people</button><button class="wad-btn" data-act="list-csv" data-id="' + l.id + '">Download</button><button class="wad-btn" data-act="list-delete" data-id="' + l.id + '">Delete the list</button></div>'
+      + '<div class="wad-test"><label class="wad-field"><span>Its name</span><input type="text" maxlength="80" data-field="listName" value="' + esc(l.name) + '"></label><button class="wad-btn" data-act="list-rename" data-id="' + l.id + '">Save the name</button></div>'
+      + '<div class="wad-filters"><input type="search" data-field="listQ" value="' + esc(listQ) + '" placeholder="Name, number or company" aria-label="Find someone on this list"><button class="wad-btn wad-small" data-act="list-find">Find</button></div>'
+      + (l.people.length ? '<div class="wad-table"><table><thead><tr><th>Name</th><th>Mobile</th>' + cols.map(function (k) { return '<th>' + esc((COL_WORDS[k] || k).charAt(0).toUpperCase() + (COL_WORDS[k] || k).slice(1)) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' + l.people.map(function (p) {
+        return '<tr><td><b>' + esc(p.name || 'No name') + '</b>' + (p.stopped ? ' ' + chip(['Said STOP', 'bad']) : p.yes ? ' ' + chip(['Said yes', 'good']) : '') + '</td><td>' + esc(p.shown) + '</td>' + cols.map(function (k) { return '<td>' + esc(p.vals[k] || '') + '</td>'; }).join('')
+          + '<td><button class="wad-quick-del" data-act="list-remove" data-number="' + esc(p.number) + '" aria-label="Take ' + esc(p.name || p.shown) + ' off this list">&times;</button></td></tr>';
+      }).join('') + '</tbody></table></div>' + (l.found > l.people.length ? '<p class="wad-sub">The first ' + num(l.people.length) + ' of ' + num(l.found) + ' are shown. Search to find someone, or download the whole list.</p>' : '') : '<p class="wad-sub">Nobody matches.</p>') + '</div>';
+  }
+  async function openList(id) {
+    listOpen = { pending: true }; draw();
+    try { listOpen = await opts.api.get('/api/admin/whatsapp/lists/' + id + (listQ ? '?q=' + encodeURIComponent(listQ) : '')); } catch (err) { listOpen = null; fail(err); }
+    draw();
+  }
+  async function saveFile(url, fallback) {
+    var res = await w.fetch(url, { headers: opts.authHeaders ? opts.authHeaders() : {} });
+    if (!res.ok) { var j = await res.json().catch(function () { return {}; }); throw new Error(j.error || 'The file could not be made.'); }
+    var blob = await res.blob();
+    var a = w.document.createElement('a');
+    a.href = w.URL.createObjectURL(blob);
+    a.download = ((res.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/) || [])[1] || fallback;
+    w.document.body.appendChild(a); a.click(); a.remove();
+    w.setTimeout(function () { w.URL.revokeObjectURL(a.href); }, 4000);
+    toast('Downloaded. It opens in Excel or Google Sheets.');
+  }
+  // Every button on the Lists tab. true: it was one of ours.
+  async function listClick(act, t) {
+    var id = Number(t.getAttribute('data-id'));
+    if (act === 'list-new') { listForm = { name: '', source: '', add_to: '', text: '', file: '' }; listRead = null; draw(); return true; }
+    if (act === 'list-add') { listForm = { name: '', source: '', add_to: String(id), text: '', file: '' }; listRead = null; draw(); return true; }
+    if (act === 'list-cancel') { listForm = null; listRead = null; draw(); return true; }
+    if (act === 'list-nofile') { listForm.file = ''; listForm.text = ''; listRead = null; draw(); return true; }
+    if (act === 'list-back') { listOpen = null; listQ = ''; draw(); return true; }
+    if (act === 'list-open') { listQ = ''; await openList(id); return true; }
+    if (act === 'list-find') { listQ = val('[data-field="listQ"]').trim(); await openList(listOpen.id); return true; }
+    if (act === 'list-send') { draft.kind = 'custom'; draft.audience = 'saved'; draft.list_id = String(id); aud = null; audError = ''; tab = 'send'; draw(); return true; }
+    if (act === 'list-read') {
+      if (!listForm.text.trim()) { toast('Choose a file, or paste the people first.', 'error'); return true; }
+      await work(async function () { listRead = await opts.api.post('/api/admin/whatsapp/lists', { text: listForm.text, dry: true }); });
+      return true;
+    }
+    if (act === 'list-save') {
+      if (!listForm.add_to && listForm.name.trim().length < 2) { toast('Give the list a name.', 'error'); return true; }
+      await work(async function () {
+        var r = await opts.api.post('/api/admin/whatsapp/lists', { name: listForm.name, source: listForm.source, add_to: listForm.add_to || undefined, text: listForm.text });
+        keepLists(r.lists); listForm = null; listRead = null; listQ = '';
+        toast('Saved: ' + people(r.added) + ' added' + (r.already ? ', ' + num(r.already) + ' were already on it' : '') + '.');
+        listOpen = await opts.api.get('/api/admin/whatsapp/lists/' + r.id);
+      });
+      return true;
+    }
+    if (act === 'list-csv') { try { await saveFile('/api/admin/whatsapp/lists/' + id + '/csv', 'whatsapp-list.csv'); } catch (err) { fail(err); } return true; }
+    if (act === 'list-rename') {
+      var nm = val('[data-field="listName"]').trim();
+      await work(async function () { keepLists((await opts.api.post('/api/admin/whatsapp/lists/' + id + '/rename', { name: nm })).lists); listOpen.name = nm; toast('Saved.'); });
+      return true;
+    }
+    if (act === 'list-remove') {
+      var n = t.getAttribute('data-number');
+      await work(async function () { keepLists((await opts.api.post('/api/admin/whatsapp/lists/' + listOpen.id + '/remove', { number: n })).lists); listOpen.people = listOpen.people.filter(function (p) { return p.number !== n; }); listOpen.count--; listOpen.found--; toast('Taken off this list.'); });
+      return true;
+    }
+    if (act === 'list-delete') {
+      if (!w.confirm('Delete the list "' + listOpen.name + '" with ' + people(listOpen.count) + '? Messages already sent to them stay in Sent. This cannot be undone.')) return true;
+      await work(async function () {
+        var res = await w.fetch('/api/admin/whatsapp/lists/' + id, { method: 'DELETE', headers: opts.authHeaders ? opts.authHeaders() : {} });
+        var j = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(j.error || 'That did not work.');
+        keepLists(j.lists); listOpen = null; if (String(draft.list_id) === String(id)) draft.list_id = '';
+        toast('Deleted.');
+      });
+      return true;
+    }
+    return false;
   }
 
   function ownHtml() {
@@ -620,6 +781,7 @@
         + '<button class="wad-btn wad-small" data-act="tpl-delete" data-name="' + esc(t.name) + '">Delete</button>';
       return '<div class="wad-tpl"><div><b>' + esc(t.title) + '</b> ' + tplChip(t.status) + (t.builtin ? ' <span class="wad-sub">built in</span>' : '')
         + (t.what ? '<p class="wad-sub">' + esc(t.what) + '</p>' : '')
+        + ((t.needs || []).length ? '<p class="wad-sub">Goes only to a saved list with: ' + esc(t.needs.map(function (k) { return COL_WORDS[k] || k; }).join(', ')) + '.</p>' : '')
         + '<p class="wad-sub">' + esc(categoryWords(t.meta_category || t.category)) + '</p>'
         + (t.rejected_reason ? '<p class="wad-bad">WhatsApp&rsquo;s reason: ' + esc(t.rejected_reason) + '</p>' : '')
         + '<div class="wad-actions">' + act + '</div></div>'
@@ -676,6 +838,9 @@
       + '<div class="wad-insert"><span class="wad-sub">Put in, for each person:</span>' + [['[Name]', 'Their name'], ['[Pass]', 'Their pass'], ['[Event]', 'The event']].map(function (x) {
         return '<button type="button" class="wad-filter" data-act="form-insert" data-token="' + x[0] + '"><i class="fas fa-plus" aria-hidden="true"></i> ' + x[1] + '</button>';
       }).join('') + '</div>'
+      + '<details class="wad-more"' + (/\[(company|booth|reference|amount|date|time)\]/i.test(f.body) ? ' open' : '') + '><summary>From a saved list (a booth, a payment, a session time)</summary><div class="wad-insert">' + FROM_LIST.map(function (x) {
+        return '<button type="button" class="wad-filter" data-act="form-insert" data-token="' + x[0] + '"><i class="fas fa-plus" aria-hidden="true"></i> ' + x[1] + '</button>';
+      }).join('') + '</div><p class="wad-sub">Filled from the column with that name in the list. Someone whose cell is empty does not get the message. A link can carry one too: https://...?ref=[Reference]</p></details>'
       + '<div class="wad-field"><span>Buttons (optional): quick replies, up to two links and one call; ten in all</span>' + rows
       + '<div class="wad-actions">' + [['reply', 'Quick reply', btns.length < 10 && !hasForm], ['url', 'Link', btns.length < 10 && nUrl < 2 && !hasForm], ['phone', 'Call', btns.length < 10 && nPhone < 1 && !hasForm]].concat(liveForms.length ? [['form', 'Opens a form', !btns.length]] : []).map(function (x) {
         return '<button type="button" class="wad-btn wad-small" data-act="form-btn-add" data-type="' + x[0] + '"' + (x[2] ? '' : ' disabled') + '><i class="fas fa-plus" aria-hidden="true"></i> ' + x[1] + '</button>';
@@ -686,7 +851,7 @@
   }
   function formPreview() {
     var f = form || {}, hi = f.lang === 'hi';
-    var words = (f.body || (hi ? 'आपका संदेश यहाँ दिखेगा।' : 'Your message shows here.')).replace(/\[(name|pass|event)\]/gi, function (_m, k) { return FIELD_SAMPLE[k.toLowerCase()]; });
+    var words = (f.body || (hi ? 'आपका संदेश यहाँ दिखेगा।' : 'Your message shows here.')).replace(FIELD_RE, function (_m, k) { return FIELD_SAMPLE[k.toLowerCase()]; });
     return bubble({ header: f.header, text: (f.greet ? (hi ? 'नमस्ते Asha,\n\n' : 'Hello Asha,\n\n') : '') + words, footer: FOOTER_FOR[f.lang] || FOOTER_FOR.en, buttons: sortButtons(f.buttons || []) });
   }
 
@@ -793,6 +958,7 @@
     if (w.WaMore && w.WaMore.owns(tab)) return w.WaMore.html(tab);
     if (tab === 'replies') return repliesHtml();
     if (tab === 'sent') return sentHtml();
+    if (tab === 'lists') return listsHtml();
     if (tab === 'messages') return messagesHtml();
     if (tab === 'auto') return autoHtml();
     if (tab === 'setup') return setupHtml();
@@ -865,6 +1031,7 @@
     try {
       if (tab === 'replies') { inbox = (await opts.api.get('/api/admin/whatsapp/inbox')).rows; draw(); }
       if (tab === 'sent') { await loadLog(); }
+      if (tab === 'lists') { await loadLists(); }
       if (w.WaMore && w.WaMore.owns(tab)) { await w.WaMore.load(tab); draw(); }
     } catch (err) { fail(err); }
   }
@@ -929,8 +1096,9 @@
     e.preventDefault();
     if (act.indexOf('more-') === 0) { if (w.WaMore) await w.WaMore.click(act, t); return; }
     if (act === 'thread-close') { thread = null; draw(); return; }
-    if (act === 'tab') { tab = t.getAttribute('data-tab'); thread = null; form = null; draw(); loadTab(); return; }
+    if (act === 'tab') { tab = t.getAttribute('data-tab'); thread = null; form = null; listForm = null; listRead = null; listOpen = null; listQ = ''; draw(); loadTab(); return; }
     if (act === 'reload') { load(); return; }
+    if (act.indexOf('list-') === 0 && await listClick(act, t)) return;
     if (act === 'count') { await work(count); return; }
     if (act === 'own') { ownShow = !ownShow; draw(); if (ownShow && !own) { try { own = await opts.api.get('/api/admin/whatsapp/own'); } catch (err) { ownShow = false; fail(err); } draw(); } return; }
     if (act === 'own-undo') { await markOwn(t.getAttribute('data-id'), true); return; }
@@ -961,9 +1129,9 @@
       if (!w.confirm('Set this to go to ' + people(aud.count) + ' on ' + sendAt.replace('T', ' at ') + ' (India time)?')) return;
       await work(async function () {
         try {
-          var later = await opts.api.post('/api/admin/whatsapp/send', Object.assign(specOf(), { expect: aud.count, send_at: sendAt }, lineOf()));
+          var later = await opts.api.post('/api/admin/whatsapp/send', Object.assign(specOf(), { expect: aud.count, send_at: sendAt, title: how.title.trim() }, lineOf()));
           toast('Set for ' + people(later.count) + '. You can cancel it under Sends.');
-          aud = null; sendAt = '';
+          aud = null; sendAt = ''; how = { title: '' };
           D = await opts.api.get('/api/admin/whatsapp');
         } catch (err) { if (err && err.data && err.data.changed) { await count(); } throw err; }
       });
@@ -974,9 +1142,9 @@
       if (!w.confirm('Send this on WhatsApp to ' + people(aud.count) + '?\n\nIt cannot be taken back once it is on their phone.')) return;
       await work(async function () {
         try {
-          var r = await opts.api.post('/api/admin/whatsapp/send', Object.assign(specOf(), { expect: aud.count }, lineOf()));
+          var r = await opts.api.post('/api/admin/whatsapp/send', Object.assign(specOf(), { expect: aud.count, title: how.title.trim() }, lineOf()));
           toast(r.batch ? 'Started: ' + people(r.count) + '. It carries on by itself.' : 'Sent to ' + (r.to || 'them') + '.');
-          aud = null;
+          aud = null; how = { title: '' };
           take(await opts.api.post('/api/admin/whatsapp/tick', {}));
         } catch (err) { if (err && err.data && err.data.changed) { await count(); } throw err; }
       });
@@ -992,6 +1160,28 @@
         take(rr);
         if (what === 'retry') toast('Trying again for ' + num(rr.retried) + ' people. They go 20 a minute.');
       });
+      return;
+    }
+    if (act === 'batch-filter') { batchFilter = t.getAttribute('data-filter'); draw(); return; }
+    if (act === 'batch-open') {
+      var bid = t.getAttribute('data-id');
+      if (detail[bid]) { delete detail[bid]; draw(); return; }
+      detail[bid] = { pending: true }; draw();
+      try { detail[bid] = await opts.api.get('/api/admin/whatsapp/batches/' + bid); } catch (err) { delete detail[bid]; fail(err); }
+      draw(); return;
+    }
+    if (act === 'batch-again') {
+      var ob = ((D && D.batches) || []).filter(function (x) { return String(x.id) === t.getAttribute('data-id'); })[0];
+      if (!ob) return;
+      var au = String(ob.audience || '');
+      draft.kind = 'custom'; draft.template = ob.template; draft.event = ob.event_id || 1;
+      if (au.indexOf('saved:') === 0) { draft.audience = 'saved'; draft.list_id = au.slice(6); }
+      else if (au.indexOf('pass:') === 0) { draft.audience = 'pass'; draft.pass = au.slice(5); }
+      else draft.audience = au || 'everyone';
+      how = { title: String(ob.title || '').slice(0, 92) + ' (again)' };
+      aud = null; audError = ''; draw();
+      if (host.scrollIntoView) host.scrollIntoView({ block: 'start' });
+      toast('The message and the people are chosen. Press "Show me who gets it".');
       return;
     }
     if (act === 'batch-list') { logBatch = Number(t.getAttribute('data-id')); logStatus = ''; logQ = ''; tab = 'sent'; draw(); loadTab(); return; }
@@ -1244,6 +1434,16 @@
       return;
     }
     if (f === 'testTo') { testTo = el.value; return; }
+    if (f === 'sendTitle') { how.title = el.value; return; }
+    if (f === 'listQ') { listQ = el.value; return; }
+    var lf = el.getAttribute && el.getAttribute('data-list-field');
+    if (lf && listForm) {
+      if (lf === 'file') { if (e.type === 'change') readListFile(el.files && el.files[0]); return; }
+      listForm[lf] = el.value;
+      if (lf === 'text' && listRead) { listRead = null; draw(); return; }
+      if (lf === 'add_to' && e.type === 'change') draw();
+      return;
+    }
     if (f === 'sendAt') { sendAt = el.value; return; }
     if (f === 'replyText') { keepTyped('reply', el.value); return; }
     if (f === 'noteText') { keepTyped('note', el.value); return; }
@@ -1290,6 +1490,15 @@
     return j;
   }
   async function storePicture(file) { return storeFile(await (await w.fetch(await readPicture(file))).blob(), 'image/jpeg', file.name); }
+  function readListFile(file) {
+    if (!file || !listForm) return;
+    if (/\.xlsx?$/i.test(file.name)) { toast('That is an Excel file. In Excel choose Save As, then CSV; or copy the cells and paste them here.', 'error'); draw(); return; }
+    if (file.size > 5 * 1024 * 1024) { toast('That file is too big. Split it into lists of up to 20,000 people.', 'error'); draw(); return; }
+    var r = new w.FileReader();
+    r.onerror = function () { toast('That file could not be read.', 'error'); };
+    r.onload = function () { if (!listForm) return; listForm.text = String(r.result || ''); listForm.file = file.name; listRead = null; if (!listForm.name) listForm.name = file.name.replace(/\.[a-z]+$/i, '').slice(0, 80); draw(); };
+    r.readAsText(file);
+  }
   async function addHeaderFile(file) {
     if (!file || !form) return;
     var kind = form.header.type;
