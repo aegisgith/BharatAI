@@ -869,9 +869,41 @@ r = await amp('GET', '/api/external/whatsapp/yes-people?after=' + yp[yp.length -
 check('AImailPilot yes people: asked again with the last id, nothing comes twice', r.status === 200 && r.json.people.length === 0 && r.json.more === false && r.json.next_after === yp[yp.length - 1].id, r.text.slice(0, 200));
 check('AImailPilot yes people: a wrong key is refused', (await amp('GET', '/api/external/whatsapp/yes-people', undefined, 'amp-shared-secret-0123456789abcdeX')).status === 401, '');
 
+// ---------- messages made in AImailPilot (1 Jan 2027) ----------
+{
+  const ext = (method, path, body, k = AMPS) => W2(new Request(SITE + '/api/external/whatsapp/' + path, { method, headers: { ...(k ? { Authorization: 'Bearer ' + k } : {}), 'X-By': encodeURIComponent('Anita Rao'), 'Content-Type': 'application/json', ...(body?.head || {}) }, body: body === undefined ? undefined : body.bytes || JSON.stringify(body) }));
+  const W2 = async (req) => { const x = await W.fetchRaw(req); return { status: x.status, json: await x.json().catch(() => null) }; };
+  const PIC = new Uint8Array(200); PIC.set([0xff, 0xd8, 0xff, 0xe0]);
+  const file = (bytes, type, name) => ({ bytes, head: { 'Content-Type': type, 'X-File-Name': encodeURIComponent(name) } });
+  const own = () => rows('SELECT COUNT(*) AS n FROM wa_templates')[0].n, was = own(), went = sends().length;
+  const T1 = { title: 'Delhi stage talk', body: 'talk on the stage of Bharat AI Innovation in Delhi on 28 and 29 July 2027.', category: 'MARKETING' };
+  let x = await Promise.all([ext('GET', 'templates', undefined, 'no'), ext('POST', 'templates', T1, 'no'), ext('DELETE', 'templates/' + custom, undefined, 'no'), ext('POST', `templates/${custom}/submit`, {}, 'no'), ext('POST', 'media', file(PIC, 'image/jpeg', 'a.jpg'), 'no')]);
+  check('messages from AImailPilot: a wrong key can do none of it', x.every(y => y.status === 401) && own() === was, JSON.stringify(x.map(y => y.status)));
+  check('messages from AImailPilot: the link says it can', (await amp('GET', '/api/external/whatsapp/status')).json?.can?.make === true, '');
+  x = await ext('POST', 'media', file(PIC, 'video/mp4', 'a.mp4'));
+  check('messages from AImailPilot: a file that is not what it says is refused', x.status === 400, JSON.stringify(x.json));
+  x = await ext('POST', 'media', file(PIC, 'image/jpeg', 'Stage.jpg'));
+  const pic = x.json?.url;
+  check('messages from AImailPilot: a picture is stored here', x.status === 200 && /^\/api\/uploads\/whatsapp\/[a-f0-9]{20}\.jpg$/.test(pic || '') && x.json.filename === 'Stage.jpg', JSON.stringify(x.json));
+  x = await ext('POST', 'templates', { ...T1, body: 'short' });
+  check('messages from AImailPilot: the same form rules, with the box named', x.status === 400 && x.json?.field === 'body', JSON.stringify(x.json));
+  x = await ext('POST', 'templates', { ...T1, header: { type: 'image', url: pic }, buttons: [{ type: 'url', text: 'Watch the video', url: 'https://youtu.be/abcdefghijk' }, { type: 'reply', text: 'Tell me more' }] });
+  const nm = x.json?.name, row = () => rows('SELECT * FROM wa_templates WHERE name = ?', [nm])[0];
+  check('messages from AImailPilot: a draft with a picture and a video link, under the name of the person', x.status === 200 && row()?.status === 'draft' && row().created_by === 'AImailPilot: Anita Rao' && !(await amp('GET', '/api/external/whatsapp/status')).json.templates.some(t => t.name === nm), JSON.stringify(x.json).slice(0, 300));
+  x = await ext('POST', `templates/${nm}/submit`, {});
+  const madeAt = calls.filter(c => c.path === `${WABA}/message_templates` && c.method === 'POST').pop()?.body;
+  check('messages from AImailPilot: sent to Meta with the picture and both buttons', x.status === 200 && row().status === 'PENDING' && madeAt?.name === nm && !!comp(madeAt, 'HEADER')?.example?.header_handle?.[0] && comp(madeAt, 'BUTTONS')?.buttons.length === 2, JSON.stringify(x.json).slice(0, 200) + JSON.stringify(madeAt).slice(0, 300));
+  x = await ext('POST', `templates/${nm}/submit`, {});
+  check('messages from AImailPilot: pressed twice, it is with Meta once', x.status === 409, JSON.stringify(x.json));
+  x = await ext('DELETE', 'templates/' + nm);
+  check('messages from AImailPilot: deleted again, a built-in one never', x.status === 200 && !row() && own() === was && (await ext('DELETE', 'templates/bhai_event_pass_v1')).status === 409, JSON.stringify(x.json).slice(0, 200));
+  check('messages from AImailPilot: nothing was sent to anybody', sends().length === went, '');
+}
+
 await as('POST', '/api/admin/whatsapp/aimailpilot', { on: false });
 check('AImailPilot: switched off, it can do nothing', (await amp('GET', '/api/external/whatsapp/status')).status === 403 && (await amp('POST', '/api/external/whatsapp/send', { template: MK?.name, people: ppl, dry: true })).status === 403
-  && (await amp('GET', '/api/external/whatsapp/updates')).status === 403 && (await amp('GET', '/api/external/whatsapp/yes-people')).status === 403, '');
+  && (await amp('GET', '/api/external/whatsapp/updates')).status === 403 && (await amp('GET', '/api/external/whatsapp/yes-people')).status === 403
+  && (await amp('GET', '/api/external/whatsapp/templates')).status === 403 && (await amp('POST', '/api/external/whatsapp/templates', { title: 'Any name', body: 'A whole sentence of words.' })).status === 403, '');
 
 // ---------- did they look at their photos, and save any, after the WhatsApp? (24 Nov 2026) ----------
 db.run("INSERT INTO admin_audit (actor, actor_kind, action, entity, entity_id, detail) VALUES ('visitor', 'public', 'photos.visited', 'photo_album', ?, ?)", [keys[0], JSON.stringify({ n: 2, last: '2099-01-01 10:00:00' })]);

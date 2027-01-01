@@ -123,8 +123,10 @@ const run = async (c: any, sql: string, ...args: any[]) => (await c.env.DB.prepa
 const changed = (r: any) => Number(r?.meta?.changes ?? 0)
 deskSetup({ one, all, run, changed })
 const oneLine = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
-const actorOf = (c: any) => { try { return hooks.actor ? hooks.actor(c) : '' } catch { return '' } }
-const note = async (c: any, action: string, id: any, detail: any) => { if (hooks.audit) { try { await hooks.audit(c, action, 'whatsapp', id, detail) } catch { /* a log line never fails a send */ } } }
+// amp_by: a team member working in AImailPilot (ampMake below). Nobody is signed in here then.
+const ampWho = (c: any): string => { try { return String(c.get('amp_by') || '') } catch { return '' } }
+const actorOf = (c: any) => { try { return ampWho(c) || (hooks.actor ? hooks.actor(c) : '') } catch { return '' } }
+const note = async (c: any, action: string, id: any, detail: any) => { if (hooks.audit) { const by = ampWho(c); try { await hooks.audit(c, action, 'whatsapp', id, by ? { ...detail, by } : detail) } catch { /* a log line never fails a send */ } } }
 
 // ---------- pure helpers (scripts/verify/smoke-whatsapp.mjs checks them through the routes) ----------
 
@@ -1448,7 +1450,7 @@ wa.get('/api/external/whatsapp/status', async (c) => {
   return c.json({ on: true, connected: connected(cfg), number: String(checked?.number || ''), name: String(checked?.name || ''), sending: cfg.set.whatsapp_sending === 'off' ? 'off' : 'on',
     daily_limit: numberSetting(cfg, 'whatsapp_daily_limit', DEFAULT_DAILY_LIMIT, 1, 1000000), used_today: await usedToday(c), hours: { from, to },
     // What AImailPilot may ask for: a send set for later, held back people tried again, the company in the words.
-    can: { later: await deskReady(c), retry: true, company: true },
+    can: { later: await deskReady(c), retry: true, company: true, make: true },
     // A message with a list's own blanks (an amount, a booth) goes only from the lists here.
     templates: rows.filter(r => !BUILT_IN[String(r.name)] && !needsOf(customTpl(r)).some(f => f !== 'company')).map(ampTemplate) })
 })
@@ -2202,12 +2204,13 @@ wa.post('/api/admin/whatsapp/settings', async (c) => {
   return c.json({ success: true, ...(await overview(c)) })
 })
 
-wa.get('/api/admin/whatsapp/templates', async (c) => {
+const tplList = async (c: any): Promise<Response> => {
   if (!(await ready(c))) return notReady(c)
   let error = ''
   if (c.req.query('refresh')) error = await refreshTemplates(c, await loadCfg(c))
   return c.json({ templates: shapeTemplates(await templateRows(c)), error })
-})
+}
+wa.get('/api/admin/whatsapp/templates', tplList)
 
 // Migration 0066 added wa_templates.spec (the language, a video, PDF or words on top, the
 // buttons). Until it runs, a message can still be words, a picture and one link.
@@ -2220,7 +2223,7 @@ async function hasSpec(c: any): Promise<boolean> {
 export const MIGRATION_0066 = 'npx wrangler d1 execute bharatai-production --remote --file=./migrations/0066_whatsapp_template_spec.sql'
 
 // A picture, video or PDF for the top of a message, sent as the file itself (not JSON).
-wa.post('/api/admin/whatsapp/media', async (c) => {
+const tplMedia = async (c: any): Promise<Response> => {
   if (!c.env.UPLOADS) return c.json({ error: 'Files cannot be stored on this server.' }, 503)
   const type = String(c.req.header('Content-Type') || '').split(';')[0].trim().toLowerCase()
   const rule = MEDIA_RULE[type]
@@ -2241,10 +2244,11 @@ wa.post('/api/admin/whatsapp/media', async (c) => {
   try { filename = oneLine(decodeURIComponent(String(c.req.header('X-File-Name') || '')), 80) } catch { filename = '' }
   await note(c, 'whatsapp.media', key, { type, bytes: buf.byteLength })
   return c.json({ success: true, url: '/api/uploads/' + key, header: rule.header, filename, bytes: buf.byteLength })
-})
+}
+wa.post('/api/admin/whatsapp/media', tplMedia)
 
 // A picture or an announcement the team writes. Saved as a draft; Meta sees it on Submit.
-wa.post('/api/admin/whatsapp/templates', async (c) => {
+const tplMake = async (c: any): Promise<Response> => {
   if (!(await ready(c))) return notReady(c)
   const b = await c.req.json().catch(() => ({})) as any
   const title = oneLine(b.title, 60)
@@ -2336,9 +2340,10 @@ wa.post('/api/admin/whatsapp/templates', async (c) => {
   await run(c, `INSERT INTO wa_templates (${cols.join(', ')}, updated_at) VALUES (${cols.map(() => '?').join(', ')}, datetime('now'))`, ...vals)
   await note(c, 'whatsapp.template.create', name, { title, lang, header: header.type, buttons: buttons.length })
   return c.json({ success: true, name, templates: shapeTemplates(await templateRows(c)) })
-})
+}
+wa.post('/api/admin/whatsapp/templates', tplMake)
 
-wa.post('/api/admin/whatsapp/templates/:name/submit', async (c) => {
+const tplSubmit = async (c: any): Promise<Response> => {
   if (!(await ready(c))) return notReady(c)
   const cfg = await loadCfg(c)
   if (!cfg.token || !cfg.wabaId) return c.json({ error: 'Connect WhatsApp first: Setup needs the access key and the WhatsApp Business Account ID.' }, 409)
@@ -2362,9 +2367,10 @@ wa.post('/api/admin/whatsapp/templates/:name/submit', async (c) => {
     String(r.json?.status || 'PENDING'), String(r.json?.id || '') || null, String(r.json?.category || got.tpl.category), name)
   await note(c, 'whatsapp.template.submit', name, { status: r.json?.status, category: r.json?.category })
   return c.json({ success: true, status: String(r.json?.status || 'PENDING'), templates: shapeTemplates(await templateRows(c)) })
-})
+}
+wa.post('/api/admin/whatsapp/templates/:name/submit', tplSubmit)
 
-wa.delete('/api/admin/whatsapp/templates/:name', async (c) => {
+const tplDelete = async (c: any): Promise<Response> => {
   if (!(await ready(c))) return notReady(c)
   const name = String(c.req.param('name'))
   if (BUILT_IN[name]) return c.json({ error: 'This one is built in and cannot be removed.' }, 409)
@@ -2377,7 +2383,25 @@ wa.delete('/api/admin/whatsapp/templates/:name', async (c) => {
   await run(c, 'DELETE FROM wa_templates WHERE name = ?', name)
   await note(c, 'whatsapp.template.delete', name, { status: row.status })
   return c.json({ success: true, templates: shapeTemplates(await templateRows(c)) })
-})
+}
+wa.delete('/api/admin/whatsapp/templates/:name', tplDelete)
+
+// The team makes messages in AImailPilot too (1 Jan 2027, the organiser: "give option to create
+// template / campaign like Interakt with image, video, url, which can also be submitted to Meta"):
+// the same form rules, files and Meta calls as the screen here, behind the same key and switch as
+// its sends. Who did it comes in X-By and is kept as 'AImailPilot: <name>'.
+const ampMake = (h: (c: any) => Promise<Response>) => async (c: any): Promise<Response> => {
+  const no = await ampGate(c); if (no) return no
+  let by = ''
+  try { by = decodeURIComponent(String(c.req.header('X-By') || '')) } catch { by = '' }
+  c.set('amp_by', ampBy({ by }))
+  return h(c)
+}
+wa.get('/api/external/whatsapp/templates', ampMake(tplList))
+wa.post('/api/external/whatsapp/templates', ampMake(tplMake))
+wa.post('/api/external/whatsapp/templates/:name/submit', ampMake(tplSubmit))
+wa.delete('/api/external/whatsapp/templates/:name', ampMake(tplDelete))
+wa.post('/api/external/whatsapp/media', ampMake(tplMedia))
 
 // Reads a send request: what, with which message, to whom.
 async function specOf(c: any, b: any): Promise<{ spec: Spec; tpl: Tpl; row: any } | { error: string; status: number }> {
