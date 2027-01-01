@@ -157,15 +157,16 @@ export async function batchLine(c: any, cfg: any, batchId: number, pid: unknown)
   return true
 }
 // What the main screen needs to know at every refresh. Never throws.
-export async function moreState(c: any, cfg: any) {
+// `cfgOrSoon`: the settings, or the promise of them, so the screen can ask for all of it at once.
+export async function moreState(c: any, cfgOrSoon: any) {
   const on = await moreReady(c).catch(() => false)
   if (!on) return { ready: false, command: MORE_MIGRATION, lines: [], forms: [], flows: [], shop: 0, pay_on: false }
-  const [lines, forms, flows, shop] = await Promise.all([
+  const [lines, forms, flows, shop, pay, cfg] = await Promise.all([
     M.all(c, 'SELECT * FROM wa_lines ORDER BY is_on DESC, shown').catch(() => [] as any[]),
     M.all(c, "SELECT id, title, button FROM wa_forms WHERE status = 'live' ORDER BY id DESC LIMIT 50").catch(() => [] as any[]),
     M.all(c, 'SELECT id, title, is_on FROM wa_flows ORDER BY id DESC LIMIT 50').catch(() => [] as any[]),
-    M.one(c, 'SELECT COUNT(*) AS n FROM wa_items WHERE is_on = 1').catch(() => null)])
-  return { ready: true, command: '', pay_on: await payOn(c), shop: Number(shop?.n || 0),
+    M.one(c, 'SELECT COUNT(*) AS n FROM wa_items WHERE is_on = 1').catch(() => null), payOn(c), cfgOrSoon])
+  return { ready: true, command: '', pay_on: pay, shop: Number(shop?.n || 0),
     lines: lines.filter(r => String(r.phone_id) !== String(cfg.phoneId)).map(r => ({ id: String(r.phone_id), shown: String(r.shown || ''), name: String(r.name || ''), label: String(r.label || ''), status: String(r.status || ''), quality: String(r.quality || ''), on: Number(r.is_on) === 1 })),
     forms: forms.map(r => ({ id: Number(r.id), title: String(r.title), button: String(r.button || '') })), flows: flows.map(r => ({ id: Number(r.id), title: String(r.title), on: Number(r.is_on) === 1 })) }
 }

@@ -23,7 +23,7 @@ export const MIGRATION_0081 = 'npx wrangler d1 execute bharatai-production --rem
 let there = false
 export async function listsReady(c: any): Promise<boolean> {
   if (there) return true
-  try { await one(c, 'SELECT 1 FROM wa_lists LIMIT 1'); await one(c, 'SELECT 1 FROM wa_taps LIMIT 1'); there = true } catch { there = false }
+  try { await Promise.all([one(c, 'SELECT 1 FROM wa_lists LIMIT 1'), one(c, 'SELECT 1 FROM wa_taps LIMIT 1')]); there = true } catch { there = false }
   return there
 }
 const missing = (c: any) => c.json({ error: 'One database step is left before lists work (migration 0081). Run this once in the project folder: ' + MIGRATION_0081, command: MIGRATION_0081 }, 409)

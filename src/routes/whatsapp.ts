@@ -10,6 +10,7 @@ import { pageUrl, hiddenPhotos, personFor as albumFor, NOT_ME, OPT_OUT, ATT_SENT
 import { photoLink } from './photo-store'
 import { boothAlbumOf } from './exhibitor-photos'
 import { repsFor, saveRep, sameName } from './photo-reps'
+import { readTogether } from '../lib/read-together'
 import { LIST_BLANKS, MIGRATION_0081, buttonCounts, listNames, listPeople, listRoutes, listsReady, noteTap, valsOf } from './whatsapp-lists'
 import ATTENDEES from '../data/attendee-photos.json'
 import PHOTO_CHECKS from '../data/photo-checks.json'
@@ -471,7 +472,7 @@ const saveSetting = (c: any, key: string, value: string) => run(c,
 let tablesThere = false
 async function ready(c: any): Promise<boolean> {
   if (tablesThere) return true
-  try { await one(c, 'SELECT 1 FROM wa_messages LIMIT 1'); await one(c, 'SELECT 1 FROM wa_templates LIMIT 1'); tablesThere = true } catch { tablesThere = false }
+  try { await Promise.all([one(c, 'SELECT 1 FROM wa_messages LIMIT 1'), one(c, 'SELECT 1 FROM wa_templates LIMIT 1')]); tablesThere = true } catch { tablesThere = false }
   return tablesThere
 }
 const notReady = (c: any) => c.json({ ready: false, error: 'The WhatsApp tables are not in the database yet. Run migration 0065 once.', command: MIGRATION }, 409)
@@ -1273,9 +1274,11 @@ async function photoMarks(c: any, keys: string[]): Promise<Map<string, Marks>> {
   const out = new Map<string, Marks>()
   const ks = [...new Set(keys.filter(k => /^[a-z]\d{1,9}$/.test(k)))]
   const get = (k: string) => { let m = out.get(k); if (!m) { m = { looked: 0, looked_last: '', saved: 0, saved_last: '' }; out.set(k, m) } return m }
-  for (let i = 0; i < ks.length; i += 90) {
-    const ch = ks.slice(i, i + 90), q = ch.map(() => '?').join(',')
-    try {
+  const parts: string[][] = []
+  for (let i = 0; i < ks.length; i += 90) parts.push(ks.slice(i, i + 90))
+  await Promise.all(parts.flatMap(ch => {
+    const q = ch.map(() => '?').join(',')
+    return [(async () => { try {
       for (const r of await all(c, `SELECT entity_id, detail, created_at FROM admin_audit WHERE entity = 'photo_album' AND action = 'photos.visited' AND entity_id IN (${q})`, ...ch)) {
         let d: any = {}
         try { d = JSON.parse(r.detail || '{}') } catch { d = {} }
@@ -1283,15 +1286,14 @@ async function photoMarks(c: any, keys: string[]): Promise<Map<string, Marks>> {
         m.looked += Number(d.n) || 1
         if (last > m.looked_last) m.looked_last = last
       }
-    } catch { /* no audit table */ }
-    try {
+    } catch { /* no audit table */ } })(), (async () => { try {
       for (const r of await all(c, `SELECT person, COUNT(*) AS n, MAX(last_at) AS last_at FROM photo_downloads WHERE person IN (${q}) GROUP BY person`, ...ch)) {
         const m = get(String(r.person))
         m.saved += Number(r.n) || 0
         if (String(r.last_at || '') > m.saved_last) m.saved_last = String(r.last_at || '')
       }
-    } catch { /* no photo store */ }
-  }
+    } catch { /* no photo store */ } })()]
+  }))
   return out
 }
 const afterSend = (last: string, sent: unknown) => !!last && !!sent && last >= String(sent)
@@ -1973,9 +1975,9 @@ async function recentTests(c: any) {
 
 // What the team screen needs to know: is migration 0079 in, who is on the team, the answers
 // that go by themselves, and whether held-back people are tried again.
-async function deskState(c: any, cfg: Cfg) {
-  const on = await deskReady(c)
-  return { ready: on, command: on ? '' : DESK_MIGRATION, me: actorOf(c).replace(/^unnamed operator$/, ''), team: await deskTeam(c), replies: readReplies(cfg.set[REPLIES_KEY]), auto_retry: cfg.set[RETRY_KEY] === 'on' }
+async function deskState(c: any, cfgOrSoon: Cfg | Promise<Cfg>) {
+  const [on, team, cfg] = await Promise.all([deskReady(c), deskTeam(c), cfgOrSoon])
+  return { ready: on, command: on ? '' : DESK_MIGRATION, me: actorOf(c).replace(/^unnamed operator$/, ''), team, replies: readReplies(cfg.set[REPLIES_KEY]), auto_retry: cfg.set[RETRY_KEY] === 'on' }
 }
 // Why the ones that did not arrive did not arrive, for each send. Held back by WhatsApp itself
 // (too many business messages lately) is counted apart: nothing is wrong with those people.
@@ -1991,9 +1993,23 @@ async function repliedTo(c: any, ids: number[]): Promise<Map<number, number>> {
   return new Map(rows.map(r => [Number(r.batch_id), Number(r.n)] as [number, number]))
 }
 
-async function overview(c: any) {
-  const cfg = await loadCfg(c)
-  const isReady = await ready(c)
+// What the screen shows that does not depend on which sends are listed, asked side by side.
+const firstReads = (c: any, cfg: Promise<Cfg>) => Promise.all([
+  templateRows(c),
+  all(c, 'SELECT * FROM wa_batches ORDER BY id DESC LIMIT 40'),
+  all(c, "SELECT status, COUNT(*) AS n, SUM(CASE WHEN clicked_at IS NOT NULL THEN 1 ELSE 0 END) AS taps FROM wa_messages WHERE direction = 'out' AND test = 0 GROUP BY status"),
+  one(c, 'SELECT COALESCE(SUM(unread), 0) AS n FROM wa_contacts'),
+  all(c, 'SELECT id, title FROM events ORDER BY id').catch(() => [] as any[]),
+  all(c, `SELECT template, SUM(CASE WHEN status IN ('sent', 'delivered', 'read') THEN 1 ELSE 0 END) AS sent, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, MAX(created_at) AS last_at
+     FROM wa_messages WHERE kind = 'auto' AND direction = 'out' GROUP BY template`),
+  one(c, 'SELECT COUNT(*) AS n FROM admin_audit WHERE action = ?', WA_YES).catch(() => null),
+  listsReady(c), listNames(c).catch(() => []), deskState(c, cfg), usedToday(c), accountTrouble(c), recentTests(c)])
+// The team waits for this one on every visit, and our database is far away: everything is asked
+// in groups (lib/read-together.ts), a few trips in all, not one trip per question.
+async function overview(asked: any) {
+  const c = readTogether(asked), cfgSoon = loadCfg(c)
+  const [cfg, isReady, early, extra] = await Promise.all([cfgSoon, ready(c), tablesThere ? firstReads(c, cfgSoon) : null,
+    moreState(c, cfgSoon).catch(() => ({ ready: false, command: MORE_MIGRATION, lines: [], forms: [], flows: [], shop: 0, pay_on: false }))])
   const state = { token: !!cfg.token, phone_id: !!cfg.phoneId, waba_id: !!cfg.wabaId, app_secret: !!cfg.appSecret, app_id: !!cfg.appId }
   const [from, to] = hoursOf(cfg.set.whatsapp_hours || '')
   let checked: any = null
@@ -2004,33 +2020,27 @@ async function overview(c: any) {
       daily_limit: numberSetting(cfg, 'whatsapp_daily_limit', DEFAULT_DAILY_LIMIT, 1, 1000000), hours_from: from, hours_to: to },
     open_now: indiaHour() >= from && indiaHour() < to, footer: FOOTER, mcp: mcpState(cfg),
     aimailpilot: { on: cfg.set[AMP_KEY] === 'on', linked: !!c.env?.ATTENDEE_EXPORT_SECRET } }
-  base.more = await moreState(c, cfg).catch(() => ({ ready: false, command: MORE_MIGRATION, lines: [], forms: [], flows: [], shop: 0, pay_on: false }))
+  base.more = extra
   if (!isReady) return { ...base, templates: shapeTemplates([]), batches: [], totals: {}, used_today: 0, unread: 0, events: [], passes: [], auto: [], lists: [] }
-  base.lists_ready = await listsReady(c)
-  if (!base.lists_ready) base.lists_command = MIGRATION_0081
-  base.lists = await listNames(c).catch(() => [])
-  const [tpls, batches, totals, unread, events, autoCounts] = await Promise.all([
-    templateRows(c),
-    all(c, 'SELECT * FROM wa_batches ORDER BY id DESC LIMIT 40'),
-    all(c, "SELECT status, COUNT(*) AS n, SUM(CASE WHEN clicked_at IS NOT NULL THEN 1 ELSE 0 END) AS taps FROM wa_messages WHERE direction = 'out' AND test = 0 GROUP BY status"),
-    one(c, 'SELECT COALESCE(SUM(unread), 0) AS n FROM wa_contacts'),
-    all(c, 'SELECT id, title FROM events ORDER BY id').catch(() => [] as any[]),
-    all(c, `SELECT template, SUM(CASE WHEN status IN ('sent', 'delivered', 'read') THEN 1 ELSE 0 END) AS sent, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, MAX(created_at) AS last_at
-       FROM wa_messages WHERE kind = 'auto' AND direction = 'out' GROUP BY template`)])
+  const [tpls, batches, totals, unread, events, autoCounts, saidYes, haveLists, lists, desk, usedNow, trouble, tests] = early || await firstReads(c, cfgSoon)
+  base.lists_ready = haveLists
+  if (!haveLists) base.lists_command = MIGRATION_0081
+  base.lists = lists
   base.auto = autoState(cfg, tpls, autoCounts)
   const ids = batches.map(b => Number(b.id))
-  const per = ids.length ? await all(c, `SELECT batch_id, status, COUNT(*) AS n, SUM(CASE WHEN clicked_at IS NOT NULL THEN 1 ELSE 0 END) AS taps FROM wa_messages WHERE batch_id IN (${ids.map(() => '?').join(',')}) GROUP BY batch_id, status`, ...ids) : []
-  const replied = await repliedTo(c, ids)
-  // Why the ones that did not arrive did not arrive, most common first.
-  const why = await whyNot(c, ids)
   const sum: Record<string, number> = {}
   let taps = 0
   for (const t of totals) { sum[String(t.status)] = Number(t.n); taps += Number(t.taps || 0) }
-  const saidYes = await one(c, 'SELECT COUNT(*) AS n FROM admin_audit WHERE action = ?', WA_YES).catch(() => null)
-  // A photos send: how many looked at their photos, and saved any, after it reached them.
   const photoIds = batches.filter(b => b.kind === 'photos').map(b => Number(b.id))
-  const reached = photoIds.length ? await all(c, `SELECT batch_id, person, sent_at FROM wa_messages WHERE batch_id IN (${photoIds.map(() => '?').join(',')})
-     AND status IN ('sent', 'delivered', 'read') AND person <> ''`, ...photoIds) : []
+  const [per, replied, why, times, reached] = await Promise.all([
+    ids.length ? all(c, `SELECT batch_id, status, COUNT(*) AS n, SUM(CASE WHEN clicked_at IS NOT NULL THEN 1 ELSE 0 END) AS taps FROM wa_messages WHERE batch_id IN (${ids.map(() => '?').join(',')}) GROUP BY batch_id, status`, ...ids) : [] as any[],
+    repliedTo(c, ids),
+    // Why the ones that did not arrive did not arrive, most common first.
+    whyNot(c, ids),
+    scheduleTimes(c, ids).catch(() => new Map<number, string>()),
+    // A photos send: how many looked at their photos, and saved any, after it reached them.
+    photoIds.length ? all(c, `SELECT batch_id, person, sent_at FROM wa_messages WHERE batch_id IN (${photoIds.map(() => '?').join(',')})
+     AND status IN ('sent', 'delivered', 'read') AND person <> ''`, ...photoIds) : [] as any[]])
   const pm = reached.length ? await photoMarks(c, reached.map(r => String(r.person))) : new Map<string, Marks>()
   const after = new Map<number, { looked: number; saved: number }>()
   for (const r of reached) {
@@ -2039,9 +2049,8 @@ async function overview(c: any) {
     if (m && afterSend(m.saved_last, r.sent_at)) a.saved++
     after.set(Number(r.batch_id), a)
   }
-  const times = await scheduleTimes(c, ids).catch(() => new Map<number, string>())
-  return { ...base, desk: await deskState(c, cfg), templates: shapeTemplates(tpls), used_today: await usedToday(c), unread: Number(unread?.n || 0), events: events.map((e: any) => ({ id: Number(e.id), title: String(e.title || ''), over: hooks.eventsAhead ? !hooks.eventsAhead().includes(Number(e.id)) : false })), quick: quickReplies(cfg), said_yes: Number(saidYes?.n || 0),
-    totals: { ...sum, taps }, trouble: await accountTrouble(c), tests: await recentTests(c),
+  return { ...base, desk, templates: shapeTemplates(tpls), used_today: usedNow, unread: Number(unread?.n || 0), events: events.map((e: any) => ({ id: Number(e.id), title: String(e.title || ''), over: hooks.eventsAhead ? !hooks.eventsAhead().includes(Number(e.id)) : false })), quick: quickReplies(cfg), said_yes: Number(saidYes?.n || 0),
+    totals: { ...sum, taps }, trouble, tests,
     batches: batches.map(b => {
       const counts: Record<string, number> = {}
       let t = 0
@@ -2846,20 +2855,21 @@ wa.get('/api/admin/whatsapp/messages', async (c) => {
 })
 
 // Replies: everyone who has written to us, newest first.
-wa.get('/api/admin/whatsapp/inbox', async (c) => {
-  if (!(await ready(c))) return notReady(c)
-  const rows = await all(c, `SELECT k.wa_number, k.name, k.unread, k.last_in_at, k.opted_out_at,
+wa.get('/api/admin/whatsapp/inbox', async (asked) => {
+  const c = readTogether(asked) as typeof asked
+  if (!(await ready(c))) return notReady(asked)
+  const [cfg, waiting, rows] = await Promise.all([loadCfg(c), all(c, "SELECT wa_number FROM wa_flow_runs WHERE state = 'waiting'").catch(() => [] as any[]), all(c, `SELECT k.wa_number, k.name, k.unread, k.last_in_at, k.opted_out_at,
        (SELECT payload FROM wa_messages m WHERE m.wa_number = k.wa_number AND m.direction = 'in' ORDER BY m.id DESC LIMIT 1) AS last,
        (SELECT name FROM wa_messages m WHERE m.wa_number = k.wa_number AND m.name <> '' ORDER BY m.id DESC LIMIT 1) AS known,
        (SELECT direction FROM wa_messages m WHERE m.wa_number = k.wa_number AND COALESCE(m.created_by, '') <> 'automatic' AND m.test = 0 ORDER BY m.id DESC LIMIT 1) AS last_dir,
        ${owedSql('k.wa_number')} AS owed,
        CASE WHEN k.last_in_at > datetime('now', '-1 day') THEN 1 ELSE 0 END AS open
-     FROM wa_contacts k WHERE k.last_in_at IS NOT NULL ORDER BY k.last_in_at DESC LIMIT 200`)
-  const chats = await deskChats(c, rows.map(r => String(r.wa_number))).catch(() => new Map<string, any>())
-  // Which of our numbers each chat is on, and who is in the middle of a chat flow.
-  const lines = await lineOfChats(c, await loadCfg(c), rows.map(r => String(r.wa_number))).catch(() => new Map<string, string>())
-  const inFlow = new Set<string>((await all(c, "SELECT wa_number FROM wa_flow_runs WHERE state = 'waiting'").catch(() => [] as any[])).map(r => String(r.wa_number)))
-  return c.json({ rows: rows.map(r => { let t = ''; try { const p = JSON.parse(r.last || '{}'); t = String(p.text || (p.type ? '[' + p.type + ']' : '')) } catch { t = '' }
+     FROM wa_contacts k WHERE k.last_in_at IS NOT NULL ORDER BY k.last_in_at DESC LIMIT 200`)])
+  // Each chat's labels and owner, which of our numbers it is on, and who is in the middle of a chat flow.
+  const [chats, lines] = await Promise.all([deskChats(c, rows.map(r => String(r.wa_number))).catch(() => new Map<string, any>()),
+    lineOfChats(c, cfg, rows.map(r => String(r.wa_number))).catch(() => new Map<string, string>())])
+  const inFlow = new Set<string>(waiting.map(r => String(r.wa_number)))
+  return asked.json({ rows: rows.map(r => { let t = ''; try { const p = JSON.parse(r.last || '{}'); t = String(p.text || (p.type ? '[' + p.type + ']' : '')) } catch { t = '' }
     return { number: String(r.wa_number), shown: shownNumber(String(r.wa_number)), name: String(r.known || r.name || ''), unread: Number(r.unread || 0), last_in_at: r.last_in_at, last: t.slice(0, 140), open: Number(r.open) === 1, stopped: !!r.opted_out_at,
       // They wrote last and nobody on the team has answered yet, or Bharti said a person will.
       waiting: String(r.last_dir || '') === 'in' || Number(r.owed) === 1, ...chatShape(chats.get(String(r.wa_number))),

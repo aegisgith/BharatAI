@@ -20,7 +20,7 @@ let tables = false
 export async function deskReady(c: any): Promise<boolean> {
   if (tables) return true
   try {
-    for (const t of ['wa_chats', 'wa_notes', 'wa_media', 'wa_schedules', 'wa_retries']) await d.one(c, `SELECT 1 FROM ${t} LIMIT 1`)
+    await Promise.all(['wa_chats', 'wa_notes', 'wa_media', 'wa_schedules', 'wa_retries'].map(t => d.one(c, `SELECT 1 FROM ${t} LIMIT 1`)))
     tables = true
   } catch { tables = false }
   return tables

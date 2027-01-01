@@ -16,7 +16,7 @@ let tables = false
 export async function moreReady(c: any): Promise<boolean> {
   if (tables) return true
   try {
-    for (const t of ['wa_flows', 'wa_flow_runs', 'wa_forms', 'wa_form_answers', 'wa_items', 'wa_pays', 'wa_lines', 'wa_push', 'wa_alerts']) await d.one(c, `SELECT 1 FROM ${t} LIMIT 1`)
+    await Promise.all(['wa_flows', 'wa_flow_runs', 'wa_forms', 'wa_form_answers', 'wa_items', 'wa_pays', 'wa_lines', 'wa_push', 'wa_alerts'].map(t => d.one(c, `SELECT 1 FROM ${t} LIMIT 1`)))
     tables = true
   } catch { tables = false }
   return tables
