@@ -17,25 +17,22 @@
 
   var opts = null, host = null, D = null;
   var tab = 'send', busy = false, timer = null;
-  var draft = { kind: 'photos', template: '', audience: 'everyone', event: 1, pass: '', list: '', number: '', name: '', only_new: true, list_id: '', only_yes: false };
-  // About the send itself, not who gets it: changing these keeps the check that was made.
-  var how = { title: '' };
+  var S = null; // Campaigns and Templates, drawn by wa-studio.js (the same file in both apps)
   var batchFilter = '', detail = {}; // the sends shown, and the ones opened (id -> what the server said)
   // Lists: all of them, the one open, the form for a new one and what the server read in it.
   var lists = null, listOpen = null, listQ = '', listForm = null, listRead = null;
-  var aud = null, audError = '', audKey = '';
   var inbox = null, thread = null, log = null, logStatus = '', logBatch = 0, logQ = '', own = null, ownShow = false;
   var inboxFilter = 'all', inboxQ = '', quickEdit = false, pickTpl = '';
   // The team's side of a chat (24 Dec 2026): what is half typed is kept while the page
   // redraws, a file is fetched once, and the automatic answers are edited before saving.
-  var typed = { number: '', reply: '', note: '', label: '' }, fileUrls = {}, answers = null, report = null, labelFilter = '', sendAt = '';
+  var typed = { number: '', reply: '', note: '', label: '' }, fileUrls = {}, answers = null, report = null, labelFilter = '';
   var mcpNew = null; // the key's command, shown once after it is made
   // The second set (24 Dec 2026, admin-whatsapp-more.js): chat flows, forms, the shop, our
   // other numbers. That file draws its own tabs; this one asks it through window.WaMore.
   var sendLine = '';
   function more() { return (D && D.more) || { ready: false, lines: [], forms: [], flows: [], shop: 0, pay_on: false }; }
   function lineOf() { return sendLine ? { line: sendLine } : {}; }
-  var form = null, testTo = '', checkResult = null, first = true;
+  var testTo = '', checkResult = null, first = true;
   // The last test, followed until WhatsApp says it arrived or why not (Meta takes a message
   // at once and only tells us seconds later that, say, the payment failed).
   var testLive = null, testTimer = null;
@@ -150,10 +147,6 @@
   var FIELD_RE = /\[(name|pass|event|company|booth|reference|amount|date|time)\]/gi;
   var FROM_LIST = [['[Company]', 'Company'], ['[Booth]', 'Booth'], ['[Reference]', 'Reference'], ['[Amount]', 'Amount'], ['[Date]', 'Date'], ['[Time]', 'Time']];
   var COL_WORDS = { number: 'mobile number', name: 'name', 'last name': 'last name', company: 'company', booth: 'booth', reference: 'reference', amount: 'amount', date: 'date', time: 'time', email: 'email', designation: 'designation', city: 'city', state: 'state' };
-  var FOOTER_FOR = { en: 'Reply STOP to stop these messages', hi: 'ये संदेश बंद करने के लिए STOP लिखें' };
-  function sortButtons(list) {
-    return list.filter(function (b) { return b.type === 'reply'; }).concat(list.filter(function (b) { return b.type === 'url'; }), list.filter(function (b) { return b.type === 'phone'; }), list.filter(function (b) { return b.type === 'form'; }));
-  }
 
   // ---------- top ----------
 
@@ -201,122 +194,11 @@
   function tabsHtml() {
     // On a phone, as the app (/whatsapp-app), there is one screen: Replies.
     if (opts && opts.phone) return '';
-    var list = [['send', 'Send'], ['replies', 'Replies' + (D && D.unread ? ' (' + num(D.unread) + ')' : '')], ['lists', 'Lists'], ['sent', 'Sent'], ['auto', 'Automatic']]
-      .concat(w.WaMore && D && D.more ? w.WaMore.tabs() : [], [['messages', 'Messages'], ['setup', 'Setup']]);
+    var list = [['send', 'Campaigns'], ['replies', 'Replies' + (D && D.unread ? ' (' + num(D.unread) + ')' : '')], ['lists', 'Lists'], ['sent', 'Sent'], ['auto', 'Automatic']]
+      .concat(w.WaMore && D && D.more ? w.WaMore.tabs() : [], [['messages', 'Templates'], ['setup', 'Setup']]);
     return '<div class="wad-tabs" role="tablist">' + list.map(function (x) {
       return '<button role="tab" aria-selected="' + (tab === x[0]) + '" class="wad-tab' + (tab === x[0] ? ' wad-tab-on' : '') + '" data-act="tab" data-tab="' + x[0] + '">' + esc(x[1]) + '</button>';
     }).join('') + '</div>';
-  }
-
-  // ---------- Send ----------
-
-  function templatesOf(kind) { return ((D && D.templates) || []).filter(function (t) { return t.kind === kind; }); }
-  function chosenTemplate() {
-    if (draft.kind !== 'custom') return templatesOf(draft.kind)[0] || null;
-    var all = templatesOf('custom');
-    return all.filter(function (t) { return t.name === draft.template; })[0] || null;
-  }
-  function specOf() {
-    var a = draft.audience === 'pass' ? 'pass:' + draft.pass : draft.audience === 'saved' ? 'saved:' + draft.list_id : draft.audience;
-    return { kind: draft.kind, template: draft.template, event: Number(draft.event) || 1, audience: a, list: draft.list, number: draft.number, name: draft.name, only_new: !!draft.only_new, only_yes: draft.kind === 'custom' && draft.audience === 'saved' && !!draft.only_yes };
-  }
-  function needsMore() {
-    if (draft.kind === 'custom' && !draft.template) return 'Choose the message to send.';
-    if (draft.kind === 'custom' && draft.audience === 'pass' && !draft.pass) return 'Type the name of the pass, for example Delegate Pass.';
-    if (draft.kind === 'custom' && draft.audience === 'saved' && !draft.list_id) return 'Choose the list.';
-    if (draft.kind === 'custom' && draft.audience === 'list' && !draft.list.trim()) return 'Paste the mobile numbers, one on each line.';
-    if (draft.kind === 'custom' && draft.audience === 'one' && !draft.number.trim()) return 'Type the mobile number.';
-    return '';
-  }
-
-  function sendHtml() {
-    var kinds = [
-      ['photos', 'fa-images', 'Photos', 'Each person found in the event photos gets one photo of themselves and a button to their own album.'],
-      ['pass', 'fa-ticket', 'Pass', 'Tells each person their pass is ready, with a button that opens it.'],
-      ['custom', 'fa-image', 'Picture or announcement', 'A creative, a date, a thank-you. You write it once in Messages; WhatsApp approves it; then it can go to many.']
-    ].map(function (k) {
-      return '<label class="wad-pick' + (draft.kind === k[0] ? ' wad-pick-on' : '') + '"><input type="radio" name="wad-kind" value="' + k[0] + '"' + (draft.kind === k[0] ? ' checked' : '') + ' data-field="kind">'
-        + '<i class="fas ' + k[1] + '" aria-hidden="true"></i><b>' + k[2] + '</b><span>' + k[3] + '</span></label>';
-    }).join('');
-    var who = '';
-    var events = ((D && D.events) || []);
-    var eventPick = events.length > 1 ? '<label class="wad-field"><span>Which event</span><select data-field="event">' + events.map(function (e) {
-      return '<option value="' + e.id + '"' + (Number(draft.event) === Number(e.id) ? ' selected' : '') + '>' + esc(e.title) + (e.over ? ' (over)' : '') + '</option>';
-    }).join('') + '</select></label>' : '';
-    var chosen = events.filter(function (e) { return Number(e.id) === Number(draft.event); })[0] || {};
-    var onlyNew = '<label class="wad-check"><input type="checkbox" data-field="only_new"' + (draft.only_new ? ' checked' : '') + '> Leave out anyone who was already sent this</label>';
-    if (draft.kind === 'photos') {
-      who = '<p class="wad-sub">Goes to everyone found in the Mumbai photos who has a mobile number on their registration. Speakers and guests of honour got theirs by email.</p>' + onlyNew;
-    } else if (draft.kind === 'pass') {
-      who = eventPick + '<p class="wad-sub">Goes to everyone holding a confirmed pass for that event. A pass still waiting for payment is left out.' + (Number(draft.event) === 2 ? ' The button opens each person&rsquo;s own Delhi pass page.' : '') + '</p>'
-        + (chosen.over ? '<p class="wad-warn">This event is over, so nobody needs a pass for it any more. Choose the event you mean.</p>' : '') + onlyNew;
-    } else {
-      var all = templatesOf('custom');
-      var options = all.map(function (t) {
-        return '<option value="' + esc(t.name) + '"' + (t.name === draft.template ? ' selected' : '') + (t.status === 'APPROVED' ? '' : ' disabled') + '>' + esc(t.title) + (t.status === 'APPROVED' ? '' : ' (' + esc((TPL_STATUS[t.status] || [t.status])[0].toLowerCase()) + ')') + '</option>';
-      }).join('');
-      var auds = [['everyone', 'Everyone registered'], ['came', 'Everyone who came'], ['not_came', 'Registered but did not come'], ['pass', 'Holders of one pass'], ['said_yes', 'Everyone who ticked “Send me updates on WhatsApp”' + (D && D.said_yes ? ' (' + num(D.said_yes) + ')' : '')], ['saved', 'One of our lists'], ['list', 'A list of numbers I paste'], ['one', 'One number']];
-      var mine = (D && D.lists) || [], picked = chosenTemplate(), needs = (picked && picked.needs) || [];
-      who = (all.length ? '<label class="wad-field"><span>Which message</span><select data-field="template"><option value="">Choose...</option>' + options + '</select></label>'
-          : '<p class="wad-warn">Nothing is written yet. <button class="wad-link" data-act="tab" data-tab="messages">Open Messages</button> and write your picture or announcement first.</p>')
-        + (needs.length ? '<p class="wad-note">This message has blanks a list fills: ' + esc(needs.map(function (k) { return COL_WORDS[k] || k; }).join(', ')) + '. Choose one of our lists that has them.</p>' : '')
-        + eventPick
-        + '<fieldset class="wad-radios"><legend>Who gets it</legend>' + auds.map(function (a) {
-          return '<label><input type="radio" name="wad-aud" value="' + a[0] + '"' + (draft.audience === a[0] ? ' checked' : '') + ' data-field="audience"> ' + a[1] + '</label>';
-        }).join('') + '</fieldset>'
-        + (draft.audience === 'pass' ? '<label class="wad-field"><span>Pass name, exactly as on the pass</span><input type="text" data-field="pass" value="' + esc(draft.pass) + '" placeholder="Delegate Pass"></label>' : '')
-        + (draft.audience === 'saved' ? (mine.length ? '<label class="wad-field"><span>Which list</span><select data-field="list_id"><option value="">Choose...</option>' + mine.map(function (l) {
-            return '<option value="' + l.id + '"' + (String(draft.list_id) === String(l.id) ? ' selected' : '') + '>' + esc(l.name) + ' (' + num(l.people) + ')</option>'; }).join('') + '</select></label>'
-              + '<label class="wad-check"><input type="checkbox" data-field="only_yes"' + (draft.only_yes ? ' checked' : '') + '> Only the ones who ticked yes to our WhatsApp updates</label>'
-            : '<p class="wad-note">There is no list yet.</p>') + '<p class="wad-sub"><button class="wad-link" data-act="tab" data-tab="lists">Open Lists</button> to add one from Excel.</p>' : '')
-        + (draft.audience === 'list' ? '<label class="wad-field"><span>One on each line: name, mobile number</span><textarea rows="6" data-field="list" placeholder="Asha Mehta, 98765 43210">' + esc(draft.list) + '</textarea></label>' : '')
-        + (draft.audience === 'one' ? '<div class="wad-two"><label class="wad-field"><span>Mobile number</span><input type="tel" data-field="number" value="' + esc(draft.number) + '" placeholder="98765 43210"></label>'
-          + '<label class="wad-field"><span>Their name</span><input type="text" data-field="name" value="' + esc(draft.name) + '" placeholder="Asha Mehta"></label></div>' : '')
-        + (draft.audience === 'one' ? '' : onlyNew);
-    }
-    return '<div class="wad-card"><div class="wad-card-head"><h2>1. What do you want to send?</h2></div><div class="wad-picks">' + kinds + '</div></div>'
-      + '<div class="wad-card"><div class="wad-card-head"><h2>2. Who gets it?</h2></div>' + who
-      + '<div class="wad-actions"><button class="wad-btn wad-primary" data-act="count"' + (busy ? ' disabled' : '') + '>Show me who gets it</button>'
-      + (draft.kind === 'photos' ? '<button class="wad-btn" data-act="own">Or send one by one from my own WhatsApp</button>' : '') + '</div>'
-      + (audError ? '<p class="wad-bad">' + esc(audError) + '</p>' : '') + '</div>'
-      + (ownShow ? ownHtml() : '') + reviewHtml() + batchesHtml();
-  }
-
-  function reviewHtml() {
-    if (!aud) return '';
-    var single = draft.kind === 'custom' && draft.audience === 'one';
-    var skipped = (aud.skipped || []).length ? '<ul class="wad-skips">' + aud.skipped.map(function (s) { return '<li><b>' + num(s.n) + '</b> ' + esc(s.words) + '</li>'; }).join('') + '</ul>' : '';
-    var approved = aud.status === 'APPROVED';
-    var blockers = [];
-    if (!D.connected) blockers.push('WhatsApp is not connected yet. <button class="wad-link" data-act="tab" data-tab="setup">Open Setup</button>.');
-    if (!approved) blockers.push('WhatsApp has not approved this message yet (' + esc((TPL_STATUS[aud.status] || [aud.status])[0].toLowerCase()) + '). <button class="wad-link" data-act="tab" data-tab="messages">Open Messages</button> to send it for approval.');
-    var days = aud.count > aud.daily_limit ? '<p class="wad-note">WhatsApp lets our number reach ' + num(aud.daily_limit) + ' people in 24 hours, so this will take about ' + aud.days + ' days. It carries on by itself each day.</p>' : '';
-    // Meta's rate card for India from 1 Oct 2026, in rupees. Change it when Meta does.
-    var each = String(aud.category).toUpperCase() === 'UTILITY' ? 0.115 : 0.8631;
-    var cost = '<p class="wad-note">' + esc(categoryWords(aud.category)) + ': Meta charges &#8377;' + each + ' for each one delivered, so about <b>&#8377;' + Math.max(1, Math.round(each * aud.count)).toLocaleString('en-IN') + '</b> for ' + people(aud.count) + ', plus GST. Meta&rsquo;s bill is the true figure.</p>';
-    // While WhatsApp is refusing for a reason about our account, a send would only go into
-    // the same wall: the test still goes, and once one arrives the send unlocks by itself.
-    if (D.trouble) blockers.push('WhatsApp refused our last message for a reason about our account (in red at the top). Fix it, then send yourself a test: the send unlocks as soon as the test arrives.');
-    var canTest = D.connected && approved && aud.count > 0;
-    var canSend = canTest && !D.trouble;
-    var noYes = aud.no_yes ? '<p class="wad-warn"><b>' + num(aud.no_yes) + '</b> of them never ticked yes to our WhatsApp updates. WhatsApp judges our number by how many people block or report a message, so send news only to people who know us. A small list first shows how it is taken.</p>' : '';
-    var naming = single ? '' : '<label class="wad-field"><span>A name for this send (only you see it)</span><input type="text" maxlength="100" data-field="sendTitle" value="' + esc(how.title) + '" placeholder="' + esc((chosenTemplate() || {}).title || 'Delhi booths, January') + '"></label>';
-    return '<div class="wad-card"><div class="wad-card-head"><h2>3. Check it, test it, send it</h2></div>'
-      + '<div class="wad-review"><div>'
-      + '<p class="wad-count"><b>' + num(aud.count) + '</b> ' + (aud.count === 1 ? 'person gets it' : 'people get it') + '</p>'
-      + ((aud.sample || []).length && !single ? '<p class="wad-sub">The first few: ' + aud.sample.map(function (p) { return esc(p.name || 'No name') + ' ' + esc(p.number); }).join(', ') + '</p>' : '')
-      + (skipped ? '<p class="wad-sub">Left out:</p>' + skipped : '') + noYes + days + cost
-      + (blockers.length ? '<p class="wad-warn">' + blockers.join('<br>') + '</p>' : '')
-      + sendFromHtml(single)
-      + '<div class="wad-test"><label class="wad-field"><span>Send a test to my own phone first</span><input type="tel" data-field="testTo" value="' + esc(testTo) + '" placeholder="98765 43210"></label>'
-      + '<button class="wad-btn" data-act="test"' + (canTest && !busy ? '' : ' disabled') + '>Send test</button></div>'
-      + (draft.kind === 'pass' ? '<p class="wad-sub">In a test the button opens the event&rsquo;s page. Only the real message opens a person&rsquo;s own pass.</p>' : '')
-      + testLineHtml() + recentTestsHtml() + naming
-      + '<div class="wad-actions"><button class="wad-btn wad-primary wad-big" data-act="send"' + (canSend && !busy ? '' : ' disabled') + '><i class="fas fa-paper-plane" aria-hidden="true"></i> Send to ' + people(aud.count) + '</button></div>'
-      + (single || !desk().ready ? '' : '<div class="wad-test wad-later"><label class="wad-field"><span>Or send it later (India time)</span><input type="datetime-local" data-field="sendAt" value="' + esc(sendAt) + '"></label>'
-        + '<button class="wad-btn" data-act="send-later"' + (canSend && !busy ? '' : ' disabled') + '>Set it</button></div>'
-        + '<p class="wad-sub">The people are fixed when you set it. Anyone who writes STOP before then is left out. ' + (draft.kind === 'custom' ? 'Up to 30 days ahead.' : draft.kind === 'pass' && Number(draft.event) !== 1 ? 'Up to 3 days ahead.' : 'Up to 3 days ahead, because the sign-in button in it lasts 7 days.') + '</p>')
-      + '</div><div><p class="wad-sub">How it reads for ' + esc(aud.preview && aud.preview.name ? aud.preview.name : 'each person') + ':</p>' + bubble(aud.preview) + '</div></div></div>';
   }
 
   // Which of our numbers it leaves from: asked only when a second number is switched on.
@@ -489,7 +371,7 @@
     if (act === 'list-back') { listOpen = null; listQ = ''; draw(); return true; }
     if (act === 'list-open') { listQ = ''; await openList(id); return true; }
     if (act === 'list-find') { listQ = val('[data-field="listQ"]').trim(); await openList(listOpen.id); return true; }
-    if (act === 'list-send') { draft.kind = 'custom'; draft.audience = 'saved'; draft.list_id = String(id); aud = null; audError = ''; tab = 'send'; draw(); return true; }
+    if (act === 'list-send') { if (S) S.toList(id); tab = 'send'; draw(); return true; }
     if (act === 'list-read') {
       if (!listForm.text.trim()) { toast('Choose a file, or paste the people first.', 'error'); return true; }
       await work(async function () { listRead = await opts.api.post('/api/admin/whatsapp/lists', { text: listForm.text, dry: true }); });
@@ -522,7 +404,7 @@
         var res = await w.fetch('/api/admin/whatsapp/lists/' + id, { method: 'DELETE', headers: opts.authHeaders ? opts.authHeaders() : {} });
         var j = await res.json().catch(function () { return {}; });
         if (!res.ok) throw new Error(j.error || 'That did not work.');
-        keepLists(j.lists); listOpen = null; if (String(draft.list_id) === String(id)) draft.list_id = '';
+        keepLists(j.lists); listOpen = null;
         toast('Deleted.');
       });
       return true;
@@ -757,7 +639,7 @@
       var state = r.on ? chip(['On', 'good']) : chip(['Off', 'muted']);
       var act = !approved
         ? (r.status === 'draft' ? '<button class="wad-btn wad-primary" data-act="tpl-submit" data-name="' + esc(r.template) + '"' + (busy ? ' disabled' : '') + '>Send the message to WhatsApp for approval</button>'
-          : '<p class="wad-note">' + (r.status === 'PENDING' || r.status === 'IN_APPEAL' ? 'Meta is checking it. ' : 'Meta has not approved it; see Messages for the reason. ') + 'It can be switched on once Meta approves it.</p>')
+          : '<p class="wad-note">' + (r.status === 'PENDING' || r.status === 'IN_APPEAL' ? 'Meta is checking it. ' : 'Meta has not approved it; see Templates for the reason. ') + 'It can be switched on once Meta approves it.</p>')
         : '<button class="wad-btn' + (r.on ? '' : ' wad-primary') + '" data-act="auto-toggle" data-key="' + esc(r.key) + '" data-on="' + (r.on ? '0' : '1') + '"' + (busy ? ' disabled' : '') + '>' + (r.on ? 'Switch off' : 'Switch on') + '</button>';
       var stats = r.sent || r.failed ? '<p class="wad-sub"><b>' + num(r.sent) + '</b> sent' + (r.failed ? ' &middot; <b>' + num(r.failed) + '</b> not delivered' : '') + (r.last_at ? ' &middot; last ' + esc(when(r.last_at)) : '') + '</p>' : '';
       return '<div class="wad-card wad-tpl"><div><b>' + esc(r.title) + '</b> ' + state + ' ' + tplChip(r.status)
@@ -766,93 +648,6 @@
         + '<div class="wad-actions">' + act + '</div></div>'
         + '<div>' + bubble({ text: t.preview || '', header: t.header, image: t.image_url, footer: t.footer, buttons: t.buttons, button: t.button }) + '</div></div>';
     }).join('');
-  }
-
-  // ---------- Messages ----------
-
-  function messagesHtml() {
-    var list = (D && D.templates) || [];
-    var cards = list.map(function (t) {
-      var act = '';
-      if (t.status === 'draft') act = '<button class="wad-btn wad-small wad-primary" data-act="tpl-submit" data-name="' + esc(t.name) + '"' + (busy ? ' disabled' : '') + '>Send to WhatsApp for approval</button>'
-        + (t.builtin ? '' : '<button class="wad-btn wad-small" data-act="tpl-edit" data-name="' + esc(t.name) + '">Change</button><button class="wad-btn wad-small" data-act="tpl-delete" data-name="' + esc(t.name) + '">Delete</button>');
-      else if (t.status === 'PENDING' || t.status === 'IN_APPEAL') act = '<button class="wad-btn wad-small" data-act="tpl-refresh">Ask WhatsApp again</button>';
-      else if (!t.builtin) act = (t.status === 'REJECTED' ? '<button class="wad-btn wad-small" data-act="tpl-copy" data-name="' + esc(t.name) + '">Copy and change</button>' : '')
-        + '<button class="wad-btn wad-small" data-act="tpl-delete" data-name="' + esc(t.name) + '">Delete</button>';
-      return '<div class="wad-tpl"><div><b>' + esc(t.title) + '</b> ' + tplChip(t.status) + (t.builtin ? ' <span class="wad-sub">built in</span>' : '')
-        + (t.what ? '<p class="wad-sub">' + esc(t.what) + '</p>' : '')
-        + ((t.needs || []).length ? '<p class="wad-sub">Goes only to a saved list with: ' + esc(t.needs.map(function (k) { return COL_WORDS[k] || k; }).join(', ')) + '.</p>' : '')
-        + '<p class="wad-sub">' + esc(categoryWords(t.meta_category || t.category)) + '</p>'
-        + (t.rejected_reason ? '<p class="wad-bad">WhatsApp&rsquo;s reason: ' + esc(t.rejected_reason) + '</p>' : '')
-        + '<div class="wad-actions">' + act + '</div></div>'
-        + (t.lang === 'hi' ? '<p class="wad-sub">हिन्दी</p>' : '')
-        + '<div>' + bubble({ text: t.preview, header: t.header, image: t.image_url, footer: t.footer, buttons: t.buttons, button: t.button }) + '</div></div>';
-    }).join('');
-    return '<div class="wad-card"><div class="wad-card-head"><h2>Messages WhatsApp must approve</h2>'
-      + '<p>WhatsApp only lets a business start a conversation with words it has approved. Send each one for approval once; it usually takes a few minutes, sometimes a few hours. After that it can be sent as often as you like.</p></div>'
-      + '<div class="wad-actions"><button class="wad-btn wad-primary" data-act="tpl-new">Write a new message</button><button class="wad-btn" data-act="tpl-refresh">Ask WhatsApp for the latest</button></div>'
-      + (form ? formHtml() : '') + cards + '</div>';
-  }
-
-  // The message builder. form.header: { type, url, filename, text }; form.buttons: [{ type, text, url, phone }].
-  var TOPS = [['none', 'Nothing'], ['image', 'Picture'], ['video', 'Video'], ['document', 'PDF'], ['text', 'Words']];
-  var TOP_FILE = { image: ['image/jpeg,image/png', 'A JPG or PNG picture, 5 MB at most'], video: ['video/mp4', 'An MP4 video, 16 MB at most. Short and vertical works best for reels.'], document: ['application/pdf', 'A PDF, 15 MB at most: a deck, a brochure, an agenda'] };
-  function formHtml() {
-    var f = form, h = f.header || { type: 'none' }, hi = f.lang === 'hi';
-    var top = '<div class="wad-field"><span>On top of the message</span><div class="wad-seg" role="radiogroup" aria-label="On top of the message">' + TOPS.map(function (x) {
-      return '<button type="button" role="radio" aria-checked="' + (h.type === x[0]) + '" class="wad-seg-btn' + (h.type === x[0] ? ' wad-seg-on' : '') + '" data-act="form-top" data-top="' + x[0] + '">' + x[1] + '</button>';
-    }).join('') + '</div></div>';
-    if (TOP_FILE[h.type]) {
-      top += h.url
-        ? '<p class="wad-sub wad-added"><i class="fas ' + (h.type === 'image' ? 'fa-image' : h.type === 'video' ? 'fa-play' : 'fa-file-alt') + '" aria-hidden="true"></i> ' + esc(h.filename || 'Added') + ' <button type="button" class="wad-link" data-act="form-nofile">Remove</button></p>'
-          + (h.type === 'document' ? '<label class="wad-field"><span>The file name people see</span><input type="text" maxlength="60" data-form-field="header.filename" value="' + esc(h.filename || '') + '" placeholder="Bharat AI Innovation sponsorship deck.pdf"></label>' : '')
-        : '<label class="wad-field"><span>' + esc(TOP_FILE[h.type][1]) + '</span><input type="file" accept="' + TOP_FILE[h.type][0] + '" data-form-field="headerFile"' + (f.uploading ? ' disabled' : '') + '></label>'
-          + (f.uploading ? '<p class="wad-sub">Adding the file...</p>' : '');
-    } else if (h.type === 'text') {
-      top += '<label class="wad-field"><span>Words on top, in bold (60 letters at most)</span><input type="text" maxlength="60" data-form-field="header.text" value="' + esc(h.text || '') + '" placeholder="Delhi 2027 is coming"></label>';
-    }
-    var btns = f.buttons || [];
-    var nUrl = btns.filter(function (b) { return b.type === 'url'; }).length, nPhone = btns.filter(function (b) { return b.type === 'phone'; }).length;
-    // A button that opens one of our live forms stands alone (WhatsApp's rule).
-    var liveForms = more().forms || [], hasForm = btns.some(function (b) { return b.type === 'form'; });
-    var rows = btns.map(function (b, i) {
-      return '<div class="wad-btn-row"><select data-form-field="btn.' + i + '.type" aria-label="Kind of button ' + (i + 1) + '">'
-        + [['reply', 'Quick reply'], ['url', 'Link'], ['phone', 'Call']].concat(b.type === 'form' ? [['form', 'Opens a form']] : []).map(function (o) { return '<option value="' + o[0] + '"' + (b.type === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
-        + '<input type="text" maxlength="25" data-form-field="btn.' + i + '.text" value="' + esc(b.text || '') + '" placeholder="' + (b.type === 'reply' ? (hi ? 'हाँ, मैं आऊँगा' : 'Yes, I am coming') : b.type === 'phone' ? 'Call us' : b.type === 'form' ? 'Fill the form' : 'See Delhi 2027') + '" aria-label="Button ' + (i + 1) + ' words">'
-        + (b.type === 'url' ? '<input type="url" data-form-field="btn.' + i + '.url" value="' + esc(b.url || '') + '" placeholder="https://bharataiinnovation.com/delhi" aria-label="Button ' + (i + 1) + ' link">'
-          : b.type === 'phone' ? '<input type="tel" data-form-field="btn.' + i + '.phone" value="' + esc(b.phone || '') + '" placeholder="+91 91373 69984" aria-label="Button ' + (i + 1) + ' number">'
-          : b.type === 'form' ? '<select data-form-field="btn.' + i + '.form_id" aria-label="The form it opens"><option value="">Choose the form...</option>' + liveForms.map(function (x) { return '<option value="' + x.id + '"' + (Number(b.form_id) === x.id ? ' selected' : '') + '>' + esc(x.title) + '</option>'; }).join('') + '</select>'
-          : '<span class="wad-sub">Their tap comes back to Replies as their answer.</span>')
-        + '<button type="button" class="wad-quick-del" data-act="form-btn-del" data-i="' + i + '" aria-label="Remove button ' + (i + 1) + '">&times;</button></div>';
-    }).join('');
-    return '<form class="wad-form" data-form="tpl"><h3>' + (f.replace ? 'Change this message' : 'A new message') + '</h3>'
-      + '<div class="wad-review"><div>'
-      + '<label class="wad-field"><span>A short name for it (only you see this)</span><input type="text" data-form-field="title" maxlength="60" value="' + esc(f.title) + '" placeholder="Delhi 2027 dates"></label>'
-      + '<div class="wad-two"><label class="wad-field"><span>Language</span><select data-form-field="lang"><option value="en"' + (hi ? '' : ' selected') + '>English</option><option value="hi"' + (hi ? ' selected' : '') + '>हिन्दी (Hindi)</option></select></label>'
-      + '<label class="wad-field"><span>What kind of message is it?</span><select data-form-field="category">'
-      + '<option value="MARKETING"' + (f.category === 'MARKETING' ? ' selected' : '') + '>News, an invitation or an offer</option>'
-      + '<option value="UTILITY"' + (f.category === 'UTILITY' ? ' selected' : '') + '>About their own registration, pass or booking</option></select></label></div>'
-      + top
-      + '<label class="wad-check"><input type="checkbox" data-form-field="greet"' + (f.greet ? ' checked' : '') + '> Start with &ldquo;' + (hi ? 'नमस्ते' : 'Hello') + '&rdquo; and their name</label>'
-      + '<label class="wad-field"><span>The message (' + (900 - f.body.length) + ' letters left)</span><textarea rows="6" maxlength="900" data-form-field="body" placeholder="' + (hi ? 'मुंबई में भारत AI इनोवेशन 2026 का हिस्सा बनने के लिए धन्यवाद।' : 'Thank you for being part of Bharat AI Innovation 2026 in Mumbai. The next edition is in Delhi.') + '">' + esc(f.body) + '</textarea></label>'
-      + '<div class="wad-insert"><span class="wad-sub">Put in, for each person:</span>' + [['[Name]', 'Their name'], ['[Pass]', 'Their pass'], ['[Event]', 'The event']].map(function (x) {
-        return '<button type="button" class="wad-filter" data-act="form-insert" data-token="' + x[0] + '"><i class="fas fa-plus" aria-hidden="true"></i> ' + x[1] + '</button>';
-      }).join('') + '</div>'
-      + '<details class="wad-more"' + (/\[(company|booth|reference|amount|date|time)\]/i.test(f.body) ? ' open' : '') + '><summary>From a saved list (a booth, a payment, a session time)</summary><div class="wad-insert">' + FROM_LIST.map(function (x) {
-        return '<button type="button" class="wad-filter" data-act="form-insert" data-token="' + x[0] + '"><i class="fas fa-plus" aria-hidden="true"></i> ' + x[1] + '</button>';
-      }).join('') + '</div><p class="wad-sub">Filled from the column with that name in the list. Someone whose cell is empty does not get the message. A link can carry one too: https://...?ref=[Reference]</p></details>'
-      + '<div class="wad-field"><span>Buttons (optional): quick replies, up to two links and one call; ten in all</span>' + rows
-      + '<div class="wad-actions">' + [['reply', 'Quick reply', btns.length < 10 && !hasForm], ['url', 'Link', btns.length < 10 && nUrl < 2 && !hasForm], ['phone', 'Call', btns.length < 10 && nPhone < 1 && !hasForm]].concat(liveForms.length ? [['form', 'Opens a form', !btns.length]] : []).map(function (x) {
-        return '<button type="button" class="wad-btn wad-small" data-act="form-btn-add" data-type="' + x[0] + '"' + (x[2] ? '' : ' disabled') + '><i class="fas fa-plus" aria-hidden="true"></i> ' + x[1] + '</button>';
-      }).join('') + '</div></div>'
-      + '<p class="wad-sub">WhatsApp decides the kind in the end. Calling an invitation a service message gets it refused. Every message ends with &ldquo;' + esc(FOOTER_FOR[f.lang] || FOOTER_FOR.en) + '&rdquo;.</p>'
-      + '<div class="wad-actions"><button type="submit" class="wad-btn wad-primary"' + (busy || f.uploading ? ' disabled' : '') + '>Save</button><button type="button" class="wad-btn" data-act="form-cancel">Cancel</button></div>'
-      + '</div><div><p class="wad-sub">How it will read:</p><div data-form-preview>' + formPreview() + '</div></div></div></form>';
-  }
-  function formPreview() {
-    var f = form || {}, hi = f.lang === 'hi';
-    var words = (f.body || (hi ? 'आपका संदेश यहाँ दिखेगा।' : 'Your message shows here.')).replace(FIELD_RE, function (_m, k) { return FIELD_SAMPLE[k.toLowerCase()]; });
-    return bubble({ header: f.header, text: (f.greet ? (hi ? 'नमस्ते Asha,\n\n' : 'Hello Asha,\n\n') : '') + words, footer: FOOTER_FOR[f.lang] || FOOTER_FOR.en, buttons: sortButtons(f.buttons || []) });
   }
 
   // ---------- Setup ----------
@@ -890,7 +685,7 @@
       'For a key that does not run out: in <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noopener">Business settings &rarr; Users &rarr; System users</a>, add one (Admin), give it the app and the WhatsApp account with full control, press <b>Generate token</b>, choose the app, expiry <b>Never</b>, tick <b>whatsapp_business_messaging</b> and <b>whatsapp_business_management</b>, and copy the long key.',
       'Paste the five values below, press <b>Save</b>, then <b>Check the connection</b>. If it says <b>Not registered</b>, choose a 6-digit PIN in <b>Register our number</b> (it appears below) and keep the PIN safe: WhatsApp asks for it if the number ever moves.',
       'Back in the app, open <b>WhatsApp &rarr; Configuration</b>. Paste the Callback URL and the Verify token from below, press <b>Verify and save</b>, then switch on <b>messages</b> (and <b>message_template_status_update</b>). This is what brings delivered, read and replies back to us.',
-      'In <b>WhatsApp Manager &rarr; Payment settings</b>, add a card. Then open <b>Messages</b> here and send each message for approval.',
+      'In <b>WhatsApp Manager &rarr; Payment settings</b>, add a card. Then open <b>Templates</b> here and send each message for approval.',
       'Later: verify the business in Meta&rsquo;s <b>Security Centre</b>. It raises the limit from 250 people a day to 2000.'
     ];
     var check = ck ? '<div class="wad-stats">'
@@ -900,7 +695,7 @@
       + '<div><b>' + (ck.daily_limit ? num(ck.daily_limit) : '-') + '</b><span>People a day</span></div>'
       + '<div><b>' + esc(ck.webhook === 'subscribed' ? 'On' : ck.webhook ? 'Look below' : '-') + '</b><span>Delivery reports</span></div></div>'
       + (ck.webhook && ck.webhook !== 'subscribed' ? '<p class="wad-warn">Delivery reports: ' + esc(ck.webhook) + '</p>' : '')
-      + (ck.templates_error ? '<p class="wad-warn">Messages could not be read from WhatsApp: ' + esc(ck.templates_error) + '</p>' : '') : '';
+      + (ck.templates_error ? '<p class="wad-warn">Templates could not be read from WhatsApp: ' + esc(ck.templates_error) + '</p>' : '') : '';
     return '<div class="wad-card"><div class="wad-card-head"><h2>Connect our WhatsApp number</h2><p>About 30 minutes, once. It needs your own Facebook sign-in and a code sent to the phone number, so only you can do it. Meta moves its menus now and then: the names below are the ones to look for.</p></div>'
       + '<ol class="wad-steps">' + steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol></div>'
       + '<div class="wad-card"><div class="wad-card-head"><h2>The five values from Meta</h2><p>They are kept on the server and never shown again, here or anywhere.</p></div>'
@@ -953,16 +748,17 @@
 
   // ---------- drawing ----------
 
+  function waiting() { return '<div class="wad-card"><p class="wad-sub">Loading...</p></div>'; }
   function bodyHtml() {
     if (D && D.ready === false) return '';
     if (w.WaMore && w.WaMore.owns(tab)) return w.WaMore.html(tab);
     if (tab === 'replies') return repliesHtml();
     if (tab === 'sent') return sentHtml();
     if (tab === 'lists') return listsHtml();
-    if (tab === 'messages') return messagesHtml();
+    if (tab === 'messages') return S ? S.templates() : waiting();
     if (tab === 'auto') return autoHtml();
     if (tab === 'setup') return setupHtml();
-    return sendHtml();
+    return S ? S.campaigns() : waiting();
   }
   var drawing = false;
   function draw() {
@@ -972,12 +768,14 @@
     try { drawNow(); } finally { drawing = false; }
   }
   function drawNow() {
-    var keep = w.document.activeElement && host.contains(w.document.activeElement) ? w.document.activeElement.getAttribute('data-field') || w.document.activeElement.getAttribute('data-form-field') : '';
+    var spot = w.document.activeElement, at = spot && spot.getAttribute && spot.getAttribute('data-st') && /^(TEXTAREA|INPUT)$/.test(spot.tagName) ? spot.selectionStart : null;
+    var keep = w.document.activeElement && host.contains(w.document.activeElement) ? w.document.activeElement.getAttribute('data-field') || w.document.activeElement.getAttribute('data-st') : '';
     var keepMore = w.document.activeElement && host.contains(w.document.activeElement) ? w.document.activeElement.getAttribute('data-more') || '' : '';
     host.innerHTML = '<div class="wad' + (opts && opts.phone ? ' wad-app' : '') + '">' + (opts && opts.phone && D && D.ready !== false ? '' : headHtml()) + (D && D.ready === false ? '' : tabsHtml()) + '<div class="wad-body">' + bodyHtml() + '</div></div>';
     if (w.WaMore && w.WaMore.drawn) { try { w.WaMore.drawn(tab, host); } catch (e) { /* the lines between steps are only a picture */ } }
     if (!keep && keepMore) { var em = host.querySelector('[data-more="' + keepMore + '"]'); if (em && em.focus) { try { em.focus(); } catch (e) { /* gone from the page */ } } }
-    if (keep) { var el = host.querySelector('[data-field="' + keep + '"], [data-form-field="' + keep + '"]'); if (el && el.focus) { try { el.focus(); if (el.setSelectionRange && el.type !== 'number') el.setSelectionRange(el.value.length, el.value.length); } catch (e) { /* a field that cannot take a cursor */ } } }
+    if (keep) { var el = host.querySelector('[data-field="' + keep + '"], [data-st="' + keep + '"]'); if (el && el.focus) { try { el.focus(); if (el.setSelectionRange && !/^(number|checkbox|radio|file|url|datetime-local)$/.test(el.type)) el.setSelectionRange(at == null ? el.value.length : at, at == null ? el.value.length : at); } catch (e) { /* a field that cannot take a cursor */ } } }
+    if (S) S.drawn(host);
   }
   function fail(err) { toast((err && err.message) || 'That did not work. Try again.', 'error'); }
   async function work(fn) {
@@ -1008,7 +806,7 @@
       var r = null;
       try { r = await opts.api.get('/api/admin/whatsapp/message/' + mine); } catch (e) { r = null; }
       if (!testLive || testLive.id !== mine) return;
-      var visible = host && tab === 'send' && !form;
+      var visible = host && tab === 'send' && S && S.testing();
       if (r && r.message) {
         var m = r.message, was = testLive.status + '|' + testLive.error;
         testLive = Object.assign({}, testLive, { status: m.status, error: m.error, code: m.code, delivered_at: m.delivered_at, read_at: m.read_at });
@@ -1041,15 +839,6 @@
     log = (await opts.api.get('/api/admin/whatsapp/messages' + q)).rows;
     draw();
   }
-  async function count() {
-    var more = needsMore();
-    aud = null; audError = more;
-    if (more) { draw(); return; }
-    var spec = specOf();
-    audKey = JSON.stringify(spec);
-    try { aud = await opts.api.post('/api/admin/whatsapp/audience', spec); } catch (err) { audError = (err && err.message) || 'That did not work.'; }
-    draw();
-  }
 
   // The page pushes the queue along while a send is running and the section is on screen.
   function pump() {
@@ -1058,14 +847,14 @@
       if (!host || host.offsetParent === null || busy) return;
       var running = ((D && D.batches) || []).some(function (b) { return b.status === 'running'; });
       if (!running || !D.connected) return;
-      try { var d = await opts.api.post('/api/admin/whatsapp/tick', {}); take(d); if (tab === 'send' && !form) draw(); } catch (e) { /* the minute clock still sends */ }
+      try { var d = await opts.api.post('/api/admin/whatsapp/tick', {}); take(d); if (tab === 'send' && (!S || S.home())) draw(); } catch (e) { /* the minute clock still sends */ }
     }, 20000);
   }
 
   function readPicture(file) {
     return new Promise(function (resolve, reject) {
       if (!file) { resolve(''); return; }
-      if (!/^image\/(jpeg|png)$/.test(file.type)) { reject(new Error('The picture must be a JPG or a PNG.')); return; }
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { reject(new Error('The picture must be a JPG or a PNG.')); return; }
       var r = new w.FileReader();
       r.onerror = function () { reject(new Error('That picture could not be read.')); };
       r.onload = function () {
@@ -1096,60 +885,13 @@
     e.preventDefault();
     if (act.indexOf('more-') === 0) { if (w.WaMore) await w.WaMore.click(act, t); return; }
     if (act === 'thread-close') { thread = null; draw(); return; }
-    if (act === 'tab') { tab = t.getAttribute('data-tab'); thread = null; form = null; listForm = null; listRead = null; listOpen = null; listQ = ''; draw(); loadTab(); return; }
+    if (act.indexOf('st-') === 0) { if (S) await S.click(act, t); return; }
+    if (act === 'tab') { if (S) S.leave(); tab = t.getAttribute('data-tab'); thread = null; listForm = null; listRead = null; listOpen = null; listQ = ''; draw(); loadTab(); return; }
     if (act === 'reload') { load(); return; }
     if (act.indexOf('list-') === 0 && await listClick(act, t)) return;
-    if (act === 'count') { await work(count); return; }
     if (act === 'own') { ownShow = !ownShow; draw(); if (ownShow && !own) { try { own = await opts.api.get('/api/admin/whatsapp/own'); } catch (err) { ownShow = false; fail(err); } draw(); } return; }
     if (act === 'own-undo') { await markOwn(t.getAttribute('data-id'), true); return; }
     if (act === 'copy') { try { await w.navigator.clipboard.writeText(t.getAttribute('data-copy')); toast('Copied.'); } catch (err) { toast('Select it and copy by hand.', 'error'); } return; }
-    if (act === 'test') {
-      testTo = val('[data-field="testTo"]').trim();
-      try { w.localStorage.setItem('wa_test_to', testTo); } catch (err) { /* private window */ }
-      await work(async function () {
-        testLive = null;
-        try {
-          var r = await opts.api.post('/api/admin/whatsapp/test', Object.assign(specOf(), { to: testTo }, lineOf()));
-          testLive = { id: r.id, number: r.to, status: 'sent', error: '', code: null, started: Date.now() };
-          toast('WhatsApp took the test. The line under the button says when it reaches ' + r.to + '.');
-          pollTest();
-        } catch (err) {
-          // Refused at once: the reason stays under the button, not only in a passing toast.
-          testLive = { id: 0, number: testTo, status: 'failed', error: (err && err.message) || 'WhatsApp refused it.', code: null, started: Date.now() };
-          load();
-          throw err;
-        }
-      });
-      return;
-    }
-    if (act === 'send-later') {
-      if (!aud || JSON.stringify(specOf()) !== audKey) { toast('Something changed. Press "Show me who gets it" again.', 'error'); return; }
-      sendAt = val('[data-field="sendAt"]');
-      if (!sendAt) { toast('Choose the day and time.', 'error'); return; }
-      if (!w.confirm('Set this to go to ' + people(aud.count) + ' on ' + sendAt.replace('T', ' at ') + ' (India time)?')) return;
-      await work(async function () {
-        try {
-          var later = await opts.api.post('/api/admin/whatsapp/send', Object.assign(specOf(), { expect: aud.count, send_at: sendAt, title: how.title.trim() }, lineOf()));
-          toast('Set for ' + people(later.count) + '. You can cancel it under Sends.');
-          aud = null; sendAt = ''; how = { title: '' };
-          D = await opts.api.get('/api/admin/whatsapp');
-        } catch (err) { if (err && err.data && err.data.changed) { await count(); } throw err; }
-      });
-      return;
-    }
-    if (act === 'send') {
-      if (!aud || JSON.stringify(specOf()) !== audKey) { toast('Something changed. Press "Show me who gets it" again.', 'error'); return; }
-      if (!w.confirm('Send this on WhatsApp to ' + people(aud.count) + '?\n\nIt cannot be taken back once it is on their phone.')) return;
-      await work(async function () {
-        try {
-          var r = await opts.api.post('/api/admin/whatsapp/send', Object.assign(specOf(), { expect: aud.count, title: how.title.trim() }, lineOf()));
-          toast(r.batch ? 'Started: ' + people(r.count) + '. It carries on by itself.' : 'Sent to ' + (r.to || 'them') + '.');
-          aud = null; how = { title: '' };
-          take(await opts.api.post('/api/admin/whatsapp/tick', {}));
-        } catch (err) { if (err && err.data && err.data.changed) { await count(); } throw err; }
-      });
-      return;
-    }
     if (act === 'batch') {
       var what = t.getAttribute('data-what');
       if (what === 'cancel' && !w.confirm('Cancel everyone still waiting in this send? The ones already sent stay sent.')) return;
@@ -1172,16 +914,7 @@
     }
     if (act === 'batch-again') {
       var ob = ((D && D.batches) || []).filter(function (x) { return String(x.id) === t.getAttribute('data-id'); })[0];
-      if (!ob) return;
-      var au = String(ob.audience || '');
-      draft.kind = 'custom'; draft.template = ob.template; draft.event = ob.event_id || 1;
-      if (au.indexOf('saved:') === 0) { draft.audience = 'saved'; draft.list_id = au.slice(6); }
-      else if (au.indexOf('pass:') === 0) { draft.audience = 'pass'; draft.pass = au.slice(5); }
-      else draft.audience = au || 'everyone';
-      how = { title: String(ob.title || '').slice(0, 92) + ' (again)' };
-      aud = null; audError = ''; draw();
-      if (host.scrollIntoView) host.scrollIntoView({ block: 'start' });
-      toast('The message and the people are chosen. Press "Show me who gets it".');
+      if (ob && S) { S.again({ template: ob.template, event: ob.event_id, audience: ob.audience, title: ob.title }); draw(); if (host.scrollIntoView) host.scrollIntoView({ block: 'start' }); }
       return;
     }
     if (act === 'batch-list') { logBatch = Number(t.getAttribute('data-id')); logStatus = ''; logQ = ''; tab = 'sent'; draw(); loadTab(); return; }
@@ -1323,46 +1056,8 @@
       });
       return;
     }
-    if (act === 'tpl-new') { form = { title: '', lang: 'en', body: '', greet: true, header: { type: 'none' }, buttons: [], category: 'MARKETING', replace: '', uploading: false }; draw(); return; }
-    if (act === 'tpl-edit' || act === 'tpl-copy') {
-      var src = ((D && D.templates) || []).filter(function (x) { return x.name === t.getAttribute('data-name'); })[0];
-      if (!src) return;
-      var hd = src.header || (src.image_url ? { type: 'image', url: src.image_url } : { type: 'none' });
-      form = { title: src.title, lang: src.lang || 'en', body: src.body != null ? src.body : src.text.replace(/^(Hello|नमस्ते) \{\{1\}\},\n\n/, ''), greet: src.greet !== false,
-        header: { type: hd.type || 'none', url: hd.url || '', filename: hd.filename || (hd.type === 'image' ? 'Picture' : ''), text: hd.text || '' },
-        buttons: (src.buttons || (src.button ? [{ type: 'url', text: src.button, url: src.button_url }] : [])).map(function (b) { return { type: b.type, text: b.text || '', url: b.url || '', phone: b.phone || '' }; }),
-        category: src.category, replace: act === 'tpl-edit' ? src.name : '', uploading: false };
-      draw(); return;
-    }
-    if (act === 'form-cancel') { form = null; draw(); return; }
-    if (act === 'form-top') { form.header = { type: t.getAttribute('data-top'), url: '', filename: '', text: form.header && form.header.type === 'text' ? form.header.text : '' }; draw(); return; }
-    if (act === 'form-nofile') { form.header.url = ''; form.header.filename = ''; draw(); return; }
-    if (act === 'form-insert') {
-      var ta = host.querySelector('[data-form-field="body"]'), tok = t.getAttribute('data-token');
-      if (!ta) return;
-      var at = typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length, endAt = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : at;
-      var before = ta.value.slice(0, at), pad = before && !/\s$/.test(before) ? ' ' : '';
-      ta.value = before + pad + tok + ' ' + ta.value.slice(endAt);
-      form.body = ta.value;
-      ta.focus(); var caret = (before + pad + tok + ' ').length; try { ta.setSelectionRange(caret, caret); } catch (err) { /* old browser */ }
-      var pv = host.querySelector('[data-form-preview]'); if (pv) pv.innerHTML = formPreview();
-      return;
-    }
-    if (act === 'form-btn-add') { form.buttons = (form.buttons || []).concat([{ type: t.getAttribute('data-type'), text: '', url: '', phone: '' }]); draw(); return; }
-    if (act === 'form-btn-del') { form.buttons.splice(Number(t.getAttribute('data-i')), 1); draw(); return; }
     if (act === 'tpl-submit') {
       await work(async function () { var r = await opts.api.post('/api/admin/whatsapp/templates/' + encodeURIComponent(t.getAttribute('data-name')) + '/submit', {}); D.templates = r.templates; toast(r.status === 'APPROVED' ? 'Approved. It can be sent now.' : 'Sent to WhatsApp. It usually answers within minutes; press "Ask WhatsApp for the latest" to see.'); });
-      return;
-    }
-    if (act === 'tpl-refresh') { await work(async function () { var r = await opts.api.get('/api/admin/whatsapp/templates?refresh=1'); D.templates = r.templates; if (r.error) toast(r.error, 'error'); else toast('Up to date.'); }); return; }
-    if (act === 'tpl-delete') {
-      if (!w.confirm('Delete this message? Sends already made with it are kept.')) return;
-      await work(async function () {
-        var res = await w.fetch('/api/admin/whatsapp/templates/' + encodeURIComponent(t.getAttribute('data-name')), { method: 'DELETE', headers: opts.authHeaders ? opts.authHeaders() : {} });
-        var j = await res.json().catch(function () { return {}; });
-        if (!res.ok) throw new Error(j.error || 'That did not work.');
-        D.templates = j.templates;
-      });
       return;
     }
     if (act === 'cfg-save') {
@@ -1423,18 +1118,11 @@
 
   function onChange(e) {
     var el = e.target;
+    if (el.getAttribute && el.getAttribute('data-st')) { if (S) S.change(el, e); return; }
     if (el.getAttribute && el.getAttribute('data-more')) { if (w.WaMore) w.WaMore.change(el, e); return; }
     var f = el.getAttribute && el.getAttribute('data-field');
     if (f === 'sendLine') { sendLine = el.value; return; }
-    if (f && Object.prototype.hasOwnProperty.call(draft, f)) {
-      draft[f] = el.type === 'checkbox' ? el.checked : el.value;
-      if (f === 'kind') { draft.audience = 'everyone'; ownShow = false; }
-      aud = null; audError = '';
-      if (el.type === 'radio' || el.type === 'checkbox' || el.tagName === 'SELECT') draw();
-      return;
-    }
     if (f === 'testTo') { testTo = el.value; return; }
-    if (f === 'sendTitle') { how.title = el.value; return; }
     if (f === 'listQ') { listQ = el.value; return; }
     var lf = el.getAttribute && el.getAttribute('data-list-field');
     if (lf && listForm) {
@@ -1444,7 +1132,6 @@
       if (lf === 'add_to' && e.type === 'change') draw();
       return;
     }
-    if (f === 'sendAt') { sendAt = el.value; return; }
     if (f === 'replyText') { keepTyped('reply', el.value); return; }
     if (f === 'noteText') { keepTyped('note', el.value); return; }
     if (f === 'labelText') { keepTyped('label', el.value); return; }
@@ -1460,29 +1147,9 @@
     // Typing redraws the list; the "change" that follows when the box loses focus must not.
     if (f === 'inboxQ') { if (e.type === 'input') { inboxQ = el.value; draw(); } return; }
     if (f === 'pickTpl') { pickTpl = el.value; return; }
-    var ff = el.getAttribute && el.getAttribute('data-form-field');
-    if (ff && form) {
-      if (ff === 'headerFile') { if (e.type === 'change') addHeaderFile(el.files && el.files[0]); return; }
-      var val1 = el.type === 'checkbox' ? el.checked : el.value;
-      var bm = /^btn\.(\d+)\.(type|text|url|phone|form_id)$/.exec(ff), hm = /^header\.(text|filename)$/.exec(ff);
-      if (bm) {
-        var bb = form.buttons[Number(bm[1])];
-        if (!bb) return;
-        bb[bm[2]] = val1;
-        // A new kind of button shows other boxes; typing only changes the preview.
-        if (bm[2] === 'type') { if (e.type === 'change') draw(); return; }
-      } else if (hm) form.header[hm[1]] = val1;
-      else {
-        form[ff] = val1;
-        if ((ff === 'lang' || ff === 'greet') && e.type === 'change') { draw(); return; }
-      }
-      var p = host.querySelector('[data-form-preview]');
-      if (p) p.innerHTML = formPreview();
-    }
   }
   // A picture, video or PDF goes to the server as the file itself; a picture is made a
   // sensible size first. The form keeps only where it is stored.
-  var MAX_BYTES = { video: 16 * 1024 * 1024, document: 15 * 1024 * 1024 };
   async function storeFile(body, type, name) {
     var res = await w.fetch('/api/admin/whatsapp/media', { method: 'POST', headers: Object.assign({}, opts.authHeaders ? opts.authHeaders() : {}, { 'Content-Type': type, 'X-File-Name': encodeURIComponent(name || '') }), body: body });
     var j = await res.json().catch(function () { return {}; });
@@ -1499,51 +1166,70 @@
     r.onload = function () { if (!listForm) return; listForm.text = String(r.result || ''); listForm.file = file.name; listRead = null; if (!listForm.name) listForm.name = file.name.replace(/\.[a-z]+$/i, '').slice(0, 80); draw(); };
     r.readAsText(file);
   }
-  async function addHeaderFile(file) {
-    if (!file || !form) return;
-    var kind = form.header.type;
-    try {
-      var body = file, type = file.type;
-      if (kind === 'image') { var data = await readPicture(file); body = await (await w.fetch(data)).blob(); type = 'image/jpeg'; }
-      else if (kind === 'video' && type !== 'video/mp4') throw new Error('The video must be an MP4.');
-      else if (kind === 'document' && type !== 'application/pdf') throw new Error('Choose a PDF.');
-      if (MAX_BYTES[kind] && file.size > MAX_BYTES[kind]) throw new Error(kind === 'video' ? 'The video is over 16 MB, WhatsApp’s limit. Make it shorter or smaller.' : 'The PDF is over 15 MB. Use a smaller one.');
-      form.uploading = true; draw();
-      var j = await storeFile(body, type, file.name);
-      if (form && form.header.type === kind) { form.header.url = j.url; form.header.filename = kind === 'document' ? (j.filename || 'Document.pdf') : (j.filename || (kind === 'video' ? 'Video' : 'Picture')); }
-      toast('Added.');
-    } catch (err) { fail(err); }
-    if (form) form.uploading = false;
-    draw();
+
+  // Campaigns and Templates live in wa-studio.js, the same file in both apps. This is what it
+  // needs from here; it is fetched once, with this file's version mark.
+  function studio() {
+    if (S || !w.WaStudio) return;
+    S = w.WaStudio({ esc: esc, num: num, people: people, hour: hour, when: when, tplChip: tplChip, toast: toast, work: work, draw: draw, take: take,
+      api: function () { return opts.api; }, D: function () { return D; }, busy: function () { return busy; }, tab: function () { return tab; },
+      goTab: function (name) { tab = name; thread = null; draw(); loadTab(); },
+      event: function () { return Number(opts && opts.eventId) || 1; },
+      batches: batchesHtml, own: function () { return ownShow ? ownHtml() : ''; },
+      sendFrom: sendFromHtml, line: lineOf, forms: function () { return more().forms || []; },
+      testTo: function () { return testTo; }, testLine: function () { return testLineHtml() + recentTestsHtml(); },
+      test: async function (spec) {
+        testTo = val('[data-field="testTo"]').trim();
+        try { w.localStorage.setItem('wa_test_to', testTo); } catch (err) { /* private window */ }
+        await work(async function () {
+          testLive = null;
+          try {
+            var r = await opts.api.post('/api/admin/whatsapp/test', Object.assign({}, spec, { to: testTo }, lineOf()));
+            testLive = { id: r.id, number: r.to, status: 'sent', error: '', code: null, started: Date.now() };
+            toast('WhatsApp took the test. The line under the button says when it reaches ' + r.to + '.');
+            pollTest();
+          } catch (err) {
+            // Refused at once: the reason stays under the button, not only in a passing toast.
+            testLive = { id: 0, number: testTo, status: 'failed', error: (err && err.message) || 'WhatsApp refused it.', code: null, started: Date.now() };
+            load();
+            throw err;
+          }
+        });
+      },
+      storeFile: storeFile, storePicture: storePicture,
+      remove: async function (url) {
+        var res = await w.fetch(url, { method: 'DELETE', headers: opts.authHeaders ? opts.authHeaders() : {} }), j = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(j.error || 'It could not be deleted.');
+        return j;
+      },
+      brand: { name: 'Bharat AI Innovation', short: 'BAI', samples: FIELD_SAMPLE, blankRe: FIELD_RE, colWords: COL_WORDS, listBlanks: FROM_LIST,
+        blanks: [['[Name]', 'Name'], ['[Pass]', 'Their pass'], ['[Event]', 'The event']], linkSample: 'https://bharataiinnovation.com/delhi', phoneSample: '+91 98765 43210',
+        defaultBody: 'Thank you for being part of Bharat AI Innovation 2026 in Mumbai. The next edition is in Delhi.',
+        rates: { service: 0.115, marketing: 0.8631 } } });
   }
-  async function onSubmit(e) {
-    if (!e.target.getAttribute || e.target.getAttribute('data-form') !== 'tpl') return;
-    e.preventDefault();
-    var h = form.header || { type: 'none' };
-    if ((h.type === 'image' || h.type === 'video' || h.type === 'document') && !h.url) { toast('Add the ' + (h.type === 'image' ? 'picture' : h.type === 'video' ? 'video' : 'PDF') + ', or choose Nothing on top.', 'error'); return; }
-    await work(async function () {
-      var r = await opts.api.post('/api/admin/whatsapp/templates', { title: form.title, lang: form.lang, body: form.body, greet: !!form.greet, category: form.category, replace: form.replace,
-        header: { type: h.type, url: h.url || '', filename: h.filename || '', text: h.text || '' },
-        buttons: (form.buttons || []).map(function (b) { return { type: b.type, text: b.text, url: b.url, phone: b.phone, form_id: b.type === 'form' ? Number(b.form_id) || 0 : undefined }; }) });
-      D.templates = r.templates; form = null;
-      toast('Saved. Press "Send to WhatsApp for approval" on it when you are happy with it.');
-    });
+  function loadStudio() {
+    studio();
+    if (S || w.document.querySelector('script[data-wa-studio]')) return;
+    var me = w.document.querySelector('script[src*="/js/admin-whatsapp.js"]'), v = me ? (/[?&]v=([^&]+)/.exec(me.getAttribute('src')) || [])[1] : '';
+    var css = w.document.createElement('link'), el = w.document.createElement('script');
+    css.rel = 'stylesheet'; css.href = '/css/wa-studio.css' + (v ? '?v=' + v : '');
+    el.src = '/js/wa-studio.js' + (v ? '?v=' + v : ''); el.setAttribute('data-wa-studio', '1');
+    el.onload = function () { studio(); if (host && D) draw(); };
+    el.onerror = function () { el.remove(); toast('A part of this page did not load. Reload the page.', 'error'); };
+    w.document.head.appendChild(css); w.document.head.appendChild(el);
   }
 
   async function mount(el, o) {
     opts = o || {};
-    // The admin's event tab (30 Nov 2026) is the event a pass or an announcement is for.
-    if (Number(opts.eventId) > 0) draft.event = Number(opts.eventId);
     if (host !== el) {
       host = el;
       host.addEventListener('click', onClick);
       host.addEventListener('change', onChange);
       host.addEventListener('input', onChange);
-      host.addEventListener('submit', onSubmit);
     }
     if (!D) host.innerHTML = '<div class="wad"><div class="wad-card"><p class="wad-sub">Loading...</p></div></div>';
     if (opts.phone) { tab = 'replies'; first = false; }
-    loadMore();
+    loadMore(); loadStudio();
     await load();
     if (opts.phone) { tab = 'replies'; draw(); loadTab(); }
     pump();
@@ -1585,6 +1271,6 @@
     api: function () { return opts.api; }, opts: function () { return opts; }, D: function () { return D; }, busy: function () { return busy; }, more: more,
     thread: function () { return thread; },
     reloadThread: async function () { if (thread) thread = await opts.api.get('/api/admin/whatsapp/thread/' + encodeURIComponent(thread.number)); },
-    goTab: function (name) { tab = name; thread = null; form = null; draw(); loadTab(); } };
+    goTab: function (name) { tab = name; thread = null; draw(); loadTab(); } };
   w.WaDesk = { mount: mount, openChat: openChat, refresh: refresh, _x: X, _t: { esc: esc, when: when, hour: hour, people: people, batchNumbers: batchNumbers, batchStatusWords: batchStatusWords, bubble: bubble, categoryWords: categoryWords } };
 })(window);

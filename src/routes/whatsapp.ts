@@ -4,6 +4,7 @@ import { DESK_MIGRATION, REPLIES_KEY, RETRY_KEY, autoRetry, chatChange, chatShap
 import more, { MORE_MIGRATION, batchLine, lineOfChats, lineOfMessages, linePhone, lineSeen, linesOn, moreAlert, moreFormAnswer, moreInbound, moreSetup, moreState, stopFlowFor, tidyRuns, type PayHooks } from './whatsapp-more'
 export { isWaPayOrder, settleWaPayOrder, waPayCheckout, waPayResult } from './whatsapp-more'
 import { titledName } from '../lib/greet'
+import { fetchLink, linkProblem, typeOf } from '../lib/wa-link'
 import { whatsappNumber, shownNumber, isNoEmail } from './team-guests'
 import { pageUrl, hiddenPhotos, personFor as albumFor, NOT_ME, OPT_OUT, ATT_SENT, AUDIT_ACTION } from './photos'
 import { photoLink } from './photo-store'
@@ -1439,6 +1440,10 @@ const ampBatch = (b: any, k?: { counts: Record<string, number>; taps: number }, 
   counts: k?.counts || {}, taps: k?.taps || 0, note: b.note || '', created_at: isoZ(b.created_at), created_by: String(b.created_by || '').replace(/^AImailPilot: /, '') })
 // A send from AImailPilot is a batch with audience 'aimailpilot' or 'aimailpilot:<request_id>'.
 const AMP_AUD = "(audience = 'aimailpilot' OR audience LIKE 'aimailpilot:%')"
+// ?all=1 (1 Jan 2027): every send of this number, the ones made on the screen here too, so the
+// team sees one list in both places. Without it the answer is what it always was.
+const wantsAll = (c: any) => c.req.query('all') === '1'
+const ampFrom = async (c: any, b: any) => ({ kind: String(b.kind || ''), from: String(b.audience || '').startsWith('aimailpilot') ? 'aimailpilot' : 'app', audience_words: await audienceWords(c, b) })
 
 wa.get('/api/external/whatsapp/status', async (c) => {
   const no = await ampGate(c); if (no) return no
@@ -1450,7 +1455,7 @@ wa.get('/api/external/whatsapp/status', async (c) => {
   return c.json({ on: true, connected: connected(cfg), number: String(checked?.number || ''), name: String(checked?.name || ''), sending: cfg.set.whatsapp_sending === 'off' ? 'off' : 'on',
     daily_limit: numberSetting(cfg, 'whatsapp_daily_limit', DEFAULT_DAILY_LIMIT, 1, 1000000), used_today: await usedToday(c), hours: { from, to },
     // What AImailPilot may ask for: a send set for later, held back people tried again, the company in the words.
-    can: { later: await deskReady(c), retry: true, company: true, make: true },
+    can: { later: await deskReady(c), retry: true, company: true, make: true, all: true },
     // A message with a list's own blanks (an amount, a booth) goes only from the lists here.
     templates: rows.filter(r => !BUILT_IN[String(r.name)] && !needsOf(customTpl(r)).some(f => f !== 'company')).map(ampTemplate) })
 })
@@ -1552,14 +1557,15 @@ wa.post('/api/external/whatsapp/send', async (c) => {
 
 wa.get('/api/external/whatsapp/batches', async (c) => {
   const no = await ampGate(c); if (no) return no
-  const list = await all(c, `SELECT * FROM wa_batches WHERE ${AMP_AUD} ORDER BY id DESC LIMIT 50`)
+  const every = wantsAll(c), list = await all(c, `SELECT * FROM wa_batches${every ? '' : ' WHERE ' + AMP_AUD} ORDER BY id DESC LIMIT 50`)
   const ids = list.map(b => Number(b.id)), k = await ampCounts(c, ids), more = await ampMore(c, ids)
-  return c.json({ rows: list.map(b => ampBatch(b, k.get(Number(b.id)), more)) })
+  const from = every ? await Promise.all(list.map(b => ampFrom(c, b))) : []
+  return c.json({ rows: list.map((b, i) => ({ ...ampBatch(b, k.get(Number(b.id)), more), ...(from[i] || {}) })) })
 })
 wa.get('/api/external/whatsapp/batches/:id', async (c) => {
   const no = await ampGate(c); if (no) return no
   const id = Number(c.req.param('id'))
-  const b = await one(c, `SELECT * FROM wa_batches WHERE id = ? AND ${AMP_AUD}`, id)
+  const b = await one(c, `SELECT * FROM wa_batches WHERE id = ?${wantsAll(c) ? '' : ' AND ' + AMP_AUD}`, id)
   if (!b) return c.json({ error: 'That send is not here.' }, 404)
   const k = await ampCounts(c, [id])
   // ?since=<updated_at from the last answer> (2026-11-24T10:00:00Z, or the database's own
@@ -1571,14 +1577,14 @@ wa.get('/api/external/whatsapp/batches/:id', async (c) => {
   const stopped = await stoppedNumbers(c)
   // The words as they went and each button's count, for the page of one send (not when only news is asked for).
   const d = since ? null : await batchDetail(c, b)
-  return c.json({ ...ampBatch(b, k.get(id), await ampMore(c, [id])), ...(d ? { message: d.message, buttons: d.buttons } : {}), ...(since ? { since: isoZ(since) } : {}), people: people.map(p => ({ ref: String(p.person || '').replace(/^amp:/, ''), name: p.name, number: shownNumber(String(p.wa_number)), status: p.status,
+  return c.json({ ...ampBatch(b, k.get(id), await ampMore(c, [id])), ...(d ? { message: d.message, buttons: d.buttons } : {}), ...(wantsAll(c) ? await ampFrom(c, b) : {}), ...(since ? { since: isoZ(since) } : {}), people: people.map(p => ({ ref: /^amp:/.test(String(p.person || '')) || !wantsAll(c) ? String(p.person || '').replace(/^amp:/, '') : '', name: p.name, number: shownNumber(String(p.wa_number)), status: p.status,
     error: p.error || '', sent_at: isoZ(p.sent_at), delivered_at: isoZ(p.delivered_at), read_at: isoZ(p.read_at), clicked_at: isoZ(p.clicked_at), updated_at: isoZ(p.updated_at),
     stopped: stopped.has(String(p.wa_number)) })) })
 })
 wa.post('/api/external/whatsapp/batches/:id/:what', async (c) => {
   const no = await ampGate(c); if (no) return no
   const id = Number(c.req.param('id')), what = String(c.req.param('what'))
-  const b = await one(c, `SELECT * FROM wa_batches WHERE id = ? AND ${AMP_AUD}`, id)
+  const b = await one(c, `SELECT * FROM wa_batches WHERE id = ?${wantsAll(c) ? '' : ' AND ' + AMP_AUD}`, id)
   if (!b) return c.json({ error: 'That send is not here.' }, 404)
   if (what === 'pause' && b.status === 'running') await run(c, "UPDATE wa_batches SET status = 'paused', note = NULL WHERE id = ?", id)
   else if (what === 'resume' && b.status === 'paused') await run(c, "UPDATE wa_batches SET status = 'running', note = NULL WHERE id = ?", id)
@@ -2222,6 +2228,12 @@ async function hasSpec(c: any): Promise<boolean> {
 }
 export const MIGRATION_0066 = 'npx wrangler d1 execute bharatai-production --remote --file=./migrations/0066_whatsapp_template_spec.sql'
 
+async function putFile(c: any, bytes: ArrayBuffer, mime: string): Promise<string> {
+  const rand = Array.from(crypto.getRandomValues(new Uint8Array(10))).map(x => x.toString(16).padStart(2, '0')).join('')
+  const key = `whatsapp/${rand}.${MEDIA_RULE[mime].ext}`
+  await c.env.UPLOADS.put(key, bytes, { httpMetadata: { contentType: mime, cacheControl: 'public, max-age=31536000' } })
+  return key
+}
 // A picture, video or PDF for the top of a message, sent as the file itself (not JSON).
 const tplMedia = async (c: any): Promise<Response> => {
   if (!c.env.UPLOADS) return c.json({ error: 'Files cannot be stored on this server.' }, 503)
@@ -2237,15 +2249,31 @@ const tplMedia = async (c: any): Promise<Response> => {
   const isIt = type === 'image/jpeg' ? h[0] === 0xff && h[1] === 0xd8 : type === 'image/png' ? h[0] === 0x89 && h[1] === 0x50 && h[2] === 0x4e && h[3] === 0x47
     : type === 'application/pdf' ? String.fromCharCode(...h.slice(0, 4)) === '%PDF' : String.fromCharCode(...h.slice(4, 8)) === 'ftyp'
   if (!isIt) return c.json({ error: 'That file is not ' + rule.words.replace(/ \(.*$/, '') + '. Choose the file again.' }, 400)
-  const rand = Array.from(crypto.getRandomValues(new Uint8Array(10))).map(x => x.toString(16).padStart(2, '0')).join('')
-  const key = `whatsapp/${rand}.${rule.ext}`
-  await c.env.UPLOADS.put(key, buf, { httpMetadata: { contentType: type, cacheControl: 'public, max-age=31536000' } })
+  const key = await putFile(c, buf, type)
   let filename = ''
   try { filename = oneLine(decodeURIComponent(String(c.req.header('X-File-Name') || '')), 80) } catch { filename = '' }
   await note(c, 'whatsapp.media', key, { type, bytes: buf.byteLength })
   return c.json({ success: true, url: '/api/uploads/' + key, header: rule.header, filename, bytes: buf.byteLength })
 }
 wa.post('/api/admin/whatsapp/media', tplMedia)
+// The same from a link the person pasted (1 Jan 2027): the file behind it is copied here. A
+// YouTube link gives the video's picture and the link for a button that plays it.
+wa.post('/api/admin/whatsapp/media-link', async (c) => {
+  if (!c.env.UPLOADS) return c.json({ error: 'Files cannot be stored on this server.' }, 503)
+  const body = await c.req.json().catch(() => ({})) as any, url = String(body?.url || '').trim().slice(0, 2000), no = linkProblem(url)
+  if (no) return c.json({ error: no, field: 'header' }, 400)
+  const at = new URL(url), here = new URL(SITE).hostname.replace(/^www\./, '')
+  // A file of our own website: read where it is kept, the site does not call itself.
+  const mine = at.hostname.replace(/^www\./, '') === here ? await pictureBytes(c, at.pathname) : null
+  const got = mine ? { ok: true as const, bytes: mine.bytes, type: typeOf(mine.bytes), name: '', watch: '' } : await fetchLink(url)
+  if (!got.ok) return c.json({ error: got.error, field: 'header' }, 400)
+  const rule = MEDIA_RULE[got.type]
+  if (!rule) return c.json({ error: 'That link opens a web page, not a file. Use the link of the picture, video or PDF itself, or choose the file from your computer.', field: 'header' }, 400)
+  if (got.bytes.byteLength > rule.max) return c.json({ error: 'That file is too big. WhatsApp takes ' + rule.words + '.' + (rule.header === 'image' ? ' Download it and choose it from your computer: a big picture is made smaller there.' : ''), field: 'header' }, 400)
+  const key = await putFile(c, got.bytes, got.type)
+  await note(c, 'whatsapp.media', key, { type: got.type, bytes: got.bytes.byteLength, from: at.hostname })
+  return c.json({ success: true, url: '/api/uploads/' + key, header: rule.header, filename: oneLine(got.name, 80), bytes: got.bytes.byteLength, ...(got.watch ? { watch: got.watch } : {}) })
+})
 
 // A picture or an announcement the team writes. Saved as a draft; Meta sees it on Submit.
 const tplMake = async (c: any): Promise<Response> => {
