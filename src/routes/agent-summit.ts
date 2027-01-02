@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { titledName } from '../lib/greet'
 import { withPlace } from '../lib/place'
+import { readTogether } from '../lib/read-together'
 
 // ==================== AI AGENT SUMMIT 2027 (event 3), 15 Nov 2026 ====================
 //
@@ -951,36 +952,43 @@ const CONFIRMED_SQL = "EXISTS (SELECT 1 FROM admin_audit au WHERE au.action = 's
 
 export async function summitSales(c: any): Promise<{ registered: number; paid: number; passes_paid: number; packages_paid: number; paise: number; review: number; applications: number; applications_new: number; partners: number }> {
   const one = async (sql: string, ...v: any[]) => Number(((await c.env.DB.prepare(sql).bind(...v).first().catch(() => null)) as any)?.n || 0)
-  return {
-    registered: await one('SELECT COUNT(*) AS n FROM attendees WHERE event_id = ?', SUMMIT_EVENT_ID),
-    paid: await one("SELECT COUNT(DISTINCT attendee_id) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
-    paise: await one("SELECT COALESCE(SUM(amount_paise), 0) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
+  // Asked side by side; the order of the fields is the order on the page's answer.
+  const [registered, paid, paise, passes, groupPasses, packages, review, applications, applicationsNew, partners] = await Promise.all([
+    one('SELECT COUNT(*) AS n FROM attendees WHERE event_id = ?', SUMMIT_EVENT_ID),
+    one("SELECT COUNT(DISTINCT attendee_id) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
+    one("SELECT COALESCE(SUM(amount_paise), 0) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
     // Showcase packages (26 Nov 2026) are in paid and paise; the desk shows them apart from the passes.
-    passes_paid: await one(`SELECT COUNT(DISTINCT attendee_id) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid' AND pass_type NOT IN (${PACKAGE_LABELS_SQL}) AND pass_type NOT LIKE 'Group booking:%' AND pass_type NOT LIKE 'Masterclass seat:%'`, SUMMIT_EVENT_ID)
-      // Group bookings (29 Nov 2026): one order, a pass for each person on it.
-      + await one("SELECT COALESCE(SUM(qty), 0) AS n FROM group_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
-    packages_paid: await one(`SELECT COUNT(*) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid' AND pass_type IN (${PACKAGE_LABELS_SQL})`, SUMMIT_EVENT_ID),
-    review: await one(`SELECT COUNT(*) AS n FROM attendees a WHERE a.event_id = ? AND a.badge_type IN ('Buyer Pass', 'Investor Pass') AND NOT ${CONFIRMED_SQL}`, SUMMIT_EVENT_ID),
-    applications: await one("SELECT COUNT(*) AS n FROM inquiries WHERE inquiry_type = 'agent_showcase'"),
-    applications_new: await one("SELECT COUNT(*) AS n FROM inquiries WHERE inquiry_type = 'agent_showcase' AND status = 'new'"),
-    partners: await one(`SELECT COUNT(*) AS n FROM inquiries WHERE inquiry_type = 'sponsorship' AND subject LIKE 'AI Agent Summit 2027%'`),
-  }
+    one(`SELECT COUNT(DISTINCT attendee_id) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid' AND pass_type NOT IN (${PACKAGE_LABELS_SQL}) AND pass_type NOT LIKE 'Group booking:%' AND pass_type NOT LIKE 'Masterclass seat:%'`, SUMMIT_EVENT_ID),
+    // Group bookings (29 Nov 2026): one order, a pass for each person on it.
+    one("SELECT COALESCE(SUM(qty), 0) AS n FROM group_orders WHERE event_id = ? AND status = 'paid'", SUMMIT_EVENT_ID),
+    one(`SELECT COUNT(*) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid' AND pass_type IN (${PACKAGE_LABELS_SQL})`, SUMMIT_EVENT_ID),
+    one(`SELECT COUNT(*) AS n FROM attendees a WHERE a.event_id = ? AND a.badge_type IN ('Buyer Pass', 'Investor Pass') AND NOT ${CONFIRMED_SQL}`, SUMMIT_EVENT_ID),
+    one("SELECT COUNT(*) AS n FROM inquiries WHERE inquiry_type = 'agent_showcase'"),
+    one("SELECT COUNT(*) AS n FROM inquiries WHERE inquiry_type = 'agent_showcase' AND status = 'new'"),
+    one(`SELECT COUNT(*) AS n FROM inquiries WHERE inquiry_type = 'sponsorship' AND subject LIKE 'AI Agent Summit 2027%'`),
+  ])
+  return { registered, paid, paise, passes_paid: passes + groupPasses, packages_paid: packages, review, applications, applications_new: applicationsNew, partners }
 }
 
 // Admin -> AI Agent Summit: everything the section shows, in one answer.
 app.get('/api/admin/agent-summit/overview', async (c) => {
-  const db = c.env.DB
-  const passes = ((await db.prepare(
+  const r = readTogether(c), db = r.env.DB // one trip for all of it
+  const [passRows, applicationRows, partnerRows, sold, sales] = await Promise.all([db.prepare(
     `SELECT a.id, a.name, a.email, a.mobile, a.company, a.job_title, a.city, a.industry, a.badge_type, a.payment_status, a.registration_source, a.registration_date,
             (SELECT o.status FROM payment_orders o WHERE o.attendee_id = a.id AND o.event_id = ? ORDER BY o.id DESC LIMIT 1) AS last_order,
             (SELECT COALESCE(SUM(o.amount_paise), 0) FROM payment_orders o WHERE o.attendee_id = a.id AND o.event_id = ? AND o.status = 'paid') AS paid_paise,
-            (SELECT MAX(au.created_at) FROM admin_audit au WHERE au.action = 'summit.confirm' AND CAST(au.entity_id AS TEXT) = CAST(a.id AS TEXT)) AS confirmed_at
-       FROM attendees a WHERE a.event_id = ? ORDER BY a.id DESC LIMIT 3000`
-  ).bind(SUMMIT_EVENT_ID, SUMMIT_EVENT_ID, SUMMIT_EVENT_ID).all()) as any).results || []
-  const parse = (m: any) => { try { return JSON.parse(m || '{}') || {} } catch { return {} } }
-  const applications = ((((await db.prepare(
+            cf.at AS confirmed_at
+       FROM attendees a
+       LEFT JOIN (SELECT CAST(entity_id AS TEXT) AS who, MAX(created_at) AS at FROM admin_audit WHERE action = 'summit.confirm' GROUP BY 1) cf ON cf.who = CAST(a.id AS TEXT)
+      WHERE a.event_id = ? ORDER BY a.id DESC LIMIT 3000`
+  ).bind(SUMMIT_EVENT_ID, SUMMIT_EVENT_ID, SUMMIT_EVENT_ID).all(), db.prepare(
     `SELECT id, created_at, name, email, phone, organization, subject, message, status, metadata FROM inquiries WHERE inquiry_type = 'agent_showcase' ORDER BY id DESC LIMIT 1000`
-  ).all()) as any).results || []) as any[]).map((r) => {
+  ).all(), db.prepare(
+    `SELECT id, created_at, name, email, phone, organization, subject, status, metadata FROM inquiries WHERE inquiry_type = 'sponsorship' AND subject LIKE 'AI Agent Summit 2027%' ORDER BY id DESC LIMIT 500`
+  ).all(), packagesSold(r), summitSales(r)]) as any[]
+  const passes = passRows.results || []
+  const parse = (m: any) => { try { return JSON.parse(m || '{}') || {} } catch { return {} } }
+  const applications = ((applicationRows.results || []) as any[]).map((r) => {
     const m = parse(r.metadata)
     return { id: r.id, created_at: r.created_at, contact: r.name, email: r.email, phone: r.phone, company: r.organization, status: r.status,
       agent: m.agent_name || '', package: m.package_label || '', category: m.category_label || '', stage: m.stage_label || '',
@@ -989,18 +997,15 @@ app.get('/api/admin/agent-summit/overview', async (c) => {
       sqft: Number(m.accepted_sqft || m.booth_sqft) || 0,
       price_inr: owedPrice(m, SUMMIT_PACKAGES[m.accepted_package] ? m.accepted_package : m.package || ''), paid_at: m.paid_at || null, paid_paise: Number(m.paid_paise) || 0 }
   })
-  const partners = ((((await db.prepare(
-    `SELECT id, created_at, name, email, phone, organization, subject, status, metadata FROM inquiries WHERE inquiry_type = 'sponsorship' AND subject LIKE 'AI Agent Summit 2027%' ORDER BY id DESC LIMIT 500`
-  ).all()) as any).results || []) as any[]).map((r) => {
+  const partners = ((partnerRows.results || []) as any[]).map((r) => {
     const m = parse(r.metadata)
     return { id: r.id, created_at: r.created_at, name: r.name, email: r.email, phone: r.phone, company: r.organization, status: r.status,
       tier: String(r.subject || '').replace(/^AI Agent Summit 2027 · Partner: /, ''), job_title: m.job_title || '' }
   })
-  const sold = await packagesSold(c)
   const packages = Object.fromEntries(Object.entries(SUMMIT_PACKAGES).filter(([, p]) => !p.retired).map(([k, p]) => [k, {
     label: p.label, inr: p.inr, early: null, per_sqft: p.perSqft || null, min_sqft: p.perSqft ? CUSTOM_MIN_SQFT : null,
     slots: p.slots || null, shares: p.shares || null, sold: sold[p.label] || 0 }]))
-  return c.json({ sales: await summitSales(c), passes, applications, partners, prices: SUMMIT_PASS_PRICES_INR, packages })
+  return c.json({ sales, passes, applications, partners, prices: SUMMIT_PASS_PRICES_INR, packages })
 })
 
 // The team confirms a Buyer or Investor Pass: the person is emailed, the audit row is the record.

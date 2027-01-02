@@ -70,7 +70,8 @@
 // 17 Dec 2026 (bhai-v58): style.css?v=20261218b, the flat secondary button.
 // 24 Dec 2026 (bhai-v61): style.css?v=20261224a, darker orange text on light pages.
 // 28 Dec 2026 (bhai-v62): style.css?v=20261228b, the Sectors group in the menu and the sectors at the foot of every page.
-const VERSION = 'bhai-v62';
+// 1 Jan 2027 (bhai-v63): app-design.css?v=20261231, the address /app has asked with since 31 Dec.
+const VERSION = 'bhai-v63';
 const SHELL = `shell-${VERSION}`;
 const DATA = `data-${VERSION}`;
 // The badge desk's scanner page, kept so it opens with no internet (12 Nov 2026).
@@ -126,7 +127,7 @@ const PRECACHE_OPTIONAL = [
   '/css/fa-subset.css?v=2',
   '/css/fonts.css?v=2',             // the marketing site
   '/css/fonts-app.css?v=1',         // /app, /admin and the other worker pages
-  '/css/app-design.css?v=20261106', // /app: the website's design
+  '/css/app-design.css?v=20261231', // /app: the website's design
   '/css/app-motion.css?v=20261106', // /app: its motion
   '/js/app-motion.js?v=20261106',   // /app: its motion
   '/fonts/manrope-latin-300-800.woff2',           // the body font everywhere

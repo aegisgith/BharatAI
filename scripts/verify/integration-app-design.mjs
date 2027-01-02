@@ -104,7 +104,7 @@ for (const p of ['/register', '/inquiry']) {
 
 // Files the page and the service worker name are on disk, and the service worker's list is well formed.
 const sw = readFileSync(join(ROOT, 'public/sw.js'), 'utf8');
-for (const f of ['/css/app-design.css?v=20261106', '/css/app-motion.css?v=20261106', '/js/app-motion.js?v=20261106']) {
+for (const f of ['/css/app-design.css?v=20261231', '/css/app-motion.css?v=20261106', '/js/app-motion.js?v=20261106']) {
   check(f + ' is named by the page', html.includes(f), 'page');
   check(f + ' is on the offline list', sw.includes("'" + f + "'"), 'sw');
   check(f + ' is on disk', existsSync(join(ROOT, 'public', f.split('?')[0])), 'disk');

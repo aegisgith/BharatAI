@@ -28,10 +28,8 @@ export async function makeUpgradeWorld() {
   const W = await makeWorld();
   Object.assign(W.env, SECRETS);   // the three CCAvenue values: checkout is on
   // D1 answers a batch with each statement's result, row id included, and the
-  // receipt code reads the new receipt's id from it. login-world's stand-in
-  // answers a batch with empty results, which left the receipt made but never
-  // emailed; here a batch answers the way D1 does.
-  W.D1.batch = async (list) => { const out = []; for (const st of list) out.push(await st.run()); return out; };
+  // receipt code reads the new receipt's id from it: login-world's stand-in
+  // answers a batch the way D1 does since 1 Jan 2027.
 
   // Only Date.now moves: it is what the worker reads for the price of the day and
   // for a session's life. SQLite keeps real time, so an order is stamped with the

@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { adminReady, sessionsWithSpeakers, hallLabel, clock } from './conference'
 import { peopleOf, isProtocol } from './speaker-brief'
 import { titledName } from '../lib/greet'
+import { readTogether } from '../lib/read-together'
 
 // ==================== ENTRY TIMES FOR THE FREE VISITOR PASS (17 Nov 2026) ====================
 //
@@ -340,10 +341,13 @@ const waitingRow = (a: any) => hooks.waitlisted ? hooks.waitlisted(a) : String(a
 // Friday morning first, then the travellers, then the rest in time order.
 const NOT_YET_SQL = ` AND id NOT IN (SELECT cr.attendee_id FROM campaign_recipients cr JOIN campaigns cp ON cp.id = cr.campaign_id
     WHERE cp.kind = '${CAMPAIGN_KIND}' AND cr.attendee_id IS NOT NULL AND cr.status IN ('pending', 'sending', 'sent'))`
+// What the three audiences below read from a person; whole rows were megabytes for one number.
+const PERSON_COLS = 'id, name, email, badge_type, payment_status, main_event, registration_source, entry_status, entry_slot'
+
 export async function entrySlotAudienceRows(c: any, _audience = 'all', clauses?: { mc: string; noEmail?: string }): Promise<any[]> {
   const cl = clauses || (hooks.clauses ? await hooks.clauses(c) : { mc: '', noEmail: '' })
   const noEmail = cl.noEmail ? ` AND ${cl.noEmail}` : ''
-  const rows = await all(c, `SELECT * FROM attendees WHERE event_id = 1 AND email IS NOT NULL AND TRIM(email) != '' AND COALESCE(TRIM(entry_slot), '') != ''
+  const rows = await all(c, `SELECT ${PERSON_COLS} FROM attendees WHERE event_id = 1 AND email IS NOT NULL AND TRIM(email) != '' AND COALESCE(TRIM(entry_slot), '') != ''
       AND unsubscribed_at IS NULL${noEmail}${cl.mc}${NOT_YET_SQL} ORDER BY id`)
   const order = (a: any) => { const i = SLOT_ORDER.indexOf(slotKeyOf(a.entry_slot) as SlotKey); return i < 0 ? 9 : i }
   return rows
@@ -371,7 +375,7 @@ export async function satOpenAudienceRows(c: any, _audience = 'all', clauses?: {
   const cl = clauses || (hooks.clauses ? await hooks.clauses(c) : { mc: '', noEmail: '' })
   const noEmail = cl.noEmail ? ` AND ${cl.noEmail}` : ''
   const came = await cameFriday(c)
-  const rows = await all(c, `SELECT * FROM attendees WHERE event_id = 1 AND email IS NOT NULL AND TRIM(email) != '' AND unsubscribed_at IS NULL${noEmail}${cl.mc}${SAT_NOT_YET_SQL} ORDER BY id`)
+  const rows = await all(c, `SELECT ${PERSON_COLS} FROM attendees WHERE event_id = 1 AND email IS NOT NULL AND TRIM(email) != '' AND unsubscribed_at IS NULL${noEmail}${cl.mc}${SAT_NOT_YET_SQL} ORDER BY id`)
   return rows
     .filter((a: any) => validEmail(a.email) && satHolder(a) && !waitingRow(a) && !came.has(Number(a.id)))
     .map((a: any) => ({ id: a.id, name: a.name, email: a.email, slot: slotKeyOf(a.entry_slot) || 'other' }))
@@ -395,7 +399,7 @@ export async function entryReofferAudienceRows(c: any, _audience = 'all', clause
   if (!since) return []
   const cl = clauses || (hooks.clauses ? await hooks.clauses(c) : { mc: '', noEmail: '' })
   const noEmail = cl.noEmail ? ` AND ${cl.noEmail}` : ''
-  const rows = await all(c, `SELECT * FROM attendees WHERE event_id = 1 AND email IS NOT NULL AND TRIM(email) != '' AND COALESCE(TRIM(entry_slot), '') NOT IN ('', ?)
+  const rows = await all(c, `SELECT ${PERSON_COLS} FROM attendees WHERE event_id = 1 AND email IS NOT NULL AND TRIM(email) != '' AND COALESCE(TRIM(entry_slot), '') NOT IN ('', ?)
       AND unsubscribed_at IS NULL AND LOWER(COALESCE(rsvp_status, '')) = 'declined' AND rsvp_at >= ?${noEmail}${cl.mc}${REOFFER_NOT_YET_SQL} ORDER BY id`, SLOTS.any.text, since)
   return rows
     .filter((a: any) => validEmail(a.email) && freeHolder(a) && !waitingRow(a))
@@ -423,17 +427,26 @@ async function writeSlots(c: any, pairs: [number, SlotKey][], confirm: boolean) 
 // still without one, the waiting list and its plan, the open run.
 es.get('/api/admin/entry-slots/status', async (c) => {
   try {
-    const rows = await freeHolders(c)
-    const sentIds = new Set((await all(c, `SELECT cr.attendee_id AS id FROM campaign_recipients cr JOIN campaigns cp ON cp.id = cr.campaign_id
-        WHERE cp.kind = '${CAMPAIGN_KIND}' AND cr.status = 'sent' AND cr.attendee_id IS NOT NULL`)).map((r: any) => Number(r.id)))
-    // A fresh answer: one given since the first entry-time run was made (the email's two
+    const db = readTogether(c) // everything this page needs in one or two trips
+    const [rows, sentRows, since, offeredRows, run, toSendRows, roRun, satRun, satSentRow, reofferRows, satRows] = await Promise.all([
+      freeHolders(db),
+      all(db, `SELECT cr.attendee_id AS id FROM campaign_recipients cr JOIN campaigns cp ON cp.id = cr.campaign_id
+        WHERE cp.kind = '${CAMPAIGN_KIND}' AND cr.status = 'sent' AND cr.attendee_id IS NOT NULL`),
+      askedSince(db),
+      all(db, `SELECT cr.attendee_id AS id, cr.sent_at FROM campaign_recipients cr JOIN campaigns cp ON cp.id = cr.campaign_id
+        WHERE cp.kind = '${REOFFER_KIND}' AND cr.status = 'sent' AND cr.attendee_id IS NOT NULL`),
+      openRun(db), entrySlotAudienceRows(db), openRun(db, REOFFER_KIND), openRun(db, SAT_KIND),
+      db.env.DB.prepare(`SELECT COUNT(*) AS n FROM campaign_recipients cr JOIN campaigns cp ON cp.id = cr.campaign_id
+        WHERE cp.kind = '${SAT_KIND}' AND cr.status = 'sent'`).first().catch(() => null) as any,
+      entryReofferAudienceRows(db), satOpenAudienceRows(db),
+    ])
+    const sentIds = new Set(sentRows.map((r: any) => Number(r.id)))
+    // A fresh answer: one given since the first entry-time run was made (`since`; the email's two
     // buttons, or the app). Older yeses, most from October, are not counted here.
-    const since = await askedSince(c)
     // Those offered either day (entry_reoffer): their "can't" was about the old time, so it
     // counts only when given again after that email.
     const offered = new Map<number, string>()
-    for (const r of await all(c, `SELECT cr.attendee_id AS id, cr.sent_at FROM campaign_recipients cr JOIN campaigns cp ON cp.id = cr.campaign_id
-        WHERE cp.kind = '${REOFFER_KIND}' AND cr.status = 'sent' AND cr.attendee_id IS NOT NULL`)) offered.set(Number(r.id), String(r.sent_at || ''))
+    for (const r of offeredRows) offered.set(Number(r.id), String(r.sent_at || ''))
     const fresh = (a: any, s: string) => {
       if (!since || String(a.rsvp_status || '') !== s || String(a.rsvp_at || '') < since) return false
       const o = offered.get(Number(a.id))
@@ -460,18 +473,14 @@ es.get('/api/admin/entry-slots/status', async (c) => {
     }
     for (const k of planSlots(open).values()) planned[k]++
     for (const a of wl) wlPlan[waitlistSlotFor(a)]++
-    const run = await openRun(c)
-    const toSend = (await entrySlotAudienceRows(c)).length
-    const roRun = await openRun(c, REOFFER_KIND)
-    const satRun = await openRun(c, SAT_KIND)
-    const satSent = Number(((await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM campaign_recipients cr JOIN campaigns cp ON cp.id = cr.campaign_id
-        WHERE cp.kind = '${SAT_KIND}' AND cr.status = 'sent'`).first().catch(() => null)) as any)?.n || 0)
+    const toSend = toSendRows.length
+    const satSent = Number(satSentRow?.n || 0)
     const runOut = (r: any) => r ? { id: r.id, status: r.status, title: r.title, total: r.total, sent: r.sent, failed: r.failed } : null
     return c.json({
       slots: SLOT_ORDER.map(k => ({ key: k, text: SLOTS[k].text, short: SLOTS[k].short, given: given[k], sent: sent[k], planned: planned[k], waitlist: wlPlan[k], yes_now: yesNow[k], no_now: noNow[k] })),
       without: open.length, other, waiting, let_in: letIn, to_send: toSend, asked_since: since,
-      reoffer: { to_send: (await entryReofferAudienceRows(c)).length, sent: offered.size, yes_after: offeredYes, open_run: runOut(roRun) },
-      saturday: { to_send: (await satOpenAudienceRows(c)).length, sent: satSent, open_run: runOut(satRun) },
+      reoffer: { to_send: reofferRows.length, sent: offered.size, yes_after: offeredYes, open_run: runOut(roRun) },
+      saturday: { to_send: satRows.length, sent: satSent, open_run: runOut(satRun) },
       open_run: runOut(run),
       window: sendWindow().window,
     })

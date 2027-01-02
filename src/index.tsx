@@ -49,6 +49,7 @@ import { GST_STATES, INVOICE_EVENT_IDS, INVOICE_EVENT_LABEL, buyerRegOf, cleanGs
 import { titledName } from './lib/greet'
 import { withPartners, withoutPartners, elasticBodyWithPartners, partnersStripHTML, PARTNERS_MARK } from './lib/partners'
 import { humanElasticBody, humanMailHtml, humanSubject } from './lib/human-mail'
+import { readTogether } from './lib/read-together'
 
 // Every email handed to Elastic Email goes through here, so each one carries "Powered by
 // IDFC FIRST Bank" and the partners' logos once (the organiser, 23 Nov 2026;
@@ -3793,13 +3794,16 @@ const WAITLISTED_SQL = (alias = '') =>
 async function waitlistCounts(c: any, eventId: any = 1) {
   const ready = await entryStatusEnabled(c)
   if (!ready) return { ready: false, on: false, total: 0, today: 0, confirmed: 0 }
-  const on = (await settingValue(c, FREE_PASS_WAITLIST_KEY)) === '1'
+  const onSoon = settingValue(c, FREE_PASS_WAITLIST_KEY)
+  let on = false
   try {
-    const r = await c.env.DB.prepare(
+    const rSoon = c.env.DB.prepare(
       `SELECT SUM(CASE WHEN ${WAITLISTED_SQL()} THEN 1 ELSE 0 END) AS total,
               SUM(CASE WHEN ${WAITLISTED_SQL()} AND substr(datetime(COALESCE(registration_date, created_at), '+330 minutes'), 1, 10) = ? THEN 1 ELSE 0 END) AS today,
               SUM(CASE WHEN entry_status = 'confirmed' THEN 1 ELSE 0 END) AS confirmed
-         FROM attendees WHERE event_id = ?`).bind(istDate(), eventId).first() as any
+         FROM attendees WHERE event_id = ?`).bind(istDate(), eventId).first().catch(() => null) as any
+    on = (await onSoon) === '1'
+    const r = await rSoon
     return { ready: true, on, total: Number(r?.total || 0), today: Number(r?.today || 0), confirmed: Number(r?.confirmed || 0) }
   } catch { return { ready: true, on, total: 0, today: 0, confirmed: 0 } }
 }
@@ -5828,16 +5832,13 @@ app.get('/api/admin/payments/abandoned', async (c) => c.json({ ...(await abandon
 // The line above the list: is the reminder going by itself, is the minute clock
 // knocking (the same three minutes as panel mail), and what it sent this week.
 async function payRemindAutoState(c: any) {
-  const last = Number(await settingValue(c, 'cron_last_tick')) || 0
-  let counts: any = null
-  try {
-    counts = await c.env.DB.prepare(
-      `SELECT SUM(json_extract(detail, '$.sent') = 1) AS sent, SUM(json_extract(detail, '$.sent') = 0) AS failed
-         FROM admin_audit WHERE action = 'payment.reminder' AND actor_kind = 'system' AND created_at > datetime('now', '-7 days')`
-    ).first()
-  } catch { /* the audit table may predate 0027 */ }
+  const [tick, auto, counts] = await Promise.all([settingValue(c, 'cron_last_tick'), settingValue(c, PAY_REMIND_AUTO_KEY), c.env.DB.prepare(
+    `SELECT SUM(json_extract(detail, '$.sent') = 1) AS sent, SUM(json_extract(detail, '$.sent') = 0) AS failed
+       FROM admin_audit WHERE action = 'payment.reminder' AND actor_kind = 'system' AND created_at > datetime('now', '-7 days')`
+  ).first().catch(() => null) as any]) // the audit table may predate 0027
+  const last = Number(tick) || 0
   return {
-    on: (await settingValue(c, PAY_REMIND_AUTO_KEY)) !== 'off',
+    on: auto !== 'off',
     quiet_minutes: AUTO_REMIND_QUIET_MINUTES, page_minutes: PAY_PAGE_LEFT_MINUTES, within_hours: AUTO_REMIND_WITHIN_HOURS,
     cron_alive: Date.now() - last < CRON_ALIVE_MS, cron_seen_seconds: last ? Math.round((Date.now() - last) / 1000) : null,
     sent_7d: Number(counts?.sent || 0), failed_7d: Number(counts?.failed || 0),
@@ -6043,6 +6044,11 @@ const NOT_SCAN_SQL = (t: string) =>
   `NOT ${SCAN_ROW_SQL(t)} AND NOT EXISTS (SELECT 1 FROM admin_audit s WHERE s.entity = ${t}.entity AND s.entity_id = ${t}.entity_id
       AND s.created_at BETWEEN datetime(${t}.created_at, '-2 minutes') AND datetime(${t}.created_at, '+2 minutes') AND ${SCAN_ROW_SQL('s')})`
 
+// The person behind an audit row. The first half finds them by number (the key of the table), the
+// second keeps the exact match as it was; with the second alone every row of the trail walked
+// through all the people (1 Jan 2027: 1.9 million rows read for the 40 on the Help card).
+const AUDIT_PERSON_JOIN = 'JOIN attendees a ON a.id = CAST(x.entity_id AS INTEGER) AND CAST(a.id AS TEXT) = x.entity_id'
+
 // Who is due: the latest trouble per person and kind, at least HELP_QUIET_MINUTES
 // old and inside HELP_WITHIN_HOURS, with no help email of that kind before and
 // nothing since that says they made it (the badge or pass stamp; for the app, a
@@ -6057,7 +6063,7 @@ async function helpMailDue(c: any, limit: number): Promise<any[]> {
                FROM admin_audit t
               WHERE t.entity = 'attendee' AND t.action IN (${HELP_TRIGGER_SQL}) AND t.created_at > datetime('now', ?1) AND ${NOT_SCAN_SQL('t')}
               GROUP BY entity_id, topic) x
-       JOIN attendees a ON CAST(a.id AS TEXT) = x.entity_id
+       ${AUDIT_PERSON_JOIN}
       WHERE x.failed_at <= datetime('now', ?2) AND COALESCE(a.email, '') != ''${unsub}
         AND COALESCE(a.event_id, 1) IN (1, ${SUMMIT_EVENT_ID})
         AND NOT EXISTS (SELECT 1 FROM admin_audit h WHERE h.entity = 'attendee' AND h.entity_id = x.entity_id
@@ -6286,47 +6292,53 @@ async function autoSendHelpMail(c: any): Promise<any> {
 // them, who could not open the app, and the help email's state. People, not rows.
 app.get('/api/admin/help-stats', async (c) => {
   c.header('Cache-Control', 'no-store')
+  const r = readTogether(c) // one trip for all of it (lib/read-together.ts)
   const q = async (sql: string, ...args: any[]) =>
-    (((await c.env.DB.prepare(sql).bind(...args).all().catch(() => ({ results: [] }))) as any).results || [])
+    (((await r.env.DB.prepare(sql).bind(...args).all().catch(() => ({ results: [] }))) as any).results || [])
   // Every count below leaves out what email scanners did (NOT_SCAN_SQL); they are
   // counted once, apart, as `scanners`.
-  const steps = await q(
+  const stepsSoon = q(
     `SELECT action, COUNT(DISTINCT entity_id) AS people, MIN(created_at) AS first FROM admin_audit x
       WHERE entity = 'attendee' AND (action LIKE 'card.%' OR action LIKE 'pass.%' OR action LIKE 'app.boot_%' OR action LIKE 'home.%'
          OR action = 'login.link_refused' OR action LIKE 'help.sent.%' OR action LIKE 'help.error.%') AND ${NOT_SCAN_SQL('x')}
       GROUP BY action`)
-  const made = await q(
+  const madeSoon = q(
     `SELECT x.kind, COUNT(*) AS n FROM (SELECT entity_id, substr(action, 1, 4) AS kind, MIN(created_at) AS t FROM admin_audit r
         WHERE entity = 'attendee' AND action IN ('card.open', 'pass.open') AND ${NOT_SCAN_SQL('r')} GROUP BY entity_id, kind) x
-       JOIN attendees a ON CAST(a.id AS TEXT) = x.entity_id
+       ${AUDIT_PERSON_JOIN}
       WHERE (x.kind = 'card' AND a.social_card_downloaded_at >= x.t) OR (x.kind = 'pass' AND a.pass_downloaded_at >= x.t)
       GROUP BY x.kind`)
-  const stuck = await q(
+  const stuckSoon = q(
     `SELECT x.kind, COUNT(*) AS n FROM (SELECT DISTINCT entity_id, substr(action, 1, 4) AS kind FROM admin_audit
         WHERE entity = 'attendee' AND action IN ('card.fail', 'card.photo_fail', 'pass.fail', 'pass.photo_fail')) x
-       JOIN attendees a ON CAST(a.id AS TEXT) = x.entity_id
+       ${AUDIT_PERSON_JOIN}
       WHERE (x.kind = 'card' AND a.social_card_downloaded_at IS NULL) OR (x.kind = 'pass' AND a.pass_downloaded_at IS NULL)
       GROUP BY x.kind`)
-  const reasons = await q(
+  const reasonsSoon = q(
     `SELECT action, COALESCE(json_extract(detail, '$.reason'), json_extract(detail, '$.what'), '') AS why,
             COUNT(DISTINCT COALESCE(entity_id, ip)) AS people FROM admin_audit x
       WHERE action IN ('card.fail', 'card.photo_fail', 'pass.fail', 'pass.photo_fail', 'pass.blocked', 'app.boot_fail', 'app.boot_slow', 'login.link_refused')
         AND detail LIKE '{%' AND ${NOT_SCAN_SQL('x')}
       GROUP BY action, why ORDER BY people DESC LIMIT 15`)
-  const browsers = await q(
+  const browsersSoon = q(
     `SELECT json_extract(detail, '$.browser') AS browser, COUNT(DISTINCT COALESCE(entity_id, ip)) AS people FROM admin_audit x
       WHERE action IN ('app.boot_fail', 'app.boot_slow') AND detail LIKE '{%' AND ${NOT_SCAN_SQL('x')} GROUP BY browser ORDER BY people DESC LIMIT 8`)
-  const visitors = await q(
+  const visitorsSoon = q(
     `SELECT action, COUNT(DISTINCT ip) AS people FROM admin_audit x
       WHERE entity = 'visitor' AND action LIKE 'app.boot_%' AND created_at > datetime('now', '-7 days') AND NOT ${SCAN_ROW_SQL('x')} GROUP BY action`)
-  const scanners = (await q(
+  const scannersSoon = q(
     `SELECT COUNT(DISTINCT COALESCE(entity_id, ip)) AS people, COUNT(*) AS visits, MAX(created_at) AS last FROM admin_audit x
-      WHERE action LIKE 'app.boot_%' AND ${SCAN_ROW_SQL('x')}`))[0] || { people: 0, visits: 0, last: null }
-  const recent = await q(
+      WHERE action LIKE 'app.boot_%' AND ${SCAN_ROW_SQL('x')}`)
+  const recentSoon = q(
     `SELECT x.entity_id AS id, a.name, a.email, x.action, x.created_at, x.detail,
             (SELECT MAX(h.created_at) FROM admin_audit h WHERE h.entity = 'attendee' AND h.entity_id = x.entity_id AND h.action LIKE 'help.sent.%') AS helped_at
-       FROM admin_audit x JOIN attendees a ON CAST(a.id AS TEXT) = x.entity_id
+       FROM admin_audit x ${AUDIT_PERSON_JOIN}
       WHERE x.entity = 'attendee' AND x.action IN (${HELP_TRIGGER_SQL}) AND ${NOT_SCAN_SQL('x')} ORDER BY x.id DESC LIMIT 40`)
+  const [steps, made, stuck, reasons, browsers, visitors, scannerRows, recent, auto, due, remind] = await Promise.all([
+    stepsSoon, madeSoon, stuckSoon, reasonsSoon, browsersSoon, visitorsSoon, scannersSoon, recentSoon,
+    settingValue(r, HELP_MAIL_AUTO_KEY), helpMailDue(r, 200), payRemindAutoState(r),
+  ])
+  const scanners = scannerRows[0] || { people: 0, visits: 0, last: null }
   const firsts = steps.map((s: any) => String(s.first || '')).filter(Boolean).sort()
   return c.json({
     since: firsts.length ? istStamp(firsts[0]) : '',
@@ -6338,8 +6350,8 @@ app.get('/api/admin/help-stats', async (c) => {
       return { id: r.id, name: r.name, email: r.email, action: r.action, at: istStamp(r.created_at), why: d.reason || d.what || '', browser: d.browser || '', helped: r.helped_at ? istStamp(r.helped_at) : '' }
     }),
     help: {
-      on: (await settingValue(c, HELP_MAIL_AUTO_KEY)) !== 'off', due: (await helpMailDue(c, 200)).length,
-      quiet_minutes: HELP_QUIET_MINUTES, cron_alive: (await payRemindAutoState(c)).cron_alive,
+      on: auto !== 'off', due: due.length,
+      quiet_minutes: HELP_QUIET_MINUTES, cron_alive: remind.cron_alive,
     },
   })
 })
@@ -18320,13 +18332,12 @@ app.post('/api/admin/attendees/bulk', async (c) => {
 // ==================== CAMPUS SERIES — ADMIN ====================
 
 app.get('/api/admin/panels', async (c) => {
-  const out: any[] = []
-  const hasMain = (await attendeeColumns(c)).has('main_event')
-  const hasRsvp = await panelRsvpEnabled(c)
-  for (const p of Object.values(CAMPUS_PANELS)) {
-    let stats: any = {}
-    try {
-      stats = await c.env.DB.prepare(
+  const [cols, hasRsvp] = await Promise.all([attendeeColumns(c), panelRsvpEnabled(c)])
+  const hasMain = cols.has('main_event')
+  const r = readTogether(c) // every panel's numbers in one trip (lib/read-together.ts)
+  const out = await Promise.all(Object.values(CAMPUS_PANELS).map(async (p) => {
+    const [stats, code, reports] = await Promise.all([
+      r.env.DB.prepare(
         `SELECT COUNT(*) AS registered,
                 SUM(CASE WHEN pr.source = 'muni' THEN 1 ELSE 0 END) AS via_muni,
                 SUM(CASE WHEN pr.source = 'page' THEN 1 ELSE 0 END) AS via_page,
@@ -18349,17 +18360,17 @@ app.get('/api/admin/panels', async (c) => {
                 SUM(CASE WHEN pr.reminder_sent_at IS NULL AND pr.reminder_error IS NULL AND pr.rsvp_status IS NULL AND COALESCE(a.email, '') <> '' THEN 1 ELSE 0 END) AS reminder_left` : ''}
            FROM panel_registrations pr JOIN attendees a ON a.id = pr.attendee_id
           WHERE pr.panel_slug = ?`
-      ).bind(p.slug).first()
-    } catch { stats = { not_migrated: true } }
-    const code = await settingValue(c, 'panel_claim_code:' + p.slug)
-    out.push({
+      ).bind(p.slug).first().catch(() => ({ not_migrated: true })) as any,
+      settingValue(r, 'panel_claim_code:' + p.slug), panelReportStats(r, p.slug),
+    ])
+    return {
       slug: p.slug, hostShort: p.hostShort, title: p.titleShort, dateLabel: p.dateLabel,
       claim_state: panelClaimState(p), claim_code_set: !!code,
       rsvp_enabled: hasRsvp, rsvp_open: Date.now() < Date.parse(p.startsAt),
       ...(stats || {}),
-      ...(await panelReportStats(c, p.slug)),
-    })
-  }
+      ...reports,
+    }
+  }))
   return c.json(out)
 })
 
@@ -18936,7 +18947,9 @@ app.get('/api/admin/panels/:slug/reports-preview', async (c) => {
 app.get('/api/admin/reports/summary', async (c) => {
   if (!(await reportDownloadsReady(c))) return c.json({ ready: false })
   try {
-    const r = await c.env.DB.prepare(
+    const db = readTogether(c).env.DB // both counts in one trip (lib/read-together.ts)
+    const watchReady = await reportEventsReady(c)
+    const [r, w] = await Promise.all([db.prepare(
       `SELECT COUNT(*) AS people,
               SUM(CASE WHEN source = 'page' THEN 1 ELSE 0 END) AS asked_on_page,
               SUM(CASE WHEN email_sent_at IS NOT NULL THEN 1 ELSE 0 END) AS emailed,
@@ -18945,19 +18958,18 @@ app.get('/api/admin/reports/summary', async (c) => {
               SUM(downloads) AS downloads,
               SUM(CASE WHEN marketing_consent = 1 THEN 1 ELSE 0 END) AS said_yes_to_updates
          FROM report_downloads WHERE event_id = 1`
-    ).first() as any
+    ).first() as any, watchReady ? db.prepare(
+      `SELECT COUNT(DISTINCT CASE WHEN kind = 'watch' AND email IS NOT NULL THEN email END) AS watched_people,
+              SUM(CASE WHEN kind = 'watch' AND source = 'email' THEN 1 ELSE 0 END) AS watch_from_email,
+              SUM(CASE WHEN kind = 'watch' AND source = 'site' THEN 1 ELSE 0 END) AS plays_on_site,
+              SUM(CASE WHEN kind = 'watch' AND report = 'djsce' THEN 1 ELSE 0 END) AS watch_djsce,
+              SUM(CASE WHEN kind = 'watch' AND report = 'jnu' THEN 1 ELSE 0 END) AS watch_jnu
+         FROM report_events WHERE event_id = 1`
+    ).first() as any : null])
     const out: Record<string, any> = { ready: true }
     for (const k of ['people', 'asked_on_page', 'emailed', 'email_failed', 'opened', 'downloads', 'said_yes_to_updates']) out[k] = Number(r?.[k]) || 0
-    out.watch_ready = await reportEventsReady(c)
-    if (out.watch_ready) {
-      const w = await c.env.DB.prepare(
-        `SELECT COUNT(DISTINCT CASE WHEN kind = 'watch' AND email IS NOT NULL THEN email END) AS watched_people,
-                SUM(CASE WHEN kind = 'watch' AND source = 'email' THEN 1 ELSE 0 END) AS watch_from_email,
-                SUM(CASE WHEN kind = 'watch' AND source = 'site' THEN 1 ELSE 0 END) AS plays_on_site,
-                SUM(CASE WHEN kind = 'watch' AND report = 'djsce' THEN 1 ELSE 0 END) AS watch_djsce,
-                SUM(CASE WHEN kind = 'watch' AND report = 'jnu' THEN 1 ELSE 0 END) AS watch_jnu
-           FROM report_events WHERE event_id = 1`
-      ).first() as any
+    out.watch_ready = watchReady
+    if (watchReady) {
       for (const k of ['watched_people', 'watch_from_email', 'plays_on_site', 'watch_djsce', 'watch_jnu']) out[k] = Number(w?.[k]) || 0
     }
     return c.json(out)
@@ -19243,8 +19255,9 @@ async function listMailJobs(c: any): Promise<{ raw: string; job: MailJob }[]> {
 }
 async function mailJobsSnapshot(c: any): Promise<any> {
   const jobs: Record<string, MailJob> = {}
-  for (const e of await listMailJobs(c)) jobs[e.job.kind + ':' + e.job.slug] = e.job
-  const last = Number(await settingValue(c, 'cron_last_tick')) || 0
+  const [list, tick] = await Promise.all([listMailJobs(c), settingValue(c, 'cron_last_tick')])
+  for (const e of list) jobs[e.job.kind + ':' + e.job.slug] = e.job
+  const last = Number(tick) || 0
   return { jobs, cron_last_tick: last, cron_alive: Date.now() - last < CRON_ALIVE_MS, server_time: Date.now() }
 }
 
@@ -20006,12 +20019,12 @@ async function autoSendNotifyMail(c: any): Promise<any> {
 // For the Notification Status card: on or off, how many went this way, and whether
 // the minute clock is knocking.
 async function notifyAutoState(c: any) {
-  const n = await c.env.DB.prepare(
+  const [n, last, auto] = await Promise.all([c.env.DB.prepare(
     `SELECT SUM(action = 'notify.auto') AS sent, SUM(action = 'notify.auto_error') AS failed
        FROM admin_audit WHERE entity = 'attendee' AND action IN ('notify.auto', 'notify.auto_error')`
-  ).first().catch(() => null) as any
-  const tick = Number(await settingValue(c, 'cron_last_tick')) || 0
-  return { on: (await settingValue(c, NOTIFY_AUTO_KEY)) !== 'off', after_minutes: NOTIFY_AUTO_AFTER_MINUTES,
+  ).first().catch(() => null) as any, settingValue(c, 'cron_last_tick'), settingValue(c, NOTIFY_AUTO_KEY)])
+  const tick = Number(last) || 0
+  return { on: auto !== 'off', after_minutes: NOTIFY_AUTO_AFTER_MINUTES,
     sent: Number(n?.sent || 0), failed: Number(n?.failed || 0), cron_alive: Date.now() - tick < CRON_ALIVE_MS }
 }
 
@@ -20327,6 +20340,7 @@ app.post('/api/netmail-click', async (c) => {
 // how many opened (a click counts as an open) and clicked; of everyone sent it, how
 // many then asked someone to connect or meet, and how many bought a pass online.
 async function netMailStats(c: any) {
+  const fromSoon = settingValue(c, 'networking_marks_from')
   const mark = (action: string) => `LEFT JOIN (SELECT entity_id, 1 AS hit FROM admin_audit WHERE entity = 'attendee' AND action = '${action}' GROUP BY entity_id)`
   const paid = (await paymentOrdersReady(c))
     ? `SUM(EXISTS (SELECT 1 FROM payment_orders o WHERE o.attendee_id = s.attendee_id AND o.status = 'paid' AND o.paid_at >= s.sent_at))`
@@ -20346,7 +20360,7 @@ async function netMailStats(c: any) {
        ${mark('networking.open')} op ON op.entity_id = CAST(s.attendee_id AS TEXT)
        ${mark('networking.click')} ck ON ck.entity_id = CAST(s.attendee_id AS TEXT)
       GROUP BY (s.attendee_id % 2)`
-  ).bind((await settingValue(c, 'networking_marks_from')) || '9999-12-31 00:00:00').all().catch(() => ({ results: [] })) as any
+  ).bind((await fromSoon) || '9999-12-31 00:00:00').all().catch(() => ({ results: [] })) as any
   // Both subjects together, and each on its own (A even ids, B odd).
   const keys = ['sent', 'tracked', 'opened', 'clicked', 'asked', 'paid']
   const out: Record<string, any> = { by_subject: {} }
@@ -20368,10 +20382,11 @@ async function openNetMailRun(c: any): Promise<any> {
 // For the Notification Status card: the open run, who has not had it yet, and what came of it.
 app.get('/api/admin/netmail-status', async (c) => {
   try {
-    const open = await openNetMailRun(c)
-    const left = (await campaignAudienceRows(c, 'networking', 'all')).filter((r: any) => validEmailSyntax(r.email)).length
-    return c.json({ open_run: open ? campaignProgress(open) : null, left, stats: await netMailStats(c), auto: await netMailAutoState(c),
-      gap_seconds: await sendGapSeconds(c), window: sendWindowState().window })
+    const r = readTogether(c) // one trip for all of it (lib/read-together.ts)
+    const [open, rows, stats, auto, gap] = await Promise.all([openNetMailRun(r), campaignAudienceRows(r, 'networking', 'all'), netMailStats(r), netMailAutoState(r), sendGapSeconds(r)])
+    const left = rows.filter((r: any) => validEmailSyntax(r.email)).length
+    return c.json({ open_run: open ? campaignProgress(open) : null, left, stats, auto,
+      gap_seconds: gap, window: sendWindowState().window })
   } catch (e: any) {
     if (/no such table/i.test(String(e?.message || ''))) return c.json({ unavailable: true })
     throw e
@@ -20514,12 +20529,12 @@ async function autoSendNetMail(c: any): Promise<any> {
 // For the Notification Status card: on or off, how many went this way, and whether
 // the minute clock is knocking.
 async function netMailAutoState(c: any) {
-  const n = await c.env.DB.prepare(
+  const [n, last, auto] = await Promise.all([c.env.DB.prepare(
     `SELECT SUM(action = 'networking.auto') AS sent, SUM(action = 'networking.auto_error') AS failed
        FROM admin_audit WHERE entity = 'attendee' AND action IN ('networking.auto', 'networking.auto_error')`
-  ).first().catch(() => null) as any
-  const tick = Number(await settingValue(c, 'cron_last_tick')) || 0
-  return { on: (await settingValue(c, NETMAIL_AUTO_KEY)) !== 'off', after_minutes: NETMAIL_AUTO_AFTER_MINUTES,
+  ).first().catch(() => null) as any, settingValue(c, 'cron_last_tick'), settingValue(c, NETMAIL_AUTO_KEY)])
+  const tick = Number(last) || 0
+  return { on: auto !== 'off', after_minutes: NETMAIL_AUTO_AFTER_MINUTES,
     sent: Number(n?.sent || 0), failed: Number(n?.failed || 0), cron_alive: Date.now() - tick < CRON_ALIVE_MS }
 }
 
@@ -22188,41 +22203,43 @@ app.post('/api/admin/settings/verify-key', async (c) => {
 // Admin: Get lunch pack stats based on arrival time
 app.get('/api/admin/events/:id/lunch-stats', async (c) => {
   const eventId = c.req.param('id')
-  const mc = await mainEventClause(c)
+  const [mc, hasPay] = await Promise.all([mainEventClause(c), paymentStatusEnabled(c)])
   // Who eats: lunch marked Yes, and not a paid tier still waiting for its money
   // (unpaidPaidPass). An abandoned Delegate checkout is not a lunch to cater.
-  const eats = " AND (lunch_inclusion = 'Yes' OR lunch_inclusion IS NULL)" + (await paymentStatusEnabled(c) ? ' AND NOT ' + unpaidTierSql() : '')
+  const eats = " AND (lunch_inclusion = 'Yes' OR lunch_inclusion IS NULL)" + (hasPay ? ' AND NOT ' + unpaidTierSql() : '')
+  // Everything below goes to the database in one trip (lib/read-together.ts).
+  const r = readTogether(c), db = r.env.DB
 
-  const totalLunch = await c.env.DB.prepare(
+  const totalLunchSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + "" + eats
   ).bind(eventId).first() as any
 
-  const withArrival = await c.env.DB.prepare(
+  const withArrivalSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + " AND arrival_time IS NOT NULL AND arrival_time != ''"
   ).bind(eventId).first() as any
 
-  const beforeLunch = await c.env.DB.prepare(
+  const beforeLunchSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + " AND arrival_time IS NOT NULL AND arrival_time != '' AND arrival_time <= '13:00'" + eats
   ).bind(eventId).first() as any
 
-  const afterLunch = await c.env.DB.prepare(
+  const afterLunchSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + " AND arrival_time IS NOT NULL AND arrival_time != '' AND arrival_time > '13:00'" + eats
   ).bind(eventId).first() as any
 
-  const noArrivalLunch = await c.env.DB.prepare(
+  const noArrivalLunchSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + " AND (arrival_time IS NULL OR arrival_time = '')" + eats
   ).bind(eventId).first() as any
 
-  const notified = await c.env.DB.prepare(
+  const notifiedSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + " AND notified_at IS NOT NULL"
   ).bind(eventId).first() as any
 
-  const totalAttendees = await c.env.DB.prepare(
+  const totalAttendeesSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + ""
   ).bind(eventId).first() as any
 
   // Breakdown by time slot
-  const timeSlots = await c.env.DB.prepare(
+  const timeSlotsSoon = db.prepare(
     `SELECT 
       CASE 
         WHEN arrival_time <= '10:00' THEN 'Before 10 AM'
@@ -22240,33 +22257,36 @@ app.get('/api/admin/events/:id/lunch-stats', async (c) => {
   ).bind(eventId).all()
 
   // Engagement tracking stats
-  const loggedIn = await c.env.DB.prepare(
+  const loggedInSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + " AND last_login_at IS NOT NULL"
   ).bind(eventId).first() as any
 
-  const loggedInAfterNotify = await c.env.DB.prepare(
+  const loggedInAfterNotifySoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + " AND last_login_at IS NOT NULL AND notified_at IS NOT NULL AND last_login_at >= notified_at"
   ).bind(eventId).first() as any
 
-  const passDownloaded = await c.env.DB.prepare(
+  const passDownloadedSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + " AND pass_downloaded_at IS NOT NULL"
   ).bind(eventId).first() as any
 
   // RSVP stats
-  const rsvpConfirmed = await c.env.DB.prepare(
+  const rsvpConfirmedSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + " AND rsvp_status = 'confirmed'"
   ).bind(eventId).first() as any
-  const rsvpDeclined = await c.env.DB.prepare(
+  const rsvpDeclinedSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + " AND rsvp_status = 'declined'"
   ).bind(eventId).first() as any
-  const rsvpMaybe = await c.env.DB.prepare(
+  const rsvpMaybeSoon = db.prepare(
     "SELECT COUNT(*) as count FROM attendees WHERE event_id = ?" + mc + " AND rsvp_status = 'maybe'"
   ).bind(eventId).first() as any
-  const notifyMail = await notifyMailStats(c, eventId, mc)
+  const [totalLunch, withArrival, beforeLunch, afterLunch, noArrivalLunch, notified, totalAttendees, timeSlots, loggedIn, loggedInAfterNotify, passDownloaded, rsvpConfirmed, rsvpDeclined, rsvpMaybe, notifyMail, notifyAuto] = await Promise.all([
+    totalLunchSoon, withArrivalSoon, beforeLunchSoon, afterLunchSoon, noArrivalLunchSoon, notifiedSoon, totalAttendeesSoon, timeSlotsSoon, loggedInSoon, loggedInAfterNotifySoon, passDownloadedSoon, rsvpConfirmedSoon, rsvpDeclinedSoon, rsvpMaybeSoon,
+    notifyMailStats(r, eventId, mc), notifyAutoState(r),
+  ])
 
   return c.json({
     notifyMail,
-    notifyAuto: await notifyAutoState(c),
+    notifyAuto,
     totalAttendees: totalAttendees?.count || 0,
     totalLunchEligible: totalLunch?.count || 0,
     withArrivalTime: withArrival?.count || 0,
@@ -23244,20 +23264,24 @@ app.post('/api/admin/campaigns/:id/retry-failed', async (c) => {
 // Admin: Advanced analytics
 app.get('/api/admin/events/:id/analytics', async (c) => {
   const eventId = c.req.param('id')
-  const mc = await mainEventClause(c)
-  
-  const attendeesByRole = await c.env.DB.prepare('SELECT role, COUNT(*) as count FROM attendees WHERE event_id=?' + mc + ' GROUP BY role').bind(eventId).all()
-  const attendeesByBadge = await c.env.DB.prepare('SELECT ' + await passLabelSql(c) + ' AS badge_type, COUNT(*) as count FROM attendees WHERE event_id=?' + mc + ' GROUP BY 1').bind(eventId).all()
-  const sessionsByType = await c.env.DB.prepare('SELECT session_type, COUNT(*) as count FROM sessions WHERE event_id=? GROUP BY session_type').bind(eventId).all()
-  const sessionsByTrack = await c.env.DB.prepare('SELECT track, COUNT(*) as count FROM sessions WHERE event_id=? AND track IS NOT NULL GROUP BY track').bind(eventId).all()
-  const connectionsByStatus = await c.env.DB.prepare('SELECT status, COUNT(*) as count FROM connections WHERE event_id=? GROUP BY status').bind(eventId).all()
-  const meetingsByStatus = await c.env.DB.prepare('SELECT status, COUNT(*) as count FROM meetings WHERE event_id=? GROUP BY status').bind(eventId).all()
-  const topExhibitors = await c.env.DB.prepare('SELECT company_name, visitor_count, booth_size FROM exhibitors WHERE event_id=? ORDER BY visitor_count DESC LIMIT 10').bind(eventId).all()
-  const topNominees = await c.env.DB.prepare('SELECT n.name, n.company, c.name as category_name, n.is_winner FROM award_nominees n JOIN award_categories c ON n.category_id=c.id WHERE n.event_id=? ORDER BY n.is_winner DESC, n.name ASC LIMIT 10').bind(eventId).all()
-  const messageCount = await c.env.DB.prepare('SELECT COUNT(*) as count FROM messages WHERE event_id=?').bind(eventId).first()
-  const boothVisitCount = await c.env.DB.prepare('SELECT COUNT(*) as count FROM booth_visits WHERE event_id=?').bind(eventId).first()
-  const exhibitorsByCategory = await c.env.DB.prepare('SELECT category, COUNT(*) as count FROM exhibitors WHERE event_id=? GROUP BY category').bind(eventId).all()
-  const recentRegistrations = await c.env.DB.prepare('SELECT id, name, email, company, job_title, role, badge_type, ' + (await paymentStatusEnabled(c) ? 'payment_status' : "'' AS payment_status") + ', created_at FROM attendees WHERE event_id=? ORDER BY created_at DESC LIMIT 10').bind(eventId).all()
+  const [mc, label, hasPay] = await Promise.all([mainEventClause(c), passLabelSql(c), paymentStatusEnabled(c)])
+  const db = readTogether(c).env.DB // one trip for all of it (lib/read-together.ts)
+
+  const [attendeesByRole, attendeesByBadge, sessionsByType, sessionsByTrack, connectionsByStatus, meetingsByStatus, topExhibitors, topNominees,
+    messageCount, boothVisitCount, exhibitorsByCategory, recentRegistrations] = await Promise.all([
+    db.prepare('SELECT role, COUNT(*) as count FROM attendees WHERE event_id=?' + mc + ' GROUP BY role').bind(eventId).all(),
+    db.prepare('SELECT ' + label + ' AS badge_type, COUNT(*) as count FROM attendees WHERE event_id=?' + mc + ' GROUP BY 1').bind(eventId).all(),
+    db.prepare('SELECT session_type, COUNT(*) as count FROM sessions WHERE event_id=? GROUP BY session_type').bind(eventId).all(),
+    db.prepare('SELECT track, COUNT(*) as count FROM sessions WHERE event_id=? AND track IS NOT NULL GROUP BY track').bind(eventId).all(),
+    db.prepare('SELECT status, COUNT(*) as count FROM connections WHERE event_id=? GROUP BY status').bind(eventId).all(),
+    db.prepare('SELECT status, COUNT(*) as count FROM meetings WHERE event_id=? GROUP BY status').bind(eventId).all(),
+    db.prepare('SELECT company_name, visitor_count, booth_size FROM exhibitors WHERE event_id=? ORDER BY visitor_count DESC LIMIT 10').bind(eventId).all(),
+    db.prepare('SELECT n.name, n.company, c.name as category_name, n.is_winner FROM award_nominees n JOIN award_categories c ON n.category_id=c.id WHERE n.event_id=? ORDER BY n.is_winner DESC, n.name ASC LIMIT 10').bind(eventId).all(),
+    db.prepare('SELECT COUNT(*) as count FROM messages WHERE event_id=?').bind(eventId).first(),
+    db.prepare('SELECT COUNT(*) as count FROM booth_visits WHERE event_id=?').bind(eventId).first(),
+    db.prepare('SELECT category, COUNT(*) as count FROM exhibitors WHERE event_id=? GROUP BY category').bind(eventId).all(),
+    db.prepare('SELECT id, name, email, company, job_title, role, badge_type, ' + (hasPay ? 'payment_status' : "'' AS payment_status") + ', created_at FROM attendees WHERE event_id=? ORDER BY created_at DESC LIMIT 10').bind(eventId).all(),
+  ])
 
   return c.json({
     attendeesByRole: attendeesByRole.results,
@@ -23348,9 +23372,10 @@ app.get('/api/admin/events/:id/growth', async (c) => {
 // not paid is not money: it is shown as what it would be worth at today's price.
 app.get('/api/admin/events/:id/board', async (c) => {
   const eventId = c.req.param('id')
-  const mc = await mainEventClause(c)
-  const hasPay = await paymentStatusEnabled(c)
-  const online = await paymentOrdersReady(c)
+  const [mc, hasPay, online] = await Promise.all([mainEventClause(c), paymentStatusEnabled(c), paymentOrdersReady(c)])
+  // Every question below is asked now and goes to the database in one trip (lib/read-together.ts);
+  // the answers are collected together, before the sums.
+  const r = readTogether(c)
   const tiers = PAID_TIERS.map(t => `'${t}'`).join(', ')
   const unpaid = hasPay ? unpaidTierSql() : '0'
   const waived = hasPay ? `(badge_type IN (${tiers}) AND LOWER(TRIM(COALESCE(payment_status, ''))) = 'waived')` : '0'
@@ -23359,13 +23384,13 @@ app.get('/api/admin/events/:id/board', async (c) => {
   const today = istDay(`'now'`)
   const when = `COALESCE(registration_date, created_at)`
   const rows = async (sql: string, ...binds: any[]): Promise<any[]> => {
-    try { return ((await c.env.DB.prepare(sql).bind(...binds).all()).results || []) as any[] } catch { return [] }
+    try { return ((await r.env.DB.prepare(sql).bind(...binds).all()).results || []) as any[] } catch { return [] }
   }
   const count = async (sql: string, ...binds: any[]): Promise<number> => {
-    try { return Number(((await c.env.DB.prepare(sql).bind(...binds).first()) as any)?.n || 0) } catch { return 0 }
+    try { return Number(((await r.env.DB.prepare(sql).bind(...binds).first()) as any)?.n || 0) } catch { return 0 }
   }
 
-  const passes = await rows(
+  const passesSoon = rows(
     `SELECT COALESCE(NULLIF(badge_type, ''), 'Unspecified') AS pass, COUNT(*) AS total,
             SUM(CASE WHEN ${unpaid} THEN 1 ELSE 0 END) AS not_paid,
             SUM(CASE WHEN ${waived} THEN 1 ELSE 0 END) AS complimentary,
@@ -23375,7 +23400,7 @@ app.get('/api/admin/events/:id/board', async (c) => {
        FROM attendees WHERE event_id = ?${mc} GROUP BY 1 ORDER BY total DESC`, eventId)
 
   // Paid on this site: the gateway's own figures, by pass, with today and the week.
-  const sold = online ? await rows(
+  const soldSoon = online ? rows(
     `SELECT pass_type AS pass, COUNT(*) AS n, SUM(base_paise) AS base, SUM(gst_paise) AS gst, SUM(amount_paise) AS total,
             SUM(CASE WHEN ${istDay('paid_at')} = ${today} THEN 1 ELSE 0 END) AS today_n,
             SUM(CASE WHEN ${istDay('paid_at')} = ${today} THEN amount_paise ELSE 0 END) AS today_paise,
@@ -23383,25 +23408,59 @@ app.get('/api/admin/events/:id/board', async (c) => {
             SUM(CASE WHEN paid_at >= datetime('now', '-7 days') THEN amount_paise ELSE 0 END) AS week_paise
        FROM payment_orders WHERE event_id = ? AND status = 'paid' GROUP BY 1`, eventId) : []
   // Tried online and never got through: people, not attempts, and nobody who paid later.
-  const triedNotPaid = online ? await count(
+  const triedSoon = online ? count(
     `SELECT COUNT(DISTINCT o.attendee_id) AS n FROM payment_orders o
       WHERE o.event_id = ? AND o.status <> 'paid'
         AND NOT EXISTS (SELECT 1 FROM payment_orders p WHERE p.attendee_id = o.attendee_id AND p.status = 'paid')`, eventId) : 0
   // Confirmed by hand: a paid tier marked paid with no paid order behind it. The
   // amount is whatever was typed in rupees; a blank or a non-number is "no amount".
   const noOrder = online ? ` AND NOT EXISTS (SELECT 1 FROM payment_orders o WHERE o.attendee_id = a.id AND o.status = 'paid')` : ''
-  const byHand = hasPay ? await rows(
+  const byHandSoon = hasPay ? rows(
     `SELECT badge_type AS pass, COUNT(*) AS n,
             SUM(CASE WHEN CAST(COALESCE(payment_amount, '0') AS REAL) > 0 THEN CAST(payment_amount AS REAL) ELSE 0 END) AS recorded_inr,
             SUM(CASE WHEN CAST(COALESCE(payment_amount, '0') AS REAL) > 0 THEN 0 ELSE 1 END) AS no_amount
        FROM attendees a WHERE a.event_id = ?${mc} AND a.badge_type IN (${tiers})
         AND LOWER(TRIM(COALESCE(a.payment_status, ''))) = 'paid'${noOrder}
       GROUP BY 1`, eventId) : []
-  const invoices = (await rows(
-    `SELECT COUNT(*) AS n, SUM(total_paise) AS total, SUM(taxable_paise) AS taxable FROM invoices WHERE invoice_no NOT LIKE '${RECEIPT_PREFIX}/%'`))[0] || {}
-  const invoiceDue = online ? await count(
+  const invoicesSoon = rows(
+    `SELECT COUNT(*) AS n, SUM(total_paise) AS total, SUM(taxable_paise) AS taxable FROM invoices WHERE invoice_no NOT LIKE '${RECEIPT_PREFIX}/%'`)
+  const invoiceDueSoon = online ? count(
     `SELECT COUNT(*) AS n FROM payment_orders o WHERE o.event_id = ? AND o.status = 'paid'
         AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.order_ref = o.order_id AND i.invoice_no NOT LIKE '${RECEIPT_PREFIX}/%')`, eventId) : 0
+  const inquiriesSoon = rows(
+    `SELECT COALESCE(NULLIF(inquiry_type, ''), 'general') AS type, COUNT(*) AS n FROM inquiries
+      WHERE event_id = ? AND status = 'new' GROUP BY 1 ORDER BY n DESC`, eventId)
+  // Not something to act on, so it is not in the "waiting" total. Mumbai's lists never read this.
+  const delhiPassesSoon = rows(
+    `SELECT COUNT(*) AS total,
+            SUM(CASE WHEN ${istDay('created_at')} = ${today} THEN 1 ELSE 0 END) AS today,
+            SUM(CASE WHEN created_at >= datetime('now', '-7 days') THEN 1 ELSE 0 END) AS week
+       FROM inquiries WHERE inquiry_type = 'delhi_pass'`)
+  // Delhi's money is not in the board's money above, which is Mumbai's.
+  const delhiSalesSoon = Promise.all([
+    hasPay ? count(`SELECT COUNT(*) AS n FROM attendees WHERE event_id = ? AND LOWER(TRIM(COALESCE(payment_status, ''))) = 'paid'`, DELHI_EVENT_ID) : 0,
+    hasPay ? count(`SELECT COUNT(*) AS n FROM attendees WHERE event_id = ? AND LOWER(TRIM(COALESCE(payment_status, ''))) IN ('pending', 'refunded')`, DELHI_EVENT_ID) : 0,
+    online ? count(`SELECT COALESCE(SUM(amount_paise), 0) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid'`, DELHI_EVENT_ID) : 0,
+  ])
+  const waitingSoon = Promise.all([
+    count(`SELECT COUNT(*) AS n FROM booth_requests WHERE event_id = ? AND status = 'submitted'`, eventId),
+    count(`SELECT COUNT(*) AS n FROM mp_listings WHERE status = 'pending'`),
+    count(`SELECT COUNT(*) AS n FROM room_bookings WHERE event_id = ? AND kind = 'booking' AND status = 'held'`, eventId),
+    hasPay ? count(
+      `SELECT COUNT(*) AS n FROM attendees a WHERE a.event_id = ?${mc}
+          AND a.badge_type IN ('Premium Delegate Pass', 'VIP Pass')
+          AND LOWER(TRIM(COALESCE(a.payment_status, ''))) IN ('paid', 'waived')
+          AND NOT EXISTS (SELECT 1 FROM workshop_seats s WHERE s.attendee_id = a.id)`, eventId) : 0,
+    count(`SELECT COUNT(*) AS n FROM attendees WHERE event_id = ?${mc} AND photo_flagged_at IS NOT NULL`, eventId),
+  ])
+  const [passes, sold, triedNotPaid, byHand, invoiceRows, invoiceDue, inquiries, delhiPasses, delhiSales, waiting, summitNow, waitlist] = await Promise.all([
+    passesSoon, soldSoon, triedSoon, byHandSoon, invoicesSoon, invoiceDueSoon, inquiriesSoon, delhiPassesSoon, delhiSalesSoon, waitingSoon,
+    // AI Agent Summit 2027 (event 3): registrations, orders paid, money in, buyers/investors to check.
+    summitSales(r),
+    // The free-pass waiting list (0056): who waits, who was let in, is the switch on.
+    waitlistCounts(r, eventId),
+  ])
+  const invoices = invoiceRows[0] || {}
   // What the unpaid choices would be worth if every one of them paid at today's price.
   let notPaidPeople = 0, notPaidValue = 0
   for (const p of passes) {
@@ -23411,39 +23470,20 @@ app.get('/api/admin/events/:id/board', async (c) => {
     notPaidValue += n * (passAmounts(String(p.pass))?.total || 0)
   }
 
-  const inquiries = await rows(
-    `SELECT COALESCE(NULLIF(inquiry_type, ''), 'general') AS type, COUNT(*) AS n FROM inquiries
-      WHERE event_id = ? AND status = 'new' GROUP BY 1 ORDER BY n DESC`, eventId)
   const todo = {
     not_paid: notPaidPeople,
     invoice_due: invoiceDue,
     inquiries_new: inquiries.reduce((s: number, r: any) => s + Number(r.n || 0), 0),
     inquiries,
-    // Not something to act on, so it is not in the "waiting" total. Mumbai's lists never read this.
-    delhi_passes: (await rows(
-      `SELECT COUNT(*) AS total,
-              SUM(CASE WHEN ${istDay('created_at')} = ${today} THEN 1 ELSE 0 END) AS today,
-              SUM(CASE WHEN created_at >= datetime('now', '-7 days') THEN 1 ELSE 0 END) AS week
-         FROM inquiries WHERE inquiry_type = 'delhi_pass'`))[0] || {},
-    // Delhi's money is not in the board's money above, which is Mumbai's.
-    delhi_sales: {
-      paid: hasPay ? await count(`SELECT COUNT(*) AS n FROM attendees WHERE event_id = ? AND LOWER(TRIM(COALESCE(payment_status, ''))) = 'paid'`, DELHI_EVENT_ID) : 0,
-      unpaid: hasPay ? await count(`SELECT COUNT(*) AS n FROM attendees WHERE event_id = ? AND LOWER(TRIM(COALESCE(payment_status, ''))) IN ('pending', 'refunded')`, DELHI_EVENT_ID) : 0,
-      paise: online ? await count(`SELECT COALESCE(SUM(amount_paise), 0) AS n FROM payment_orders WHERE event_id = ? AND status = 'paid'`, DELHI_EVENT_ID) : 0,
-    },
-    // AI Agent Summit 2027 (event 3): registrations, orders paid, money in, buyers/investors to check.
-    summit_sales: await summitSales(c),
-    // The free-pass waiting list (0056): who waits, who was let in, is the switch on.
-    waitlist: await waitlistCounts(c, eventId),
-    booths_submitted: await count(`SELECT COUNT(*) AS n FROM booth_requests WHERE event_id = ? AND status = 'submitted'`, eventId),
-    listings_pending: await count(`SELECT COUNT(*) AS n FROM mp_listings WHERE status = 'pending'`),
-    rooms_held: await count(`SELECT COUNT(*) AS n FROM room_bookings WHERE event_id = ? AND kind = 'booking' AND status = 'held'`, eventId),
-    workshop_unchosen: hasPay ? await count(
-      `SELECT COUNT(*) AS n FROM attendees a WHERE a.event_id = ?${mc}
-          AND a.badge_type IN ('Premium Delegate Pass', 'VIP Pass')
-          AND LOWER(TRIM(COALESCE(a.payment_status, ''))) IN ('paid', 'waived')
-          AND NOT EXISTS (SELECT 1 FROM workshop_seats s WHERE s.attendee_id = a.id)`, eventId) : 0,
-    photos_flagged: await count(`SELECT COUNT(*) AS n FROM attendees WHERE event_id = ?${mc} AND photo_flagged_at IS NOT NULL`, eventId),
+    delhi_passes: delhiPasses[0] || {},
+    delhi_sales: { paid: delhiSales[0], unpaid: delhiSales[1], paise: delhiSales[2] },
+    summit_sales: summitNow,
+    waitlist,
+    booths_submitted: waiting[0],
+    listings_pending: waiting[1],
+    rooms_held: waiting[2],
+    workshop_unchosen: waiting[3],
+    photos_flagged: waiting[4],
   }
 
   return c.json({

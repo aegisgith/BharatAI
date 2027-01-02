@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { titledName } from '../lib/greet'
+import { readTogether } from '../lib/read-together'
 
 // ==================== THE EVENT-WEEK EMAIL (16 Nov 2026) ====================
 //
@@ -294,7 +295,13 @@ export async function eventWeekAudienceRows(c: any, audience: string, clauses?: 
   const aud = AUDIENCES[audience] || AUDIENCES.passes
   const cl = clauses || (hooks.clauses ? await hooks.clauses(c) : { mc: '', sc: '', noEmail: '' })
   const noEmail = cl.noEmail ? ` AND ${cl.noEmail}` : ''
-  const rows = await all(c, `SELECT * FROM attendees WHERE event_id = 1 AND email IS NOT NULL AND TRIM(email) != ''${noEmail}${cl.mc}${cl.sc}${NOT_YET_SQL} ORDER BY id`)
+  // Only what the sorting below reads: whole rows were 5 MB from the database for one number
+  // (1 Jan 2027). A database without one of the newer columns is asked for the whole row.
+  const from = `FROM attendees WHERE event_id = 1 AND email IS NOT NULL AND TRIM(email) != ''${noEmail}${cl.mc}${cl.sc}${NOT_YET_SQL} ORDER BY id`
+  const rows = await all(c, `SELECT id, name, email, badge_type, payment_status, entry_status ${from}`).catch((e: any) => {
+    if (/no such column/i.test(String(e?.message || ''))) return all(c, `SELECT * ${from}`)
+    throw e
+  })
   const order = new Map(KINDS.map((k, i) => [k, i]))
   return rows
     .filter((a: any) => validEmail(a.email) && !TEAM_ONLY.includes(String(a.badge_type || '').trim()))
@@ -375,8 +382,8 @@ async function stats(c: any) {
 // and what came of it.
 ew.get('/api/admin/event-week/status', async (c) => {
   try {
-    const open = await openRun(c)
-    const rows = await eventWeekAudienceRows(c, 'all')
+    const r = readTogether(c) // one trip for all of it
+    const [open, rows, counts] = await Promise.all([openRun(r), eventWeekAudienceRows(r, 'all'), stats(r)])
     const kinds: Record<string, number> = {}
     for (const k of KINDS) kinds[k] = 0
     for (const r of rows) kinds[r.kind]++
@@ -384,7 +391,7 @@ ew.get('/api/admin/event-week/status', async (c) => {
     for (const [k, v] of Object.entries(AUDIENCES)) left[k] = rows.filter(r => v.kinds.includes(r.kind)).length
     return c.json({ open_run: open ? { id: open.id, kind: open.kind, title: open.title, audience: open.audience, status: open.status, total: open.total, sent: open.sent, failed: open.failed } : null,
       left, kinds, kind_words: KIND_WORD, audiences: Object.fromEntries(Object.entries(AUDIENCES).map(([k, v]) => [k, v.title])),
-      stats: await stats(c), window: hooks.window ? hooks.window().window : '', days: daysLine() })
+      stats: counts, window: hooks.window ? hooks.window().window : '', days: daysLine() })
   } catch (e: any) {
     if (/no such table/i.test(String(e?.message || ''))) return c.json({ unavailable: true })
     throw e

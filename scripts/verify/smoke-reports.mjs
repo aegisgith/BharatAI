@@ -46,7 +46,9 @@ const stmt = (sql) => {
         { name: 'Opener', email: 'open@x.com', mobile: '9', company: 'Acme', source: 'email', which: 'djsce,jnu', times: 3, last_at: '2026-10-08 10:00:00' } ] };
       if (/FROM report_events e LEFT JOIN report_downloads rd/.test(sql)) return { results: [
         { name: 'Watcher', email: 'watch@x.com', mobile: '8', company: 'Beta', source: 'email,site', which: 'jnu', times: 2, last_at: '2026-10-08 11:00:00' } ] };
-      return { results: [] };
+      state.sqls.pop(); state.binds.pop(); // first() notes it again
+      const row = await s.first(); // as the real D1: both ways of asking give the same row
+      return { results: row ? [row] : [] };
     },
     async run() { state.sqls.push(sql); state.binds.push(args); return { meta: { changes: 1 } }; },
   };

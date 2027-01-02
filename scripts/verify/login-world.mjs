@@ -30,6 +30,7 @@ export async function makeWorld({ appUrl = 'https://bharataiinnovation.com/app',
     prepare(sql) {
       let args = [];
       const s = {
+        sql,
         bind(...a) { args = clean(a); return s; },
         async first() { const st = db.prepare(sql); st.bind(args); const r = st.step() ? st.getAsObject() : null; st.free(); return r; },
         async all() { const st = db.prepare(sql); st.bind(args); const out = []; while (st.step()) out.push(st.getAsObject()); st.free(); return { results: out }; },
@@ -37,7 +38,7 @@ export async function makeWorld({ appUrl = 'https://bharataiinnovation.com/app',
       };
       return s;
     },
-    async batch(list) { for (const s of list) await s.run(); return list.map(() => ({ results: [], meta: {} })); },
+    async batch(list) { const out = []; for (const s of list) out.push(/^\s*select/i.test(s.sql) ? await s.all() : await s.run()); return out; },
     async exec(sql) { db.exec(sql); return { count: 1 }; },
   };
   const env = new Proxy({ ADMIN_SECRET, SESSION_SECRET, CRON_SECRET, ELASTIC_EMAIL_API_KEY: 'smoke-key', DB: D1, ...extraEnv }, { get: (t, k) => (k in t ? t[k] : undefined) });
